@@ -1,0 +1,10 @@
+catenae's checks of the copy:
+  check_guards.py: pass
+  check_layout.py: pass
+  check_umbrella.py: pass
+  check_requirements.py: pass
+  check_budgets.py: pass
+g++, mailbox_holds_view.cpp: refused in the new words
+g++, bank_mailbox_of_a_view.cpp: refused in the new words
+clang++-18, mailbox_holds_view.cpp: refused in the new words
+clang++-18, bank_mailbox_of_a_view.cpp: refused in the new words

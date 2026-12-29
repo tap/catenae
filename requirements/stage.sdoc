@@ -97,12 +97,17 @@ TITLE: The configuration's size
 KIND: Promise
 WHEN: ``stage_traits<T>`` reads a stage's configuration.
 THEN: >>>
-It is trivially copyable and, unless ``is_chain<T>`` says it is a chain, at most
-``max_configuration_bytes`` (512) bytes: 512 compiles, 516 does not.
+It is trivially copyable and, unless ``is_size_exempt<T>`` is true, at most
+``max_configuration_bytes`` (512) bytes: 512 compiles, 516 does not. It is true of a chain,
+``oversample``, ``planar_section`` and ``parallel``, and of a ``steady``, a ``named`` or a
+``feedback_delay`` when it is true of the stage they hold, or of the loop stage. Each stage such a
+type holds is held to the 512 bytes itself, wherever it is held.
 <<<
 RATIONALE: >>>
-A configuration is a small constant; a larger table is held by view. A chain holds its stages'
-configurations and nothing else, so it is exempt.
+A configuration is a small constant; a larger table is held by view. What holds stages is as large
+as they are, and a ``feedback_delay`` adds its own small design, so its size comes from the stages
+it holds and not from a table of its own. Nothing checks that of a type that says it is exempt: it
+is the author's promise (AOU-026).
 <<<
 
 [REQUIREMENT]

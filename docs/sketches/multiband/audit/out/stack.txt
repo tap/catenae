@@ -1,0 +1,4 @@
+The largest stack frame of one function in each designer's source, bytes, arm-none-eabi-g++ -Os, the M4F
+  crossover_design     float 3480 double 6864
+  filter_bank_design   float 432 double 712
+  svf_design           float 232 double 384

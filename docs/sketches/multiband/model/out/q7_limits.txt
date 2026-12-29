@@ -1,0 +1,222 @@
+Question 7: limits (48 kHz)
+
+A. A dry path beside the bands. The bands of a crossover sum to an all-pass, not to their input, so
+   out = (1 - wet) in + wet (low + high) has a null wherever that all-pass turns the phase half a turn.
+   A two-way crossover at 1 kHz, wet 50 %: each null's frequency; its depth from the exact response in
+   double; its depth measured on the recurrence in float32 and in double (a tone of peak 0.5 at the
+   null, 12,000 frames to settle and 24,000 measured); the level 1 % above the null; and the width of
+   the notch between its two -3 dB points, octaves. An odd order sums all-pass with either sign of its
+   high side, and the sign chooses the all-pass and so the nulls: both are listed.
+
+order                                                  null, Hz   exact, dB  float32, dB  double, dB  1 % above, dB  -3 dB width, octaves
+----------------  ---------------------------------------------  ----------  -----------  ----------  -------------  --------------------  ----------------------------------------
+1                                 none: low + high is the input                                                                                0.00 dB at 10 kHz, 0.00 dB at 20 kHz
+2                 none below Nyquist: it falls toward one there                                                                            -21.40 dB at 10 kHz, -35.11 dB at 20 kHz
+3                                                      1000.000  under -280       -134.9      -299.1         -34.00                 1.384
+4                                                      1000.000  under -280       -129.2      -297.8         -37.01                 1.893
+5                                                      1000.000  under -280       -120.5      -308.4         -38.18                 2.126
+6                                                       707.612  under -280       -133.3      -298.9         -34.46                 1.387
+7                                                       648.448  under -280       -127.2      -302.1         -34.14                 1.312
+7                                                      1540.388  under -280       -134.1      -299.6         -34.27                 1.299
+8                                                       569.369  under -280       -147.7      -299.6         -34.96                 1.423
+8                                                      1752.811  under -280       -146.4      -301.7         -35.02                 1.404
+12                                                      398.715  under -280       -128.7      -300.8         -35.69                 1.522
+12                                                     1000.000  under -280       -123.4      -293.9         -24.02                 0.375
+12                                                     2492.325  under -280       -131.4      -302.1         -35.64                 1.480
+16                                                      303.455  under -280       -136.5      -303.5         -35.88                 1.552
+16                                                      821.452  under -280       -125.1      -289.1         -23.87                 0.363
+16                                                     1217.084  under -280       -126.6      -292.5         -24.05                 0.362
+16                                                     3254.257  under -280       -140.5      -306.5         -35.70                 1.480
+1, high inverted  none below Nyquist: it falls toward one there                                                                            -21.40 dB at 10 kHz, -35.11 dB at 20 kHz
+3, high inverted  none below Nyquist: it falls toward one there                                                                            -21.40 dB at 10 kHz, -35.11 dB at 20 kHz
+5, high inverted                                        786.580  under -280       -121.1      -299.4         -31.81                 1.105
+7, high inverted                                        667.644  under -280       -127.5      -317.9         -35.57                 1.535
+
+   Other mixes, LR4 at its null: the level is |1 - 2 wet|.
+   wet 10 %: -1.94 dB; wet 25 %: -6.02 dB; wet 40 %: -13.98 dB; wet 45 %: -20.00 dB; wet 75 %: -6.02 dB
+
+   The dry path taken through the crossover's own compensating all-pass (or taken as the bands' sum)
+   has the bands' phase; then the mix is flat. The recurrence in float32, 36 tones from 20 Hz to 20 kHz,
+   wet 50 %: the worst |out| from 0 dB,
+   LR4: 0.00000 dB
+   LR8: 0.00000 dB
+
+B. Peaks. The bands at unity sum to an all-pass of the input: the level is the input's and the waveform
+   is not, so a full-scale input comes out above full scale. The compensated tree in double, 24,000 frames.
+   'square': the highest |output| for a square of +1 and -1 over 190 even periods from 8 to
+   4,800 frames (6 kHz to 10 Hz), dB above full scale, and the square that reaches it: a
+   measurement over those squares, not a bound. 'noise': the same for white noise uniform in -1 to 1
+   (numpy's default_rng(1)). 'impulse': the largest sample of the impulse response.
+   'bound': the L1 norm of the sum's impulse response, the most any input within full scale can reach.
+   'bands apart': the sum of the bands' own L1 norms, the bound when each band's gain moves on its own
+   within -1 to 1 (a compressor's makeup aside). 'a band': the largest L1 norm of one band's port, and
+   the highest a band's port went under the squares. The layouts:
+   'octave': crossovers between the lowest IEC octave centres from 31.6 Hz; 'third': a third of an
+   octave apart about 1 kHz; 'low third': a third of an octave apart from 22.4 Hz up, the lowest
+   third-octave bands' edges; 'wide': evenly in the logarithm from 40 Hz to 12 kHz.
+   (The tree here is scipy's digital filters; against the recurrence its bands differ by 8e-13 at most,
+   five bands in each layout over 3,000 frames of noise.)
+
+   octave:
+family  bands  square, dB  at, Hz  noise, dB  impulse, dB  bound, dB  bound, full scales  bands apart, dB  a band: bound, dB  under squares, dB  |h| in the last 1,000 frames
+------  -----  ----------  ------  ---------  -----------  ---------  ------------------  ---------------  -----------------  -----------------  ----------------------------
+LR4         2       +9.54      90      +1.68        -0.07     +11.32                3.68           +12.21              +9.39              +8.53                         2e-41
+LR4         3      +10.53      48      +2.88        -0.22     +13.85                4.93           +14.83             +10.68              +8.94                         4e-41
+LR4         4      +11.46     117      +4.00        -0.50     +15.59                6.02           +16.58             +11.09              +8.86                         9e-41
+LR4         5      +10.99     100      +4.70        -1.07     +16.90                7.00           +17.86             +11.05              +8.49                         1e-40
+LR4         6      +10.25     522      +5.36        -2.21     +17.91                7.86           +18.83             +10.63              +7.69                         2e-40
+LR4         7       +9.24    1043      +6.12        -4.24     +18.68                8.59           +19.60              +9.80              +6.24                         2e-40
+LR4         8       +7.95    1412      +5.57        -2.79     +19.21                9.13           +20.17              +8.25              +4.02                         2e-40
+LR4         9       +7.90    3000      +6.05        -4.96     +19.70                9.66           +20.73              +6.63              +1.15                         2e-40
+LR4        10       +7.72     114      +6.59        -6.11     +20.01               10.01           +21.17              +4.01              +1.15                         2e-40
+LR8         2      +10.80      35      +2.25        -0.13     +13.63                4.81           +14.77             +12.13              +9.31                         3e-22
+LR8         3      +11.73     100      +3.51        -0.40     +16.30                6.53           +17.53             +13.39              +9.81                         9e-22
+LR8         4      +11.42      81      +4.61        -0.93     +18.11                8.05           +19.31             +13.73             +10.10                         1e-21
+LR8         5      +10.55     175      +5.92        -1.98     +19.46                9.40           +20.62             +13.61              +9.73                         1e-21
+LR8         6       +9.59    1000      +6.17        -4.08     +20.48               10.57           +21.63             +13.08              +8.80                         2e-21
+LR8         7       +9.33     105      +5.79        -2.69     +21.28               11.59           +22.43             +12.16              +7.21                         2e-21
+LR8         8       +9.30      85      +6.59        -5.06     +22.08               12.70           +23.22             +11.33              +5.31                         2e-21
+LR8         9       +8.73     462      +7.10        -5.61     +22.50               13.33           +23.69              +9.16              +2.38                         2e-21
+LR8        10       +8.21     103      +7.45        -7.89     +22.88               13.93           +24.19              +6.62              +2.38                         2e-21
+
+   third:
+family  bands  square, dB  at, Hz  noise, dB  impulse, dB  bound, dB  bound, full scales  bands apart, dB  a band: bound, dB  under squares, dB  |h| in the last 1,000 frames
+------  -----  ----------  ------  ---------  -----------  ---------  ------------------  ---------------  -----------------  -----------------  ----------------------------
+LR4         2       +8.46    2000      +5.30        -1.61     +10.52                3.36           +11.51              +8.39              +7.36                        2e-320
+LR4         3       +9.02     774      +6.11        -3.24     +12.57                4.25           +13.47              +9.54              +6.91                        3e-319
+LR4         4       +9.36    1263      +5.43        -3.87     +13.86                4.93           +15.02             +10.26              +5.99                        1e-319
+LR4         5       +8.99    1600      +6.06        -2.98     +14.86                5.53           +16.00             +10.47              +5.28                        2e-318
+LR4         6       +7.93    1500      +5.75        -2.71     +15.61                6.03           +16.66             +10.49              +5.26                        6e-320
+LR4         7       +8.28    1143      +6.10        -2.86     +16.50                6.69           +17.51             +10.95              +5.63                        3e-319
+LR4         8       +7.88    1143      +6.70        -3.37     +17.24                7.28           +18.30             +11.09              +5.66                        9e-319
+LR4         9       +8.28     522      +7.13        -4.18     +17.86                7.81           +18.88             +10.89              +4.42                        2e-319
+LR4        10       +9.16     649      +6.30        -5.30     +18.44                8.36           +19.41             +10.85              +4.24                        8e-319
+LR8         2       +9.31     800      +6.31        -2.97     +12.59                4.26           +13.86             +10.87              +7.33                        3e-320
+LR8         3       +9.42    1500      +5.78        -3.21     +14.75                5.46           +16.15             +12.36              +7.77                        9e-320
+LR8         4       +8.29    1600      +6.48        -2.69     +16.09                6.38           +17.59             +13.05              +7.44                        2e-319
+LR8         5       +8.71    1412      +6.05        -3.27     +17.42                7.43           +18.86             +13.80              +7.39                        8e-319
+LR8         6       +8.66     276      +6.81        -4.54     +18.38                8.30           +19.77             +14.10              +7.75                        5e-313
+LR8         7       +8.17     706      +6.12        -4.62     +19.10                9.02           +20.47             +14.10              +7.31                        2e-278
+LR8         8       +8.08     130      +7.34        -4.20     +19.84                9.82           +21.17             +14.16              +7.17                        1e-247
+LR8         9       +9.13     229      +6.81        -4.73     +20.57               10.68           +21.84             +14.27              +6.65                        4e-220
+LR8        10       +8.21     200      +7.75        -6.04     +21.10               11.34           +22.33             +14.05              +5.62                        9e-196
+
+   low third:
+family  bands  square, dB  at, Hz  noise, dB  impulse, dB  bound, dB  bound, full scales  bands apart, dB  a band: bound, dB  under squares, dB  |h| in the last 1,000 frames
+------  -----  ----------  ------  ---------  -----------  ---------  ------------------  ---------------  -----------------  -----------------  ----------------------------
+LR4         2       +9.56      45      +1.17        -0.04     +11.33                3.69           +12.23              +9.41              +8.56                         4e-21
+LR4         3      +10.72      19      +1.84        -0.08     +13.72                4.85           +14.52             +11.12              +9.13                         6e-20
+LR4         4      +11.51      35      +2.58        -0.14     +15.20                5.76           +16.20             +12.21              +9.25                         3e-19
+LR4         5      +11.75      51      +3.20        -0.21     +16.31                6.54           +17.28             +12.75              +9.25                         5e-19
+LR4         6      +11.40      73      +3.06        -0.30     +17.22                7.26           +18.10             +13.19              +9.52                         2e-18
+LR4         7      +11.42      36      +3.42        -0.41     +18.00                7.94           +18.85             +13.57              +9.86                         4e-18
+LR4         8      +11.66      50      +3.62        -0.56     +18.68                8.59           +19.58             +13.77              +9.97                         7e-18
+LR4         9      +11.29      32      +3.81        -0.74     +19.29                9.22           +20.16             +13.79              +9.94                         1e-17
+LR4        10      +12.14      44      +4.38        -0.97     +19.85                9.83           +20.67             +13.85              +9.91                         1e-17
+LR8         2      +10.84      18      +1.49        -0.07     +13.66                4.82           +14.79             +12.17              +9.35                         3e-11
+LR8         3      +11.88      38      +2.49        -0.15     +16.15                6.42           +17.35             +14.16             +10.59                         3e-10
+LR8         4      +11.48      60      +2.70        -0.26     +17.69                7.66           +18.94             +15.23             +11.08                         1e-09
+LR8         5      +11.20      90      +3.23        -0.39     +18.84                8.75           +20.07             +15.86             +11.15                         3e-09
+LR8         6      +11.78      42      +3.42        -0.56     +19.78                9.75           +20.98             +16.29             +11.10                         6e-09
+LR8         7      +11.38      57      +3.69        -0.77     +20.59               10.70           +21.75             +16.59             +11.02                         2e-08
+LR8         8      +11.56      44      +4.38        -1.03     +21.30               11.61           +22.43             +16.77             +10.90                         2e-08
+LR8         9      +11.78      11      +5.11        -1.36     +21.93               12.49           +23.03             +16.86             +10.71                         3e-08
+LR8        10      +11.12      75      +5.61        -1.78     +22.50               13.33           +23.55             +16.90             +10.50                         5e-08
+
+   wide:
+family  bands  square, dB  at, Hz  noise, dB  impulse, dB  bound, dB  bound, full scales  bands apart, dB  a band: bound, dB  under squares, dB  |h| in the last 1,000 frames
+------  -----  ----------  ------  ---------  -----------  ---------  ------------------  ---------------  -----------------  -----------------  ----------------------------
+LR4         2       +8.81    1412      +4.45        -1.11     +10.77                3.45           +11.72              +8.70              +7.73                        6e-319
+LR4         3      +10.29      81      +2.80        -0.35     +12.01                3.99           +15.11             +10.11              +9.27                         2e-37
+LR4         4       +9.32      75      +4.93        -1.80     +15.25                5.79           +17.18              +7.55              +6.24                         3e-37
+LR4         5       +7.87      65      +6.42        -4.36     +16.61                6.77           +18.31              +6.03              +3.58                         4e-37
+LR4         6       +8.20     117      +6.22        -3.81     +17.68                7.66           +19.06              +4.44              +2.24                         6e-37
+LR4         7       +8.04      90      +6.66        -3.90     +18.24                8.17           +19.79              +3.55              +1.22                         1e-36
+LR4         8       +8.16     121      +6.68        -4.70     +18.95                8.87           +20.39              +3.33              +1.09                         2e-36
+LR4         9       +7.95      97      +6.99        -5.76     +19.62                9.57           +20.84              +3.35              +1.12                         2e-36
+LR4        10       +7.74     105      +6.34        -6.27     +19.99                9.98           +21.15              +3.05              +1.15                         4e-36
+LR8         2       +9.77     558      +5.41        -2.06     +12.90                4.42           +14.13             +11.26              +7.93                         0e+00
+LR8         3      +11.90      32      +5.67        -2.57     +14.99                5.62           +17.84             +13.14             +10.01                         6e-20
+LR8         4       +9.15     600      +5.93        -4.59     +17.61                7.60           +19.76             +10.37              +5.75                         6e-20
+LR8         5       +9.06     333      +7.06        -6.05     +19.18                9.10           +21.02              +8.58              +4.96                         7e-20
+LR8         6       +8.27      73      +6.59        -5.91     +20.12               10.14           +21.98              +7.45              +3.31                         1e-19
+LR8         7       +7.63      67      +8.11        -8.93     +21.21               11.50           +22.68              +6.50              +3.06                         2e-19
+LR8         8       +8.84      83      +6.97        -8.22     +21.76               12.24           +23.30              +5.80              +2.68                         2e-19
+LR8         9       +7.94      81      +7.82        -8.49     +22.43               13.23           +23.82              +5.94              +2.33                         2e-19
+LR8        10       +8.00      97      +7.62        -8.85     +22.80               13.80           +24.23              +6.06              +2.37                         4e-19
+
+   The largest of each over the layouts and 2 to 10 bands, and where:
+family                  dB over full scale  full scales  bands     layout
+------  --------------  ------------------  -----------  -----  ---------
+LR4           a square              +12.14         4.04     10  low third
+LR4              noise               +7.13         2.27      9      third
+LR4          the bound              +20.01        10.01     10     octave
+LR4        bands apart              +21.17        11.45     10     octave
+LR4     a band's bound              +13.85         4.93     10  low third
+LR8           a square              +11.90         3.93      3       wide
+LR8              noise               +8.11         2.54      7       wide
+LR8          the bound              +22.88        13.93     10     octave
+LR8        bands apart              +24.23        16.27     10       wide
+LR8     a band's bound              +16.90         7.00     10  low third
+   The bound grows with the count of bands in every layout: it is no property of the family alone.
+
+C. DC and a constant input, a two-way crossover. The low band's gain at DC is 1 and the high band's 0:
+   a constant goes to the low band alone, and the sum is the constant. In float32 a section's
+   integrators stop moving once g times what they add is under half a last bit of the state, so the
+   low band can come to rest short of the constant. The recurrence from rest under a constant c for
+   four seconds, then the largest over the last 1,000 frames of |low - c| / c, |high| / c and
+   |low + high - c| / c, dB ('exact' is 0; 'under -600' a value that is still falling to it).
+
+family     type  corner, Hz      c  low short of c, dB    high, dB  sum off c, dB
+------  -------  ----------  -----  ------------------  ----------  -------------
+LR4     float32          20      1               -83.5  under -600          -83.5
+LR4     float32          20    0.5               -83.5  under -600          -83.5
+LR4     float32          20  0.001               -83.9  under -600          -83.9
+LR4     float32         100      1              -101.7  under -600         -101.7
+LR4     float32         100    0.5              -101.7  under -600         -101.7
+LR4     float32         100  0.001              -100.8  under -600         -100.8
+LR4     float32        1000      1              -132.5  under -600         -132.5
+LR4     float32        1000    0.5              -132.5  under -600         -132.5
+LR4     float32        1000  0.001              -135.7  under -600         -135.7
+LR4      double          20      1              -280.2  under -600         -280.2
+LR4      double          20    0.5              -280.2  under -600         -280.2
+LR4      double          20  0.001              -261.1  under -600         -261.1
+LR4      double         100      1               exact  under -600          exact
+LR4      double         100    0.5               exact  under -600          exact
+LR4      double         100  0.001              -274.4  under -600         -274.4
+LR4      double        1000      1              -301.0  under -600         -301.0
+LR4      double        1000    0.5              -301.0  under -600         -301.0
+LR4      double        1000  0.001              -303.7  under -600         -303.7
+LR8     float32          20      1              -111.6  under -600         -111.6
+LR8     float32          20    0.5              -111.6  under -600         -111.6
+LR8     float32          20  0.001               -93.5  under -600          -93.5
+LR8     float32         100      1              -103.7  under -600         -103.7
+LR8     float32         100    0.5              -103.7  under -600         -103.7
+LR8     float32         100  0.001              -102.8  under -600         -102.8
+LR8     float32        1000      1              -119.4  under -600         -119.4
+LR8     float32        1000    0.5              -119.4  under -600         -119.4
+LR8     float32        1000  0.001              -122.5  under -600         -122.5
+LR8      double          20      1              -262.6  under -600         -262.6
+LR8      double          20    0.5              -262.6  under -600         -262.6
+LR8      double          20  0.001              -256.1  under -600         -256.1
+LR8      double         100      1              -283.8  under -600         -283.8
+LR8      double         100    0.5              -283.8  under -600         -283.8
+LR8      double         100  0.001              -296.4  under -600         -296.4
+LR8      double        1000      1              -313.1  under -600         -313.1
+LR8      double        1000    0.5              -313.1  under -600         -313.1
+LR8      double        1000  0.001              -301.2  under -600         -301.2
+
+   A step from 0 to 1 (a constant switched on): the highest each port and the sum go, against 1.
+family  corner, Hz     low  |high|   |sum|  sum, dB
+------  ----------  ------  ------  ------  -------
+LR4            100  1.0624  0.9817  1.0557    +0.47
+LR4           1000  1.0628  0.8310  1.0562    +0.48
+LR8            100  1.1429  0.9664  1.1675    +1.34
+LR8           1000  1.1435  0.7101  1.1685    +1.35
+
+   A tone under DC in float32: a 1 kHz tone of peak 0.001 through an LR4 at 100 Hz, alone and riding on a
+   constant of 0.5: the sum's gain at the tone, dB, by a fit of a sine, a cosine and a constant over
+   48,000 frames after 48,000 to settle; and the tone's error, the residue of that fit against the tone.
+   float32: alone: gain +0.00000 dB, residue -142.9 dB; on 0.5: gain -0.00023 dB, residue -82.1 dB
+   double: alone: gain +0.00000 dB, residue -257.4 dB; on 0.5: gain -0.00000 dB, residue -249.2 dB
+

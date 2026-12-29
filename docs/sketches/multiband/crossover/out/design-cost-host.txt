@@ -1,0 +1,16 @@
+Instructions a design on host, float: 32 designs each (crossover/out/icount-host.json).
+'numbers' is the latency, the two tails and the residue, a part of from_spec()'s count, and 'latency' a
+part of those: what is left of 'numbers' is the tails' and the residue's bound, its share of the whole
+beside it. 'from_table()' is given numbers made once. 'a buffer' is the static form's run of 64 stereo
+frames, and 'buffers' how many of them one from_spec() is.
+
+bands order  from_spec()      numbers    latency  the bound from_table()   a buffer  buffers
+    2 LR4          6,101        5,886      2,221        60%          132      9,534      0.6
+    3 LR4         17,681       17,264      8,122        52%          248     21,893      0.8
+    4 LR4         33,093       32,464     17,527        45%          361     32,820      1.0
+   10 LR4        218,118      216,107    149,820        30%        1,120    133,733      1.6
+    2 LR8         10,474       10,154      3,223        66%          235          -        -
+    3 LR8         30,544       29,907     11,963        59%          479          -        -
+    4 LR8         59,269       58,305     26,043        54%          712     73,144      0.8
+   10 LR8        398,986      396,059    224,939        43%        2,056          -        -
+catenae::svf_design<float, 1>::from_spec(), a low-pass: 18,246

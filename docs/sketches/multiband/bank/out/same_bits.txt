@@ -1,0 +1,39 @@
+The designs of an analyzer's two lists, at 07e11a7 and as they stand (bank/same_bits.sh).
+84 of 96 are the same bits. The others:
+before: float  31 bands x 1 at  44100 Hz by edges    refused at band 30
+before: float  10 bands x 1 at  44100 Hz by edges    refused at band 9
+now:    float  31 bands x 1 at  44100 Hz by edges    a02e5a9b2c6385b8
+now:    float  10 bands x 1 at  44100 Hz by edges    256849c75c4dcf67
+before: float  31 bands x 2 at  44100 Hz by edges    refused at band 30
+before: float  10 bands x 2 at  44100 Hz by edges    refused at band 9
+now:    float  31 bands x 2 at  44100 Hz by edges    a008a3b7c8f2939d
+now:    float  10 bands x 2 at  44100 Hz by edges    7d47c1cbc322a46e
+before: float  31 bands x 3 at  44100 Hz by edges    refused at band 30
+before: float  10 bands x 3 at  44100 Hz by edges    refused at band 9
+now:    float  31 bands x 3 at  44100 Hz by edges    1dc04148fa4229ff
+now:    float  10 bands x 3 at  44100 Hz by edges    b096a3acb8d0be3e
+before: double 31 bands x 1 at  44100 Hz by edges    refused at band 30
+before: double 10 bands x 1 at  44100 Hz by edges    refused at band 9
+now:    double 31 bands x 1 at  44100 Hz by edges    44a22e5765ff9ea0
+now:    double 10 bands x 1 at  44100 Hz by edges    1047aed95ef919b7
+before: double 31 bands x 2 at  44100 Hz by edges    refused at band 30
+before: double 10 bands x 2 at  44100 Hz by edges    refused at band 9
+now:    double 31 bands x 2 at  44100 Hz by edges    364a782312b574b3
+now:    double 10 bands x 2 at  44100 Hz by edges    e9b7126b69e0436b
+before: double 31 bands x 3 at  44100 Hz by edges    refused at band 30
+before: double 10 bands x 3 at  44100 Hz by edges    refused at band 9
+now:    double 31 bands x 3 at  44100 Hz by edges    716865a75770fa11
+now:    double 10 bands x 3 at  44100 Hz by edges    4bf450508e27d622
+Bands whose centre is past 0.49 of the rate and whose edges are both under the format's highest frequency:
+before: float  a band at 0.490245 of the rate, Q  87.7, by edges  3985cb5dcb6cbaea
+before: float  a band at 0.491018 of the rate, Q  55.5, by edges  2092b84d317dac3c
+before: float  a band at 0.492500 of the rate, Q 100.0, by edges  2393302ea5b21299
+before: double a band at 0.490245 of the rate, Q  87.7, by edges  3c9f0eee647137f0
+before: double a band at 0.491018 of the rate, Q  55.5, by edges  051c536d7c8b7b56
+before: double a band at 0.492500 of the rate, Q 100.0, by edges  b7f7bb3ff07da2d1
+now:    float  a band at 0.490245 of the rate, Q  87.7, by edges  refused at band 0
+now:    float  a band at 0.491018 of the rate, Q  55.5, by edges  refused at band 0
+now:    float  a band at 0.492500 of the rate, Q 100.0, by edges  refused at band 0
+now:    double a band at 0.490245 of the rate, Q  87.7, by edges  refused at band 0
+now:    double a band at 0.491018 of the rate, Q  55.5, by edges  refused at band 0
+now:    double a band at 0.492500 of the rate, Q 100.0, by edges  refused at band 0

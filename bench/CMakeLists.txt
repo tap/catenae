@@ -685,6 +685,12 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.SchroederImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_gate_schroeder>)
+    # The band lists, made in float at run time: no double's arithmetic (CAT-BANDS-012).
+    add_executable(catenae_gate_bands link_gate/bands.cpp)
+    target_link_libraries(catenae_gate_bands PRIVATE catenae_bench_support catenae::trap_handler)
+    add_test(NAME link_gate.BandsImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_gate_bands>)
     add_test(NAME link_gate.RecursiveFixedImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_recursive_fixed>)
@@ -790,7 +796,7 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     # program writes it, one object on the heap, is the gate's own proof: it must be refused.
     get_property(_probes GLOBAL PROPERTY CATENAE_PROBES)
     list(REMOVE_ITEM _probes strip_object)
-    set(_probe_objects $<TARGET_OBJECTS:catenae_gate_schroeder>)
+    set(_probe_objects $<TARGET_OBJECTS:catenae_gate_schroeder> $<TARGET_OBJECTS:catenae_gate_bands>)
     foreach(_probe IN LISTS _probes)
         list(APPEND _probe_objects $<TARGET_OBJECTS:catenae_probe_${_probe}>)
     endforeach()

@@ -1,0 +1,9 @@
+./build.sh third: built and passed
+    sketch: parts: third second
+    100% tests passed, 0 tests failed out of 1
+    [==========] Running 1 test from 1 test suite.
+    [ third ] built and run
+    [==========] 1 test from 1 test suite ran.
+    [  PASSED  ] 1 test.
+./build.sh all: stopped, as it must
+    CMake Error at broken/CMakeLists.txt:1:

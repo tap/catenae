@@ -8,13 +8,16 @@
 /// equations using trapezoidal integration and equivalent currents", Cytomic, 2013): six
 /// multiplications, two doublings and seven additions, each line one statement. The two states are
 /// the same quantities whatever `g` is, so a row that changes between frames does not reinterpret
-/// them (Zavalishin, "The Art of VA Filter Design", rev. 2.1.2, chapter 3). A floating format holds
-/// every word in the sample's type; a fixed one holds the row, `a1` and `a2` in an int32, the
-/// ramp's step in an int64 and the states in an int64, or in an int32 for q15. The damping of the
-/// words as they are held, `1 - a1 - g a2`, is half what a frame takes from the determinant of the
-/// section's transition, and is computed exactly, the same bits under any flags: each of its
-/// products is exact by Dekker's method ("A floating-point technique for extending the available
-/// precision", Numerische Mathematik 18, 1971).
+/// them (Zavalishin, "The Art of VA Filter Design", rev. 2.1.2, chapter 3). A frame is in two
+/// parts: `svf_advance` moves the states on and returns `v1` and `v2`, and `svf_frame` mixes them
+/// with the input, so what takes a section's nodes and no mix (`catenae/detail/band_nodes.h`) runs
+/// the advance `svf` runs. A floating format holds every word in the sample's type; a fixed one
+/// holds the row, `a1` and `a2` in an int32, the ramp's step in an int64 and the states in an
+/// int64, or in an int32 for q15. The damping of the words as they are held, `1 - a1 - g a2`, is
+/// half what a frame takes from the determinant of the section's transition, and is computed
+/// exactly, the same bits under any flags: each of its products is exact by Dekker's method ("A
+/// floating-point technique for extending the available precision", Numerische Mathematik 18,
+/// 1971).
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
@@ -37,6 +40,7 @@
 #include <type_traits>
 
 #include "catenae/check.h"
+#include "catenae/compiler.h"
 #include "catenae/detail/iir_fixed.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
@@ -94,15 +98,31 @@ namespace detail {
         return {a1, a2};
     }
 
+    /// What a frame's advance gives: the outputs of the section's two integrators.
+    template <typename T>
+    struct svf_nodes {
+        T v1; ///< the band-pass, of gain 1/k at the corner
+        T v2; ///< the low-pass
+    };
+
+    /// One frame's advance of one section: `v1` and `v2` for the input `v0`, the states `ic` moved
+    /// on, by the section's `g` and its derived pair; no mix is formed.
+    template <typename T>
+    CATENAE_ALWAYS_INLINE constexpr svf_nodes<T> svf_advance(T g, const svf_pair<T>& derived, svf_pair<T>& ic,
+                                                             T v0) noexcept {
+        const T v3 = v0 - ic[1];
+        const T v1 = derived[0] * ic[0] + derived[1] * v3;
+        const T v2 = ic[1] + g * v1;
+        ic[0]      = T{2} * v1 - ic[0];
+        ic[1]      = T{2} * v2 - ic[1];
+        return {v1, v2};
+    }
+
     /// One frame of one section: its output for the input `v0`, the states `ic` moved on.
     template <typename T>
     constexpr T svf_frame(const svf_row<T>& row, const svf_pair<T>& derived, svf_pair<T>& ic, T v0) noexcept {
-        const T v3 = v0 - ic[1];
-        const T v1 = derived[0] * ic[0] + derived[1] * v3;
-        const T v2 = ic[1] + row[0] * v1;
-        ic[0]      = T{2} * v1 - ic[0];
-        ic[1]      = T{2} * v2 - ic[1];
-        return row[2] * v0 + row[3] * v1 + row[4] * v2;
+        const svf_nodes<T> v = svf_advance(row[0], derived, ic, v0);
+        return row[2] * v0 + row[3] * v.v1 + row[4] * v.v2;
     }
 
     /// A section's row with `remaining` frames of ramp left: each word its goal less that many
@@ -437,12 +457,15 @@ namespace detail {
         return static_cast<std::int32_t>(twice > limit ? limit : (twice < -limit ? -limit : twice));
     }
 
-    /// One frame of one fixed section over int64 states, for an input within the joint's limit
-    /// and states within theirs: the states moved on, and `m0 v0 + m1 v1 + m2 v2` exactly, 26
-    /// fraction bits below a state's. `v1` is within the word by the limits; `v2` is clamped to
-    /// it, where `ic2` saturates whatever it was.
-    inline svf_sum svf_frame(const svf_row<std::int32_t>& row, const svf_pair<std::int32_t>& derived,
-                             svf_pair<std::int64_t>& ic, std::int64_t v0) noexcept {
+    /// One frame's advance of one fixed section over int64 states, for an input within the joint's
+    /// limit and states within theirs: `v1` and `v2` in a state's format, the states moved on. `v1`
+    /// is within the word by the limits; `v2` is clamped to it, where `ic2` saturates whatever it
+    /// was. Clang is told to inline it, and left to choose its q31 filters cost Hexagon more; GCC
+    /// chooses, and told to, its q31 ramps cost a Cortex-M more.
+    CATENAE_CLANG_ALWAYS_INLINE svf_nodes<std::int64_t> svf_advance(std::int32_t                  g,
+                                                                    const svf_pair<std::int32_t>& derived,
+                                                                    svf_pair<std::int64_t>&       ic,
+                                                                    std::int64_t                  v0) noexcept {
         constexpr std::int64_t most = std::numeric_limits<std::int64_t>::max();
         const std::int64_t     v3   = v0 - ic[1];
         svf_sum                s1{0, 0};
@@ -450,7 +473,7 @@ namespace detail {
         s1.add(derived[1], v3);
         const std::int64_t v1 = s1.rounded(30);
         svf_sum            s2{0, 0};
-        s2.add(row[0], v1);
+        s2.add(g, v1);
         s2.add_row_one(ic[1]);
         const std::int64_t v2 = s2.rounded(26, -most, most);
         if constexpr (k_audit_level) {
@@ -461,19 +484,13 @@ namespace detail {
         }
         ic[0] = svf_twice_less(v1, ic[0]);
         ic[1] = svf_twice_less(v2, ic[1]);
-        svf_sum out{0, 0};
-        out.add(row[2], v0);
-        out.add(row[3], v1);
-        out.carry();
-        out.add(row[4], v2);
-        return out;
+        return {v1, v2};
     }
 
-    /// The same frame over int32 states, q15's: every product int32 x int32 and every sum exact
-    /// in an int64, `v1`'s within 2^61 by the limits and the output's below 2^63 by
-    /// `svf_sum_fits`.
-    inline svf_sum64 svf_frame(const svf_row<std::int32_t>& row, const svf_pair<std::int32_t>& derived,
-                               svf_pair<std::int32_t>& ic, std::int32_t v0) noexcept {
+    /// The same advance over int32 states, q15's: every product int32 x int32 and every sum exact
+    /// in an int64, `v1`'s within 2^61 by the limits.
+    inline svf_nodes<std::int32_t> svf_advance(std::int32_t g, const svf_pair<std::int32_t>& derived,
+                                               svf_pair<std::int32_t>& ic, std::int32_t v0) noexcept {
         constexpr std::int64_t most = std::numeric_limits<std::int32_t>::max();
         const auto             v3   = static_cast<std::int32_t>(static_cast<std::int64_t>(v0) - ic[1]);
         svf_sum64              s1{0};
@@ -481,7 +498,7 @@ namespace detail {
         s1.add(derived[1], v3);
         const auto v1 = static_cast<std::int32_t>(s1.rounded(30));
         svf_sum64  s2{static_cast<std::int64_t>(ic[1]) * k_svf_row_one};
-        s2.add(row[0], v1);
+        s2.add(g, v1);
         const auto v2 = static_cast<std::int32_t>(s2.rounded(26, -most, most));
         if constexpr (k_audit_level) {
             // v1 = rnd(s1, 30) is within the word when its sum is within 2^61.
@@ -490,10 +507,31 @@ namespace detail {
         }
         ic[0] = svf_twice_less(v1, ic[0]);
         ic[1] = svf_twice_less(v2, ic[1]);
-        svf_sum64 out{0};
+        return {v1, v2};
+    }
+
+    /// One frame of one fixed section over int64 states: its advance, and `m0 v0 + m1 v1 + m2 v2`
+    /// exactly, 26 fraction bits below a state's.
+    inline svf_sum svf_frame(const svf_row<std::int32_t>& row, const svf_pair<std::int32_t>& derived,
+                             svf_pair<std::int64_t>& ic, std::int64_t v0) noexcept {
+        const svf_nodes<std::int64_t> v = svf_advance(row[0], derived, ic, v0);
+        svf_sum                       out{0, 0};
         out.add(row[2], v0);
-        out.add(row[3], v1);
-        out.add(row[4], v2);
+        out.add(row[3], v.v1);
+        out.carry();
+        out.add(row[4], v.v2);
+        return out;
+    }
+
+    /// The same frame over int32 states, q15's, its sum in an int64 and below 2^63 by
+    /// `svf_sum_fits`.
+    inline svf_sum64 svf_frame(const svf_row<std::int32_t>& row, const svf_pair<std::int32_t>& derived,
+                               svf_pair<std::int32_t>& ic, std::int32_t v0) noexcept {
+        const svf_nodes<std::int32_t> v = svf_advance(row[0], derived, ic, v0);
+        svf_sum64                     out{0};
+        out.add(row[2], v0);
+        out.add(row[3], v.v1);
+        out.add(row[4], v.v2);
         return out;
     }
 

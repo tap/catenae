@@ -212,6 +212,17 @@ catenae_add_test_image(catenae_tests_svf_control
 # test_svf_control.cpp reads the example's filter (examples/lfo_sweep.h).
 target_include_directories(catenae_tests_svf_control PRIVATE support fixtures ../examples)
 
+# The bands (CQ): the lists of band centres and their makers, the two forms of a redesign, and the
+# sections a crossover and a filter bank run, a state-variable section's nodes, the first-order
+# section and each order's lists, against svf and against closed forms. An image of its own, which
+# the crossover's battery joins.
+catenae_add_test_image(catenae_tests_crossover
+    SOURCES
+        test_band_nodes.cpp
+        test_bands.cpp
+        test_redesign.cpp)
+target_include_directories(catenae_tests_crossover PRIVATE support fixtures)
+
 # The control input (CC): the control port, a stage's controls, the chain's entries that pass
 # them, the holders that carry or refuse them, a generator's controls and the emit and overlay that
 # carry them, a holder found by the type of what it holds, events, and the harness's checks of

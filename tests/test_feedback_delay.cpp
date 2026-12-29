@@ -6,6 +6,7 @@
 // Copyright 2026 Timothy Place
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -23,6 +24,7 @@
 #include "catenae/delay.h"
 #include "catenae/feedback_delay.h"
 #include "catenae/gain.h"
+#include "catenae/mix.h"
 #include "catenae/named.h"
 #include "catenae/parallel.h"
 #include "catenae/steady.h"
@@ -331,6 +333,34 @@ namespace {
         static_assert(!catenae::holds_view<stage>::value && !catenae::is_chain<stage>::value, "its loop's");
         using chained = decltype(catenae::chain(catenae::gain<float, 1>(1.0f, 0)) | dc_blocker<float, 1>{});
         static_assert(catenae::is_chain<feedback_delay<float, 1, delay_read::hermite, chained>>::value, "its loop's");
+        static_assert(!catenae::is_size_exempt<stage>::value
+                          && catenae::is_size_exempt<feedback_delay<float, 1, delay_read::hermite, chained>>::value,
+                      "its loop's");
+    }
+
+    // Around a loop past 512 bytes that is no chain, a parallel of two matrices, the delay is past them too and is
+    // a stage: each stage in the loop is held to them, and what holds it is not.
+    //
+    // @relation(CAT-STAGE-007, CAT-FEEDBACK-DELAY-004, scope=function)
+    TEST(feedback_delay_harness, FollowsItsLoopInSize) {
+        using matrix = catenae::mix<float, 8, 8>;
+        using loop   = catenae::parallel<matrix, matrix>;
+        using stage  = feedback_delay<float, 16, delay_read::linear, loop>;
+        static_assert(sizeof(matrix) <= catenae::max_configuration_bytes
+                          && sizeof(stage) > catenae::max_configuration_bytes,
+                      "past a stage's size, and each stage it holds not");
+        static_assert(catenae::is_size_exempt<stage>::value && !catenae::is_chain<stage>::value, "its loop's");
+        static_assert(catenae::is_size_exempt<
+                          feedback_delay<float, 16, delay_read::linear, catenae::steady<catenae::chain<loop>>>>::value,
+                      "a steady's, which is its chain's");
+        std::array<float, 64> gains{};
+        for (std::size_t i = 0; i < gains.size(); ++i) {
+            gains[i] = 0.001f * static_cast<float>(i);
+        }
+        const auto d =
+            made<stage>(spec<float>(70, 0.37, 200, 48, 0.6, 0.5, 16), loop{matrix(gains, 0), matrix(gains, 0)});
+        EXPECT_TRUE(catenae_test::reset_ignores_storage(d, 300));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(d, 300));
     }
 
 

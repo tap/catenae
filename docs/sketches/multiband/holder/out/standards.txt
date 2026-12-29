@@ -1,0 +1,6 @@
+g++, C++17: 9 sources of holder/ compile (syntax alone, -Wall -Wextra -Wpedantic as errors)
+g++, C++20: 9 sources of holder/ compile (syntax alone, -Wall -Wextra -Wpedantic as errors)
+g++, C++23: 9 sources of holder/ compile (syntax alone, -Wall -Wextra -Wpedantic as errors)
+clang++-18, C++17: 9 sources of holder/ compile (syntax alone, -Wall -Wextra -Wpedantic as errors)
+clang++-18, C++20: 9 sources of holder/ compile (syntax alone, -Wall -Wextra -Wpedantic as errors)
+clang++-18, C++23: 9 sources of holder/ compile (syntax alone, -Wall -Wextra -Wpedantic as errors)

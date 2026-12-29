@@ -1,0 +1,17 @@
+A. Every band 1 frame in and 2 out, and by the caller: the holder and nested pairs
+  1:2, delays 2, 0, 1        7998 and 7998 values, what both give the same bits; tails 22 and 22; latency 21 +- 0 and 21 +- 0
+  1:2, delays 3, 2, 0, 1     10664 and 10672 values, what both give the same bits; tails 22 and 23; latency 22 +- 0 and 22 +- 0
+  by caller, 0, 10, 20       3993 and 3993 values, what both give the same bits; tails 20 and 20; latency 20 +- 20 and 20 +- 30
+  by caller, 0, 10, 20, 30   5364 and 5364 values, what both give the same bits; tails 30 and 30; latency 30 +- 30 and 30 +- 60
+
+B. The bytes of workspace
+  a band of gain | gain 516; each_band of 1, 4 and 8 of them 1032, 2580 and 4644
+  a band of steady<fft_fir> of 257 taps 3080; each_band of 8 24900
+
+C. Two mono-to-stereo copies side by side, handed to multiband_of() as its first part: made
+   its input left 1 and right 0, then 0 and 10; its output 1 1, then 10 10
+
+D. Two multibands in one chain, their bands named alike, and stage<1> of the whole
+  apply_design<low>(stage<1>(chain), 0.5): the first multiband's low band is at 0.5, the second's at 1
+
+E. A band whose tail never ends beside a delay of 10: the chain's tail is 10 frames in each_band and 10 in parallel

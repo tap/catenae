@@ -1,0 +1,16 @@
+Instructions a design on m4f, float: 32 designs each (crossover/out/icount-m4f.json).
+'numbers' is the latency, the two tails and the residue, a part of from_spec()'s count, and 'latency' a
+part of those: what is left of 'numbers' is the tails' and the residue's bound, its share of the whole
+beside it. 'from_table()' is given numbers made once. 'a buffer' is the static form's run of 64 stereo
+frames, and 'buffers' how many of them one from_spec() is.
+
+bands order  from_spec()      numbers    latency  the bound from_table()   a buffer  buffers
+    2 LR4          6,602        6,391      2,098        65%          130      5,321      1.2
+    3 LR4         19,228       18,824      7,767        58%          228      9,839      2.0
+    4 LR4         36,008       35,349     16,967        51%          328     22,323      1.6
+   10 LR4        235,166      233,093    146,784        37%        1,089    111,953      2.1
+    2 LR8         11,336       11,047      3,210        69%          203          -        -
+    3 LR8         33,225       32,606     12,080        62%          446          -        -
+    4 LR8         64,847       63,882     26,571        58%          641     62,497      1.0
+   10 LR8        434,239      431,402    232,046        46%        1,767          -        -
+catenae::svf_design<float, 1>::from_spec(), a low-pass: 18,692

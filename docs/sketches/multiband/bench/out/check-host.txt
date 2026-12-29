@@ -1,0 +1,96 @@
+crossover of 2 bands, order 4: at rest and static            768000 values, 0 differ
+crossover of 2 bands, order 4, mono: at rest and static      384000 values, 0 differ
+crossover of 3 bands, order 4: at rest and static           1152000 values, 0 differ
+crossover of 3 bands, order 4, mono: at rest and static      576000 values, 0 differ
+crossover of 4 bands, order 4: at rest and static           1536000 values, 0 differ
+crossover of 4 bands, order 4, mono: at rest and static      768000 values, 0 differ
+crossover of 5 bands, order 4: at rest and static           1920000 values, 0 differ
+crossover of 5 bands, order 4, mono: at rest and static      960000 values, 0 differ
+crossover of 6 bands, order 4: at rest and static           2304000 values, 0 differ
+crossover of 6 bands, order 4, mono: at rest and static     1152000 values, 0 differ
+crossover of 8 bands, order 4: at rest and static           3072000 values, 0 differ
+crossover of 8 bands, order 4, mono: at rest and static     1536000 values, 0 differ
+crossover of 2 bands, order 8: at rest and static            768000 values, 0 differ
+crossover of 2 bands, order 8, mono: at rest and static      384000 values, 0 differ
+crossover of 3 bands, order 8: at rest and static           1152000 values, 0 differ
+crossover of 3 bands, order 8, mono: at rest and static      576000 values, 0 differ
+crossover of 4 bands, order 8: at rest and static           1536000 values, 0 differ
+crossover of 4 bands, order 8, mono: at rest and static      768000 values, 0 differ
+crossover of 2 bands, order 1: at rest and static            768000 values, 0 differ
+crossover of 2 bands, order 1, mono: at rest and static      384000 values, 0 differ
+crossover of 2 bands, order 2: at rest and static            768000 values, 0 differ
+crossover of 2 bands, order 2, mono: at rest and static      384000 values, 0 differ
+crossover of 2 bands, order 3: at rest and static            768000 values, 0 differ
+crossover of 2 bands, order 3, mono: at rest and static      384000 values, 0 differ
+bank of 10 bands, sections 1: at rest and static            3840000 values, 0 differ
+bank of 31 bands, sections 1: at rest and static           11904000 values, 0 differ
+bank of 31 bands, sections 3: at rest and static           11904000 values, 0 differ
+each_band of 4 gains and parallels nested one a level       1536000 values, 0 differ
+each_band of 4 gains and parallels nested in halves         1536000 values, 0 differ
+each_band of 8 gains and parallels nested one a level       3072000 values, 0 differ
+each_band of 8 gains and parallels nested in halves         3072000 values, 0 differ
+today's composition, a band's sections in two stages and in one   384000 values, 0 differ
+multiband of 2 gains and today's composition, noise: 128000 values, at most 1.15e-06 apart, the largest 0.475
+multiband of 2 gains and today's composition, an impulse: 128000 values, at most 1.86e-07 apart, the largest 0.416
+multiband of 2 gains and today's composition, a constant 1: 128000 values, at most 5.96e-06 apart, the largest 0.528
+bank_tables.h's 31 bands of 3 sections and from_spec()'s   11904000 values, 0 differ
+-18 dB, 2 bands of order 4: a band's frames over the knee's foot; its reduction, dB, least and most
+   band 0:  19.1 %,   0.84 to  3.49
+   band 1:  95.4 %,  10.81 to 12.14
+-40 dB, 2 bands of order 4: a band's frames over the knee's foot; its reduction, dB, least and most
+   band 0:  98.8 %,  16.17 to 19.37
+   band 1: 100.0 %,  27.30 to 28.63
+-18 dB, 3 bands of order 4: a band's frames over the knee's foot; its reduction, dB, least and most
+   band 0:   0.0 %,   0.00 to  0.00
+   band 1:  81.3 %,   7.27 to  9.05
+   band 2:  91.6 %,   9.55 to 10.77
+-40 dB, 3 bands of order 4: a band's frames over the knee's foot; its reduction, dB, least and most
+   band 0:  89.4 %,   6.19 to 11.39
+   band 1:  99.9 %,  23.67 to 25.49
+   band 2:  99.9 %,  25.97 to 27.25
+-18 dB, 4 bands of order 4: a band's frames over the knee's foot; its reduction, dB, least and most
+   band 0:   0.0 %,   0.00 to  0.00
+   band 1:  10.1 %,   0.54 to  3.83
+   band 2:  77.5 %,   6.82 to  8.73
+   band 3:  91.3 %,   9.63 to 10.74
+-40 dB, 4 bands of order 4: a band's frames over the knee's foot; its reduction, dB, least and most
+   band 0:  89.4 %,   6.19 to 11.39
+   band 1:  98.5 %,  14.60 to 19.52
+   band 2:  99.8 %,  23.22 to 25.16
+   band 3:  99.9 %,  26.09 to 27.22
+-18 dB, 5 bands of order 4: a band's frames over the knee's foot; its reduction, dB, least and most
+   band 0:   0.0 %,   0.00 to  0.00
+   band 1:   0.4 %,   0.00 to  0.58
+   band 2:  23.6 %,   1.43 to  3.87
+   band 3:  71.8 %,   6.08 to  7.91
+   band 4:  91.1 %,   9.60 to 10.57
+-40 dB, 5 bands of order 4: a band's frames over the knee's foot; its reduction, dB, least and most
+   band 0:  89.3 %,   6.16 to 11.39
+   band 1:  95.5 %,  10.39 to 15.58
+   band 2:  99.1 %,  16.60 to 19.96
+   band 3:  99.8 %,  22.36 to 24.31
+   band 4:  99.9 %,  26.07 to 27.05
+-18 dB, 6 bands of order 4: a band's frames over the knee's foot; its reduction, dB, least and most
+   band 0:   0.0 %,   0.00 to  0.00
+   band 1:   0.0 %,   0.00 to  0.00
+   band 2:   2.3 %,   0.11 to  1.59
+   band 3:  26.7 %,   1.74 to  3.89
+   band 4:  64.5 %,   5.29 to  7.03
+   band 5:  91.2 %,   9.58 to 10.61
+-40 dB, 6 bands of order 4: a band's frames over the knee's foot; its reduction, dB, least and most
+   band 0:  89.3 %,   6.17 to 11.39
+   band 1:  92.8 %,   7.91 to 12.90
+   band 2:  97.2 %,  12.61 to 17.25
+   band 3:  99.1 %,  17.67 to 20.00
+   band 4:  99.7 %,  21.42 to 23.41
+   band 5: 100.0 %,  26.02 to 27.09
+-18 dB, 3 bands of order 8: a band's frames over the knee's foot; its reduction, dB, least and most
+   band 0:   0.0 %,   0.00 to  0.00
+   band 1:  82.5 %,   7.46 to  9.81
+   band 2:  91.8 %,  10.05 to 11.82
+-40 dB, 3 bands of order 8: a band's frames over the knee's foot; its reduction, dB, least and most
+   band 0:  91.2 %,   6.58 to 12.14
+   band 1:  99.9 %,  23.94 to 26.25
+   band 2:  99.9 %,  26.53 to 28.29
+at -40 dB every band's compressor is at work throughout
+every pair is as the rows take it

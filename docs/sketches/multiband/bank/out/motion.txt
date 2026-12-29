@@ -1,0 +1,128 @@
+A. One band ramped to a new design under a tone (model/q9_bank_motion.py says what each column is).
+
+move                order  length    jump    peak    Hz    over    Hz  settled
+------------------  -----  ------  ------  ------  ----  ------  ----  -------
+1 kHz a third up        2       0  -29.64   +0.00  1000   +1.62  2544      242
+1 kHz a third up        2      64  -34.24   +0.00  1000   +1.71  1122      278
+1 kHz a third up        2     480  -47.97   +0.00  1000   +2.75  1122      629
+1 kHz a third up        2    4800  -66.83   +0.00  1000   +3.00  1122     4834
+1 kHz an octave up      2       0  -18.15   +0.02  1000   +4.84  1414      152
+1 kHz an octave up      2      64  -25.76   +0.00  1000   +6.48  1414      198
+1 kHz an octave up      2     480  -38.25   +0.00  1000   +9.42  1414      585
+1 kHz an octave up      2    4800  -55.66   +0.00  1000  +10.08  1414     4835
+1 kHz to 8 kHz          2       0   -1.91   +0.29  1000   +8.88  2828       38
+1 kHz to 8 kHz          2      64  -14.45   +0.07  1000  +15.14  2828       94
+1 kHz to 8 kHz          2     480  -25.52   +0.01  1000  +18.73  2828      498
+1 kHz to 8 kHz          2    4800  -40.19   +0.00  1000  +19.83  2828     4800
+8 kHz to 1 kHz          2       0   -1.74   -0.00  1000  +10.47  2828      303
+8 kHz to 1 kHz          2      64  -14.66   +0.05  8000  +15.64  2828      361
+8 kHz to 1 kHz          2     480  -24.77   +0.02  8000  +19.20  2828      764
+8 kHz to 1 kHz          2    4800  -38.83   +0.01  3668  +19.93  2828     5053
+100 Hz a third up       2       0  -49.35   +0.00   100   +1.61   254     2418
+100 Hz a third up       2      64  -50.27   +0.00   100   +1.55   112     2450
+100 Hz a third up       2     480  -53.10   +0.00   100   +1.64   112     2684
+100 Hz a third up       2    4800  -67.97   +0.00   100   +2.75   112     6292
+Q 20 to 5 at 1 kHz      2       0    9.43  +11.96  1000  +11.96  1000      436
+Q 20 to 5 at 1 kHz      2      64  -26.61   +9.51  1000   +9.51  1000      469
+Q 20 to 5 at 1 kHz      2     480  -44.11   +4.23  1000   +4.23  1000      723
+Q 20 to 5 at 1 kHz      2    4800  -64.11   +1.02  1000   +1.02  1000     4816
+Q 5 to 20 at 1 kHz      2       0   -2.53   +0.00  1000   +0.00  1000     1322
+Q 5 to 20 at 1 kHz      2      64  -37.87   +0.00  1000   +0.00  1000     1356
+Q 5 to 20 at 1 kHz      2     480  -54.02   +0.00  1000   +0.00  1000     1644
+Q 5 to 20 at 1 kHz      2    4800  -67.45   +0.00  1000   +0.00  1000     5587
+1 kHz a third up        4       0  -29.21   +0.39  1260   +4.08  1731      367
+1 kHz a third up        4      64  -30.61   +0.38  1260   +2.26  1122      400
+1 kHz a third up        4     480  -42.92   +0.30  1260   +3.30  1122      756
+1 kHz a third up        4    4800  -62.38   +0.05  1070   +3.05  1122     4903
+1 kHz an octave up      4       0  -17.44   +0.37  2000  +11.59  1414      235
+1 kHz an octave up      4      64  -20.63   +0.35  2000  +14.13  1414      280
+1 kHz an octave up      4     480  -32.84   +0.33  2000  +19.16  1414      661
+1 kHz an octave up      4    4800  -50.86   +0.20  1122  +19.52  1414     4886
+1 kHz to 8 kHz          4       0   -0.98   +0.37  8000   +8.84  5657       58
+1 kHz to 8 kHz          4      64  -10.14   +0.37  8000  +16.45  5657      113
+1 kHz to 8 kHz          4     480  -20.50   +0.22  8000  +18.58  5657      516
+1 kHz to 8 kHz          4    4800  -34.61   +0.00  1000  +19.10  1414     4810
+8 kHz to 1 kHz          4       0   -1.35   +0.39  1000   +9.74  1414      468
+8 kHz to 1 kHz          4      64   -9.87   +0.41  1000  +16.84  5657      524
+8 kHz to 1 kHz          4     480  -19.82   +0.44  1000  +18.90  5657      927
+8 kHz to 1 kHz          4    4800  -33.40   +0.57  1000  +19.76  1414     5205
+100 Hz a third up       4       0  -49.20   +0.39   126   +4.07   173     3674
+100 Hz a third up       4      64  -49.27   +0.39   126   +4.03   173     3706
+100 Hz a third up       4     480  -50.13   +0.39   126   +2.62   173     3921
+100 Hz a third up       4    4800  -62.93   +0.30   126   +3.30   112     7570
+Q 20 to 5 at 1 kHz      4       0    8.92  +11.58  1000  +11.58  1000      626
+Q 20 to 5 at 1 kHz      4      64  -27.20  +11.01  1000  +11.01  1000      656
+Q 20 to 5 at 1 kHz      4     480  -44.70   +6.01  1000   +6.01  1000      922
+Q 20 to 5 at 1 kHz      4    4800  -64.69   +1.57  1000   +1.57  1000     4915
+Q 5 to 20 at 1 kHz      4       0   -2.66   +0.27  1000   +0.27  1000     1946
+Q 5 to 20 at 1 kHz      4      64  -38.55   +0.27  1000   +0.27  1000     1982
+Q 5 to 20 at 1 kHz      4     480  -53.05   +0.22  1000   +0.22  1000     2254
+Q 5 to 20 at 1 kHz      4    4800  -66.32   +0.09  1000   +0.09  1000     5820
+1 kHz a third up        6       0  -28.95   +0.75  1260   +5.55  1572      548
+1 kHz a third up        6      64  -29.29   +0.74  1260   +3.98  1572      583
+1 kHz a third up        6     480  -38.92   +0.81  1122   +3.82  1122      939
+1 kHz a third up        6    4800  -58.45   +0.13  1070   +3.13  1122     5063
+1 kHz an octave up      6       0  -17.23   +0.67  2000  +10.68  1587      347
+1 kHz an octave up      6      64  -18.31   +0.64  2000  +13.17  1587      391
+1 kHz an octave up      6     480  -29.12   +0.71  2000  +18.51  1587      776
+1 kHz an octave up      6    4800  -46.74   +0.55  1122  +18.76  1260     4994
+1 kHz to 8 kHz          6       0   -0.87   +0.69  8000   +5.04  9514       85
+1 kHz to 8 kHz          6      64   -7.31   +0.72  8000   +9.17  6727      139
+1 kHz to 8 kHz          6     480  -17.49   +0.56  8000  +10.91  6727      540
+1 kHz to 8 kHz          6    4800  -31.26   +0.12  1091  +10.58  1189     4827
+8 kHz to 1 kHz          6       0   -1.02   +0.71  1000   +5.69  1189      688
+8 kHz to 1 kHz          6      64   -7.27   +0.73  1000   +9.49  6727      748
+8 kHz to 1 kHz          6     480  -17.13   +0.79  1000  +11.26  6727     1155
+8 kHz to 1 kHz          6    4800  -30.05   +1.05  1000  +11.67  1189     5440
+100 Hz a third up       6       0  -48.95   +0.75   126   +5.54   157     5484
+100 Hz a third up       6      64  -48.95   +0.75   126   +5.51   157     5516
+100 Hz a third up       6     480  -49.13   +0.74   126   +4.58   157     5744
+100 Hz a third up       6    4800  -58.93   +0.80   112   +3.81   112     9400
+Q 20 to 5 at 1 kHz      6       0    8.78  +11.58  1000  +11.58  1000      916
+Q 20 to 5 at 1 kHz      6      64  -27.27  +11.36  1000  +11.36  1000      950
+Q 20 to 5 at 1 kHz      6     480  -40.93   +7.55  1000   +7.55  1000     1215
+Q 20 to 5 at 1 kHz      6    4800  -63.04   +2.16  1000   +2.16  1000     5111
+Q 5 to 20 at 1 kHz      6       0   -2.70   +0.51  1000   +0.51  1000     2736
+Q 5 to 20 at 1 kHz      6      64  -38.48   +0.51  1000   +0.51  1000     2769
+Q 5 to 20 at 1 kHz      6     480  -52.49   +0.41  1000   +0.41  1000     2899
+Q 5 to 20 at 1 kHz      6    4800  -63.21   +0.15  1000   +0.15  1000     6696
+
+B. Unlike bands, by their centres: the most any tone of 121 from 20 Hz to 20 kHz comes out at, dB,
+   and the tone, by the ramp's frames. Either band at rest passes 0 dB at most.
+
+move                                           order            a step               480              4800             48000
+256 Hz, Q 0.35 to 11.18                            2     -0.55 at   252    -0.02 at   252    -0.00 at   252    -0.00 at   252
+256 Hz, Q 0.35 to 11.18                            4     -0.07 at   252    +1.28 at   423    +2.67 at   399    +3.16 at   336
+256 Hz, Q 0.35 to 11.18                            6     +0.17 at   252    +1.04 at   423    +3.47 at   200    +4.76 at   212
+30 Hz, Q 0.45 to 13545 Hz, Q 7.51                  2     -0.50 at 13367    -0.02 at    30    -0.00 at    30    -0.00 at    30
+30 Hz, Q 0.45 to 13545 Hz, Q 7.51                  4     -0.05 at 13367   +11.11 at  6325   +11.47 at  4227   +11.52 at  2992
+30 Hz, Q 0.45 to 13545 Hz, Q 7.51                  6     +0.18 at 13367   +17.26 at  5971   +17.96 at  3991   +18.06 at  2825
+30 Hz, Q 7.51 to 13545 Hz, Q 7.51                  6     +0.18 at 13367    +0.70 at 13367    +0.78 at  5637    +0.78 at  1783
+
+   Bands of one Q by their edges, 121 tones from 2 kHz to 0.49 of the rate. The first two pairs' upper
+   edges are held there, so their dampings differ; the last's are not, one 27 Hz under it.
+
+move                                           order            a step               480              4800             48000
+Q 0.353, 7986 Hz to 23218 Hz                       2     +0.28 at 20793    +0.00 at 20370    +0.00 at 20370    -0.00 at 20370
+Q 0.353, 7986 Hz to 23218 Hz                       4     +9.75 at  2666    +2.75 at 20793    +2.75 at 19956    +2.76 at 19956
+Q 0.353, 7986 Hz to 23218 Hz                       6    +10.37 at  2895    +2.88 at  9144    +2.91 at  8958    +2.91 at  8958
+Q 0.353, 7986 Hz to 23218 Hz                       8    +12.80 at  3208    +5.51 at 22573    +5.52 at 22115    +5.52 at 22115
+Q 1.417, 17455 Hz to 23193 Hz                      8     +3.35 at 22115    +1.55 at 22573    +1.57 at 22573    +1.57 at 22573
+Q 1.618, 17329 Hz to 15172 Hz                      8    +16.26 at 16588    +0.13 at 21665    +0.31 at 22115    +0.34 at 21665
+
+C. 31 bands, 4,000 frames of noise and 40,000 of silence, a new design before every frame, each band's
+   centre drawn from 20 Hz to 20 kHz and its Q from 0.35 to 20: the most a band's first section's
+   ic1^2 + ic2^2 grows in a frame of silence, the largest output in the silence, and the last frame's.
+
+format  order  length  energy, a frame  largest output  output, 40,000 frames
+float       2       0           1.42e-07            4.36                0.0e+00
+float       6       0           1.42e-07            7.23                0.0e+00
+double      6       0           0.00e+00            7.23               2.7e-192
+float       2       5           1.84e-08            1.00                0.0e+00
+float       6       5           1.84e-08            2.74                0.0e+00
+double      6       5           0.00e+00            2.74               5.4e-223
+float       2     480           5.08e-08            0.58                0.0e+00
+float       6     480           5.08e-08            1.26                0.0e+00
+double      6     480           0.00e+00            1.26               3.5e-227
+
+Section A beside model/out/q9_bank_motion.txt: 84 rows here and 84 there; the most they differ by is 0.00 dB in the jump, 0.00 in the peak, 0.00 over the louder rest and 0 frames in the settling.

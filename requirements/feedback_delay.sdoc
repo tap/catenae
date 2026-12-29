@@ -78,7 +78,7 @@ line to zero, resets the loop stage and brings the read point, the feedback and 
 the design's, so that what follows is the same bits as from a fresh state. Its ``from_spec()``
 returns the stage of the designer's design or the status, with a default loop stage or a given one.
 It meets the stage contract alone and inside a chain, ``steady``, ``named`` and ``parallel``, and
-``holds_view`` and ``is_chain`` are its loop stage's.
+``holds_view``, ``is_chain`` and ``is_size_exempt`` are its loop stage's.
 <<<
 
 [REQUIREMENT]

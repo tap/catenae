@@ -1,0 +1,244 @@
+Question 3: band centres
+
+A. The centres and their labels. RECALLED, NOT READ: the formulas (IEC 61260-1:2014, base 10, G = 10^(3/10),
+   reference 1000 Hz) and the labels (the preferred numbers 1, 1.25, 1.6, 2, 2.5, 3.15, 4, 5, 6.3, 8 in
+   each decade) are written here from memory of the standard; no copy of it was open. 'off' is the
+   label against the exact centre.
+
+   The octave series, 1000 * 10^(3n/10), n = -6 to 4:
+n   label  exact centre, Hz       off  lower edge  upper edge
+--  -----  ----------------  --------  ----------  ----------
+-6     16           15.8489  +0.953 %      11.220      22.387
+-5   31.5           31.6228  -0.388 %      22.387      44.668
+-4     63           63.0957  -0.152 %      44.668      89.125
+-3    125          125.8925  -0.709 %      89.125     177.828
+-2    250          251.1886  -0.473 %     177.828     354.813
+-1    500          501.1872  -0.237 %     354.813     707.946
+0    1000         1000.0000  +0.000 %     707.946    1412.538
+1    2000         1995.2623  +0.237 %    1412.538    2818.383
+2    4000         3981.0717  +0.475 %    2818.383    5623.413
+3    8000         7943.2823  +0.714 %    5623.413   11220.185
+4   16000        15848.9319  +0.953 %   11220.185   22387.211
+   the label furthest from its centre, n = -40 to 20: 0.953 %
+
+   The third-octave series, 1000 * 10^(n/10), n = -20 to 13:
+n    label  exact centre, Hz       off  lower edge  upper edge
+---  -----  ----------------  --------  ----------  ----------
+-20     10           10.0000  +0.000 %       8.913      11.220
+-19   12.5           12.5893  -0.709 %      11.220      14.125
+-18     16           15.8489  +0.953 %      14.125      17.783
+-17     20           19.9526  +0.237 %      17.783      22.387
+-16     25           25.1189  -0.473 %      22.387      28.184
+-15   31.5           31.6228  -0.388 %      28.184      35.481
+-14     40           39.8107  +0.475 %      35.481      44.668
+-13     50           50.1187  -0.237 %      44.668      56.234
+-12     63           63.0957  -0.152 %      56.234      70.795
+-11     80           79.4328  +0.714 %      70.795      89.125
+-10    100          100.0000  +0.000 %      89.125     112.202
+-9     125          125.8925  -0.709 %     112.202     141.254
+-8     160          158.4893  +0.953 %     141.254     177.828
+-7     200          199.5262  +0.237 %     177.828     223.872
+-6     250          251.1886  -0.473 %     223.872     281.838
+-5     315          316.2278  -0.388 %     281.838     354.813
+-4     400          398.1072  +0.475 %     354.813     446.684
+-3     500          501.1872  -0.237 %     446.684     562.341
+-2     630          630.9573  -0.152 %     562.341     707.946
+-1     800          794.3282  +0.714 %     707.946     891.251
+0     1000         1000.0000  +0.000 %     891.251    1122.018
+1     1250         1258.9254  -0.709 %    1122.018    1412.538
+2     1600         1584.8932  +0.953 %    1412.538    1778.279
+3     2000         1995.2623  +0.237 %    1778.279    2238.721
+4     2500         2511.8864  -0.473 %    2238.721    2818.383
+5     3150         3162.2777  -0.388 %    2818.383    3548.134
+6     4000         3981.0717  +0.475 %    3548.134    4466.836
+7     5000         5011.8723  -0.237 %    4466.836    5623.413
+8     6300         6309.5734  -0.152 %    5623.413    7079.458
+9     8000         7943.2823  +0.714 %    7079.458    8912.509
+10   10000        10000.0000  +0.000 %    8912.509   11220.185
+11   12500        12589.2541  -0.709 %   11220.185   14125.375
+12   16000        15848.9319  +0.953 %   14125.375   17782.794
+13   20000        19952.6231  +0.237 %   17782.794   22387.211
+   the label furthest from its centre, n = -40 to 20: 0.953 %
+
+   The same centres made in float32 (np.float32's power), the furthest from the double, third-octaves
+   n = -20 to 13: 1.3e-07 of the centre; float32's own spacing is 6.0e-08.
+
+B. The rule, in two forms for the design to choose between. In both, the octave series is tried and
+   then the third-octave series, and a series is taken when both ends are found in it and the bands
+   from one to the other, ends included, are the count; else the call is refused.
+   'tolerance': an end is found when it is within 1 % of an exact centre of the series, whatever
+   number was written; so 31.9 stands for the 31.5 Hz band, and a centre in any decade is found.
+   'label': an end is found when it is exactly one of the series' labels, a table: the octave labels
+   16 to 16000 Hz (11 of them) and the third-octave labels 10 to 20000 Hz (34).
+   The table's range is this model's choice. Before either: a count that is no whole number or is below
+   1, an end that is not a finite frequency above 0, and ends out of order are refused, each by name.
+   (An octave centre is a third-octave centre too, but the two counts agree only at one band; a count
+   of 1 with both ends at one centre gives that centre, of the octave series where it is in it.)
+
+(count, low, high)                                                                                                        tolerance                                                                                   label
+-------------------  --------------------------------------------------------------------------------------------------------------  --------------------------------------------------------------------------------------
+(10, 31.5, 16000)                                                                                    octave, 31.623 to 15848.932 Hz                                                          octave, 31.623 to 15848.932 Hz
+(31, 20, 20000)                                                                                third-octave, 19.953 to 19952.623 Hz                                                    third-octave, 19.953 to 19952.623 Hz
+(11, 16, 16000)                                                                                      octave, 15.849 to 15848.932 Hz                                                          octave, 15.849 to 15848.932 Hz
+(9, 63, 16000)                                                                                       octave, 63.096 to 15848.932 Hz                                                          octave, 63.096 to 15848.932 Hz
+(3, 250, 1000)                                                                                       octave, 251.189 to 1000.000 Hz                                                          octave, 251.189 to 1000.000 Hz
+(30, 25, 20000)                                                                                third-octave, 25.119 to 19952.623 Hz                                                    third-octave, 25.119 to 19952.623 Hz
+(4, 100, 200)                                                                                   third-octave, 100.000 to 199.526 Hz                                                     third-octave, 100.000 to 199.526 Hz
+(1, 1000, 1000)                                                                                     octave, 1000.000 to 1000.000 Hz                                                         octave, 1000.000 to 1000.000 Hz
+(1, 1250, 1250)                                                                               third-octave, 1258.925 to 1258.925 Hz                                                   third-octave, 1258.925 to 1258.925 Hz
+(10, 31.623, 15849)                                                                                  octave, 31.623 to 15848.932 Hz                                       refused: the low end is no label in either series
+(10, 31.9, 16000)                                                                                    octave, 31.623 to 15848.932 Hz                                       refused: the low end is no label in either series
+(10, 31.31, 16000)                                                                                   octave, 31.623 to 15848.932 Hz                                       refused: the low end is no label in either series
+(10, 31.5, 15700)                                                                                    octave, 31.623 to 15848.932 Hz                                      refused: the high end is no label in either series
+(10, 31.5, 16007)                                                                                    octave, 31.623 to 15848.932 Hz                                      refused: the high end is no label in either series
+(10, 31.25, 16000)                                                 refused: the low end is within 1 % of no centre in either series                                       refused: the low end is no label in either series
+(10, 32, 16000)                                                    refused: the low end is within 1 % of no centre in either series                                       refused: the low end is no label in either series
+(10, 30, 16000)                                                    refused: the low end is within 1 % of no centre in either series                                       refused: the low end is no label in either series
+(10, 31.5, 15000)                                                 refused: the high end is within 1 % of no centre in either series                                      refused: the high end is no label in either series
+(10, 31.5, 8000)                             refused: octave: the ends are 9 bands apart; third-octave: the ends are 25 bands apart  refused: octave: the ends are 9 bands apart; third-octave: the ends are 25 bands apart
+(31, 20, 16000)                  refused: octave: the low end is within 1 % of no centre; third-octave: the ends are 30 bands apart     refused: octave: the low end is no label; third-octave: the ends are 30 bands apart
+(6, 100, 1000)                   refused: octave: the low end is within 1 % of no centre; third-octave: the ends are 11 bands apart     refused: octave: the low end is no label; third-octave: the ends are 11 bands apart
+(24, 80, 12000)      refused: octave: the low end is within 1 % of no centre; third-octave: the high end is within 1 % of no centre        refused: octave: the low end is no label; third-octave: the high end is no label
+(11, 31.5, 31500)                                                                                    octave, 31.623 to 31622.777 Hz                                      refused: the high end is no label in either series
+(43, 1.25, 20000)                                                                               third-octave, 1.259 to 19952.623 Hz                                       refused: the low end is no label in either series
+(10, 16000, 31.5)                                                                                refused: the ends are out of order                                                      refused: the ends are out of order
+(0, 31.5, 16000)                                                                                  refused: the count is less than 1                                                       refused: the count is less than 1
+(10.5, 31.5, 16000)                                                                           refused: the count is no whole number                                                   refused: the count is no whole number
+(10, nan, 16000)                                                                refused: the low end is no finite frequency above 0                                     refused: the low end is no finite frequency above 0
+(10, 31.5, inf)                                                                refused: the high end is no finite frequency above 0                                    refused: the high end is no finite frequency above 0
+(10, -31.5, 16000)                                                              refused: the low end is no finite frequency above 0                                     refused: the low end is no finite frequency above 0
+(10, 0, 16000)                                                                  refused: the low end is no finite frequency above 0                                     refused: the low end is no finite frequency above 0
+
+   nominal(10, 31.5, 16000): the 10 octave centres, Hz
+     31.623 63.096 125.893 251.189 501.187 1000.000 1995.262 3981.072 7943.282 15848.932
+   equal to 1000 * 10^(3n/10) for n = -5 to 4: True; the label form gives the same list: True
+   nominal(31, 20, 20000): the 31 third-octave centres, Hz
+     19.953 25.119 31.623 39.811 50.119 63.096 79.433 100.000 125.893 158.489 199.526 251.189 316.228
+     398.107 501.187 630.957 794.328 1000.000 1258.925 1584.893 1995.262 2511.886 3162.278 3981.072 5011.872
+     6309.573 7943.282 10000.000 12589.254 15848.932 19952.623
+   equal to 1000 * 10^(n/10) for n = -17 to 13: True; the label form gives the same list: True
+
+   Every label of the table is found by both forms at its own band: True
+
+   How wide the tolerance may be. What a caller might write for the 31.5 Hz and 63 Hz octave bands and
+   the 16 Hz one, against the exact centre:
+written     centre       off   at 1 %   at 2 %    label
+-------  ---------  --------  -------  -------  -------
+31.5        31.623  -0.388 %    found    found    found
+31.623      31.623  +0.001 %    found    found  refused
+31.25       31.623  -1.179 %  refused    found  refused
+31.31       31.623  -0.989 %    found    found  refused
+31.9        31.623  +0.877 %    found    found  refused
+32          31.623  +1.193 %  refused    found  refused
+30          31.623  -5.132 %  refused  refused  refused
+63          63.096  -0.152 %    found    found    found
+62.5        63.096  -0.944 %    found    found  refused
+64          63.096  +1.433 %  refused    found  refused
+60          63.096  -4.906 %  refused  refused  refused
+16          15.849  +0.953 %    found    found    found
+15.625      15.849  -1.413 %  refused    found  refused
+16000    15848.932  +0.953 %    found    found    found
+16007    15848.932  +0.997 %    found    found  refused
+16384    15848.932  +3.376 %  refused  refused  refused
+   Half a third-octave step is 12.2 %, so no tolerance below that is ambiguous.
+   The label furthest from its centre is 0.953 % off (section A), so a tolerance of 1 % clears it by 0.047 % of the centre.
+
+   The tolerance's test with every operation in float32 finds each label of the table at its band: True;
+   and refuses 31.25, 32, 64 and 15.625 as the double does: True.
+
+C. The log-even maker: the first centre is the low number and the last the high one, each copied, and
+   the centres between are low * exp(i * ln(high / low) / (count - 1)).
+
+   log_even(10, 31.5, 16000): ends exact: True; a step is a ratio of 1.998230, 0.9987 octaves
+     31.500 62.944 125.777 251.332 502.218 1003.548 2005.319 4007.089 8007.086 16000.000
+   log_even(24, 80, 12000): ends exact: True; a step is a ratio of 1.243405, 0.3143 octaves
+     80.000 99.472 123.685 153.790 191.223 237.768 295.642 367.603 457.079 568.334 706.670 878.677 ...
+   log_even(4, 100, 8000): ends exact: True; a step is a ratio of 4.308869, 2.1073 octaves
+     100.000 430.887 1856.636 8000.000
+   log_even(2, 200, 2000): ends exact: True; a step is a ratio of 10.000000, 3.3219 octaves
+     200.000 2000.000
+
+   The two makers on the same call, (10, 31.5, 16000):
+band    nominal   log_even  log_even against nominal
+----  ---------  ---------  ------------------------
+0        31.623     31.500                  -0.388 %
+1        63.096     62.944                  -0.240 %
+2       125.893    125.777                  -0.092 %
+3       251.189    251.332                  +0.057 %
+4       501.187    502.218                  +0.206 %
+5      1000.000   1003.548                  +0.355 %
+6      1995.262   2005.319                  +0.504 %
+7      3981.072   4007.089                  +0.654 %
+8      7943.282   8007.086                  +0.803 %
+9     15848.932  16000.000                  +0.953 %
+   Why the ends are copied and not computed: the formula at i = count - 1, every operation in the type,
+(count, low, high)  last centre by the formula, float32              double
+------------------  -----------------------------------  ------------------
+(10, 31.5, 16000)                            15999.9971  16000.000000000004
+(24, 80, 12000)                         12000 (the end)  11999.999999999998
+(31, 20, 20000)                               20000.002  19999.999999999996
+
+   What it refuses, each by name:
+(count, low, high)
+-------------------  ----------------------------------------------------
+(1, 100, 200)                           refused: the count is less than 2
+(1, 100, 100)                           refused: the count is less than 2
+(0, 100, 200)                           refused: the count is less than 2
+(2.5, 100, 200)                     refused: the count is no whole number
+(3, 100, 100)                         refused: the ends are not ascending
+(4, 200, 100)                         refused: the ends are not ascending
+(4, 0, 100)           refused: the low end is no finite frequency above 0
+(4, -100, 100)        refused: the low end is no finite frequency above 0
+(3, nan, 100)         refused: the low end is no finite frequency above 0
+(3, 100, inf)        refused: the high end is no finite frequency above 0
+(3, 1e-300, 1e+300)                refused: the ends' ratio is not finite
+
+D. The crossovers of a list: the geometric mean of each pair of neighbouring centres. For a series
+   of 1/b octave bands these are the bands' shared edges.
+
+   The octave list of nominal(10, 31.5, 16000), its 9 crossovers:
+    below, Hz  above, Hz  crossover, Hz  against the edge  cycles per sample at 44.1 kHz  at 48 kHz  at 96 kHz
+--  ---------  ---------  -------------  ----------------  -----------------------------  ---------  ---------
+x1     31.623     63.096         44.668          +0.0e+00                      0.0010129  0.0009306  0.0004653
+x2     63.096    125.893         89.125          +0.0e+00                      0.0020210  0.0018568  0.0009284
+x3    125.893    251.189        177.828          -1.1e-16                      0.0040324  0.0037047  0.0018524
+x4    251.189    501.187        354.813          +0.0e+00                      0.0080457  0.0073919  0.0036960
+x5    501.187   1000.000        707.946          +2.2e-16                      0.0160532  0.0147489  0.0073744
+x6   1000.000   1995.262       1412.538          -1.1e-16                      0.0320303  0.0294279  0.0147139
+x7   1995.262   3981.072       2818.383          +0.0e+00                      0.0639089  0.0587163  0.0293582
+x8   3981.072   7943.282       5623.413          +0.0e+00                      0.1275150  0.1171544  0.0585772
+x9   7943.282  15848.932      11220.185          -1.1e-16                      0.2544260  0.2337538  0.1168769
+   each is 1000 * 10^(3 (2n + 1) / 20), n = -5 to 3: 2.2e-16 at worst
+   The third-octave list of nominal(31, 20, 20000) has 30 crossovers, 22.387 Hz to 17782.794 Hz;
+   the top band's upper edge is 22387.2 Hz, above Nyquist at 44.1 kHz (22050 Hz).
+
+E. The rate. The makers work in hertz and know no rate, and the list they return carries neither its
+   series (so no band's width) nor a rate. A design takes cycles per sample, so the rate enters where a
+   design is made, and there a list may hold what the rate cannot: how many of its centres, of its
+   crossovers and, for a fractional-octave bank, of its bands' upper edges are at or past Nyquist.
+
+list                                       rate  centres  centres past  crossovers past  upper edges past  top centre, Hz  top crossover, Hz  top upper edge, Hz
+----------------------------------------  -----  -------  ------------  ---------------  ----------------  --------------  -----------------  ------------------
+nominal(10, 31.5, 16000)                  16000       10             1                1                 2         15848.9            11220.2             22387.2
+nominal(10, 31.5, 16000)                  32000       10             0                0                 1         15848.9            11220.2             22387.2
+nominal(10, 31.5, 16000)                  44100       10             0                0                 1         15848.9            11220.2             22387.2
+nominal(10, 31.5, 16000)                  48000       10             0                0                 0         15848.9            11220.2             22387.2
+nominal(10, 31.5, 16000)                  96000       10             0                0                 0         15848.9            11220.2             22387.2
+nominal(31, 20, 20000)                    16000       31             4                4                 5         19952.6            17782.8             22387.2
+nominal(31, 20, 20000)                    32000       31             1                1                 2         19952.6            17782.8             22387.2
+nominal(31, 20, 20000)                    44100       31             0                0                 1         19952.6            17782.8             22387.2
+nominal(31, 20, 20000)                    48000       31             0                0                 0         19952.6            17782.8             22387.2
+nominal(31, 20, 20000)                    96000       31             0                0                 0         19952.6            17782.8             22387.2
+nominal(11, 31.5, 31500), tolerance form  16000       11             2                2                 3         31622.8            22387.2             44668.4
+nominal(11, 31.5, 31500), tolerance form  32000       11             1                1                 2         31622.8            22387.2             44668.4
+nominal(11, 31.5, 31500), tolerance form  44100       11             1                1                 2         31622.8            22387.2             44668.4
+nominal(11, 31.5, 31500), tolerance form  48000       11             1                0                 1         31622.8            22387.2             44668.4
+nominal(11, 31.5, 31500), tolerance form  96000       11             0                0                 0         31622.8            22387.2             44668.4
+log_even(24, 80, 12000)                   16000       24             2                2                 -         12000.0            10761.6                   -
+log_even(24, 80, 12000)                   32000       24             0                0                 -         12000.0            10761.6                   -
+log_even(24, 80, 12000)                   44100       24             0                0                 -         12000.0            10761.6                   -
+log_even(24, 80, 12000)                   48000       24             0                0                 -         12000.0            10761.6                   -
+log_even(24, 80, 12000)                   96000       24             0                0                 -         12000.0            10761.6                   -
+   A crossover needs its crossovers under Nyquist, a bank each band's upper edge (question 5): at 44.1 kHz
+   the crossovers of both standard lists fit, and one band of each list has no design from its edges.
+

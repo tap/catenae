@@ -19,8 +19,8 @@ KIND: Promise
 WHEN: A stage is named, ``named<Name, Stage>``.
 THEN: >>>
 It meets the stage contract as ``Stage`` does: ``Stage``'s ports, numbers, state and workspace,
-its size and its bits; it is trivially copyable, and ``is_chain`` and ``holds_view`` say of it
-what they say of ``Stage``.
+its size and its bits; it is trivially copyable, and ``is_chain``, ``is_size_exempt`` and
+``holds_view`` say of it what they say of ``Stage``.
 <<<
 
 [REQUIREMENT]

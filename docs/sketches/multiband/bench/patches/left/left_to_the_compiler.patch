@@ -1,0 +1,40 @@
+--- a/include/sketch/filter_bank.h
++++ b/include/sketch/filter_bank.h
+@@ -595,7 +595,7 @@
+         /// `-Os` a compiler leaves either out of line where two loops call it, as the ramping form's two
+         /// do (bank/README.md, "At MinSizeRel").
+         template <typename T, std::size_t Sections>
+-        constexpr CATENAE_ALWAYS_INLINE T band_frame(const std::array<band_section<T>, Sections>& words,
++        constexpr T band_frame(const std::array<band_section<T>, Sections>& words,
+                                                      std::array<pair<T>, Sections>& ic, T x) noexcept {
+             for (std::size_t s = 0; s < Sections; ++s) {
+                 const band_section<T>& w = words[s];
+@@ -666,7 +666,7 @@
+         /// A section's moving words with `left` frames of ramp left: each the goal less the step times
+         /// the frames left, `g` and `k` not below their lower ends; the goal itself with none left.
+         template <typename T>
+-        CATENAE_ALWAYS_INLINE std::array<T, 3> band_word_at(const band_ramp<T>& r, std::uint32_t left) noexcept {
++        std::array<T, 3> band_word_at(const band_ramp<T>& r, std::uint32_t left) noexcept {
+             if (left == 0) {
+                 return r.goal;
+             }
+--- a/include/sketch/nodes.h
++++ b/include/sketch/nodes.h
+@@ -115,7 +115,7 @@
+     /// leaves a frame of this size out of line, which cost a crossover three to five times its
+     /// instructions on a core with an FPU (crossover/README.md).
+     template <typename T>
+-    constexpr CATENAE_ALWAYS_INLINE two_pole_nodes<T> two_pole_tick(T g, T k, const pair<T>& derived, pair<T>& ic,
++    constexpr two_pole_nodes<T> two_pole_tick(T g, T k, const pair<T>& derived, pair<T>& ic,
+                                                                     T x) noexcept {
+         const T v3 = x - ic[1];
+         const T v1 = derived[0] * ic[0] + derived[1] * v3;
+@@ -129,7 +129,7 @@
+     /// The section's all-pass from a frame's input and nodes, in the kernel's own form, `x - (2 k)
+     /// band`: what `svf` forms for its all-pass mix.
+     template <typename T>
+-    constexpr CATENAE_ALWAYS_INLINE T two_pole_allpass(T k, T x, const two_pole_nodes<T>& nodes) noexcept {
++    constexpr T two_pole_allpass(T k, T x, const two_pole_nodes<T>& nodes) noexcept {
+         return x - (T{2} * k) * nodes.band;
+     }
+ 

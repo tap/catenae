@@ -1,0 +1,39 @@
+Instructions a mono frame, calls of 64 frames, at MinSizeRel: a section's frame and a ramp's word left to
+the compiler, always inlined as the header has them, and the same at Release (bank/out/icount-KEY.json);
+and whether the rows' checksums are the same. A workload is built with the compiler's own contraction, so on
+a core with a fused multiply-add a Release row may round apart from an -Os one
+  host: 19 rows, the first two's checksums the same, Release's the same
+    the static form, 10 bands of 1 section       243.9     243.9     234.7   1.00 times inlined
+    the static form, 31 bands of 3              2363.2    2363.2    1702.6   1.00 times inlined
+    the ramping form at rest, 10 of 1            379.6     249.2     237.8   1.52 times inlined
+    the ramping form at rest, 31 of 3           2754.8    2411.4    1817.7   1.14 times inlined
+    a frame of a ramp, 10 of 1                   920.9     530.7     530.6   1.74 times inlined
+    a frame of a ramp, 31 of 3                  9400.0    6296.2    4216.0   1.49 times inlined
+  m4-softfp: 19 rows, the first two's checksums the same, Release's the same
+    the static form, 10 bands of 1 section      4954.0    4954.0    4852.2   1.00 times inlined
+    the static form, 31 bands of 3             45321.6   45321.6   43815.9   1.00 times inlined
+    the ramping form at rest, 10 of 1           5028.5    4958.1    4854.7   1.01 times inlined
+    the ramping form at rest, 31 of 3          45218.7   45375.1   43844.0   1.00 times inlined
+    a frame of a ramp, 10 of 1                 12204.8   12016.2   11881.1   1.02 times inlined
+    a frame of a ramp, 31 of 3                114410.2  113111.7  107867.0   1.01 times inlined
+  m4f: 19 rows, the first two's checksums the same, Release's the same but bank_frames_31x3_f32, bank_resting_31x3_f32, bank_running_31x3_f32, bank_starting_31x3_f32, bank_static_31x3_f32, bank_take_table_31x3_f32
+    the static form, 10 bands of 1 section       152.4     152.4     152.0   1.00 times inlined
+    the static form, 31 bands of 3              2341.8    2341.8     955.2   1.00 times inlined
+    the ramping form at rest, 10 of 1            351.7     160.6     154.7   2.19 times inlined
+    the ramping form at rest, 31 of 3           2555.2    2399.3     981.4   1.06 times inlined
+    a frame of a ramp, 10 of 1                   809.4     399.4     387.0   2.03 times inlined
+    a frame of a ramp, 31 of 3                  9687.8    8014.3    3227.8   1.21 times inlined
+  m33: 19 rows, the first two's checksums the same, Release's the same but bank_frames_31x3_f32, bank_resting_31x3_f32, bank_running_31x3_f32, bank_starting_31x3_f32, bank_static_31x3_f32, bank_take_table_31x3_f32
+    the static form, 10 bands of 1 section       152.4     152.4     152.0   1.00 times inlined
+    the static form, 31 bands of 3              2341.8    2341.8     955.2   1.00 times inlined
+    the ramping form at rest, 10 of 1            351.7     160.6     154.7   2.19 times inlined
+    the ramping form at rest, 31 of 3           2555.2    2399.3     981.3   1.06 times inlined
+    a frame of a ramp, 10 of 1                   809.4     389.4     387.0   2.08 times inlined
+    a frame of a ramp, 31 of 3                  9690.7    8017.2    3073.2   1.21 times inlined
+  m55: 19 rows, the first two's checksums the same, Release's the same but bank_frames_31x3_f32, bank_resting_31x3_f32, bank_running_31x3_f32, bank_starting_31x3_f32, bank_static_31x3_f32, bank_take_table_31x3_f32
+    the static form, 10 bands of 1 section       152.9     152.9     141.3   1.00 times inlined
+    the static form, 31 bands of 3              2338.9    2338.9     924.2   1.00 times inlined
+    the ramping form at rest, 10 of 1            352.8     162.1     144.5   2.18 times inlined
+    the ramping form at rest, 31 of 3           2553.4    2397.5     951.3   1.07 times inlined
+    a frame of a ramp, 10 of 1                   809.4     389.7     386.3   2.08 times inlined
+    a frame of a ramp, 31 of 3                  9690.7    8017.2    3381.4   1.21 times inlined

@@ -1,0 +1,34 @@
+Question 4: low corners in float32
+
+A. A two-way LR4, low + high, which is all-pass: the worst |sum| from 0 dB, dB. Tones of peak 0.9 and
+   0.0009 at 17 frequencies from a quarter of the corner to four times it; half a second to settle and
+   half a second measured. 'at' is the corner itself; 'worst of 11' and 'median' are over that corner and
+   ten others within 2 % of it, since a rounded coefficient's luck moves with the corner.
+
+rate   corner, Hz  sections: at  worst of 11   median  biquads: at  worst of 11  median  worst against worst
+-----  ----------  ------------  -----------  -------  -----------  -----------  ------  -------------------
+48000          20       0.00004      0.00061  0.00018       0.0582       0.1616  0.0929                  264
+48000        31.5       0.00013      0.00045  0.00022       0.0760       0.0760  0.0306                  169
+48000          50       0.00019      0.00029  0.00015       0.0031       0.0331  0.0095                  112
+48000         100       0.00002      0.00010  0.00005       0.0046       0.0070  0.0023                   71
+96000          20       0.00145      0.00145  0.00098       0.3066       0.6288  0.3716                  434
+96000        31.5       0.00038      0.00091  0.00038       0.0694       0.2781  0.1451                  307
+96000          50       0.00006      0.00048  0.00012       0.0785       0.1010  0.0431                  210
+96000         100       0.00019      0.00030  0.00015       0.0029       0.0331  0.0094                  112
+
+B. A third-octave Butterworth band-pass of order 6 at the 20 Hz and 25 Hz centres (19.953 and 25.119 Hz):
+   the worst distance of the gain from the design's own response, dB, over nine tones from the lower edge
+   to the upper, the same two levels, three seconds to settle and one measured; the centre itself, and
+   the worst and the median of that centre and ten within 2 % of it.
+
+rate   centre, Hz  sections: at  worst of 11   median  biquads: at  worst of 11  median  worst against worst
+-----  ----------  ------------  -----------  -------  -----------  -----------  ------  -------------------
+48000          20       0.00415      0.00446  0.00226       0.6049       0.6049  0.3505                  136
+48000          25       0.00107      0.00448  0.00137       0.1159       0.2270  0.1499                   51
+96000          20       0.00197      0.00792  0.00570       1.0613       2.2781  1.1780                  288
+96000          25       0.00531      0.00598  0.00408       0.6246       1.4103  0.7048                  236
+
+   Why: a direct form holds a low corner in 1 + a1 + a2, a difference of numbers near 2 and 1 that float32
+   rounds to a part in 2^24. At 20 Hz and 48 kHz that sum is
+   6.841224e-06 in double and 6.854534e-06 from the rounded row, +0.19 %, -0.017 dB of a section's gain at DC.
+   A state-variable section holds the corner in g itself, to a part in 2^24 of g.

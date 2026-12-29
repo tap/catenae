@@ -1,0 +1,323 @@
+Question 2: the compensated tree, 2 to 10 bands (48 kHz)
+
+A. The shape. Bands are numbered from the lowest, crossover x1 is between bands 0 and 1.
+   Each split takes the middle crossover of the bands it holds, the smaller half below.
+
+   2 bands:
+     split at x1: low side -> band 0; high side -> band 1
+   3 bands:
+     split at x1: low side through the all-pass of x2 -> band 0; high side -> bands 1 to 2
+       split at x2: low side -> band 1; high side -> band 2
+   4 bands:
+     split at x2: low side through the all-pass of x3 -> bands 0 to 1; high side through the all-pass of x1 -> bands 2 to 3
+       split at x1: low side -> band 0; high side -> band 1
+       split at x3: low side -> band 2; high side -> band 3
+   5 bands:
+     split at x2: low side through the all-pass of x3, x4 -> bands 0 to 1; high side through the all-pass of x1 -> bands 2 to 4
+       split at x1: low side -> band 0; high side -> band 1
+       split at x3: low side through the all-pass of x4 -> band 2; high side -> bands 3 to 4
+         split at x4: low side -> band 3; high side -> band 4
+   6 bands:
+     split at x3: low side through the all-pass of x4, x5 -> bands 0 to 2; high side through the all-pass of x1, x2 -> bands 3 to 5
+       split at x1: low side through the all-pass of x2 -> band 0; high side -> bands 1 to 2
+         split at x2: low side -> band 1; high side -> band 2
+       split at x4: low side through the all-pass of x5 -> band 3; high side -> bands 4 to 5
+         split at x5: low side -> band 4; high side -> band 5
+   7 bands:
+     split at x3: low side through the all-pass of x4, x5, x6 -> bands 0 to 2; high side through the all-pass of x1, x2 -> bands 3 to 6
+       split at x1: low side through the all-pass of x2 -> band 0; high side -> bands 1 to 2
+         split at x2: low side -> band 1; high side -> band 2
+       split at x5: low side through the all-pass of x6 -> bands 3 to 4; high side through the all-pass of x4 -> bands 5 to 6
+         split at x4: low side -> band 3; high side -> band 4
+         split at x6: low side -> band 5; high side -> band 6
+   8 bands:
+     split at x4: low side through the all-pass of x5, x6, x7 -> bands 0 to 3; high side through the all-pass of x1, x2, x3 -> bands 4 to 7
+       split at x2: low side through the all-pass of x3 -> bands 0 to 1; high side through the all-pass of x1 -> bands 2 to 3
+         split at x1: low side -> band 0; high side -> band 1
+         split at x3: low side -> band 2; high side -> band 3
+       split at x6: low side through the all-pass of x7 -> bands 4 to 5; high side through the all-pass of x5 -> bands 6 to 7
+         split at x5: low side -> band 4; high side -> band 5
+         split at x7: low side -> band 6; high side -> band 7
+   9 bands:
+     split at x4: low side through the all-pass of x5, x6, x7, x8 -> bands 0 to 3; high side through the all-pass of x1, x2, x3 -> bands 4 to 8
+       split at x2: low side through the all-pass of x3 -> bands 0 to 1; high side through the all-pass of x1 -> bands 2 to 3
+         split at x1: low side -> band 0; high side -> band 1
+         split at x3: low side -> band 2; high side -> band 3
+       split at x6: low side through the all-pass of x7, x8 -> bands 4 to 5; high side through the all-pass of x5 -> bands 6 to 8
+         split at x5: low side -> band 4; high side -> band 5
+         split at x7: low side through the all-pass of x8 -> band 6; high side -> bands 7 to 8
+           split at x8: low side -> band 7; high side -> band 8
+   10 bands:
+     split at x5: low side through the all-pass of x6, x7, x8, x9 -> bands 0 to 4; high side through the all-pass of x1, x2, x3, x4 -> bands 5 to 9
+       split at x2: low side through the all-pass of x3, x4 -> bands 0 to 1; high side through the all-pass of x1 -> bands 2 to 4
+         split at x1: low side -> band 0; high side -> band 1
+         split at x3: low side through the all-pass of x4 -> band 2; high side -> bands 3 to 4
+           split at x4: low side -> band 3; high side -> band 4
+       split at x7: low side through the all-pass of x8, x9 -> bands 5 to 6; high side through the all-pass of x6 -> bands 7 to 9
+         split at x6: low side -> band 5; high side -> band 6
+         split at x8: low side through the all-pass of x9 -> band 7; high side -> bands 8 to 9
+           split at x9: low side -> band 8; high side -> band 9
+
+B. Sections a channel: second-order + one-pole. 'tree' is section A's; 'chain' splits off the lowest
+   band each time, each low side through the all-passes of every crossover above it; 'bare' is the
+   chain with no all-pass. 'least' is the fewest sections of any tree of two-way splits that
+   compensates in its branches (every shape, by the cost's recurrence), then the same in states.
+
+   order 1: a split 0 + 1, an all-pass 0 + 0
+bands   tree  chain   bare  least  tree is least  least states  tree is least
+-----  -----  -----  -----  -----  -------------  ------------  -------------
+2      0 + 1  0 + 1  0 + 1      1            yes             1            yes
+3      0 + 2  0 + 2  0 + 2      2            yes             2            yes
+4      0 + 3  0 + 3  0 + 3      3            yes             3            yes
+5      0 + 4  0 + 4  0 + 4      4            yes             4            yes
+6      0 + 5  0 + 5  0 + 5      5            yes             5            yes
+7      0 + 6  0 + 6  0 + 6      6            yes             6            yes
+8      0 + 7  0 + 7  0 + 7      7            yes             7            yes
+9      0 + 8  0 + 8  0 + 8      8            yes             8            yes
+10     0 + 9  0 + 9  0 + 9      9            yes             9            yes
+
+   LR2: a split 1 + 0, an all-pass 0 + 1
+bands    tree   chain   bare  least  tree is least  least states  tree is least
+-----  ------  ------  -----  -----  -------------  ------------  -------------
+2       1 + 0   1 + 0  1 + 0      1            yes             2            yes
+3       2 + 1   2 + 1  2 + 0      3            yes             5            yes
+4       3 + 2   3 + 3  3 + 0      5            yes             8            yes
+5       4 + 4   4 + 6  4 + 0      8            yes            12            yes
+6       5 + 6  5 + 10  5 + 0     11            yes            16            yes
+7       6 + 8  6 + 15  6 + 0     14            yes            20            yes
+8      7 + 10  7 + 21  7 + 0     17            yes            24            yes
+9      8 + 13  8 + 28  8 + 0     21            yes            29            yes
+10     9 + 16  9 + 36  9 + 0     25            yes            34            yes
+
+   order 3: a split 2 + 1, an all-pass 1 + 0
+bands    tree   chain    bare  least  tree is least  least states  tree is least
+-----  ------  ------  ------  -----  -------------  ------------  -------------
+2       2 + 1   2 + 1   2 + 1      3            yes             5            yes
+3       5 + 2   5 + 2   4 + 2      7            yes            12            yes
+4       8 + 3   9 + 3   6 + 3     11            yes            19            yes
+5      12 + 4  14 + 4   8 + 4     16            yes            28            yes
+6      16 + 5  20 + 5  10 + 5     21            yes            37            yes
+7      20 + 6  27 + 6  12 + 6     26            yes            46            yes
+8      24 + 7  35 + 7  14 + 7     31            yes            55            yes
+9      29 + 8  44 + 8  16 + 8     37            yes            66            yes
+10     34 + 9  54 + 9  18 + 9     43            yes            77            yes
+
+   order 3, high inverted: a split 2 + 1, an all-pass 0 + 1
+bands     tree    chain    bare  least  tree is least  least states  tree is least
+-----  -------  -------  ------  -----  -------------  ------------  -------------
+2        2 + 1    2 + 1   2 + 1      3            yes             5            yes
+3        4 + 3    4 + 3   4 + 2      7            yes            11            yes
+4        6 + 5    6 + 6   6 + 3     11            yes            17            yes
+5        8 + 8   8 + 10   8 + 4     16            yes            24            yes
+6      10 + 11  10 + 15  10 + 5     21            yes            31            yes
+7      12 + 14  12 + 21  12 + 6     26            yes            38            yes
+8      14 + 17  14 + 28  14 + 7     31            yes            45            yes
+9      16 + 21  16 + 36  16 + 8     37            yes            53            yes
+10     18 + 25  18 + 45  18 + 9     43            yes            61            yes
+
+   LR4: a split 3 + 0, an all-pass 1 + 0
+bands    tree   chain    bare  least  tree is least  least states  tree is least
+-----  ------  ------  ------  -----  -------------  ------------  -------------
+2       3 + 0   3 + 0   3 + 0      3            yes             6            yes
+3       7 + 0   7 + 0   6 + 0      7            yes            14            yes
+4      11 + 0  12 + 0   9 + 0     11            yes            22            yes
+5      16 + 0  18 + 0  12 + 0     16            yes            32            yes
+6      21 + 0  25 + 0  15 + 0     21            yes            42            yes
+7      26 + 0  33 + 0  18 + 0     26            yes            52            yes
+8      31 + 0  42 + 0  21 + 0     31            yes            62            yes
+9      37 + 0  52 + 0  24 + 0     37            yes            74            yes
+10     43 + 0  63 + 0  27 + 0     43            yes            86            yes
+
+   LR8: a split 7 + 0, an all-pass 2 + 0
+bands    tree    chain    bare  least  tree is least  least states  tree is least
+-----  ------  -------  ------  -----  -------------  ------------  -------------
+2       7 + 0    7 + 0   7 + 0      7            yes            14            yes
+3      16 + 0   16 + 0  14 + 0     16            yes            32            yes
+4      25 + 0   27 + 0  21 + 0     25            yes            50            yes
+5      36 + 0   40 + 0  28 + 0     36            yes            72            yes
+6      47 + 0   55 + 0  35 + 0     47            yes            94            yes
+7      58 + 0   72 + 0  42 + 0     58            yes           116            yes
+8      69 + 0   91 + 0  49 + 0     69            yes           138            yes
+9      82 + 0  112 + 0  56 + 0     82            yes           164            yes
+10     95 + 0  135 + 0  63 + 0     95            yes           190            yes
+
+C. The sum of the bands from the sections' responses, double: the worst |sum| from 0 dB over 4,000
+   frequencies from 5 Hz to Nyquist and the four layouts:
+   'octave': crossovers between the lowest IEC octave centres from 31.6 Hz; 'third': a third of an
+   octave apart about 1 kHz; 'low third': a third of an octave apart from 22.4 Hz up, the lowest
+   third-octave bands' edges; 'wide': evenly in the logarithm from 40 Hz to 12 kHz.
+   'phase' is the widest angle between any band above -60 dB and the sum, degrees, at the even orders,
+   whose bands are in phase (an odd order's are a quarter turn apart at each crossover).
+
+order    bands  tree sum, dB    phase  chain sum, dB    phase
+-------  -----  ------------  -------  -------------  -------
+order 1      2       1.9e-15        -        1.9e-15        -
+order 1      3       3.9e-15        -        3.9e-15        -
+order 1      4       3.9e-15        -        3.9e-15        -
+order 1      5       3.9e-15        -        4.8e-15        -
+order 1      6       4.8e-15        -        5.8e-15        -
+order 1      7       5.8e-15        -        7.7e-15        -
+order 1      8       5.8e-15        -        7.7e-15        -
+order 1      9       5.8e-15        -        7.7e-15        -
+order 1     10       5.8e-15        -        7.7e-15        -
+LR2          2       3.9e-15  1.2e-14        3.9e-15  1.2e-14
+LR2          3       3.9e-15  2.0e-14        3.9e-15  2.0e-14
+LR2          4       6.8e-15  2.0e-14        5.8e-15  2.6e-14
+LR2          5       5.8e-15  2.6e-14        6.8e-15  2.5e-14
+LR2          6       7.7e-15  2.7e-14        7.7e-15  2.8e-14
+LR2          7       8.7e-15  2.8e-14        9.6e-15  3.0e-14
+LR2          8       8.7e-15  3.0e-14        9.6e-15  3.4e-14
+LR2          9       9.6e-15  3.5e-14        9.6e-15  3.8e-14
+LR2         10       1.1e-14  3.7e-14        1.1e-14  3.7e-14
+order 3      2       5.8e-15        -        5.8e-15        -
+order 3      3       7.7e-15        -        7.7e-15        -
+order 3      4       9.6e-15        -        9.6e-15        -
+order 3      5       1.2e-14        -        1.2e-14        -
+order 3      6       1.4e-14        -        1.2e-14        -
+order 3      7       1.4e-14        -        1.4e-14        -
+order 3      8       1.4e-14        -        1.4e-14        -
+order 3      9       1.5e-14        -        1.5e-14        -
+order 3     10       1.7e-14        -        1.5e-14        -
+LR4          2       7.7e-15  1.8e-14        7.7e-15  1.8e-14
+LR4          3       9.6e-15  4.2e-14        9.6e-15  4.2e-14
+LR4          4       1.1e-14  4.3e-14        1.2e-14  4.7e-14
+LR4          5       1.4e-14  5.2e-14        1.4e-14  6.1e-14
+LR4          6       1.4e-14  5.7e-14        1.4e-14  7.0e-14
+LR4          7       1.4e-14  5.2e-14        1.5e-14  7.8e-14
+LR4          8       1.4e-14  5.9e-14        1.5e-14  8.2e-14
+LR4          9       1.5e-14  6.0e-14        1.8e-14  7.9e-14
+LR4         10       1.5e-14  6.7e-14        1.9e-14  8.5e-14
+LR8          2       8.7e-15  2.6e-14        8.7e-15  2.6e-14
+LR8          3       1.4e-14  6.9e-14        1.4e-14  6.9e-14
+LR8          4       1.5e-14  9.8e-14        1.9e-14  1.1e-13
+LR8          5       1.5e-14  1.1e-13        1.7e-14  1.4e-13
+LR8          6       1.7e-14  1.4e-13        1.9e-14  1.3e-13
+LR8          7       1.7e-14  1.6e-13        2.3e-14  1.3e-13
+LR8          8       1.9e-14  1.4e-13        2.5e-14  1.2e-13
+LR8          9       2.3e-14  1.4e-13        3.0e-14  1.3e-13
+LR8         10       1.9e-14  1.7e-13        2.8e-14  1.3e-13
+
+   Without the all-passes: the deepest and the highest point of the sum, dB, for the balanced tree with
+   none ('tree') and the chain with none ('chain'), by layout. Two bands have no all-pass to leave out.
+
+order    bands    tree: octave     tree: third  tree: low third      tree: wide   chain: octave    chain: third  chain: low third     chain: wide
+-------  -----  --------------  --------------  ---------------  --------------  --------------  --------------  ----------------  --------------
+order 1      2   -0.00 / +0.00   -0.00 / +0.00    -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00     -0.00 / +0.00   -0.00 / +0.00
+order 1      3   -0.00 / +0.00   -0.00 / +0.00    -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00     -0.00 / +0.00   -0.00 / +0.00
+order 1      4   -0.00 / +0.00   -0.00 / +0.00    -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00     -0.00 / +0.00   -0.00 / +0.00
+order 1      5   -0.00 / +0.00   -0.00 / +0.00    -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00     -0.00 / +0.00   -0.00 / +0.00
+order 1      6   -0.00 / +0.00   -0.00 / +0.00    -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00     -0.00 / +0.00   -0.00 / +0.00
+order 1      7   -0.00 / +0.00   -0.00 / +0.00    -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00     -0.00 / +0.00   -0.00 / +0.00
+order 1      8   -0.00 / +0.00   -0.00 / +0.00    -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00     -0.00 / +0.00   -0.00 / +0.00
+order 1      9   -0.00 / +0.00   -0.00 / +0.00    -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00     -0.00 / +0.00   -0.00 / +0.00
+order 1     10   -0.00 / +0.00   -0.00 / +0.00    -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00     -0.00 / +0.00   -0.00 / +0.00
+LR2          2   -0.00 / +0.00   -0.00 / +0.00    -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00     -0.00 / +0.00   -0.00 / +0.00
+LR2          3   -1.70 / +0.00   -3.01 / +0.00    -3.01 / +0.00   -0.00 / +0.00   -1.70 / +0.00   -3.01 / +0.00     -3.01 / +0.00   -0.00 / +0.00
+LR2          4   -1.93 / +0.00   -0.23 / +0.00    -0.23 / +0.00  -19.76 / +0.00   -3.98 / +0.00  -11.47 / +0.00    -11.48 / +0.00   -0.05 / +0.00
+LR2          5   -1.72 / +0.00   -3.54 / +0.00    -3.55 / +0.00  -10.69 / +0.00   -5.13 / +0.00  -42.32 / +0.00    -41.29 / +0.00   -0.33 / +0.00
+LR2          6  -11.39 / +0.00   -5.78 / +0.00    -5.77 / +0.00   -1.46 / +0.00   -5.33 / +0.00  -20.38 / +0.00    -20.30 / +0.00   -0.90 / +0.00
+LR2          7  -18.09 / +0.00   -2.73 / +0.00    -2.72 / +0.00   -5.82 / +0.00   -5.33 / +0.00  -19.72 / +0.00    -19.67 / +0.00   -1.69 / +0.00
+LR2          8  -14.68 / +0.00   -3.22 / +0.00    -3.20 / +0.00   -5.60 / +0.00   -5.33 / +0.00  -31.76 / +0.00    -32.08 / +0.00   -2.66 / +0.00
+LR2          9  -14.68 / +0.00   -3.41 / +0.00    -3.42 / +0.00   -8.79 / +0.00   -5.33 / +0.00  -43.11 / +0.00    -42.00 / +0.00   -3.78 / +0.00
+LR2         10   -2.31 / +0.00  -17.35 / +0.00   -17.21 / +0.00   -2.16 / +0.00   -5.33 / +0.00  -40.46 / +0.00    -39.82 / +0.00   -5.00 / +0.00
+order 3      2   -0.00 / +0.00   -0.00 / +0.00    -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00     -0.00 / +0.00   -0.00 / +0.00
+order 3      3  -12.36 / +0.40   -9.54 / +1.34    -9.51 / +1.34   -0.02 / +0.00  -12.36 / +0.40   -9.54 / +1.34     -9.51 / +1.34   -0.02 / +0.00
+order 3      4   -5.30 / +0.57    0.00 / +2.98    -0.00 / +2.98   -1.00 / +0.00  -13.86 / +0.41  -14.38 / +1.27    -14.39 / +1.27   -0.57 / +0.00
+order 3      5   -9.58 / +0.57   -6.23 / +1.82    -6.17 / +1.82   -3.65 / +0.01  -13.83 / +0.40  -11.79 / +1.11    -11.77 / +1.11   -1.65 / +0.01
+order 3      6  -12.99 / +1.41   -7.46 / +2.14    -7.45 / +2.15   -9.79 / +0.07  -13.83 / +0.40  -19.84 / +1.00    -19.81 / +1.01   -3.08 / +0.02
+order 3      7  -12.94 / +1.81  -10.93 / +2.29   -10.94 / +2.30  -16.92 / +0.28  -13.83 / +0.40  -54.82 / +0.95    -57.26 / +0.95   -4.82 / +0.06
+order 3      8   -5.57 / +1.81   -9.75 / +2.30    -9.99 / +2.31  -25.43 / +0.65  -13.83 / +0.39  -25.14 / +0.92    -25.02 / +0.92   -6.93 / +0.10
+order 3      9   -8.76 / +1.81   -9.56 / +2.30    -9.74 / +2.31  -11.39 / +1.12  -13.83 / +0.37  -24.51 / +0.90    -24.49 / +0.91   -9.52 / +0.16
+order 3     10   -9.78 / +2.11  -12.87 / +1.77   -12.83 / +1.79   -9.31 / +1.92  -13.83 / +0.26  -29.61 / +0.90    -29.58 / +0.90  -12.81 / +0.22
+LR4          2   -0.00 / +0.00   -0.00 / +0.00    -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00     -0.00 / +0.00   -0.00 / +0.00
+LR4          3   -3.59 / +0.00  -11.68 / +0.00   -11.71 / +0.00   -0.00 / +0.00   -3.59 / +0.00  -11.68 / +0.00    -11.71 / +0.00   -0.00 / +0.00
+LR4          4  -25.21 / +0.00   -1.89 / +0.00    -1.88 / +0.00   -0.09 / +0.00   -4.50 / +0.00  -18.69 / +0.00    -18.61 / +0.00   -0.04 / +0.00
+LR4          5  -29.29 / +0.00  -10.49 / +0.00   -10.53 / +0.00   -0.81 / +0.00   -4.51 / +0.00  -22.05 / +0.00    -22.13 / +0.00   -0.26 / +0.00
+LR4          6  -10.08 / +0.00  -22.46 / +0.00   -22.57 / +0.00   -2.89 / +0.00   -4.51 / +0.00  -32.74 / +0.00    -32.40 / +0.00   -0.71 / +0.00
+LR4          7  -25.44 / +0.00  -33.66 / +0.00   -33.91 / +0.00   -9.24 / +0.00   -4.51 / +0.00  -33.23 / +0.00    -33.62 / +0.00   -1.36 / +0.00
+LR4          8  -25.80 / +0.00   -9.17 / +0.00    -9.27 / +0.00  -37.81 / +0.00   -4.51 / +0.00  -38.79 / +0.00    -39.45 / +0.00   -2.16 / +0.00
+LR4          9  -27.69 / +0.00  -10.01 / +0.00   -10.10 / +0.00  -12.28 / +0.00   -4.51 / +0.00  -38.07 / +0.00    -38.53 / +0.00   -3.10 / +0.00
+LR4         10  -29.35 / +0.00   -9.85 / +0.00    -9.95 / +0.00  -22.76 / +0.00   -4.51 / +0.00  -38.15 / +0.00    -38.51 / +0.00   -4.20 / +0.00
+LR8          2   -0.00 / +0.00   -0.00 / +0.00    -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00   -0.00 / +0.00     -0.00 / +0.00   -0.00 / +0.00
+LR8          3  -14.34 / +0.00   -4.69 / +0.00    -4.67 / +0.00   -0.00 / +0.00  -14.34 / +0.00   -4.69 / +0.00     -4.67 / +0.00   -0.00 / +0.00
+LR8          4   -0.76 / +0.00  -35.25 / +0.00   -37.69 / +0.00   -0.32 / +0.00  -14.48 / +0.00   -4.73 / +0.00     -4.71 / +0.00   -0.11 / +0.00
+LR8          5  -14.52 / +0.00  -23.21 / +0.00   -23.40 / +0.00   -2.98 / +0.00  -14.56 / +0.00   -4.72 / +0.00     -4.71 / +0.00   -0.73 / +0.00
+LR8          6  -14.46 / +0.00   -4.94 / +0.00    -4.93 / +0.00  -15.88 / +0.00  -14.56 / +0.00   -4.72 / +0.00     -4.71 / +0.00   -1.99 / +0.00
+LR8          7  -14.34 / +0.00  -35.43 / +0.00   -41.15 / +0.00  -23.97 / +0.00  -14.56 / +0.00   -4.72 / +0.00     -4.71 / +0.00   -3.80 / +0.00
+LR8          8   -4.23 / +0.00  -39.65 / +0.00   -41.92 / +0.00  -11.68 / +0.00  -14.56 / +0.00   -4.71 / +0.00     -4.71 / +0.00   -6.14 / +0.00
+LR8          9  -12.54 / +0.00  -40.11 / +0.00   -41.92 / +0.00   -5.20 / +0.00  -14.56 / +0.00   -4.71 / +0.00     -4.71 / +0.00   -9.13 / +0.00
+LR8         10  -14.52 / +0.00  -25.26 / +0.00   -26.11 / +0.00  -13.19 / +0.00  -14.56 / +0.00   -4.71 / +0.00     -4.71 / +0.00  -13.21 / +0.00
+
+D. The same trees as recurrences, a frame at a time, in double and in float32 (g = tan(pi fc) and each
+   k made in the type, every operation in it, no multiply and add fused). A lane is a tone of peak 0.5:
+   36 tones from 20 Hz to 20 kHz in each layout, 20000 frames to settle and 12000 measured by a
+   least-squares fit; the worst |sum| from 0 dB over the tones, dB, by layout.
+
+order    bands  double: octave  double: third  double: low third  double: wide  float32: octave  float32: third  float32: low third  float32: wide
+-------  -----  --------------  -------------  -----------------  ------------  ---------------  --------------  ------------------  -------------
+order 1      2         1.9e-15        0.0e+00            0.0e+00       0.0e+00          3.7e-09         4.3e-08             2.2e-08        3.8e-09
+order 1      3         3.9e-15        0.0e+00            1.9e-15       0.0e+00          1.5e-07         1.3e-07             7.5e-08        5.3e-08
+order 1      4         1.9e-15        3.9e-15            3.9e-15       1.9e-15          7.5e-08         4.3e-08             1.1e-07        6.3e-09
+order 1      5         3.9e-15        1.9e-15            1.9e-15       1.9e-15          2.2e-08         1.3e-07             1.2e-08        1.2e-08
+order 1      6         1.9e-15        1.9e-15            3.9e-15       3.9e-15          4.3e-08         4.3e-08             7.5e-08        1.5e-07
+order 1      7         3.9e-15        3.9e-15            1.9e-15       3.9e-15          1.5e-07         8.6e-08             9.6e-08        2.2e-08
+order 1      8         1.9e-15        3.9e-15            3.9e-15       1.9e-15          1.5e-07         8.6e-08             8.6e-08        4.9e-08
+order 1      9         3.9e-15        3.9e-15            3.9e-15       3.9e-15          4.3e-08         1.1e-07             1.6e-07        3.4e-07
+order 1     10         1.9e-15        1.9e-15            3.9e-15       3.9e-15          2.6e-07         8.6e-08             1.3e-07        4.3e-08
+LR2          2         6.9e-14        2.3e-14            2.5e-13       1.2e-14          5.3e-05         2.0e-06             1.0e-04        4.8e-06
+LR2          3         9.8e-14        3.5e-14            2.0e-13       1.7e-13          6.7e-05         2.9e-06             6.8e-05        7.3e-05
+LR2          4         9.5e-14        2.9e-14            1.4e-13       1.7e-13          6.4e-05         6.2e-06             7.8e-05        7.3e-05
+LR2          5         9.8e-14        3.9e-14            1.8e-13       1.6e-13          6.3e-05         3.3e-06             6.1e-05        7.3e-05
+LR2          6         9.3e-14        4.1e-14            1.6e-13       1.7e-13          6.1e-05         5.0e-06             3.3e-05        7.5e-05
+LR2          7         9.1e-14        5.5e-14            1.4e-13       1.7e-13          6.2e-05         4.3e-06             3.8e-05        7.2e-05
+LR2          8         9.5e-14        4.3e-14            1.4e-13       1.4e-13          6.2e-05         5.2e-06             7.3e-05        7.0e-05
+LR2          9         9.1e-14        2.9e-14            1.4e-13       1.5e-13          6.2e-05         4.1e-06             7.7e-05        7.3e-05
+LR2         10         1.6e-13        1.9e-14            1.4e-13       1.7e-13          6.3e-05         4.9e-06             4.9e-05        8.1e-05
+order 3      2         4.4e-14        3.1e-14            8.0e-13       3.7e-14          1.4e-04         3.8e-06             3.2e-04        1.8e-05
+order 3      3         4.4e-14        2.3e-14            2.8e-12       3.1e-13          9.6e-05         5.2e-06             6.4e-04        1.6e-04
+order 3      4         4.7e-14        3.3e-14            2.5e-12       3.0e-13          1.0e-04         8.5e-06             4.6e-04        1.6e-04
+order 3      5         5.1e-14        3.1e-14            6.7e-12       3.0e-13          9.9e-05         2.8e-05             5.4e-04        1.6e-04
+order 3      6         5.5e-14        4.6e-14            9.1e-12       3.1e-13          8.4e-05         2.0e-05             6.3e-04        1.6e-04
+order 3      7         4.8e-14        5.7e-14            9.0e-12       2.9e-13          8.1e-05         2.7e-05             6.3e-04        1.5e-04
+order 3      8         5.2e-14        4.8e-14            1.2e-11       2.6e-13          1.0e-04         2.1e-05             5.2e-04        1.5e-04
+order 3      9         5.4e-14        3.4e-14            1.7e-11       2.4e-13          1.0e-04         2.9e-05             5.2e-04        1.7e-04
+order 3     10         1.8e-13        3.2e-14            2.4e-11       2.9e-13          1.0e-04         1.0e-05             5.4e-04        1.8e-04
+LR4          2         3.0e-13        2.7e-14            9.7e-13       2.5e-14          1.7e-04         4.8e-06             4.5e-04        9.8e-06
+LR4          3         2.0e-13        4.6e-14            3.9e-13       1.5e-13          1.2e-04         1.4e-05             5.8e-04        2.3e-04
+LR4          4         2.1e-13        5.8e-14            3.3e-13       1.6e-13          1.2e-04         6.8e-06             6.7e-04        2.3e-04
+LR4          5         2.1e-13        5.0e-14            4.6e-13       1.7e-13          1.2e-04         1.8e-05             7.8e-04        2.3e-04
+LR4          6         2.2e-13        4.7e-14            3.8e-13       1.7e-13          1.2e-04         4.0e-06             7.7e-04        2.4e-04
+LR4          7         2.2e-13        3.1e-14            3.6e-13       1.6e-13          1.1e-04         1.0e-05             8.0e-04        2.4e-04
+LR4          8         2.2e-13        3.3e-14            3.6e-13       1.4e-13          1.2e-04         1.1e-05             7.7e-04        2.3e-04
+LR4          9         2.1e-13        2.1e-14            3.4e-13       1.7e-13          1.2e-04         2.0e-05             7.6e-04        2.1e-04
+LR4         10         2.1e-13        4.8e-14            3.6e-13       2.4e-13          1.2e-04         2.1e-05             7.7e-04        3.0e-04
+LR8          2         3.0e-13        3.9e-14            6.1e-10       2.7e-14          3.7e-04         2.2e-06             9.3e-04        3.3e-06
+LR8          3         4.1e-13        4.2e-14            9.5e-10       6.3e-13          3.5e-04         1.8e-05             7.0e-04        1.3e-04
+LR8          4         3.9e-13        7.7e-14            1.1e-08       6.2e-13          3.5e-04         2.5e-05             7.6e-04        1.3e-04
+LR8          5         4.0e-13        3.3e-14            6.6e-08       6.2e-13          3.6e-04         1.9e-05             6.7e-04        1.2e-04
+LR8          6         3.9e-13        9.1e-14            1.4e-07       6.3e-13          3.6e-04         3.5e-05             6.7e-04        1.2e-04
+LR8          7         4.0e-13        6.8e-14            2.7e-07       6.7e-13          3.6e-04         2.2e-05             6.9e-04        1.2e-04
+LR8          8         4.0e-13        1.2e-13            4.1e-07       7.1e-13          3.5e-04         5.8e-05             6.9e-04        1.2e-04
+LR8          9         3.9e-13        1.6e-13            7.6e-07       7.2e-13          3.5e-04         3.5e-05             7.6e-04        1.8e-04
+LR8         10         3.9e-13        1.8e-13            7.1e-07       5.7e-13          3.6e-04         5.6e-05             7.3e-04        3.0e-04
+
+   The worst over 2 to 10 bands, dB, in float32 by layout and over the four, and in double over the four:
+order    float32: octave  float32: third  float32: low third  float32: wide  float32: the four  double: the four
+-------  ---------------  --------------  ------------------  -------------  -----------------  ----------------
+order 1          0.00000         0.00000             0.00000        0.00000            0.00000           3.9e-15
+LR2              0.00007         0.00001             0.00010        0.00008            0.00010           2.5e-13
+order 3          0.00014         0.00003             0.00064        0.00018            0.00064           2.4e-11
+LR4              0.00017         0.00002             0.00080        0.00030            0.00080           9.7e-13
+LR8              0.00037         0.00006             0.00093        0.00030            0.00093           7.6e-07
+
+   LR8's double figures at the 'low third' layout are what 20,000 frames leave of the start, not the
+   arithmetic: the same trees as scipy's digital filters in double (common.tree_filter), the worst |sum|
+   from 0 dB over the same tones, by the frames given to settle. (The floor they come to is those
+   filters' own, a direct form's in double at 22 Hz, and not the sections'.)
+order  bands  20,000 frames   60,000  120,000
+-----  -----  -------------  -------  -------
+LR4        5        7.3e-11  7.3e-11  7.2e-11
+LR4       10        5.6e-11  5.7e-11  5.7e-11
+LR8        5        6.6e-08  2.9e-10  2.9e-10
+LR8       10        7.1e-07  2.2e-10  2.2e-10
+

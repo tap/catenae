@@ -1,0 +1,294 @@
+Question 8: fixed point, a first look (48 kHz, double arithmetic)
+
+Every figure is the largest over the corners or layouts run. The norms depend on where the crossovers
+are and how close together, so none is a bound over every layout.
+
+A. A two-way crossover: the L1 norm of every node, in full scales, at corners from 5 Hz to 23 kHz at
+   48 kHz, over 120,000 frames of each impulse response. 'largest' is the largest of the eight and
+   'bits' the whole bits above the sample's top that hold it. 'shared' is the section both sides share;
+   'low 2' the low side's second.
+
+   LR4, its sections in the order Q 0.7071, 0.7071 (the sum's |h| over the last 1,000 frames is 2e-24 at most):
+section          Q  node   5 Hz  20 Hz  100 Hz  1000 Hz  4000 Hz  10000 Hz  20000 Hz  23000 Hz  largest  bits
+----------  ------  ----  -----  -----  ------  -------  -------  --------  --------  --------  -------  ----
+shared      0.7071    v0  1.000  1.000   1.000    1.000    1.000     1.000     1.000     1.000    1.000     0
+shared      0.7071    v3  2.090  2.090   2.090    2.091    2.105     2.247     4.713    15.551   15.551     4
+shared      0.7071    v1  0.953  0.953   0.953    0.954    0.949     0.867     0.949     0.954    0.954     0
+shared      0.7071    v2  1.090  1.090   1.090    1.091    1.101     1.164     1.828     2.258    2.258     2
+shared      0.7071   ic1  0.953  0.953   0.953    0.954    0.995     1.273     4.124    16.648   16.648     5
+shared      0.7071   ic2  1.090  1.090   1.090    1.091    1.105     1.247     3.713    14.551   14.551     4
+low 2       0.7071    v0  1.090  1.090   1.090    1.091    1.101     1.164     1.828     2.258    2.258     2
+low 2       0.7071    v3  1.179  1.180   1.183    1.219    1.355     1.568     4.663    15.490   15.490     4
+low 2       0.7071    v1  0.725  0.725   0.725    0.724    0.729     0.740     0.893     0.935    0.935     0
+low 2       0.7071    v2  1.133  1.133   1.133    1.134    1.146     1.268     1.959     2.627    2.627     2
+low 2       0.7071   ic1  0.725  0.725   0.725    0.726    0.733     0.846     2.669    10.616   10.616     4
+low 2       0.7071   ic2  1.133  1.133   1.133    1.134    1.152     1.324     3.899    14.411   14.411     4
+high 2      0.7071    v0  2.434  2.431   2.416    2.258    1.828     1.331     1.101     1.091    2.434     2
+high 2      0.7071    v3  2.963  2.961   2.948    2.808    2.460     2.070     3.770    11.977   11.977     4
+high 2      0.7071    v1  0.939  0.939   0.939    0.935    0.893     0.815     0.729     0.724    0.939     0
+high 2      0.7071    v2  0.694  0.694   0.694    0.693    0.686     0.659     0.686     0.693    0.694     0
+high 2      0.7071   ic1  0.939  0.939   0.939    0.945    1.045     1.325     4.300    17.301   17.301     5
+high 2      0.7071   ic2  0.694  0.694   0.694    0.696    0.715     0.793     2.737    11.072   11.072     4
+low port                  1.133  1.133   1.133    1.134    1.146     1.268     1.959     2.627    2.627     2
+high port                 2.961  2.955   2.926    2.627    1.959     1.378     1.146     1.134    2.961     2
+low + high                3.694  3.688   3.659    3.359    2.639     1.828     2.639     3.359    3.694     2
+
+   LR8, its sections in the order Q 0.5412, 1.3066, 0.5412, 1.3066 (the sum's |h| over the last 1,000 frames is 2e-13 at most):
+section          Q  node   5 Hz  20 Hz  100 Hz  1000 Hz  4000 Hz  10000 Hz  20000 Hz  23000 Hz  largest  bits
+----------  ------  ----  -----  -----  ------  -------  -------  --------  --------  --------  -------  ----
+shared      0.5412    v0  1.000  1.000   1.000    1.000    1.000     1.000     1.000     1.000    1.000     0
+shared      0.5412    v3  2.001  2.001   2.001    2.001    2.001     2.015     4.027    12.859   12.859     4
+shared      0.5412    v1  0.775  0.775   0.775    0.775    0.760     0.658     0.760     0.775    0.775     0
+shared      0.5412    v2  1.001  1.001   1.001    1.001    1.001     1.012     1.589     2.079    2.079     2
+shared      0.5412   ic1  0.775  0.775   0.775    0.777    0.811     1.032     3.737    15.273   15.273     4
+shared      0.5412   ic2  1.001  1.001   1.001    1.001    1.001     1.015     3.027    11.859   11.859     4
+low 2       1.3066    v0  1.001  1.001   1.001    1.001    1.001     1.012     1.589     2.079    2.079     2
+low 2       1.3066    v3  1.138  1.138   1.141    1.175    1.295     1.693     5.380    19.268   19.268     5
+low 2       1.3066    v1  0.950  0.950   0.950    0.950    0.958     0.980     1.184     1.210    1.210     1
+low 2       1.3066    v2  1.299  1.299   1.299    1.301    1.328     1.482     2.258     2.892    2.892     2
+low 2       1.3066   ic1  0.950  0.950   0.950    0.952    0.973     1.174     3.652    14.460   14.460     4
+low 2       1.3066   ic2  1.299  1.299   1.299    1.301    1.335     1.632     4.919    18.537   18.537     5
+low 3       0.5412    v0  1.299  1.299   1.299    1.301    1.328     1.482     2.258     2.892    2.892     2
+low 3       0.5412    v3  1.254  1.255   1.258    1.293    1.425     1.804     4.706    16.225   16.225     5
+low 3       0.5412    v1  0.632  0.632   0.632    0.632    0.640     0.692     0.855     0.953    0.953     0
+low 3       0.5412    v2  1.096  1.096   1.096    1.097    1.116     1.272     2.031     2.806    2.806     2
+low 3       0.5412   ic1  0.632  0.632   0.632    0.632    0.647     0.736     2.433     9.520    9.520     4
+low 3       0.5412   ic2  1.096  1.096   1.096    1.098    1.124     1.312     3.935    14.613   14.613     4
+low 4       1.3066    v0  1.096  1.096   1.096    1.097    1.116     1.272     2.031     2.806    2.806     2
+low 4       1.3066    v3  0.985  0.986   0.989    1.027    1.176     1.616     5.659    22.068   22.068     5
+low 4       1.3066    v1  0.899  0.899   0.899    0.900    0.912     1.002     1.267     1.382    1.382     1
+low 4       1.3066    v2  1.431  1.431   1.431    1.433    1.472     1.694     2.725     3.497    3.497     2
+low 4       1.3066   ic1  0.899  0.899   0.899    0.901    0.929     1.095     3.548    14.177   14.177     4
+low 4       1.3066   ic2  1.431  1.431   1.431    1.434    1.478     1.835     5.599    21.343   21.343     5
+high 2      1.3066    v0  2.299  2.296   2.276    2.079    1.589     1.153     1.001     1.001    2.299     2
+high 2      1.3066    v3  3.131  3.128   3.110    2.925    2.520     2.229     4.426    15.180   15.180     4
+high 2      1.3066    v1  1.211  1.211   1.211    1.210    1.184     1.102     0.958     0.950    1.211     1
+high 2      1.3066    v2  0.946  0.946   0.946    0.945    0.934     0.916     0.934     0.945    0.946     0
+high 2      1.3066   ic1  1.211  1.211   1.211    1.215    1.318     1.625     4.982    19.854   19.854     5
+high 2      1.3066   ic2  0.946  0.946   0.946    0.948    0.979     1.100     3.631    14.521   14.521     4
+high 3      0.5412    v0  3.205  3.200   3.173    2.892    2.258     1.684     1.328     1.301    3.205     2
+high 3      0.5412    v3  3.612  3.607   3.583    3.333    2.785     2.390     3.695    10.816   10.816     4
+high 3      0.5412    v1  0.954  0.954   0.954    0.953    0.855     0.766     0.640     0.632    0.954     0
+high 3      0.5412    v2  0.622  0.622   0.622    0.621    0.596     0.568     0.519     0.520    0.622     0
+high 3      0.5412   ic1  0.954  0.954   0.954    0.958    1.054     1.306     4.197    16.746   16.746     5
+high 3      0.5412   ic2  0.622  0.622   0.622    0.624    0.652     0.725     2.416     9.648    9.648     4
+high 4      1.3066    v0  3.301  3.292   3.246    2.806    2.031     1.482     1.116     1.097    3.301     2
+high 4      1.3066    v3  4.113  4.105   4.061    3.642    2.907     2.679     4.376    14.525   14.525     4
+high 4      1.3066    v1  1.388  1.388   1.388    1.382    1.267     1.048     0.912     0.900    1.388     1
+high 4      1.3066    v2  0.928  0.928   0.928    0.926    0.895     0.743     0.722     0.727    0.928     0
+high 4      1.3066   ic1  1.388  1.388   1.389    1.399    1.500     1.905     5.515    21.878   21.878     5
+high 4      1.3066   ic2  0.928  0.928   0.928    0.929    0.951     1.204     3.468    13.749   13.749     4
+low port                  1.431  1.431   1.431    1.433    1.472     1.694     2.725     3.497    3.497     2
+high port                 4.070  4.059   4.006    3.497    2.725     1.967     1.472     1.433    4.070     3
+low + high                4.832  4.822   4.768    4.259    3.465     2.594     3.465     4.259    4.832     3
+
+   A port's norm is largest where its corner is furthest from the port's own end of the band: the high
+   port's at the lowest corner and the low port's at the highest, each the other's mirror.
+
+B. LR8's sections in each order (two of Q 0.5412 and two of Q 1.3066 a side, the first shared): the
+   largest state, the largest joint and the ports, full scales, the largest over corners of 20 Hz, 100 Hz,
+   1 kHz, 4 kHz and 10 kHz, 40,000 frames.
+
+order of Q                      largest state  largest joint  largest of v3, v1, v2  low port  high port  low + high
+------------------------------  -------------  -------------  ---------------------  --------  ---------  ----------
+0.5412, 1.3066, 0.5412, 1.3066          1.905          3.292                  4.105     1.694      4.059       4.822
+0.5412, 0.5412, 1.3066, 1.3066          1.905          3.292                  4.105     1.694      4.059       4.822
+0.5412, 1.3066, 1.3066, 0.5412          2.406          4.264                  4.803     1.694      4.059       4.822
+1.3066, 0.5412, 0.5412, 1.3066          2.192          3.292                  4.105     1.694      4.059       4.822
+1.3066, 0.5412, 1.3066, 0.5412          2.406          4.264                  4.803     1.694      4.059       4.822
+1.3066, 1.3066, 0.5412, 0.5412          3.354          4.640                  5.374     1.694      4.059       4.822
+
+C. The compensated tree by layout:
+   'octave': crossovers between the lowest IEC octave centres from 31.6 Hz; 'third': a third of an
+   octave apart about 1 kHz; 'low third': a third of an octave apart from 22.4 Hz up, the lowest
+   third-octave bands' edges; 'wide': evenly in the logarithm from 40 Hz to 12 kHz.
+   'low sixth': a sixth of an octave apart from 22.4 Hz up, closer than the question asks, to show the
+   trend. Over every section of the tree (splits and all-passes): the largest state, the largest joint
+   (v0, what a section is handed) and the largest inner node (v3, v1 or v2); the largest band port; and
+   the bands' sum. Full scales, over 40,000 frames of each impulse response; 'bits' are the port's.
+
+family  bands     layout  sections  largest state  largest joint  largest inner node  largest band port  bits    sum  bits
+------  -----  ---------  --------  -------------  -------------  ------------------  -----------------  ----  -----  ----
+LR4         2     octave         3           1.13           2.43                2.96               2.95     2   3.68     2
+LR4         2      third         3           1.13           2.26                2.81               2.63     2   3.36     2
+LR4         2  low third         3           1.13           2.43                2.96               2.95     2   3.69     2
+LR4         2  low sixth         3           1.13           2.43                2.96               2.95     2   3.69     2
+LR4         2       wide         3           1.13           2.31                2.85               2.72     2   3.45     2
+LR4         3     octave         7           1.26           3.15                3.65               3.42     2   4.93     3
+LR4         3      third         7           1.16           2.85                3.37               3.00     2   4.25     3
+LR4         3  low third         7           1.16           3.31                3.79               3.60     2   4.85     3
+LR4         3  low sixth         7           1.16           3.32                3.79               3.62     2   4.85     3
+LR4         3       wide         7           3.28           3.16                3.20               3.20     2   3.99     2
+LR4         4     octave        11           1.42           3.45                3.92               3.58     2   6.02     3
+LR4         4      third        11           1.32           3.21                3.80               3.26     2   4.93     3
+LR4         4  low third        11           1.31           3.90                4.41               4.08     3   5.76     3
+LR4         4  low sixth        11           1.25           4.01                4.50               4.19     3   5.73     3
+LR4         4       wide        11           2.80           2.77                2.85               2.38     2   5.79     3
+LR4         5     octave        16           1.47           3.58                4.05               3.57     2   7.00     3
+LR4         5      third        16           1.37           3.33                3.94               3.34     2   5.53     3
+LR4         5  low third        16           1.34           4.19                4.71               4.34     3   6.54     3
+LR4         5  low sixth        16           1.25           4.35                4.83               4.50     3   6.48     3
+LR4         5       wide        16           2.18           3.01                2.95               2.00     2   6.77     3
+LR4         8     octave        31           2.13           3.62                3.72               2.59     2   9.13     4
+LR4         8      third        31           1.76           3.87                4.51               3.58     2   7.28     3
+LR4         8  low third        31           1.73           4.95                5.54               4.88     3   8.59     4
+LR4         8  low sixth        31           1.68           5.39                5.99               5.40     3   8.31     4
+LR4         8       wide        31           2.37           3.21                3.31               1.47     1   8.87     4
+LR4        10     octave        43           2.17           3.46                3.59               1.59     1  10.01     4
+LR4        10      third        43           1.87           4.05                4.69               3.49     2   8.36     4
+LR4        10  low third        43           1.82           5.07                5.67               4.93     3   9.83     4
+LR4        10  low sixth        43           1.81           5.64                6.26               5.63     3   9.36     4
+LR4        10       wide        43           2.19           3.44                3.55               1.42     1   9.98     4
+   (the sum's |h| over the last 1,000 frames is 5e-30 at most)
+
+   LR4, the largest band port by layout over 2 to 10 bands: octave 3.58 (2 bits); third 3.58 (2 bits); low third 4.93 (3 bits); low sixth 5.63 (3 bits); wide 3.20 (2 bits)
+
+family  bands     layout  sections  largest state  largest joint  largest inner node  largest band port  bits    sum  bits
+------  -----  ---------  --------  -------------  -------------  ------------------  -----------------  ----  -----  ----
+LR8         2     octave         7           1.43           3.28                4.09               4.04     3   4.81     3
+LR8         2      third         7           1.43           2.89                3.64               3.50     2   4.26     3
+LR8         2  low third         7           1.43           3.29                4.10               4.06     3   4.82     3
+LR8         2  low sixth         7           1.43           3.29                4.10               4.06     3   4.82     3
+LR8         2       wide         7           1.43           2.98                3.77               3.65     2   4.42     3
+LR8         3     octave        16           1.62           4.14                4.80               4.67     3   6.53     3
+LR8         3      third        16           1.73           3.85                4.37               4.15     3   5.46     3
+LR8         3  low third        16           1.71           4.60                5.25               5.10     3   6.42     3
+LR8         3  low sixth        16           1.77           4.67                5.32               5.18     3   6.44     3
+LR8         3       wide        16           4.77           4.45                4.54               4.54     3   5.62     3
+LR8         4     octave        25           1.78           4.67                5.04               4.86     3   8.05     4
+LR8         4      third        25           2.01           4.37                4.93               4.49     3   6.38     3
+LR8         4  low third        25           1.98           5.42                5.98               5.77     3   7.66     3
+LR8         4  low sixth        25           1.97           5.65                6.22               6.01     3   7.75     3
+LR8         4       wide        25           3.50           3.71                3.77               3.30     2   7.60     3
+LR8         5     octave        36           1.86           4.86                5.24               4.79     3   9.40     4
+LR8         5      third        36           2.18           4.66                5.27               4.90     3   7.43     3
+LR8         5  low third        36           2.15           5.93                6.46               6.21     3   8.75     4
+LR8         5  low sixth        36           2.13           6.29                6.82               6.58     3   8.87     4
+LR8         5       wide        36           3.03           4.08                4.05               2.69     2   9.10     4
+LR8         8     octave        69           2.83           4.80                4.93               3.68     2  12.70     4
+LR8         8      third        69           2.55           5.35                6.17               5.11     3   9.82     4
+LR8         8  low third        69           2.50           6.85                7.57               6.90     3  11.61     4
+LR8         8  low sixth        69           2.77           7.70                8.68               7.83     3  11.41     4
+LR8         8       wide        69           3.17           4.23                4.28               1.95     1  12.24     4
+LR8        10     octave        95           2.87           4.51                4.68               2.14     2  13.93     4
+LR8        10      third        95           2.63           5.47                6.34               5.04     3  11.34     4
+LR8        10  low third        95           2.56           7.00                7.76               7.00     3  13.33     4
+LR8        10  low sixth        95           2.90           8.14                9.08               8.25     4  12.82     4
+LR8        10       wide        95           2.90           4.50                4.66               2.01     2  13.80     4
+   (the sum's |h| over the last 1,000 frames is 1e-13 at most)
+
+   LR8, the largest band port by layout over 2 to 10 bands: octave 4.86 (3 bits); third 5.11 (3 bits); low third 7.00 (3 bits); low sixth 8.25 (4 bits); wide 4.54 (3 bits)
+
+D. Against the fixed kernel's limits (catenae/detail/svf_kernel.h). A state saturates at 180/256 of its
+   word and what a section hands the next at 64/256; the word holds 256 of the sample's full scales over
+   an int64 (q31 and Q4.27) and 64 over an int32 (q15). So in units of the signal's full scale: a q15 state
+   holds 45 and a joint 16, a q31 state 180 and a joint 64, and a band's port, a q15 or q31 sample, 1. A
+   Q4.27 sample's word is 16 of a signal that stays within 1.0, so for that signal a state holds 2880, a
+   joint 1024 and a port 16. 'largest' is over the rows of the section named; the margin is the limit
+   over it. A port over its limit saturates on the worst input.
+
+family                             largest over                      format  largest state  limit / state  largest joint or port  limit / joint  largest port  limit / port
+------  ---------------------------------------  --------------------------  -------------  -------------  ---------------------  -------------  ------------  ------------
+LR4                      A, a two-way crossover                         q15          17.30            2.6                   2.96            5.4          2.96          0.34
+LR4                      A, a two-way crossover                         q31          17.30           10.4                   2.96           21.6          2.96          0.34
+LR4                      A, a two-way crossover  Q4.27, a signal within 1.0          17.30          166.5                   2.96          345.9          2.96          5.40
+LR4         C, the tree, the four layouts asked                         q15           3.28           13.7                   5.07            3.2          4.93          0.20
+LR4         C, the tree, the four layouts asked                         q31           3.28           54.8                   5.07           12.6          4.93          0.20
+LR4         C, the tree, the four layouts asked  Q4.27, a signal within 1.0           3.28          877.1                   5.07          202.1          4.93          3.25
+LR4     C, the tree, a sixth of an octave apart                         q15           1.81           24.9                   5.64            2.8          5.63          0.18
+LR4     C, the tree, a sixth of an octave apart                         q31           1.81           99.4                   5.64           11.4          5.63          0.18
+LR4     C, the tree, a sixth of an octave apart  Q4.27, a signal within 1.0           1.81         1590.5                   5.64          181.7          5.63          2.84
+LR8                      A, a two-way crossover                         q15          21.88            2.1                   4.07            3.9          4.07          0.25
+LR8                      A, a two-way crossover                         q31          21.88            8.2                   4.07           15.7          4.07          0.25
+LR8                      A, a two-way crossover  Q4.27, a signal within 1.0          21.88          131.6                   4.07          251.6          4.07          3.93
+LR8        B, the worst order of LR8's sections                         q15           3.35           13.4                   4.64            3.4             -             -
+LR8        B, the worst order of LR8's sections                         q31           3.35           53.7                   4.64           13.8             -             -
+LR8        B, the worst order of LR8's sections  Q4.27, a signal within 1.0           3.35          858.8                   4.64          220.7             -             -
+LR8         C, the tree, the four layouts asked                         q15           4.77            9.4                   7.00            2.3          7.00          0.14
+LR8         C, the tree, the four layouts asked                         q31           4.77           37.7                   7.00            9.1          7.00          0.14
+LR8         C, the tree, the four layouts asked  Q4.27, a signal within 1.0           4.77          603.5                   7.00          146.2          7.00          2.28
+LR8     C, the tree, a sixth of an octave apart                         q15           2.90           15.5                   8.25            1.9          8.25          0.12
+LR8     C, the tree, a sixth of an octave apart                         q31           2.90           62.0                   8.25            7.8          8.25          0.12
+LR8     C, the tree, a sixth of an octave apart  Q4.27, a signal within 1.0           2.90          992.2                   8.25          124.1          8.25          1.94
+
+   q15: the least margin over sections A, B and C's four layouts is 2.1 times at a state and 2.3 times at a joint.
+   q31: the least margin over sections A, B and C's four layouts is 8.2 times at a state and 9.1 times at a joint.
+   Q4.27, a signal within 1.0: the least margin over sections A, B and C's four layouts is 131.6 times at a state and 146.2 times at a joint.
+
+E. A design that moves under the worst input. Sections A to D are of designs at rest. Here a tree at rest is
+   sent to another design, and at each of the 2,000 frames after it the worst input within full scale up to
+   that frame is taken: the largest state, joint, band's port and sum, full scales, and beside each what the
+   larger of the two designs reaches at rest. 'usual': 100 to 2000 Hz, evenly in the logarithm, and two
+   octaves above. 'extreme': 30 to 300 Hz, and 2 to 20 kHz. 'up' and 'down' are the direction; 'in turn' the
+   two designs one after the other, every so many frames. A ramp of 0 is a step. A Q4.27 sample's word is 16
+   of a signal within 1.0: a port past 16 saturates on that input.
+
+family  bands  designs         moved  ramp  largest state (at rest)  largest joint (at rest)  largest band port (at rest)  sum (at rest)  Q4.27's 16 / port
+------  -----  -------  ------------  ----  -----------------------  -----------------------  ---------------------------  -------------  -----------------
+LR4         4    usual            up     0              2.03 (2.03)              2.55 (3.01)                  1.71 (2.51)    5.18 (6.18)               9.34
+LR4         4    usual            up    64              2.03 (2.03)              3.00 (3.01)                  2.48 (2.51)    6.15 (6.18)               6.46
+LR4         4    usual            up   480              2.03 (2.03)              3.01 (3.01)                  2.50 (2.51)    6.18 (6.18)               6.39
+LR4         4    usual          down     0              1.99 (2.03)              3.04 (3.01)                  3.29 (2.51)    6.95 (6.18)               4.86
+LR4         4    usual          down    64              2.03 (2.03)              3.01 (3.01)                  2.53 (2.51)    6.21 (6.18)               6.32
+LR4         4    usual          down   480              2.03 (2.03)              3.01 (3.01)                  2.51 (2.51)    6.19 (6.18)               6.37
+LR4         4    usual   in turn, 64     0              2.03 (2.03)              3.04 (3.01)                  3.29 (2.51)    6.95 (6.18)               4.86
+LR4         4    usual   in turn, 64    64              2.03 (2.03)              3.01 (3.01)                  2.53 (2.51)    6.21 (6.18)               6.32
+LR4         4    usual  in turn, 480     0              2.03 (2.03)              3.04 (3.01)                  3.29 (2.51)    6.95 (6.18)               4.86
+LR4         4    usual  in turn, 480    64              2.03 (2.03)              3.01 (3.01)                  2.53 (2.51)    6.21 (6.18)               6.32
+LR4         4    usual  in turn, 480   480              2.03 (2.03)              3.01 (3.01)                  2.51 (2.51)    6.19 (6.18)               6.37
+LR8         4    usual            up     0              2.67 (2.67)              3.36 (4.05)                  2.39 (3.28)    6.85 (8.08)               6.69
+LR8         4    usual            up    64              2.68 (2.67)              4.03 (4.05)                  3.23 (3.28)    8.03 (8.08)               4.95
+LR8         4    usual            up   480              2.68 (2.67)              4.04 (4.05)                  3.27 (3.28)    8.07 (8.08)               4.89
+LR8         4    usual          down     0              2.68 (2.67)              4.14 (4.05)                  4.81 (3.28)    9.40 (8.08)               3.32
+LR8         4    usual          down    64              2.68 (2.67)              4.05 (4.05)                  3.33 (3.28)    8.15 (8.08)               4.80
+LR8         4    usual          down   480              2.68 (2.67)              4.05 (4.05)                  3.30 (3.28)    8.09 (8.08)               4.85
+LR8         4    usual   in turn, 64     0              2.69 (2.67)              4.14 (4.05)                  4.81 (3.28)    9.39 (8.08)               3.32
+LR8         4    usual   in turn, 64    64              2.67 (2.67)              4.05 (4.05)                  3.29 (3.28)    8.10 (8.08)               4.86
+LR8         4    usual  in turn, 480     0              2.68 (2.67)              4.14 (4.05)                  4.81 (3.28)    9.40 (8.08)               3.32
+LR8         4    usual  in turn, 480    64              2.68 (2.67)              4.05 (4.05)                  3.33 (3.28)    8.15 (8.08)               4.80
+LR8         4    usual  in turn, 480   480              2.68 (2.67)              4.05 (4.05)                  3.30 (3.28)    8.09 (8.08)               4.85
+LR4         4  extreme            up     0              4.30 (4.30)              1.88 (3.26)                  1.79 (3.25)    3.69 (6.44)               8.92
+LR4         4  extreme            up    64              4.30 (4.30)              3.21 (3.26)                  2.89 (3.25)    6.09 (6.44)               5.54
+LR4         4  extreme            up   480              4.30 (4.30)              3.25 (3.26)                  3.19 (3.25)    6.39 (6.44)               5.01
+LR4         4  extreme          down     0              4.07 (4.30)              8.53 (3.26)                 13.97 (3.25)   14.60 (6.44)               1.15
+LR4         4  extreme          down    64              4.30 (4.30)              3.26 (3.26)                  3.26 (3.25)    6.98 (6.44)               4.91
+LR4         4  extreme          down   480              4.30 (4.30)              3.26 (3.26)                  3.25 (3.25)    6.81 (6.44)               4.92
+LR4         4  extreme   in turn, 64     0              4.30 (4.30)              8.53 (3.26)                 13.97 (3.25)   14.60 (6.44)               1.15
+LR4         4  extreme   in turn, 64    64              4.16 (4.30)              3.25 (3.26)                  3.11 (3.25)    6.89 (6.44)               5.15
+LR4         4  extreme  in turn, 480     0              4.30 (4.30)              8.53 (3.26)                 13.97 (3.25)   14.60 (6.44)               1.15
+LR4         4  extreme  in turn, 480    64              4.30 (4.30)              3.26 (3.26)                  3.26 (3.25)    6.98 (6.44)               4.91
+LR4         4  extreme  in turn, 480   480              4.28 (4.30)              3.25 (3.26)                  3.19 (3.25)    6.78 (6.44)               5.01
+LR8         4  extreme            up     0              5.56 (5.56)              2.57 (4.43)                  2.34 (4.37)    4.79 (8.64)               6.84
+LR8         4  extreme            up    64              5.56 (5.56)              4.34 (4.43)                  3.78 (4.37)    8.05 (8.64)               4.24
+LR8         4  extreme            up   480              5.56 (5.56)              4.42 (4.43)                  4.28 (4.37)    8.55 (8.64)               3.74
+LR8         4  extreme          down     0              6.03 (5.56)             20.07 (4.43)                 24.99 (4.37)   26.53 (8.64)               0.64
+LR8         4  extreme          down    64              5.56 (5.56)              4.44 (4.43)                  4.54 (4.37)    9.40 (8.64)               3.53
+LR8         4  extreme          down   480              5.56 (5.56)              4.43 (4.43)                  4.37 (4.37)    9.14 (8.64)               3.66
+LR8         4  extreme   in turn, 64     0              6.03 (5.56)             20.07 (4.43)                 24.99 (4.37)   26.54 (8.64)               0.64
+LR8         4  extreme   in turn, 64    64              5.24 (5.56)              4.44 (4.43)                  4.41 (4.37)    9.28 (8.64)               3.63
+LR8         4  extreme  in turn, 480     0              6.03 (5.56)             20.07 (4.43)                 24.99 (4.37)   26.53 (8.64)               0.64
+LR8         4  extreme  in turn, 480    64              5.56 (5.56)              4.44 (4.43)                  4.54 (4.37)    9.40 (8.64)               3.53
+LR8         4  extreme  in turn, 480   480              5.51 (5.56)              4.42 (4.43)                  4.28 (4.37)    9.12 (8.64)               3.74
+LR4        10  extreme            up     0              4.39 (4.39)              2.50 (4.76)                  1.21 (4.52)    4.95 (9.98)              13.17
+LR4        10  extreme            up    64              4.39 (4.39)              4.59 (4.76)                  3.86 (4.52)    9.32 (9.98)               4.15
+LR4        10  extreme            up   480              4.39 (4.39)              4.73 (4.76)                  4.42 (4.52)    9.88 (9.98)               3.62
+LR4        10  extreme          down     0              4.66 (4.39)             18.24 (4.76)                 23.31 (4.52)   26.25 (9.98)               0.69
+LR4        10  extreme          down    64              4.39 (4.39)              4.76 (4.76)                  4.52 (4.52)   11.17 (9.98)               3.54
+LR4        10  extreme          down   480              4.39 (4.39)              4.76 (4.76)                  4.52 (4.52)   10.69 (9.98)               3.54
+LR4        10  extreme   in turn, 64     0              4.66 (4.39)             18.24 (4.76)                 23.31 (4.52)   26.25 (9.98)               0.69
+LR4        10  extreme   in turn, 64    64              4.23 (4.39)              4.70 (4.76)                  4.18 (4.52)   11.05 (9.98)               3.83
+LR4        10  extreme  in turn, 480     0              4.66 (4.39)             18.24 (4.76)                 23.31 (4.52)   26.25 (9.98)               0.69
+LR4        10  extreme  in turn, 480    64              4.39 (4.39)              4.76 (4.76)                  4.52 (4.52)   11.17 (9.98)               3.54
+LR4        10  extreme  in turn, 480   480              4.36 (4.39)              4.73 (4.76)                  4.42 (4.52)   10.65 (9.98)               3.62
+LR8        10  extreme            up     0              5.73 (5.73)              3.35 (6.48)                  1.62 (6.32)   6.66 (13.49)               9.89
+LR8        10  extreme            up    64              5.73 (5.73)              6.13 (6.48)                  5.33 (6.32)  12.49 (13.49)               3.00
+LR8        10  extreme            up   480              5.73 (5.73)              6.43 (6.48)                  6.16 (6.32)  13.33 (13.49)               2.60
+LR8        10  extreme          down     0              6.82 (5.73)             35.70 (6.48)                 40.49 (6.32)  45.25 (13.49)               0.40
+LR8        10  extreme          down    64              5.78 (5.73)              6.55 (6.48)                  6.32 (6.32)  15.73 (13.49)               2.53
+LR8        10  extreme          down   480              5.73 (5.73)              6.48 (6.48)                  6.32 (6.32)  14.69 (13.49)               2.53
+LR8        10  extreme   in turn, 64     0              6.81 (5.73)             35.70 (6.48)                 40.49 (6.32)  45.23 (13.49)               0.40
+LR8        10  extreme   in turn, 64    64              5.47 (5.73)              6.55 (6.48)                  5.74 (6.32)  15.11 (13.49)               2.79
+LR8        10  extreme  in turn, 480     0              6.82 (5.73)             35.70 (6.48)                 40.49 (6.32)  45.25 (13.49)               0.40
+LR8        10  extreme  in turn, 480    64              5.78 (5.73)              6.55 (6.48)                  6.30 (6.32)  15.73 (13.49)               2.54
+LR8        10  extreme  in turn, 480   480              5.67 (5.73)              6.43 (6.48)                  6.16 (6.32)  14.59 (13.49)               2.60
+

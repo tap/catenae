@@ -1510,6 +1510,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `midi_play_none_f32`, `midi_play_1_f32` and `midi_play_16_f32`, every key | Bench run [51348446614](https://github.com/tap/catenae/actions/runs/51348446614) at `d2b9e2b8`, 2026-12-23 (`workflow_dispatch` on `audit-midi-response`): its `measured-<key>.json` artifacts, the counts copied. `play` making the chain's whole entry once and its pieces run without the entry's checks. Every other count, and every checksum, these rows' among them, equal on every key to Bench run [51347515081](https://github.com/tap/catenae/actions/runs/51347515081)'s at `main`'s `66129596`, which that commit holds. The gate passed on every key against the earlier records. The probe `midi` differed from that run's by at most 128 bytes a figure, its receiving code 18 to 24 bytes longer on the Cortex-M keys, each within its ceiling, and its records are kept |
 | `baselines.json`: `codec_path_f32` and `codec_path_q31`, every key; `ceilings.json`: the probe set `gain_fixed`, and the probe sets `designers` and `designers_fixed` measured again, every key but `host` | Bench run [50377860390](https://github.com/tap/catenae/actions/runs/50377860390) at `2ad2c5d`, 2026-12-18 (`workflow_dispatch` on `claude/intelligent-cerf-d0lgxi`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The removal of the dynamics: the codec path's first figures, the q31 gain and mix's probe that the dynamics' fixed-point probe left, and the designers' probes without the dynamics' designers. Every other count is within its baseline's margin, as at `fdbd0bb` before it. |
 | `ceilings.json`: the probe set `designers`, every key but `host` | Bench run [50440547929](https://github.com/tap/catenae/actions/runs/50440547929) at `883b0b4`, 2026-12-19 (the run of pull request 150): its `ceilings-measured-<key>.json` artifacts, each figure of the set that differed from its record copied and its ceiling computed by `scripts/ceilings.py`'s rule. That change gives `svf_spec`'s members defaults, and with them, whatever their values, GCC at `-Os` keeps `svf_design<S, 4>::from_spec` out of line in the probe where it inlined it before. The probe asks only whether a design was made, so inlined, the design's copy was dropped; out of line it is made. The designer is as it was (`svf_designed` is 1,404 B on the soft-float M4 before and after, by `arm-none-eabi-nm -S -C` over `catenae_stack_designers` built at `294a956` and at `883b0b4`), and the probe's `svf` and `svf_double` calls take 328 to 584 B more stack painted (on the M33 800 to 1,128 B in float and 1,456 to 2,040 B in double) and reach 368 to 460 B more code, the unit's `.rodata` 88 B more, the two specs. The run's gate failed on those figures on the four Cortex-M keys; Hexagon's two figures moved by 32 B and passed. A caller that keeps its design pays less than the probe's figures moved by: the `svf_float_designer` probe, which sets the design it makes, measured 60 B more code for `make` on the M33 in the same run (10,584 to 10,644) and 4 B less stack static, inside its ceilings and not recorded again. Every count within its baseline's margin |
+| `baselines.json`: `hexagon`'s 15 workloads of the state-variable filter in q15: `svf_q15_` and `svf_ramp_q15_` at one, two and four sections, and `svf_ctl_rest_q15_`, `svf_ctl_slow_q15_` and `svf_ctl_fast_q15_` at one, two and eight channels | Bench run [52279055194](https://github.com/tap/catenae/actions/runs/52279055194) at `97ef4254`, 2026-12-28 (the first run of pull request 179): its `measured-hexagon.json`, the counts copied. The kernel's frame is split into an advance and a mix, and with it the 15 fell by 0.63 % to 11.53 %, ten of them past the tolerance, every checksum the one it was. The same run counted 14 of `hexagon`'s q31 and Q4.27 workloads of the filter 3.02 % to 5.31 % higher, past the tolerance, and `svf_float_designer`'s `core.rodata` at 132 B against its ceiling of 128: clang 22.1.8 had left the 64-bit advance out of line, and kept two tables of Qs that a header now shares. Neither is recorded. The commit after it has Clang inline that advance and gives the designer its own copies, and with the same toolchain and emulator in a development container every q31 and Q4.27 workload of the filter then counts its record exactly, the q15 ones this run's, and the two tables are gone from the probe's map. On the other five keys every workload was within the tolerance of its record and every figure within its ceiling, the records kept |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1695,7 +1696,7 @@ C++23 equal to C++17.
 | `m4f` | 15,185,558 | 28,804,411 | 57,735,876 | 28,261,782 | 55,735,666 | 122,894,017 |
 | `m33` | 15,185,564 | 29,053,416 | 57,605,885 | 29,418,787 | 56,504,671 | 125,321,026 |
 | `m55` | 15,959,567 | 31,822,499 | 62,249,336 | 30,316,789 | 57,534,674 | 128,008,026 |
-| `hexagon` | 3,971,512 packets | 7,427,722 packets | 16,509,987 packets | 9,680,917 packets | 19,737,128 packets | 40,046,441 packets |
+| `hexagon` | 3,513,512 packets | 6,836,722 packets | 16,253,987 packets | 9,680,917 packets | 19,737,128 packets | 40,046,441 packets |
 | `host` | 11,398,761 | 20,029,813 | 38,243,957 | 23,180,747 | 45,739,770 | 97,768,942 |
 
 | Key | `svf_ramp_q15_1` | `svf_ramp_q15_2` | `svf_ramp_q15_4` | `svf_ramp_q31_1` | `svf_ramp_q31_2` | `svf_ramp_q31_4` |
@@ -1704,7 +1705,7 @@ C++23 equal to C++17.
 | `m4f` | 26,023,327 | 58,835,220 | 110,454,051 | 38,846,311 | 87,950,261 | 169,753,582 |
 | `m33` | 26,340,896 | 58,509,421 | 110,252,292 | 38,845,315 | 89,989,266 | 170,337,591 |
 | `m55` | 27,272,296 | 60,369,347 | 117,341,696 | 39,840,319 | 91,210,269 | 183,698,592 |
-| `hexagon` | 8,289,517 packets | 15,924,731 packets | 40,406,003 packets | 13,557,921 packets | 26,755,136 packets | 64,182,458 packets |
+| `hexagon` | 7,712,517 packets | 15,028,731 packets | 40,150,003 packets | 13,557,921 packets | 26,755,136 packets | 64,182,458 packets |
 | `host` | 20,724,589 | 42,716,000 | 82,412,799 | 33,111,345 | 71,835,501 | 142,459,578 |
 
 | Key | `svf_jump_q31_1` | `svf_jump_q31_2` | `svf_jump_q31_4` |
@@ -1715,6 +1716,10 @@ C++23 equal to C++17.
 | `m55` | 41,720,595 | 92,795,299 | 188,009,168 |
 | `hexagon` | 21,110,161 packets | 34,188,312 packets | 86,131,926 packets |
 | `host` | 31,002,719 | 69,657,869 | 135,938,526 |
+
+`hexagon`'s q15 cells are Bench run
+[52279055194](https://github.com/tap/catenae/actions/runs/52279055194)'s, the kernel's frame split into
+an advance and a mix.
 
 `docs/design/svf.md` 10.9 gives these a frame, a channel and a section, beside `biquad` and the
 `float` stage, and what the jumps' quotient costs against the two steps; 10.11 gives q15's on its
@@ -2035,21 +2040,23 @@ every key counted C++20 and C++23 equal to C++17.
 | `svf_ctl_fast_q31_1` | 10,763,112 | 10,763,124 | 10,785,533 | 11,181,561 | 8,096,139 | 7,068,940 |
 | `svf_ctl_fast_q31_2` | 16,777,861 | 16,752,473 | 17,076,084 | 17,741,709 | 9,950,939 | 12,417,031 |
 | `svf_ctl_fast_q31_8` | 51,288,333 | 52,005,147 | 52,546,558 | 54,326,183 | 21,062,074 | 40,436,372 |
-| `svf_ctl_rest_q15_1` | 5,253,295 | 5,240,507 | 5,285,613 | 5,659,827 | 3,061,738 | 3,152,673 |
-| `svf_ctl_rest_q15_2` | 8,852,440 | 9,005,663 | 8,878,357 | 9,329,451 | 3,876,738 | 5,485,629 |
-| `svf_ctl_rest_q15_8` | 27,028,268 | 27,296,586 | 27,169,549 | 28,580,925 | 7,574,173 | 17,926,968 |
-| `svf_ctl_slow_q15_1` | 7,014,172 | 7,039,781 | 7,097,734 | 7,546,611 | 3,885,340 | 5,233,247 |
-| `svf_ctl_slow_q15_2` | 10,613,590 | 10,792,219 | 10,610,774 | 11,228,999 | 4,700,340 | 7,515,222 |
-| `svf_ctl_slow_q15_8` | 28,781,035 | 29,074,362 | 28,932,442 | 30,507,662 | 8,397,775 | 19,936,163 |
-| `svf_ctl_fast_q15_1` | 7,750,511 | 7,737,723 | 7,779,647 | 8,159,181 | 6,927,338 | 4,341,455 |
-| `svf_ctl_fast_q15_2` | 11,349,658 | 11,503,054 | 11,352,819 | 11,840,905 | 7,742,338 | 6,648,386 |
-| `svf_ctl_fast_q15_8` | 29,525,900 | 29,794,666 | 29,670,660 | 31,093,881 | 11,439,773 | 19,090,758 |
+| `svf_ctl_rest_q15_1` | 5,253,295 | 5,240,507 | 5,285,613 | 5,659,827 | 2,997,738 | 3,152,673 |
+| `svf_ctl_rest_q15_2` | 8,852,440 | 9,005,663 | 8,878,357 | 9,329,451 | 3,620,738 | 5,485,629 |
+| `svf_ctl_rest_q15_8` | 27,028,268 | 27,296,586 | 27,169,549 | 28,580,925 | 6,985,373 | 17,926,968 |
+| `svf_ctl_slow_q15_1` | 7,014,172 | 7,039,781 | 7,097,734 | 7,546,611 | 3,821,340 | 5,233,247 |
+| `svf_ctl_slow_q15_2` | 10,613,590 | 10,792,219 | 10,610,774 | 11,228,999 | 4,444,340 | 7,515,222 |
+| `svf_ctl_slow_q15_8` | 28,781,035 | 29,074,362 | 28,932,442 | 30,507,662 | 7,808,975 | 19,936,163 |
+| `svf_ctl_fast_q15_1` | 7,750,511 | 7,737,723 | 7,779,647 | 8,159,181 | 6,863,338 | 4,341,455 |
+| `svf_ctl_fast_q15_2` | 11,349,658 | 11,503,054 | 11,352,819 | 11,840,905 | 7,486,338 | 6,648,386 |
+| `svf_ctl_fast_q15_8` | 29,525,900 | 29,794,666 | 29,670,660 | 31,093,881 | 10,850,973 | 19,090,758 |
 | `svf_long_ramp_f32_1` | 33,817,236 | 1,296,964 | 1,258,178 | 1,436,200 | 974,374 | 1,978,422 |
 | `svf_long_ramp_f32_2` | 49,520,907 | 1,812,629 | 1,838,440 | 1,929,653 | 1,227,528 | 2,647,681 |
 | `svf_long_ramp_f32_8` | 146,031,824 | 5,974,130 | 5,871,741 | 5,834,152 | 2,863,003 | 7,968,667 |
 | `svf_long_ramp_q31_1` | 10,913,205 | 10,939,013 | 11,272,415 | 11,349,210 | 3,638,789 | 8,841,167 |
 | `svf_long_ramp_q31_2` | 17,493,164 | 17,403,585 | 17,813,189 | 18,057,189 | 5,480,391 | 14,332,238 |
 | `svf_long_ramp_q31_8` | 54,078,936 | 53,874,145 | 55,884,151 | 56,114,936 | 16,566,319 | 42,864,905 |
+
+`hexagon`'s q15 cells are Bench run [52279055194](https://github.com/tap/catenae/actions/runs/52279055194)'s.
 
 In `float` a frame costs the same wherever the control is, the fit and a frame's division being
 the same work at any corner: on the M4F 78.9 instructions a frame at one channel and 444.3 at

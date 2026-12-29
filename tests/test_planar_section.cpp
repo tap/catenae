@@ -138,7 +138,7 @@ namespace {
         EXPECT_TRUE(same_bits(buffer, run_in(halve, in, in.size())));
     }
 
-    // @relation(CAT-PLANAR-002, scope=function)
+    // @relation(CAT-PLANAR-002, CAT-STAGE-007, scope=function)
     TEST(planar_section, ItsNumbersAreTheMonoChains) {
         using up     = catenae::stage_traits<catenae::planar_section<2, catenae::up2<float, 1>>>;
         using up_one = catenae::stage_traits<catenae::chain<catenae::up2<float, 1>>>;
@@ -150,6 +150,8 @@ namespace {
         static_assert(std::is_same<up::input_port, catenae::port<float, 2>>::value
                           && std::is_same<up::output_port, catenae::port<float, 2>>::value,
                       "two channels interleaved");
+        static_assert(catenae::is_size_exempt<catenae::planar_section<2, catenae::up2<float, 1>>>::value,
+                      "its stages are held to a stage's size, and it is not");
         using blocks = catenae::stage_traits<catenae::planar_section<4, catenae::fft_fir<float, 1, 255>>>;
         static_assert(blocks::input_group == 256 && blocks::output_quantum == 256 && !blocks::is_frame_synchronous,
                       "a block stage's");

@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <limits>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -19,6 +20,7 @@
 #include "catenae/svf.h"
 #include "catenae/svf_design.h"
 #include "catenae_test/harness.h"
+#include "svf_fixed_fingerprints.h"
 #include "svf_reference.h"
 
 namespace {
@@ -1693,6 +1695,134 @@ namespace {
             worst = std::max(worst, db);
         }
         EXPECT_LE(worst, ideal_limit_db) << format_name<sample>();
+    }
+
+    // --- The kernel's bits -------------------------------------------------------------------
+
+    /// The pin of a run: FNV-1a-64, one word a step.
+    struct fingerprint {
+        std::uint64_t value = 0xCBF29CE484222325ull;
+
+        void add(std::int64_t word) {
+            value = (value ^ static_cast<std::uint64_t>(word)) * 0x100000001B3ull;
+        }
+    };
+
+    /// What a pinned run gives: its fingerprint, and the largest state it reached in full scales.
+    struct pinned_run {
+        std::uint64_t pin;
+        double        largest;
+    };
+
+    /// Sections of these words, written here so that no maths library is in the pin, on a full-scale
+    /// square of `period` frames: 4,000 frames from reset, each frame's output and states hashed.
+    template <typename S, std::size_t Sections>
+    pinned_run pinned(const std::array<std::array<std::int32_t, 5>, Sections>& rows, std::size_t period) {
+        rig<S, 1, Sections>   one(catenae::svf_design<S, Sections>::from_table(rows, {0.0f, 0.0f, 1, 1, 0.0f}));
+        fingerprint           h;
+        double                largest = 0.0;
+        std::vector<raw_t<S>> in(1);
+        std::vector<raw_t<S>> out;
+        for (std::size_t n = 0; n < 4000; ++n) {
+            in[0] = n % period < period / 2 ? most<S> : least<S>;
+            one.run(in, out);
+            h.add(out[0]);
+            for (const auto& section : one.st.ic[0]) {
+                for (const state_t<S> v : section) {
+                    h.add(v);
+                }
+            }
+            largest = std::max(largest, one.largest_state(0));
+        }
+        return {h.value, largest};
+    }
+
+    /// The three pinned cases, each the words from_spec() gives a resonant design at its square's
+    /// frequency: a peak of two sections at a sixth of the rate and a resonance of 0.99, one of one
+    /// section at an eighth and Q 32, and a morph of two at a sixth and 0.98. q15 accepts the last two
+    /// and not the first, whose states saturate in it.
+    template <typename S>
+    std::array<pinned_run, 3> pinned_runs() {
+        using words            = std::array<std::int32_t, 5>;
+        const words peak       = {27797402, 2122169, 67108864, -2122169, -134217728};
+        const words flat_peak  = {38745324, 124001008, 67108864, -124001008, -134217728};
+        const words sharp_peak = {38745324, 671089, 67108864, -671089, -134217728};
+        const words flat       = {38745324, 124001008, 13421776, 28886880, -13421776};
+        const words sharp      = {38745324, 1027257, 13421776, 53481636, -13421776};
+        return {
+            {pinned<S, 2>({{flat_peak, sharp_peak}}, 6), pinned<S, 1>({{peak}}, 8), pinned<S, 2>({{flat, sharp}}, 6)}};
+    }
+
+    // The kernel's bits, the output's and every state's, against their pins, on full-scale squares at
+    // the corners of resonant designs, so that a state passes half its word and `v2` a clamp that is
+    // too tight: 128 full scales in q31 and Q4.27, 32 in q15.
+    //
+    // @relation(CAT-SVF-041, scope=function)
+    TEST(svf_fixed, TheKernelsPinsHold) {
+        const char* const names[] = {"peaks_6", "peak_8", "morph_6"};
+        const auto        in_q15  = pinned_runs<q15>();
+        const auto        in_q31  = pinned_runs<q31>();
+        const auto        in_q4   = pinned_runs<q4_27>();
+        for (std::size_t i = 0; i < 3; ++i) {
+            std::printf(
+                "[ pin svf ] {\"%s\", 0x%016llxull, 0x%016llxull, 0x%016llxull}, // states to %.1f, %.1f, %.1f\n",
+                names[i], static_cast<unsigned long long>(in_q15[i].pin),
+                static_cast<unsigned long long>(in_q31[i].pin), static_cast<unsigned long long>(in_q4[i].pin),
+                in_q15[i].largest, in_q31[i].largest, in_q4[i].largest);
+            const catenae_test::svf_fixed_fingerprints::row& pin = catenae_test::svf_fixed_fingerprints::rows[i];
+            EXPECT_STREQ(names[i], pin.name);
+            EXPECT_EQ(in_q15[i].pin, pin.q15) << names[i];
+            EXPECT_EQ(in_q31[i].pin, pin.q31) << names[i];
+            EXPECT_EQ(in_q4[i].pin, pin.q4_27) << names[i];
+        }
+        EXPECT_GT(in_q31[0].largest, 128.0);
+        EXPECT_LT(in_q31[0].largest, limit_scales<q31>) << "short of the limit, so the kernel's own bits";
+        EXPECT_GT(in_q15[1].largest, 32.0);
+        EXPECT_LT(in_q15[1].largest, limit_scales<q15>);
+    }
+
+    // A frame's output sum over int64 states is its three products exactly, at the largest mixes a
+    // design may hold, where the three low halves together pass an int64: against the same sum with a
+    // carry after every product.
+    //
+    // @relation(CAT-SVF-041, scope=function)
+    TEST(svf_fixed, AFramesOutputSumIsExactAtTheLargestMixes) {
+        using catenae::detail::low_word;
+        constexpr catenae::detail::svf_row<std::int32_t> row = {1 << 26, 1 << 26, 2147483647, 1900000000, 1900000000};
+        static_assert(catenae::detail::svf_sum_fits(row), "mixes a design may hold");
+        const auto           derived = catenae::detail::svf_derived(row[0], row[1]);
+        catenae_test::signal noise(41);
+        const auto           within = [&noise](std::int64_t limit) {
+            const auto high = static_cast<std::int64_t>(noise.next<std::int32_t>());
+            return high * (limit / 2147483648) + noise.next<std::int32_t>() / 4;
+        };
+        int past = 0;
+        for (int i = 0; i < 20000; ++i) {
+            catenae::detail::svf_pair<std::int64_t> ic    = {within(catenae::detail::k_svf_state_limit<std::int64_t>),
+                                                             within(catenae::detail::k_svf_state_limit<std::int64_t>)};
+            const std::int64_t                      v0    = within(catenae::detail::k_svf_joint_limit<std::int64_t>);
+            auto                                    again = ic;
+            const auto                              nodes = catenae::detail::svf_advance(row[0], derived, again, v0);
+            const auto                              sum   = catenae::detail::svf_frame(row, derived, ic, v0);
+            EXPECT_EQ(ic, again) << "the frame's states are its advance's";
+            catenae::detail::svf_sum want{0, 0};
+            std::int64_t             halves = 0; // half of the low halves' sum, which no int64 of them holds
+            for (const auto& [mix, node] :
+                 {std::pair<std::int32_t, std::int64_t>{row[2], v0}, {row[3], nodes.v1}, {row[4], nodes.v2}}) {
+                want.add(mix, node);
+                want.carry();
+                halves += static_cast<std::int64_t>(mix) * low_word(node) / 2;
+            }
+            past += halves > std::numeric_limits<std::int64_t>::max() / 2
+                            || halves < std::numeric_limits<std::int64_t>::min() / 2
+                        ? 1
+                        : 0;
+            auto got = sum;
+            got.carry();
+            ASSERT_TRUE(got.high == want.high && got.low == want.low) << "frame " << i;
+        }
+        std::printf("the low halves of a frame's three products passed an int64 in %d of 20,000 frames\n", past);
+        EXPECT_GT(past, 100);
     }
 
 } // namespace

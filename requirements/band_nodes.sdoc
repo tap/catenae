@@ -1,0 +1,147 @@
+[DOCUMENT]
+TITLE: band_nodes
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the sections a split and a band are made of (``include/catenae/detail/band_nodes.h``)
+promise: a state-variable section's nodes, which are ``svf``'s outputs; a first-order section; and,
+for each order from 1 to 16, the constant lists of a two-way split's side and of the all-pass its
+two sides sum to. The numbers quoted are the ones the battery prints on the hosted Linux leg (GCC
+13, glibc), ``build/tests/catenae_tests_crossover --gtest_filter='band_nodes*'``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-NODES-001
+TITLE: A section's nodes
+KIND: Promise
+WHEN: >>>
+A second-order section of an ``svf_design``'s words runs a frame, in float or double, with
+contraction off, over an input from which every node so far is finite.
+<<<
+THEN: >>>
+Its low, band and high nodes, its all-pass and its notch are in value what ``svf`` of one section
+of that response gives, a zero of either sign being one value; and the states it leaves are
+``svf``'s bit for bit.
+<<<
+RATIONALE: >>>
+``svf`` and the nodes run one advance, and a node is formed as the row of its response forms it.
+``svf`` adds the products of the row's zero mixes, which turns a -0 into a +0, and a node does not.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-NODES-002
+TITLE: The first-order section
+KIND: Promise
+WHEN: A first-order section of a corner's ``g`` runs, in float or double, with contraction off.
+THEN: >>>
+With G = g / (1 + g), its low node's impulse response is G, then 2 G (1 - G) (1 - 2 G)^(n - 1), the
+bilinear transform of 1 / (s + 1); its high node's is the impulse less that, and its all-pass's the
+low's less the high's: within 1.2e-7 in float and 4e-16 in double.
+<<<
+RATIONALE: >>>
+It is Zavalishin's trapezoidal one-pole, so it keeps an analogue prototype's sums beside
+second-order sections of the same corner. The battery measures 5.22e-08 and 1.11e-16.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-NODES-003
+TITLE: A first-order split is not its input's bits
+KIND: Limit
+WHEN: A first-order section's low and high nodes are added, for an input within full scale.
+THEN: >>>
+The sum is the input within half of the format's epsilon and not its bits: 4,096 of 49,152 frames
+differ in float, by 5.96e-08 at most, and 798 in double, by 5.55e-17.
+<<<
+RATIONALE: The high node is the input less the low one, rounded, and the sum rounds again.
+
+[REQUIREMENT]
+UID: CAT-BAND-NODES-004
+TITLE: The Butterworth Qs
+KIND: Promise
+WHEN: The Q or the ``k`` of a pair of the Butterworth low-pass of order 1 to 16 is read.
+THEN: >>>
+Pair i of order N has the Q 1 / (2 sin((2 j + 1) pi / (2 N))), j counted from the sharpest pair,
+which is the last: the double nearest it, in float that double's cast; and ``k`` is 1 / Q in the
+format. The ``k`` of orders 4 and 8 are the words ``svf``'s designer gives two and four sections,
+bit for bit, and sections of them in that order are in value ``svf`` of that many, low-pass and
+high-pass, with contraction off.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-NODES-005
+TITLE: The order a list's sections run in
+KIND: Promise
+WHEN: The list of a side, or of the all-pass, of a split of order 1 to 16 is read.
+THEN: >>>
+A side of an odd order is its first-order section and then the Butterworth's pairs, the sharpest
+last. A side of an even order is the pairs of the Butterworth of half the order, in that order,
+twice, behind one section of Q 1/2 at 2, 6, 10 and 14. A side has as many values of memory a
+channel as its order. The all-pass of an even order is the Butterworth of half the order once, its
+real pole a first-order section and first; that of an odd order is the pairs its numerator does not
+cancel, none at order 1. The high side is inverted at 2, 6, 10 and 14.
+<<<
+RATIONALE: >>>
+The bits of a crossover follow the order its sections run in. At 2, 6, 10 and 14 half the order is
+odd and a side has a real pole twice at one corner, which one second-order section of Q 1/2 is.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-NODES-006
+TITLE: A split's sides and their sum
+KIND: Promise
+WHEN: >>>
+The low nodes of a side's sections, or the high ones, are run in series at a corner, for any order
+from 1 to 16, in float or double.
+<<<
+THEN: >>>
+The side is Butterworth's of an odd order N, of magnitude 1 / sqrt(1 + w^(2 N)), and
+Linkwitz-Riley's of an even one, 1 / (1 + w^N), at w = tan(pi f) / g, the high side w^N times that;
+and the two responses' sum, the high side inverted where the order asks, is the response of the
+all-pass of the order's list. How far the two sides run stand from the all-pass run is
+CAT-BAND-NODES-007.
+<<<
+RATIONALE: >>>
+In the prototype, over 81 frequencies, the lists are within 1.55e-15 of the closed forms and of the
+sum. Run at a corner of 0.1 cycles per sample, a side's response is within 1.09e-06 of its closed
+form in float and 2.33e-15 in double.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-NODES-007
+TITLE: The two sides run stand off the all-pass run
+KIND: Limit
+WHEN: >>>
+The low nodes and the high nodes of a split's sections are run and added, the high side inverted where
+the order asks, beside the order's all-pass sections run over the same input, for orders 1 to 16.
+<<<
+THEN: >>>
+The two are not the same bits: they differ by what each run rounds, which grows with the input and,
+below a tenth of the rate, as the corner falls. Over a full-scale square at the corner the largest
+difference is 4.05e-06 in float at 0.4 cycles per sample, 1.91e-06 at 0.1, 9.78e-06 at 1/48,
+3.14e-05 at 0.004 and 1.27e-04 at 0.0005; in double 4.44e-15, 5.33e-15, 1.29e-14, 6.95e-14 and
+3.76e-13. Over noise within half of full scale, at corners from 0.004 to 0.4, it is 8.05e-07 and
+2e-15. The figures are of those inputs and are no bound.
+<<<
+RATIONALE: >>>
+A section's states keep a rounding for as long as they ring, which is longer the lower the corner,
+and the two sides and the all-pass round in different states.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-NODES-008
+TITLE: An infinite node is not svf's
+KIND: Limit
+WHEN: A section's input is not finite, or is finite and large enough that a node overflows.
+THEN: >>>
+A node can be an infinity where ``svf`` of that response gives a NaN: an infinite input gives a
+low-pass section's low node an infinity.
+<<<
+RATIONALE: >>>
+``svf`` multiplies every node by its mix, and an infinity by a mix of zero is a NaN; a node is taken
+with no mix. So ``svf`` is no oracle for a node past a non-finite input.
+<<<

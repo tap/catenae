@@ -1,0 +1,30 @@
+[DOCUMENT]
+TITLE: redesign
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``redesign`` (``include/catenae/redesign.h``) promises: the two forms of a stage that is
+written both ways, the one whose new design steps and the one that ramps to it. What each form does
+is the stage's to state.
+<<<
+
+[REQUIREMENT]
+UID: CAT-REDESIGN-001
+TITLE: Two forms, two types
+KIND: Promise
+WHEN: ``catenae::redesign`` is used, as a value or as a template argument of a stage.
+THEN: >>>
+It is a scoped enumeration of one unsigned byte with two values, ``steps`` and ``ramps``, ``steps``
+its zero. A template over it is two types, one a form.
+<<<
+RATIONALE: >>>
+A stage whose design never moves is not to pay, in memory, in instructions or in what its state
+holds, for one whose design does, and only a type can leave a ramp out of a state. The value is
+named and not a ``bool`` so that a stage's type says which it is where it is read. A stage states
+its own default, since which of the two a caller means more often is the stage's to know.
+<<<

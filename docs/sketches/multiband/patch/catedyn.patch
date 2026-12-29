@@ -1,0 +1,63 @@
+diff --git a/include/catedyn/agc.h b/include/catedyn/agc.h
+index d96a8d2..2a54d08 100644
+--- a/include/catedyn/agc.h
++++ b/include/catedyn/agc.h
+@@ -800,6 +800,10 @@ namespace catenae {
+     template <typename S, std::size_t Ch, typename Form, std::size_t Chunk>
+     struct is_chain<catedyn::agc<S, Ch, Form, Chunk>> : is_chain<catedyn::detail::agc_weighting_t<Form>> {};
+ 
++    /// Around a weighting that is exempt from a stage's size, a parallel among them, so is the stage.
++    template <typename S, std::size_t Ch, typename Form, std::size_t Chunk>
++    struct is_size_exempt<catedyn::agc<S, Ch, Form, Chunk>> : is_size_exempt<catedyn::detail::agc_weighting_t<Form>> {};
++
+ } // namespace catenae
+ 
+ #endif // CATEDYN_AGC_H
+diff --git a/include/catedyn/compressor.h b/include/catedyn/compressor.h
+index 3a8e4af..3b35035 100644
+--- a/include/catedyn/compressor.h
++++ b/include/catedyn/compressor.h
+@@ -299,6 +299,11 @@ namespace catenae {
+     struct is_chain<catedyn::compressor<S, Ch, Detect, Chunk>>
+     : is_chain<typename catedyn::detail::detect_form<Detect>::filter_type> {};
+ 
++    /// Around a detector's filter that is exempt from a stage's size, a parallel among them, so is the stage.
++    template <typename S, std::size_t Ch, typename Detect, std::size_t Chunk>
++    struct is_size_exempt<catedyn::compressor<S, Ch, Detect, Chunk>>
++    : is_size_exempt<typename catedyn::detail::detect_form<Detect>::filter_type> {};
++
+ } // namespace catenae
+ 
+ #endif // CATEDYN_COMPRESSOR_H
+diff --git a/include/catedyn/expander.h b/include/catedyn/expander.h
+index 5a2e2af..01fe6ad 100644
+--- a/include/catedyn/expander.h
++++ b/include/catedyn/expander.h
+@@ -313,6 +313,11 @@ namespace catenae {
+     struct is_chain<catedyn::expander<S, Ch, Detect, Chunk>>
+     : is_chain<typename catedyn::detail::detect_form<Detect>::filter_type> {};
+ 
++    /// Around a detector's filter that is exempt from a stage's size, a parallel among them, so is the stage.
++    template <typename S, std::size_t Ch, typename Detect, std::size_t Chunk>
++    struct is_size_exempt<catedyn::expander<S, Ch, Detect, Chunk>>
++    : is_size_exempt<typename catedyn::detail::detect_form<Detect>::filter_type> {};
++
+ } // namespace catenae
+ 
+ #endif // CATEDYN_EXPANDER_H
+diff --git a/include/catedyn/gate.h b/include/catedyn/gate.h
+index 694c92a..e8caeab 100644
+--- a/include/catedyn/gate.h
++++ b/include/catedyn/gate.h
+@@ -332,6 +332,11 @@ namespace catenae {
+     struct is_chain<catedyn::gate<S, Ch, Detect, Chunk>>
+     : is_chain<typename catedyn::detail::detect_form<Detect>::filter_type> {};
+ 
++    /// Around a detector's filter that is exempt from a stage's size, a parallel among them, so is the stage.
++    template <typename S, std::size_t Ch, typename Detect, std::size_t Chunk>
++    struct is_size_exempt<catedyn::gate<S, Ch, Detect, Chunk>>
++    : is_size_exempt<typename catedyn::detail::detect_form<Detect>::filter_type> {};
++
+ } // namespace catenae
+ 
+ #endif // CATEDYN_GATE_H

@@ -1,0 +1,10 @@
+g++ -O3 -ffp-contract=fast -mfma:
+[ bank ] contracted: float, the 31 third-octave bands at 1 section(s) under noise, the compiler free to fuse a multiply and an add: of 126976 values 0 are not svf's, the furthest 0 apart
+[ bank ] contracted: float, the 31 third-octave bands at 2 section(s) under noise, the compiler free to fuse a multiply and an add: of 126976 values 90056 are not svf's, the furthest 2.09e-07 apart
+[ bank ] contracted: double, the 31 third-octave bands at 1 section(s) under noise, the compiler free to fuse a multiply and an add: of 126976 values 7892 are not svf's, the furthest 4.16e-16 apart
+[ bank ] contracted: double, the 31 third-octave bands at 2 section(s) under noise, the compiler free to fuse a multiply and an add: of 126976 values 84983 are not svf's, the furthest 4.3e-16 apart
+clang++-18 -O3 -ffp-contract=fast -mfma:
+[ bank ] contracted: float, the 31 third-octave bands at 1 section(s) under noise, the compiler free to fuse a multiply and an add: of 126976 values 0 are not svf's, the furthest 0 apart
+[ bank ] contracted: float, the 31 third-octave bands at 2 section(s) under noise, the compiler free to fuse a multiply and an add: of 126976 values 90056 are not svf's, the furthest 2.09e-07 apart
+[ bank ] contracted: double, the 31 third-octave bands at 1 section(s) under noise, the compiler free to fuse a multiply and an add: of 126976 values 7750 are not svf's, the furthest 5e-16 apart
+[ bank ] contracted: double, the 31 third-octave bands at 2 section(s) under noise, the compiler free to fuse a multiply and an add: of 126976 values 85809 are not svf's, the furthest 4.44e-16 apart

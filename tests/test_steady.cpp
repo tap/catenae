@@ -4,6 +4,7 @@
 // Copyright 2026 Timothy Place
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -18,6 +19,7 @@
 #include "catenae/interleave.h"
 #include "catenae/mix.h"
 #include "catenae/multitap.h"
+#include "catenae/named.h"
 #include "catenae/octaves_to_frequency.h"
 #include "catenae/parallel.h"
 #include "catenae/steady.h"
@@ -390,6 +392,36 @@ namespace {
                                  static_cast<void>(over_one.process(*over_mem, catenae::span<const float>(in),
                                                                     catenae::span<float>(out))));
         }
+    }
+
+    // steady<> is as large as what it wraps, and exempt from a stage's size where that is: here a chain of
+    // two matrices of 484 bytes ahead of a segmented stage.
+    // @relation(CAT-STAGE-007, scope=function)
+    TEST(steady, FollowsWhatItWrapsInSize) {
+        using narrower = catenae::mix<float, 15, 8>;
+        using wider    = catenae::mix<float, 8, 15>;
+        using region   = catenae::chain<wider, narrower, segmented_stage<8, 4>>;
+        static_assert(sizeof(steady<region>) > catenae::max_configuration_bytes, "past a stage's size");
+        static_assert(catenae::is_size_exempt<steady<region>>::value && !catenae::is_chain<steady<region>>::value,
+                      "exempt as its chain is, and no chain");
+        static_assert(catenae::is_size_exempt<catenae::named<struct region_name, steady<region>>>::value,
+                      "with a name, the same");
+        // parallel is exempt and is no chain, so what steady asks of its stage is the size and not the chain.
+        using arms = catenae::parallel<wider, wider>;
+        static_assert(sizeof(steady<arms>) > catenae::max_configuration_bytes && !catenae::is_chain<arms>::value,
+                      "around parallel, past a stage's size and no chain");
+        static_assert(catenae::is_size_exempt<steady<arms>>::value
+                          && catenae::stage_traits<steady<arms>>::input_port::channels == 16,
+                      "exempt as parallel is, and a stage");
+        static_assert(!catenae::is_size_exempt<steady<segmented_stage<1, 4>>>::value,
+                      "around a single stage it is held to it");
+        std::array<float, 8 * 15> gains{};
+        for (std::size_t i = 0; i < gains.size(); ++i) {
+            gains[i] = static_cast<float>(i) * 0.01f - 0.5f;
+        }
+        const steady<region> held{region{wider(gains, 0), narrower(gains, 0), segmented_stage<8, 4>{}}};
+        EXPECT_TRUE(catenae_test::counts_are_exact(held));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(held));
     }
 
 } // namespace

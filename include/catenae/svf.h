@@ -66,7 +66,7 @@
 /// | Clamp       | to the range, not a number to its lowest; mid-ramp the ranges' intersection or the nearest end    |
 /// | Its limits  | at rest the fit's filter; past the count under a moving control or a ramp; the dead band's     |
 ///
-/// Its requirements, @reqref{CAT-SVF-001} to @reqref{CAT-SVF-040}, are in `requirements/svf.sdoc`,
+/// Its requirements, @reqref{CAT-SVF-001} to @reqref{CAT-SVF-041}, are in `requirements/svf.sdoc`,
 /// its limits @reqref{CAT-SVF-006}, @reqref{CAT-SVF-014}, @reqref{CAT-SVF-015}, @reqref{CAT-SVF-017},
 /// @reqref{CAT-SVF-018}, @reqref{CAT-SVF-023}, @reqref{CAT-SVF-030}, @reqref{CAT-SVF-037} to
 /// @reqref{CAT-SVF-040}.

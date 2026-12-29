@@ -1,0 +1,458 @@
+1. The largest gain of the words between two designs, at rest on them, dB over 0, by the
+   straight line of g, k and the mix. Either design's own is 0 at most. Two searches of unlike
+   seeds and starts, and the better pair over a grid of 4,001 parts by 8,001 tones to Nyquist,
+   the three within 0.05 dB of each other.
+
+every band float accepts
+  sections, fit  100 starts    200     grid   the pair, and where
+  1  centre    +0.00    +0.00    -0.00   23972.1 Hz Q 0.06281  to  23995.2 Hz Q 0.2693   0.3663 of the way, 23989.9 Hz
+  2  centre  +130.05  +130.05  +130.05   12001.0 Hz Q 0.0003141 to  23995.2 Hz Q 70.7     0.9178 of the way, 23995.0 Hz
+  3  centre   +48.26   +48.26   +48.26      77.7 Hz Q 0.0625   to  23994.9 Hz Q 49.99    0.0321 of the way, 23841.3 Hz
+  4  centre  +261.42  +261.42  +261.42   12001.0 Hz Q 0.0003141 to  23995.1 Hz Q 38.26    0.8816 of the way, 23995.0 Hz
+  1  edges     +0.00    +0.00    -0.00   20632.1 Hz Q 0.1016   to  22860.8 Hz Q 421.8    0.0166 of the way, 17666.3 Hz
+  2  edges    +90.03   +90.03   +90.03    9384.4 Hz Q 0.0005115 to  23517.0 Hz Q 3034     0.9179 of the way, 23495.5 Hz
+  3  edges    +48.23   +48.23   +48.26      77.0 Hz Q 0.06257  to  23513.6 Hz Q 2416     0.0574 of the way, 16396.6 Hz
+  4  edges   +181.40  +181.40  +181.40    9609.7 Hz Q 0.0004995 to  23514.3 Hz Q 1668     0.8816 of the way, 23501.7 Hz
+
+every band double accepts
+  sections, fit  100 starts    200     grid   the pair, and where
+  1  centre    +0.00    +0.00    -0.00   23856.1 Hz Q 0.5557   to    241.7 Hz Q 0.06261  0.2494 of the way, 23808.3 Hz
+  2  centre  +170.05  +170.05  +170.05   12000.2 Hz Q 3.142e-05 to  23999.5 Hz Q 70.7     0.9178 of the way, 23999.5 Hz
+  3  centre   +48.26   +48.26   +48.26       7.7 Hz Q 0.0625   to  23995.1 Hz Q 49.99    0.0217 of the way, 23776.3 Hz
+  4  centre  +341.41  +341.41  +341.41   12000.2 Hz Q 3.142e-05 to  23999.5 Hz Q 38.26    0.8815 of the way, 23999.5 Hz
+  1  edges     +0.00    +0.00    +0.00     336.9 Hz Q 30.77    to     13.6 Hz Q 0.06381  0.9980 of the way, 14.3 Hz
+  2  edges   +110.03  +110.03  +110.03   21719.7 Hz Q 2.21e-05 to  23516.6 Hz Q 3442     0.9179 of the way, 23495.5 Hz
+  3  edges    +48.26   +48.26   +48.26       7.7 Hz Q 0.0625   to  23433.2 Hz Q 2069     0.1350 of the way, 19903.9 Hz
+  4  edges   +221.40  +221.40  +221.40     981.3 Hz Q 0.0004892 to  23519.2 Hz Q 986.2    0.8816 of the way, 23501.7 Hz
+
+any centre float accepts, Q 1/16 to 100, the bands one section holds by centre
+  sections, fit  100 starts    200     grid   the pair, and where
+  1  centre    +0.00    +0.00    -0.00       6.7 Hz Q 0.06565  to  23124.0 Hz Q 0.1166   0.0886 of the way, 15221.2 Hz
+  2  centre   +42.21   +42.21   +42.21   23995.1 Hz Q 69.96    to     76.9 Hz Q 0.0625   0.9751 of the way, 23802.5 Hz
+  3  centre   +48.26   +48.26   +48.26      79.9 Hz Q 0.0625   to  23993.7 Hz Q 49.99    0.0251 of the way, 23748.8 Hz
+  4  centre   +90.43   +90.43   +90.43   23995.0 Hz Q 38.26    to     77.0 Hz Q 0.0625   0.9756 of the way, 23793.4 Hz
+  1  edges     +0.00    +0.00    -0.00   20603.2 Hz Q 0.2076   to   3988.8 Hz Q 99.91    0.0185 of the way, 18944.1 Hz
+  2  edges    +62.00   +62.00   +62.00    1464.3 Hz Q 0.0625   to  23520.0 Hz Q 100      0.7155 of the way, 23370.0 Hz
+  3  edges    +48.13   +48.13   +48.13      77.0 Hz Q 0.06257  to  17917.6 Hz Q 100      0.5038 of the way, 13495.8 Hz
+  4  edges   +125.48  +125.48  +125.48   23520.0 Hz Q 100      to   1464.3 Hz Q 0.0625   0.2907 of the way, 23470.2 Hz
+
+20 Hz to 20 kHz at 48 kHz, Q 0.35 to 20
+  sections, fit  100 starts    200     grid   the pair, and where
+  1  centre    +0.00    +0.00    -0.00      88.6 Hz Q 0.7369   to    513.6 Hz Q 4.467    0.0043 of the way, 90.4 Hz
+  2  centre   +14.49   +14.49   +14.49   20000.0 Hz Q 20       to     20.0 Hz Q 0.35     0.8811 of the way, 6403.4 Hz
+  3  centre   +21.14   +21.14   +21.14   20000.0 Hz Q 20       to     20.0 Hz Q 0.35     0.8799 of the way, 6461.1 Hz
+  4  centre   +34.49   +34.49   +34.49      20.0 Hz Q 0.35     to  20000.0 Hz Q 20       0.1229 of the way, 6593.9 Hz
+  1  edges     +0.00    +0.00    -0.00      88.6 Hz Q 0.7404   to    514.6 Hz Q 5.563    0.0043 of the way, 90.4 Hz
+  2  edges    +21.80   +21.80   +21.80   20000.0 Hz Q 20       to   7414.0 Hz Q 0.35     0.1360 of the way, 19258.2 Hz
+  3  edges    +24.21   +24.21   +24.21    7414.0 Hz Q 0.35     to  20000.0 Hz Q 20       0.8503 of the way, 19008.1 Hz
+  4  edges    +46.30   +46.30   +46.30   20000.0 Hz Q 20       to   7414.0 Hz Q 0.35     0.1412 of the way, 22080.8 Hz
+
+2. The stage, in float, at the pairs of the last table: the most any tone comes out at, dB,
+   by the ramp's frames.
+
+                                                             a step       64      480     4800    48000
+  1  centre     88.6 Hz Q 0.7369   to    513.6 Hz Q 4.467       +0.00    +0.00    +0.00    +0.00    +0.00
+  2  centre  20000.0 Hz Q 20       to     20.0 Hz Q 0.35       +51.15   +30.48   +21.44   +15.16   +14.91
+  3  centre  20000.0 Hz Q 20       to     20.0 Hz Q 0.35       +54.60   +40.34   +29.95   +21.53   +21.31
+  4  centre     20.0 Hz Q 0.35     to  20000.0 Hz Q 20          +0.89   +27.39   +33.61   +34.40   +34.48
+  1  edges      88.6 Hz Q 0.7404   to    514.6 Hz Q 5.563       -0.00    -0.00    -0.00    -0.00    -0.00
+  2  edges   20000.0 Hz Q 20       to   7414.0 Hz Q 0.35       +42.20   +29.76   +24.16   +21.97   +21.81
+  3  edges    7414.0 Hz Q 0.35     to  20000.0 Hz Q 20         +17.88   +20.57   +23.25   +24.08   +24.19
+  4  edges   20000.0 Hz Q 20       to   7414.0 Hz Q 0.35       +47.63   +50.38   +47.50   +46.62   +46.37
+
+3. Moves a host makes, in float at 48 kHz: the most any tone comes out at, dB, the loudest band's.
+   A design before each buffer, ramped to over that buffer, evenly in the logarithms of centre and
+   Q, by the buffer's frames and the count of designs, the last the one gone to. Beside them a
+   step, and one ramp of 7,680 frames, which is sixteen buffers of 480.
+
+an octave at 125 Hz to a third at 8 kHz, by edges 
+  sections, buffer    1       2       4       8      16      32      a step    7,680
+  1    64    -0.00   -0.00   -0.00   -0.00   -0.00   -0.00
+  1   480    -0.00   -0.00   -0.00   -0.00   -0.00   -0.00     -0.00   -0.00
+  2    64    +0.38   +0.38   +0.38   +0.38   +0.36   +0.29
+  2   480    +3.42   +1.20   +0.45   +0.26   +0.12   +0.05     +0.38   +4.46
+  3    64    +0.98   +0.74   +0.76   +0.78   +0.78   +0.67
+  3   480    +6.10   +2.24   +1.01   +0.65   +0.40   +0.23     +0.70   +7.70
+  4    64    +2.87   +1.00   +1.03   +1.08   +1.13   +1.06
+  4   480    +8.54   +3.15   +1.47   +1.04   +0.73   +0.49     +0.92  +10.73
+
+a third at 8 kHz to an octave at 125 Hz, by edges 
+  sections, buffer    1       2       4       8      16      32      a step    7,680
+  1    64    +1.21   +0.51   +0.24   +0.24   +0.43   +0.50
+  1   480    +0.28   +0.45   +0.51   +0.47   +0.35   +0.23     +9.24   +0.21
+  2    64    +4.56   +2.10   +1.20   +0.92   +1.22   +1.75
+  2   480    +4.91   +3.31   +2.26   +1.89   +1.51   +1.01     +8.07   +4.79
+  3    64    +7.97   +3.80   +2.21   +1.75   +1.71   +2.41
+  3   480    +8.37   +5.26   +3.24   +2.87   +2.46   +1.83     +9.78   +8.29
+  4    64   +11.15   +5.30   +3.05   +2.46   +2.09   +2.72
+  4   480   +11.53   +6.85   +3.88   +3.49   +3.16   +2.52    +10.73  +11.57
+
+an octave at 1 kHz to a third at 8 kHz, by edges 
+  sections, buffer    1       2       4       8      16      32      a step    7,680
+  1    64    -0.00   -0.00   -0.00   -0.00   -0.00   -0.00
+  1   480    -0.00   -0.00   -0.00   -0.00   -0.00   -0.00     -0.00   -0.00
+  2    64    +0.38   +0.38   +0.37   +0.35   +0.27   +0.15
+  2   480    +2.95   +1.02   +0.30   +0.09   +0.03   +0.01     +0.38   +3.35
+  3    64    +0.71   +0.74   +0.76   +0.75   +0.64   +0.41
+  3   480    +5.13   +1.82   +0.64   +0.24   +0.07   +0.02     +0.70   +5.42
+  4    64    +1.57   +1.02   +1.07   +1.10   +1.01   +0.74
+  4   480    +7.19   +2.65   +1.04   +0.48   +0.17   +0.05     +0.92   +7.31
+
+ten octaves' list to ten thirds', by edges 
+  sections, buffer    1       2       4       8      16      32      a step    7,680
+  1    64    +0.00   +0.00   +0.00   +0.00   +0.00   +0.00
+  1   480    +0.00   +0.00   +0.00   +0.00   +0.00   +0.00     +0.00   +0.00
+  2    64    +0.47   +0.42   +0.36   +0.36   +0.36   +0.36
+  2   480    +1.85   +0.51   +0.36   +0.35   +0.31   +0.23     +5.82   +4.15
+  3    64    +0.81   +0.87   +0.74   +0.70   +0.71   +0.72
+  3   480    +3.49   +1.16   +0.71   +0.71   +0.69   +0.56     +6.96   +7.40
+  4    64    +1.25   +1.26   +1.15   +1.00   +1.02   +1.03
+  4   480    +4.95   +1.70   +1.04   +1.02   +1.02   +0.92     +7.62  +10.41
+
+ten thirds' list to ten octaves', by edges 
+  sections, buffer    1       2       4       8      16      32      a step    7,680
+  1    64    +5.61   +4.57   +1.36   +0.91   +0.79   +0.68
+  1   480    +1.45   +0.71   +0.68   +0.62   +0.57   +0.49     +9.68   +0.27
+  2    64    +9.12   +7.87   +5.44   +2.35   +2.23   +2.11
+  2   480    +5.10   +3.12   +2.36   +2.06   +1.90   +1.83    +12.87   +5.12
+  3    64   +12.16  +10.34   +8.45   +4.39   +3.24   +3.02
+  3   480    +8.91   +4.60   +3.41   +2.97   +2.85   +2.78    +15.80   +8.90
+  4    64   +13.76  +11.73  +10.88   +7.81   +3.80   +3.57
+  4   480   +12.50   +6.22   +3.99   +3.70   +3.50   +3.38    +17.76  +12.38
+
+24 bands of Q 10, 100 Hz to 8 kHz, up a fifth, by centre
+  sections, buffer    1       2       4       8      16      32      a step    7,680
+  1    64    +0.00   +0.00   +0.00   +0.00   +0.00   +0.00
+  1   480    +0.00   +0.00   +0.00   +0.00   +0.00   +0.00     +0.00   +0.00
+  2    64    +0.40   +0.41   +0.43   +0.45   +0.43   +0.41
+  2   480    +0.45   +0.42   +0.41   +0.41   +0.41   +0.41     +0.37   +0.41
+  3    64    +0.74   +0.78   +0.83   +0.90   +0.96   +0.96
+  3   480    +0.91   +0.97   +0.97   +0.97   +0.96   +0.97     +0.69   +0.97
+  4    64    +0.98   +1.03   +1.11   +1.36   +1.48   +1.48
+  4   480    +1.26   +1.48   +1.49   +1.49   +1.48   +1.49     +0.90   +1.49
+
+24 bands from Q 20 to Q 5, by centre
+  sections, buffer    1       2       4       8      16      32      a step    7,680
+  1    64   +11.56  +11.41  +11.15  +10.40   +8.98   +6.63
+  1   480   +10.12   +8.97   +6.85   +4.49   +2.78   +1.64    +12.03   +3.30
+  2    64   +11.51  +11.43  +11.39  +11.25  +10.77   +9.39
+  2   480   +11.22  +10.80   +9.55   +6.85   +4.41   +2.66    +11.58   +4.95
+  3    64   +11.79  +11.71  +11.58  +11.50  +11.35  +11.03
+  3   480   +11.53  +11.38  +11.10   +9.45   +6.31   +3.94    +11.83   +6.72
+  4    64   +12.42  +12.34  +12.20  +12.15  +12.03  +11.79
+  4   480   +12.15  +12.05  +11.82  +11.09   +7.99   +5.29    +12.47   +8.06
+
+one Q of 10, 100 Hz to 8 kHz, by centre
+  sections, buffer    1       2       4       8      16      32      a step    7,680
+  1    64    -0.00   -0.00   -0.00   -0.00   -0.00   -0.00
+  1   480    -0.00   -0.00   -0.00   -0.00   -0.00   -0.00     -0.00   -0.00
+  2    64    +0.37   +0.37   +0.38   +0.38   +0.39   +0.41
+  2   480    +0.41   +0.41   +0.42   +0.43   +0.42   +0.37     +0.37   +0.36
+  3    64    +0.69   +0.70   +0.70   +0.72   +0.74   +0.78
+  3   480    +0.80   +0.80   +0.83   +0.86   +0.88   +0.83     +0.68   +0.82
+  4    64    +0.91   +0.92   +0.92   +0.94   +0.98   +1.04
+  4   480    +1.06   +1.08   +1.12   +1.19   +1.25   +1.22     +0.90   +1.20
+
+one Q of 1, 100 Hz to 8 kHz, by centre
+  sections, buffer    1       2       4       8      16      32      a step    7,680
+  1    64    -0.00   -0.00   -0.00   -0.00   -0.00   -0.00
+  1   480    -0.00   -0.00   -0.00   -0.00   -0.00   -0.00     +0.00   -0.00
+  2    64    +0.13   +0.12   +0.08   +0.04   +0.02   +0.01
+  2   480    +0.01   +0.01   +0.01   +0.00   +0.00   +0.00     +0.57   +0.00
+  3    64    +0.40   +0.37   +0.27   +0.26   +0.24   +0.22
+  3   480    +0.24   +0.24   +0.25   +0.25   +0.27   +0.17     +0.80   +0.23
+  4    64    +0.74   +0.70   +0.54   +0.54   +0.52   +0.50
+  4   480    +0.51   +0.51   +0.49   +0.53   +0.60   +0.43     +1.11   +0.50
+
+one Q of 1, 8 kHz to 100 Hz, by centre
+  sections, buffer    1       2       4       8      16      32      a step    7,680
+  1    64    +0.45   +0.45   +0.46   +0.41   +0.40   +0.41
+  1   480    +0.43   +0.43   +0.47   +0.38   +0.26   +0.15     +1.31   +0.45
+  2    64    +1.87   +1.86   +1.85   +1.78   +1.78   +1.80
+  2   480    +1.83   +1.82   +1.85   +1.64   +1.21   +0.74     +1.65   +1.82
+  3    64    +2.77   +2.76   +2.61   +2.60   +2.60   +2.60
+  3   480    +2.70   +2.70   +2.60   +2.53   +2.10   +1.46     +1.85   +2.69
+  4    64    +3.41   +3.41   +3.28   +3.18   +3.17   +3.17
+  4   480    +3.33   +3.34   +3.30   +3.15   +2.80   +2.14     +1.99   +3.32
+
+4. The largest gain of the words between two designs, dB, by how far apart they are: at most so
+   many octaves in centre and in Q. Two searches, of 60 and 120 starts, which agree to 0.05 dB.
+
+every band float accepts, by centre
+  octaves of centre, of Q      1       2       3       4 sections
+              1.00  1.00    +0.00  +11.32  +11.87  +22.70
+              0.50  0.50    +0.00   +5.46   +5.74  +10.97
+              0.33  0.33    +0.00   +3.55   +3.72   +7.14
+              0.25  0.25    +0.00   +2.61   +2.73   +5.25
+               any  0.00    +0.00   +0.00   +0.00   +0.00
+              0.33  0.00    +0.00   +0.00   +0.00   +0.00
+              0.00  1.00    +0.00   +1.99   +2.08   +4.06
+              0.00  0.33    +0.00   +0.23   +0.24   +0.47
+
+every band float accepts, by edges 
+  octaves of centre, of Q      1       2       3       4 sections
+              1.00  1.00    +0.00   +7.18   +5.74  +14.35
+              0.50  0.50    +0.00   +2.72   +2.33   +5.43
+              0.33  0.33    +0.00   +1.70   +1.72   +3.59
+              0.25  0.25    +0.00   +1.44   +1.46   +3.14
+               any  0.00    +0.00  +25.12   +3.86  +50.23
+              0.33  0.00    +0.00   +0.99   +1.00   +2.07
+              0.00  1.00    +0.00   +4.68   +4.19  +10.27
+              0.00  0.33    +0.00   +1.17   +1.07   +2.50
+
+20 Hz to 20 kHz at 48 kHz, Q 0.35 to 20, by centre
+  octaves of centre, of Q      1       2       3       4 sections
+              1.00  1.00    +0.00   +4.60   +5.08   +9.33
+              0.50  0.50    +0.00   +1.70   +1.81   +3.57
+              0.33  0.33    +0.00   +0.88   +0.92   +1.86
+              0.25  0.25    +0.00   +0.54   +0.56   +1.14
+               any  0.00    +0.00   +0.00   +0.00   +0.00
+              0.33  0.00    +0.00   +0.00   +0.00   +0.00
+              0.00  1.00    +0.00   +1.15   +1.22   +2.88
+              0.00  0.33    +0.00   +0.18   +0.17   +0.45
+
+20 Hz to 20 kHz at 48 kHz, Q 0.35 to 20, by edges 
+  octaves of centre, of Q      1       2       3       4 sections
+              1.00  1.00    +0.00   +5.25   +5.41  +11.47
+              0.50  0.50    +0.00   +2.15   +2.17   +4.53
+              0.33  0.33    +0.00   +1.23   +1.22   +2.74
+              0.25  0.25    +0.00   +0.82   +0.80   +2.05
+               any  0.00    +0.00   +2.32   +2.45   +4.64
+              0.33  0.00    +0.00   +0.32   +0.32   +0.64
+              0.00  1.00    +0.00   +4.04   +3.98  +10.24
+              0.00  0.33    +0.00   +1.11   +1.03   +2.50
+
+5. The loudest move on the stage, in float, searched over 20 Hz to 20 kHz at 48 kHz, Q 0.35 to 20,
+   by how a host spaces it: climbs of the output's own peak, the best two then scanned and
+   climbed again, and the louder and the other one's end. A move's memory is Q / f frames, the sharper
+   of its two Qs over the lower of its two centres, f in cycles per sample. A table whose moves hold
+   another's climbs from that one's ends too.
+
+one ramp of 480 frames
+  sections, fit    dB    the next   the pair, its designs of so many frames, the tone
+  1  centre  +26.08   +26.08      20.0 Hz Q 20       to     20.0 Hz Q 0.35       1 of    480, 20.0 Hz
+  2  centre  +35.06   +35.06      81.8 Hz Q 20       to     20.0 Hz Q 0.35       1 of    480, 80.4 Hz
+  3  centre  +42.36   +42.36     181.1 Hz Q 20       to     20.0 Hz Q 0.35       1 of    480, 177.9 Hz
+  4  centre  +50.05   +50.05     390.1 Hz Q 20       to     20.0 Hz Q 0.35       1 of    480, 384.5 Hz
+  1  edges   +26.08   +26.08      20.0 Hz Q 20       to     20.0 Hz Q 0.35       1 of    480, 20.0 Hz
+  2  edges   +35.06   +35.06      81.8 Hz Q 20       to     20.0 Hz Q 0.35       1 of    480, 80.4 Hz
+  3  edges   +42.36   +42.36     181.6 Hz Q 20       to     20.0 Hz Q 0.35       1 of    480, 178.4 Hz
+  4  edges   +50.05   +50.05     388.3 Hz Q 20       to     20.0 Hz Q 0.35       1 of    480, 382.8 Hz
+
+sixteen designs, a buffer of 480 frames each
+  sections, fit    dB    the next   the pair, its designs of so many frames, the tone
+  1  centre  +13.43   +13.43      20.0 Hz Q 20       to     20.0 Hz Q 0.35      16 of    480, 20.0 Hz
+  2  centre  +17.00   +17.00      20.0 Hz Q 20       to     20.0 Hz Q 0.35      16 of    480, 19.7 Hz
+  3  centre  +22.05   +22.04      20.0 Hz Q 20       to     20.0 Hz Q 0.35      16 of    480, 19.6 Hz
+  4  centre  +25.13   +25.12      20.0 Hz Q 20       to     20.0 Hz Q 0.35      16 of    480, 19.6 Hz
+  1  edges   +13.43   +13.43      20.0 Hz Q 20       to     20.0 Hz Q 0.35      16 of    480, 20.0 Hz
+  2  edges   +17.00   +17.00      20.0 Hz Q 20       to     20.0 Hz Q 0.35      16 of    480, 19.7 Hz
+  3  edges   +22.05   +22.04      20.0 Hz Q 20       to     20.0 Hz Q 0.35      16 of    480, 19.6 Hz
+  4  edges   +25.13   +25.12      20.0 Hz Q 20       to     20.0 Hz Q 0.35      16 of    480, 19.6 Hz
+
+a design each third of an octave, a buffer of 480 frames each
+  sections, fit    dB    the next   the pair, its designs of so many frames, the tone
+  1  centre  +12.89   +12.89      20.0 Hz Q 20       to     20.0 Hz Q 1.25      12 of    480, 20.0 Hz
+  2  centre  +16.50   +16.49      20.2 Hz Q 20       to     20.0 Hz Q 1.25      12 of    480, 19.8 Hz
+  3  centre  +21.42   +21.42      20.0 Hz Q 20       to     20.0 Hz Q 0.7875    14 of    480, 19.6 Hz
+  4  centre  +24.44   +24.43      20.0 Hz Q 20       to     20.0 Hz Q 0.7875    14 of    480, 19.6 Hz
+  1  edges   +12.89   +12.89      20.0 Hz Q 20       to     20.0 Hz Q 1.25      12 of    480, 20.0 Hz
+  2  edges   +16.50   +16.49      20.2 Hz Q 20       to     20.0 Hz Q 1.25      12 of    480, 19.8 Hz
+  3  edges   +21.42   +21.42      20.0 Hz Q 20       to     20.0 Hz Q 0.7875    14 of    480, 19.6 Hz
+  4  edges   +24.44   +24.43      20.0 Hz Q 20       to     20.0 Hz Q 0.7875    14 of    480, 19.6 Hz
+
+
+a design each third of an octave, over one memory, no buffer under 64 frames
+  sections, fit    dB    the next   the pair, its designs of so many frames, the tone
+  1  centre   +4.96    +4.96      20.0 Hz Q 20       to     20.0 Hz Q 0.35      18 of   2667, 20.0 Hz
+  2  centre   +7.50    +7.50     822.9 Hz Q 20       to    822.0 Hz Q 0.35      18 of     65, 812.6 Hz
+  3  centre  +10.33   +10.32     852.7 Hz Q 20       to    796.3 Hz Q 0.35      18 of     67, 836.3 Hz
+  4  centre  +12.59   +12.58     328.4 Hz Q 20       to    304.9 Hz Q 0.35      18 of    175, 321.6 Hz
+  1  edges    +4.96    +4.96      20.0 Hz Q 20       to     20.0 Hz Q 0.35      18 of   2667, 20.0 Hz
+  2  edges    +7.50    +7.50      20.0 Hz Q 20       to     20.0 Hz Q 0.35      18 of   2667, 19.7 Hz
+  3  edges   +10.32   +10.32      68.4 Hz Q 20       to     63.5 Hz Q 0.35      18 of    840, 67.0 Hz
+  4  edges   +12.59   +12.58      44.0 Hz Q 20       to     40.9 Hz Q 0.35      18 of   1303, 43.1 Hz
+
+a design each third of an octave, over one memory, no buffer under 480 frames
+  sections, fit    dB    the next   the pair, its designs of so many frames, the tone
+  1  centre   +4.96    +4.96      20.0 Hz Q 20       to     20.0 Hz Q 0.35      18 of   2667, 20.0 Hz
+  2  centre   +7.50    +7.50      20.0 Hz Q 20       to     20.0 Hz Q 0.35      18 of   2667, 19.7 Hz
+  3  centre  +10.32   +10.32      32.8 Hz Q 20       to     30.7 Hz Q 0.35      18 of   1736, 32.1 Hz
+  4  centre  +12.59   +12.58      40.0 Hz Q 20       to     36.9 Hz Q 0.35      18 of   1444, 39.2 Hz
+  1  edges    +4.96    +4.96      20.0 Hz Q 20       to     20.0 Hz Q 0.35      18 of   2667, 20.0 Hz
+  2  edges    +7.50    +7.50      20.0 Hz Q 20       to     20.0 Hz Q 0.35      18 of   2667, 19.7 Hz
+  3  edges   +10.32   +10.32      32.8 Hz Q 20       to     30.7 Hz Q 0.35      18 of   1736, 32.1 Hz
+  4  edges   +12.59   +12.58      40.0 Hz Q 20       to     36.9 Hz Q 0.35      18 of   1444, 39.2 Hz
+
+a design each third of an octave, over two memories, no buffer under 64 frames
+  sections, fit    dB    the next   the pair, its designs of so many frames, the tone
+  1  centre   +3.12    +3.12     825.3 Hz Q 19.95    to    825.3 Hz Q 0.35      18 of    129, 825.1 Hz
+  2  centre   +4.92    +4.91     742.6 Hz Q 20       to    692.8 Hz Q 0.35      18 of    154, 731.6 Hz
+  3  centre   +7.11    +7.10      29.6 Hz Q 20       to     26.0 Hz Q 0.35      18 of   4099, 29.0 Hz
+  4  centre   +9.03    +9.02    1097.1 Hz Q 20       to    961.1 Hz Q 0.35      18 of    111, 1072.9 Hz
+  1  edges    +3.12    +3.12      20.0 Hz Q 20       to     20.0 Hz Q 0.35      18 of   5334, 20.0 Hz
+  2  edges    +4.91    +4.91      44.7 Hz Q 20       to     41.4 Hz Q 0.35      18 of   2578, 44.1 Hz
+  3  edges    +7.11    +7.11      29.6 Hz Q 20       to     26.0 Hz Q 0.35      18 of   4099, 29.0 Hz
+  4  edges    +9.02    +9.02      26.7 Hz Q 20       to     23.5 Hz Q 0.35      18 of   4548, 26.1 Hz
+
+
+one Q, one ramp of 480 frames
+  sections, fit    dB    the next   the pair, its designs of so many frames, the tone
+  1  centre   +3.71    +3.71   20000.0 Hz Q 0.35     to     20.1 Hz Q 0.35       1 of    480, 45.4 Hz
+  2  centre   +4.48    +4.48     171.3 Hz Q 0.35     to     20.0 Hz Q 0.35       1 of    480, 44.0 Hz
+  3  centre   +5.48    +5.48     177.7 Hz Q 0.35     to     23.1 Hz Q 0.35       1 of    480, 54.8 Hz
+  4  centre   +6.22    +6.22     228.5 Hz Q 0.35     to     30.6 Hz Q 0.35       1 of    480, 73.7 Hz
+  1  edges    +3.71    +3.71   20000.0 Hz Q 0.35     to     20.0 Hz Q 0.35       1 of    480, 45.3 Hz
+  2  edges    +4.47    +4.47     172.0 Hz Q 0.35     to     20.0 Hz Q 0.35       1 of    480, 44.1 Hz
+  3  edges    +5.48    +5.48     183.6 Hz Q 0.35     to     23.8 Hz Q 0.35       1 of    480, 56.2 Hz
+  4  edges    +6.22    +6.22     234.5 Hz Q 0.35     to     31.5 Hz Q 0.35       1 of    480, 75.3 Hz
+
+a Q that does not fall, one ramp of 480 frames
+  sections, fit    dB    the next   the pair, its designs of so many frames, the tone
+  1  centre   +3.71    +3.71   20000.0 Hz Q 0.35     to     20.0 Hz Q 0.35       1 of    480, 45.3 Hz
+  2  centre  +14.23   +14.23      20.5 Hz Q 0.35     to  19601.0 Hz Q 20         1 of    480, 11711.6 Hz
+  3  centre  +20.64   +20.64      20.1 Hz Q 0.35     to  19597.7 Hz Q 20         1 of    480, 11612.9 Hz
+  4  centre  +33.62   +33.62      20.0 Hz Q 0.35     to  19534.0 Hz Q 20         1 of    480, 11530.1 Hz
+  1  edges    +3.71    +3.71   20000.0 Hz Q 0.35     to     20.0 Hz Q 0.35       1 of    480, 45.3 Hz
+  2  edges   +21.14   +21.11    7420.0 Hz Q 0.35     to  20000.0 Hz Q 17.17      1 of    480, 19004.8 Hz
+  3  edges   +23.24   +20.36    7413.3 Hz Q 0.35     to  20000.0 Hz Q 20         1 of    480, 18612.2 Hz
+  4  edges   +44.06   +33.11    7413.8 Hz Q 0.35     to  20000.0 Hz Q 18.81      1 of    480, 18707.0 Hz
+
+a Q that does not fall, sixteen designs, a buffer of 480 frames each
+  sections, fit    dB    the next   the pair, its designs of so many frames, the tone
+  1  centre   +1.28    +1.28   20000.0 Hz Q 0.35     to     20.0 Hz Q 0.35      16 of    480, 20.2 Hz
+  2  centre   +3.25    +3.25   20000.0 Hz Q 0.35     to     20.0 Hz Q 0.35      16 of    480, 23.9 Hz
+  3  centre   +4.30    +4.30   20000.0 Hz Q 0.35     to     20.0 Hz Q 0.35      16 of    480, 27.6 Hz
+  4  centre   +4.94    +4.94   20000.0 Hz Q 0.35     to     20.0 Hz Q 0.35      16 of    480, 30.9 Hz
+  1  edges    +1.28    +1.28   20000.0 Hz Q 0.35     to     20.0 Hz Q 0.35      16 of    480, 20.2 Hz
+  2  edges    +3.25    +3.25   20000.0 Hz Q 0.35     to     20.0 Hz Q 0.35      16 of    480, 23.9 Hz
+  3  edges    +4.30    +4.30   20000.0 Hz Q 0.35     to     20.0 Hz Q 0.35      16 of    480, 27.6 Hz
+  4  edges    +4.94    +4.94   20000.0 Hz Q 0.35     to     20.0 Hz Q 0.35      16 of    480, 30.9 Hz
+
+
+one Q, a design each third of an octave, a buffer of 480 frames each
+  sections, fit    dB    the next   the pair, its designs of so many frames, the tone
+  1  centre   +0.72    +0.72      40.0 Hz Q 0.3501   to     20.0 Hz Q 0.3501     3 of    480, 19.3 Hz
+  2  centre   +2.56    +2.56     639.8 Hz Q 0.35     to     20.0 Hz Q 0.35      15 of    480, 18.6 Hz
+  3  centre   +3.83    +3.83      80.1 Hz Q 0.35     to     20.0 Hz Q 0.35       6 of    480, 20.5 Hz
+  4  centre   +4.82    +4.82      80.0 Hz Q 0.35     to     20.0 Hz Q 0.35       6 of    480, 22.4 Hz
+  1  edges    +0.72    +0.72      40.0 Hz Q 0.3501   to     20.0 Hz Q 0.3501     3 of    480, 19.3 Hz
+  2  edges    +2.56    +2.56     639.8 Hz Q 0.35     to     20.0 Hz Q 0.35      15 of    480, 18.6 Hz
+  3  edges    +3.83    +3.83      80.1 Hz Q 0.35     to     20.0 Hz Q 0.35       6 of    480, 20.5 Hz
+  4  edges    +4.82    +4.82      80.0 Hz Q 0.35     to     20.0 Hz Q 0.35       6 of    480, 22.4 Hz
+
+a Q that does not fall, a design each third of an octave, a buffer of 480 frames each
+  sections, fit    dB    the next   the pair, its designs of so many frames, the tone
+  1  centre   +0.72    +0.70      40.0 Hz Q 0.3501   to     20.0 Hz Q 0.3501     3 of    480, 19.3 Hz
+  2  centre   +2.56    +2.56     640.1 Hz Q 0.35     to     20.0 Hz Q 0.35      15 of    480, 18.6 Hz
+  3  centre   +3.83    +3.83      80.0 Hz Q 0.35     to     20.0 Hz Q 0.35       6 of    480, 20.5 Hz
+  4  centre   +4.82    +4.81      80.0 Hz Q 0.35     to     20.0 Hz Q 0.35       6 of    480, 22.4 Hz
+  1  edges    +0.72    +0.70      40.0 Hz Q 0.3501   to     20.0 Hz Q 0.3501     3 of    480, 19.3 Hz
+  2  edges    +2.56    +2.56     640.1 Hz Q 0.35     to     20.0 Hz Q 0.35      15 of    480, 18.6 Hz
+  3  edges    +3.83    +3.83      80.0 Hz Q 0.35     to     20.0 Hz Q 0.35       6 of    480, 20.5 Hz
+  4  edges    +4.82    +4.81      80.0 Hz Q 0.35     to     20.0 Hz Q 0.35       6 of    480, 22.4 Hz
+
+
+one Q, a design each third of an octave, a buffer of 64 frames each
+  sections, fit    dB    the next   the pair, its designs of so many frames, the tone
+  1  centre   +2.73    +2.72    2031.9 Hz Q 0.35     to     20.0 Hz Q 0.35      20 of     64, 29.6 Hz
+  2  centre   +4.28    +4.28     127.1 Hz Q 0.35     to     20.0 Hz Q 0.35       8 of     64, 37.0 Hz
+  3  centre   +5.49    +5.49   20000.0 Hz Q 20       to     24.6 Hz Q 20        29 of     64, 19942.1 Hz
+  4  centre   +6.78    +6.72   20000.0 Hz Q 20       to     24.6 Hz Q 20        29 of     64, 19928.2 Hz
+  1  edges    +2.73    +2.72    2031.9 Hz Q 0.35     to     20.0 Hz Q 0.35      20 of     64, 29.6 Hz
+  2  edges    +4.28    +4.28     127.1 Hz Q 0.35     to     20.0 Hz Q 0.35       8 of     64, 37.1 Hz
+  3  edges    +5.30    +5.30     127.1 Hz Q 0.35     to     20.0 Hz Q 0.35       8 of     64, 41.4 Hz
+  4  edges    +6.13    +6.13     178.6 Hz Q 0.35     to     25.4 Hz Q 0.35       9 of     64, 57.4 Hz
+
+a Q that does not fall, a design each third of an octave, a buffer of 64 frames each
+  sections, fit    dB    the next   the pair, its designs of so many frames, the tone
+  1  centre   +2.73    +2.73    2031.9 Hz Q 0.35     to     20.0 Hz Q 0.35      20 of     64, 29.6 Hz
+  2  centre   +7.30    +7.30      20.0 Hz Q 0.35     to     20.0 Hz Q 0.8819     4 of     64, 7.1 Hz
+  3  centre   +9.13    +9.13      20.0 Hz Q 0.35     to     20.0 Hz Q 0.8819     4 of     64, 7.3 Hz
+  4  centre  +10.58   +10.58      20.0 Hz Q 0.35     to     20.0 Hz Q 0.7        3 of     64, 7.6 Hz
+  1  edges    +2.73    +2.73    2031.9 Hz Q 0.35     to     20.0 Hz Q 0.35      20 of     64, 29.6 Hz
+  2  edges    +7.30    +7.30      20.0 Hz Q 0.35     to     20.0 Hz Q 0.8819     4 of     64, 7.1 Hz
+  3  edges    +9.13    +9.13      20.0 Hz Q 0.35     to     20.0 Hz Q 0.8819     4 of     64, 7.3 Hz
+  4  edges   +10.58   +10.58      20.0 Hz Q 0.35     to     20.0 Hz Q 0.7        3 of     64, 7.6 Hz
+
+a Q that does not fall, a design each third of an octave, over one memory, no buffer under 64 frames
+  sections, fit    dB    the next   the pair, its designs of so many frames, the tone
+  1  centre   +2.73    +2.73    2031.9 Hz Q 0.35     to     20.0 Hz Q 0.35      20 of     64, 29.6 Hz
+  2  centre   +4.03    +4.03     180.3 Hz Q 0.35     to     20.0 Hz Q 0.35      10 of     84, 37.9 Hz
+  3  centre   +5.49    +5.49   20000.0 Hz Q 20       to  10000.0 Hz Q 20         3 of     64, 19942.1 Hz
+  4  centre   +6.78    +6.72   20000.0 Hz Q 20       to   1574.9 Hz Q 20        11 of     64, 19928.2 Hz
+  1  edges    +2.73    +2.73    2031.9 Hz Q 0.35     to     20.0 Hz Q 0.35      20 of     64, 29.6 Hz
+  2  edges    +4.03    +4.03     178.7 Hz Q 0.35     to     20.0 Hz Q 0.35      10 of     84, 37.8 Hz
+  3  edges    +5.20    +5.20     145.1 Hz Q 0.35     to     21.0 Hz Q 0.35       9 of     89, 42.1 Hz
+  4  edges    +6.11    +6.11     135.7 Hz Q 0.35     to     20.1 Hz Q 0.35       9 of     93, 43.0 Hz
+
+a Q that does not fall, a design each third of an octave, over one memory, no buffer under 480 frames
+  sections, fit    dB    the next   the pair, its designs of so many frames, the tone
+  1  centre   +0.70    +0.70      50.3 Hz Q 0.4003   to     20.0 Hz Q 0.4003     4 of    480, 20.2 Hz
+  2  centre   +2.56    +2.56     639.7 Hz Q 0.35     to     20.0 Hz Q 0.35      15 of    480, 18.6 Hz
+  3  centre   +3.83    +3.82      80.1 Hz Q 0.35     to     20.0 Hz Q 0.35       6 of    480, 20.5 Hz
+  4  centre   +4.80    +4.77      79.9 Hz Q 0.3593   to     20.0 Hz Q 0.3593     6 of    480, 22.8 Hz
+  1  edges    +0.70    +0.70      50.3 Hz Q 0.4003   to     20.0 Hz Q 0.4003     4 of    480, 20.2 Hz
+  2  edges    +2.56    +2.56     639.7 Hz Q 0.35     to     20.0 Hz Q 0.35      15 of    480, 18.6 Hz
+  3  edges    +3.83    +3.82      80.1 Hz Q 0.35     to     20.0 Hz Q 0.35       6 of    480, 20.5 Hz
+  4  edges    +4.80    +4.77      79.9 Hz Q 0.3593   to     20.0 Hz Q 0.3593     6 of    480, 22.8 Hz
+
+6. One centre and a Q that falls, by centre, through sixteen designs: the most any tone near the
+   centre comes out at, dB, by the whole move's length in the memory of the band it leaves, Q / f
+   frames (20 cycles of the centre). 0 is a step.
+
+                                      0    0.25     0.5       1       2       4       8
+  1      21 Hz, Q 20 to 5.00   +12.04   +6.03   +3.86   +2.35   +1.37   +0.77   +0.41
+  1      21 Hz, Q 20 to 1.25   +24.07   +8.95   +6.04   +3.87   +2.36   +1.38   +0.78
+  1      21 Hz, Q 20 to 0.35   +35.11  +10.87   +7.53   +4.97   +3.10   +1.85   +1.08
+  1    1000 Hz, Q 20 to 5.00   +11.96   +6.05   +3.87   +2.36   +1.38   +0.77   +0.42
+  1    1000 Hz, Q 20 to 1.25   +23.67   +8.97   +6.05   +3.88   +2.37   +1.39   +0.78
+  1    1000 Hz, Q 20 to 0.35   +33.68  +10.89   +7.54   +4.98   +3.10   +1.86   +1.08
+  2      21 Hz, Q 20 to 5.00   +11.58   +8.83   +5.98   +3.76   +2.20   +1.22   +0.66
+  2      21 Hz, Q 20 to 1.25   +21.94  +12.41   +8.91   +5.98   +3.76   +2.19   +1.23
+  2      21 Hz, Q 20 to 0.35   +39.46  +14.42  +10.75   +7.48   +4.90   +2.99   +1.70
+  2    1000 Hz, Q 20 to 5.00   +11.58   +8.85   +6.00   +3.77   +2.20   +1.22   +0.66
+  2    1000 Hz, Q 20 to 1.25   +22.20  +12.43   +8.92   +5.99   +3.77   +2.20   +1.24
+  2    1000 Hz, Q 20 to 0.35   +39.42  +14.45  +10.76   +7.49   +4.91   +3.00   +1.71
+  3      21 Hz, Q 20 to 5.00   +11.48  +10.79   +8.24   +5.31   +3.28   +1.88   +1.04
+  3      21 Hz, Q 20 to 1.25   +21.92  +16.36  +11.98   +8.24   +5.31   +3.29   +1.89
+  3      21 Hz, Q 20 to 0.35   +42.90  +18.92  +14.31  +10.19   +6.81   +4.30   +2.60
+  3    1000 Hz, Q 20 to 5.00   +11.80  +10.80   +8.25   +5.32   +3.29   +1.89   +1.04
+  3    1000 Hz, Q 20 to 1.25   +25.31  +16.38  +12.00   +8.25   +5.32   +3.30   +1.89
+  3    1000 Hz, Q 20 to 0.35   +42.72  +18.95  +14.33  +10.20   +6.82   +4.30   +2.61
+  4      21 Hz, Q 20 to 5.00   +11.44  +11.52  +10.23   +7.01   +4.59   +2.84   +1.59
+  4      21 Hz, Q 20 to 1.25   +21.91  +19.17  +14.47  +10.35   +7.02   +4.59   +2.84
+  4      21 Hz, Q 20 to 0.35   +44.57  +21.86  +17.00  +12.51   +8.71   +5.80   +3.73
+  4    1000 Hz, Q 20 to 5.00   +12.30  +11.54  +10.24   +7.02   +4.60   +2.84   +1.59
+  4    1000 Hz, Q 20 to 1.25   +26.56  +19.20  +14.49  +10.36   +7.03   +4.60   +2.85
+  4    1000 Hz, Q 20 to 0.35   +44.48  +21.88  +17.02  +12.52   +8.72   +5.81   +3.74
+
+7. From near the top to 1 kHz, one Q: the most any tone comes out at, dB, by one ramp's frames, and
+   through a design each third of an octave, a buffer of 64 and of 480 frames each (how many).
+
+                                 a step       64      480     4800      by 64   by 480
+  1  edges     20000 Hz, Q 1.414    +12.76    +0.00    +0.04    +0.11      +0.16    +0.04 (13)
+  3  edges     20000 Hz, Q 1.414    +22.78    +1.10    +1.24    +1.39      +1.85    +0.44 (13)
+  3  edges     22900 Hz, Q 4.319    +16.10    +2.09    +0.73    +0.77      +1.16    +1.28 (14)
+  1  centre    20000 Hz, Q 4.319    +11.65    +0.91    +0.00    +0.02      +0.00    +0.02 (13)
+  1  centre    23520 Hz, Q 4.319    +29.97   +17.92    +1.05    +0.00     +11.94    +0.96 (14)
+  1  centre    23900 Hz, Q 4.319    +43.44   +40.41   +14.21    +0.00     +31.36   +11.00 (14)
+  1  centre    23900 Hz, Q 1.414    +43.85   +34.00    +1.43    +0.27     +27.33    +1.39 (14)
+  3  centre    23900 Hz, Q 4.319    +43.99   +43.94   +32.48    +2.54     +33.88   +26.96 (14)
+
+8. After an impulse, silence, and one design throughout, in double: the most the sections' ic1^2 +
+   ic2^2 grows in a frame, of itself.
+
+  1    1000 Hz, Q 4.319   the first section's -1.46e-08, the band's -1.46e-08
+  2    1000 Hz, Q 4.319   the first section's -1.62e-09, the band's -2.03e-04
+  3    1000 Hz, Q 4.319   the first section's -1.46e-08, the band's +1.06e-02
+  4    1000 Hz, Q 4.319   the first section's -1.27e-09, the band's +1.52e-02
+
+   From any memory whatever, the most the band's can grow in a frame, of itself, by Q: the most of
+   eight centres from 50 Hz to 20 kHz, and the centre in Hz.
+
+      Q 0.1           Q 0.35          Q 0.5           Q 0.7071        Q 1.414         Q 4.319         Q 20            Q 38          
+  1   +2.2e-16  1000  +0.0e+00    50  +2.2e-16   200  +2.2e-16  8000  +0.0e+00    50  +2.2e-16    50  +2.2e-16   200  +2.2e-16   200
+  2   +5.1e+06  4000  +8.4e+04  8000  +1.4e+04 12000  +2.6e+03 16000  +2.3e+02 20000  +1.7e+00 20000  +2.2e-16  1000  +2.2e-16  1000
+  3   +1.7e+05 20000  +1.0e+05  8000  +1.8e+04 12000  +3.9e+03 16000  +3.6e+02 20000  +3.4e+00 20000  +6.2e-02 20000  +2.4e-02 20000
+  4   +1.3e+07  4000  +1.9e+05  8000  +2.9e+04 12000  +5.2e+03 16000  +4.1e+02 20000  +4.1e+00 20000  +9.8e-02 20000  +4.3e-02 20000

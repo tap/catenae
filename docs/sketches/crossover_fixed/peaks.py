@@ -5,6 +5,7 @@
 #
 #   python3 peaks.py MODE ORDER
 #     step     a design set in one step, from corners crowded at the highest, at every count of bands
+#     first    what no step can pass in the frame it is set, whatever the goal, from the same corners
 #     caps     the same from corners no higher than each of several, so what a corner's height costs
 #     ramp     over 64 and 480 frames, and 4,800 at two bands
 #     turn     two designs set by turns, every so many frames
@@ -13,12 +14,15 @@
 #
 # A tree moved while an input runs is linear, so the most a node reaches at a frame is the sum of the magnitudes
 # of the weights every input before it has in that node: they are worked in double over the words the kernel
-# runs (lin.py). Peaks are of an input of peak 1.0. A move met is no bound over others: `step` climbs from the
-# largest of a list of goals. Needs numpy.
+# runs (lin.py), so for one move the figure is the most over every input. Peaks are of an input of peak 1.0. The
+# moves are goals()' and the ones climb.cpp found in its long climbs, read from out/climb-*.txt and worked again
+# here: what is printed is the largest met and no bound over others. Needs numpy.
 
-import math
-import random
+import pathlib
+import re
 import sys
+
+import numpy as np
 
 import lin
 import model
@@ -26,11 +30,18 @@ import model
 LIMITS = "a state's limit is 2880 and a joint's 1024 for a signal within 1.0, 180 and 64 for one that fills Q4.27, 16.0"
 TOP = model.f32(0.49)
 FLOOR = 1.0e-4
-COUNTS = {4: range(2, 17), 8: range(2, 17), 12: (2, 3, 4, 6, 8, 10, 13, 16), 16: (2, 3, 4, 6, 8, 10, 13, 16)}
+OUT = pathlib.Path(__file__).resolve().parent / "out"
 
 
-def crowded(bands, top, gap=1.0e-6):
-    return [top - gap * (bands - 2 - i) for i in range(bands - 1)]
+def crowded(bands, top):
+    """The corners one float step apart up to `top`, a step more where two have one word."""
+    out = [top]
+    while len(out) < bands - 1:
+        below = float(np.nextafter(np.float32(out[0]), np.float32(0.0)))
+        while model.g_word(below) >= model.g_word(out[0]):
+            below = float(np.nextafter(np.float32(below), np.float32(0.0)))
+        out.insert(0, below)
+    return out
 
 
 def spread(bands, low, high):
@@ -44,60 +55,47 @@ def words(corners):
 
 
 def goals(bands):
-    out = [("crowded at 1e-4", spread(bands, 1.0e-4, 1.0e-4 * 1.0001 ** (bands - 2)))]
+    """Each goal's words: spreads, and the low corners at consecutive words with none, one or two kept high."""
+    out = []
     for low, high in ((1.0e-4, 1.0e-3), (1.0e-4, 0.01), (1.0e-4, 0.1), (1.0e-4, TOP), (1.0e-3, TOP), (0.01, 0.1),
                       (0.01, TOP), (0.05, 0.2), (0.1, TOP), (0.3, TOP)):
-        out.append((f"{low:g} to {high:.2g}", spread(bands, low, high)))
-    return out
+        out.append(words(spread(bands, low, high)))
+    lowest, n = model.g_word(FLOOR), bands - 1
+    out.append([lowest + i for i in range(n)])
+    for at in (0.2, 0.3, 0.38, 0.45, TOP):
+        for high in range(1, min(n, 2) + 1):
+            out.append([lowest + i for i in range(n - high)] + words(crowded(high + 1, model.f32(at))))
+    return [g for g in out if g is not None]
 
 
-def text(corners):
-    return " ".join(f"{f:.6g}" for f in corners)
+def met(name, order, bands, ramp=0):
+    """The moves climb.cpp ended on, (from, to) in words: none where the file is not written."""
+    path = OUT / f"climb-{name}-lr{order}.txt"
+    if not path.exists():
+        return []
+    lines = path.read_text().splitlines()
+    return [tuple([int(x) for x in part.split()] for part in re.fullmatch(r" *from (.*) to (.*)", after).groups())
+            for line, after in zip(lines, lines[1:]) if re.match(rf"{bands} bands \w+ ramp {ramp} ", line)]
 
 
-def climb(shape, held, start, kind, steps, draw, ramp=0):
-    """From the corners `start`, which it returns moved, to a larger `kind`."""
-    at, size = list(start), 0.4
-    best = lin.move(shape, held[1], words(at), ramp, held[0], 48, False)[0].peak[kind]
-    for _ in range(steps):
-        first = draw.randrange(len(at))
-        last = len(at) if draw.random() < 0.3 else first + 1
-        by = draw.gauss(0.0, size)
-        to = list(at)
-        for s in range(first, last):
-            x = math.log(to[s] / (0.4901 - to[s])) + by
-            to[s] = min(TOP, max(FLOOR, 0.4901 / (1.0 + math.exp(-x))))
-        to.sort()
-        g = words(to)
-        if g is None:
-            continue
-        now = lin.move(shape, held[1], g, ramp, held[0], 48, False)[0].peak[kind]
-        if now > best:
-            at, best, size = to, now, min(1.0, size * 1.4)
-        else:
-            size = max(0.01, size * 0.93)
-    return at
+def text(gs):
+    return " ".join(str(g) for g in gs)
 
 
-def largest(shape, start, ramp, climbs, draw, long=True):
-    """The largest of each kind from `start`, over goals() and a climb: {kind: (peak, frame, goal, best)}."""
-    held = (lin.memory(shape, start), start)
+def largest(shape, start, ramp, moves=(), long=True):
+    """The largest of each kind from the words `start` to each of goals(), and over `moves`:
+    {kind: (peak, frame, (from, to), best)}."""
     found = {k: (0.0, 0, None, None) for k in lin.KINDS}
-
-    def take(corners, whole):
-        g = words(corners)
-        if g is None:
-            return
-        best, _ = lin.move(shape, start, g, ramp, held[0], 48, whole)
+    memories = {}
+    for before, after in [(list(start), g) for g in goals(shape.bands)] + list(moves):
+        key = tuple(before)
+        if key not in memories:
+            memories[key] = lin.memory(shape, before)
+        best, _ = lin.move(shape, before, after, ramp, memories[key], 48, long)
         for k in lin.KINDS:
             if best.peak[k] > found[k][0]:
-                found[k] = (best.peak[k], best.frame[k], corners, best)
-
-    for _, corners in goals(shape.bands):
-        take(corners, long)
-    for k in ("state", "joint", "sum") if climbs else ():
-        take(climb(shape, held, found[k][2], k, climbs, draw, ramp), long)
-    return found, held[0]
+                found[k] = (best.peak[k], best.frame[k], (before, after), best)
+    return found, memories
 
 
 def starts(bands, top):
@@ -106,34 +104,59 @@ def starts(bands, top):
 
 
 def step(order):
-    climbs = 30 if order <= 8 else 0
-    print(f"LR{order}: a design set in one step from corners crowded at 0.49, the largest over eleven goals and climbs of "
-          f"{climbs} steps, for an input of peak 1.0;\n{LIMITS}")
+    print(f"LR{order}: a design set in one step from corners crowded at 0.49, the largest met over goals() and the climbs of "
+          f"out/climb-step-lr{order}.txt, for an input of peak 1.0;\n{LIMITS}")
     print("bands    state (frame)    joint (frame)     band      sum   the input's peak at which a state, a joint saturates")
     lines = []
-    for bands in COUNTS[order]:
-        shape, draw = lin.Shape(bands, order), random.Random(bands)
-        found, _ = largest(shape, words(crowded(bands, TOP)), 0, climbs, draw)
+    for bands in range(2, 17):
+        shape = lin.Shape(bands, order)
+        found, _ = largest(shape, words(crowded(bands, TOP)), 0, met("step", order, bands))
         s, j, b, w = (found[k] for k in lin.KINDS)
         print(f"{bands:5d} {s[0]:8.1f} ({s[1]:5d}) {j[0]:8.1f} ({j[1]:5d}) {b[0]:8.1f} {w[0]:8.1f} "
               f"{2880 / s[0]:12.3f} {1024 / j[0]:7.3f}{'   PAST at 1.0' if s[0] > 2880 or j[0] > 1024 else ''}", flush=True)
-        lines += [f"  {bands} bands, {k}: to {text(found[k][2])}" for k in ("state", "joint") if bands in (4, 10, 16)]
-    print("the goals of some")
+        lines += [f"  {bands} bands, {k}: from {text(found[k][2][0])} to {text(found[k][2][1])}" for k in ("state", "joint")]
+    print("the words of each largest")
     print("\n".join(lines))
 
 
+def first(order):
+    print(f"LR{order}: the most a joint can come to in the frame a design is set, over every goal, from corners crowded at a")
+    print("height: the triangle inequality over what that start leaves in each memory, each section's weights at their")
+    print("largest over every g; it says nothing of the frames after, nor of another start")
+    print("bands  " + "".join(f"{f:9.4f}" for f in CAPS))
+    for bands in range(2, 17):
+        shape, cells = lin.Shape(bands, order), []
+        for top in CAPS:
+            memory = np.abs(lin.memory(shape, words(crowded(bands, model.f32(top))))).sum(axis=1)
+            value, most = {0: 1.0}, 0.0
+            for kind, _, i, at, src, dst, dst_high in shape.ops:
+                k, x, one, two = shape.ks[i] / 2.0**26, value[src], memory[2 * at], memory[2 * at + 1]
+                # v2 = (1 - g a2) ic2 + g a2 v0 + a2 ic1, and a2 is at most 1 / (2 + k).
+                low = max(two, x) + one / (2.0 + k)
+                # a1 (v0 - ic2 - (g + k) ic1), a1 (g + k) at most 1 / (2 - k) under k = 1 and k above.
+                high = x + two + (1.0 / (2.0 - k) if k < 1.0 else k) * one
+                # (1 - 2 k a2) v0 - 2 k a1 ic1 + 2 k a2 ic2.
+                through = x + 2.0 * k * one + 2.0 * k / (2.0 + k) * two
+                value[dst] = {"pass": through, "high": high}.get(kind, low)
+                if kind == "split":
+                    value[dst_high] = high
+                most = max(most, value[dst], high if kind == "split" else 0.0)
+            cells.append(most)
+        print(f"{bands:5d}  " + "".join(f"{c:9.1f}" for c in cells), flush=True)
+
+
 def caps(order):
-    print(f"LR{order}: the same step from corners crowded at a height, and from corners over the tenth under it; the larger")
-    print(f"{LIMITS}\nthe highest corner, of the rate; and at 48 kHz")
+    print(f"LR{order}: the same step from corners crowded at a height, and from corners over the tenth under it; the largest")
+    print(f"met, at 0.4167 with the climbs of out/climb-caps-lr{order}.txt\n{LIMITS}\nthe highest corner, of the rate; and at 48 kHz")
     print("bands  " + "".join(f"{f:.4f} ({48 * f:5.2f} kHz)   " for f in CAPS))
-    for bands in (2, 4, 6, 10, 16) if order <= 8 else (2, 4, 10, 16):
+    for bands in (2, 4, 6, 8, 10, 13, 16) if order <= 8 else (2, 4, 10, 16):
         shape = lin.Shape(bands, order)
         cells = []
         for top in CAPS:
             state = joint = 0.0
-            for _, corners in starts(bands, model.f32(top)):
-                g = words(corners)
-                found, _ = largest(shape, g, 0, 0, None, False)
+            for i, (_, corners) in enumerate(starts(bands, model.f32(top))):
+                more = met("caps", order, bands) if top == 0.4167 and i == 0 else ()
+                found, _ = largest(shape, words(corners), 0, more, False)
                 state, joint = max(state, found["state"][0]), max(joint, found["joint"][0])
             cells.append(f"{state:7.1f}, {joint:7.1f}{'*' if state > 2880 or joint > 1024 else ('+' if state > 180 or joint > 64 else ' ')}  ")
         print(f"{bands:5d}  " + "  ".join(cells), flush=True)
@@ -144,33 +167,35 @@ CAPS = (0.1, 0.2083, 0.3, 0.375, 0.4167, 0.4535, 0.48, 0.49)
 
 
 def ramp(order):
-    print(f"LR{order}: a ramp from corners crowded at a height, the largest over eleven goals; {LIMITS}")
-    print("bands  from      frames     state     joint      band       sum")
-    for bands in (2, 4, 10, 16) if order <= 8 else (2, 4, 10):
+    print(f"LR{order}: a ramp from corners crowded at a height, the largest met over goals() and, from 0.49 where they were")
+    print(f"run, the climbs of out/climb-ramp-lr{order}.txt; {LIMITS}")
+    print("bands  from      frames     state     joint      band       sum   climbed")
+    for bands in range(2, 17) if order <= 8 else (2, 4, 10):
         shape = lin.Shape(bands, order)
         for top in (0.4167, 0.49):
-            for frames in (0, 64, 480) + ((4800,) if bands == 2 else ()):
-                found, _ = largest(shape, words(crowded(bands, model.f32(top))), frames, 0, None, frames == 0)
-                print(f"{bands:5d}  {top:.4f} {frames:7d} " + " ".join(f"{found[k][0]:9.1f}" for k in lin.KINDS), flush=True)
+            for frames in (64, 480) + ((4800,) if bands == 2 else ()):
+                more = met("ramp", order, bands, frames) if top == 0.49 else []
+                found, _ = largest(shape, words(crowded(bands, model.f32(top))), frames, more, False)
+                past = found["state"][0] > 2880 or found["joint"][0] > 1024
+                print(f"{bands:5d}  {top:.4f} {frames:7d} " + " ".join(f"{found[k][0]:9.1f}" for k in lin.KINDS)
+                      + ("   yes" if more else "   no") + ("   PAST at 1.0" if past else ""), flush=True)
 
 
 def turn(order):
-    print(f"LR{order}: two designs set by turns with no ramp, crowded at 0.49 and a goal, for 24 turns, the input running")
-    print("throughout; the largest over eleven goals")
+    print(f"LR{order}: two designs set by turns with no ramp, crowded at 0.49 and a goal, for 96 frames or 4 turns, the")
+    print("input running throughout; the largest met over goals()")
     print("bands  every     state     joint      band       sum   (once)")
     for bands in (2, 4, 10):
         shape = lin.Shape(bands, order)
         start = words(crowded(bands, TOP))
         held = lin.memory(shape, start)
         once = [0.0, 0.0]
-        for every in (0, 1, 2, 4, 16, 64):
+        for every in (0, 1, 2, 3, 4, 5, 6, 8, 12, 16, 24, 32, 64):
             most = dict.fromkeys(lin.KINDS, 0.0)
-            for _, corners in goals(bands):
-                g = words(corners)
-                if g is None:
-                    continue
+            for g in goals(bands):
                 best = lin.Best()
-                lin.run_through(shape, held, [g] * 48 if every == 0 else ([g] * every + [start] * every) * 12, best)
+                lin.run_through(shape, held, [g] * 48 if every == 0 else ([g] * every + [start] * every) * max(2, 48 // every),
+                                best)
                 for k in lin.KINDS:
                     most[k] = max(most[k], best.peak[k])
             if every == 0:
@@ -186,13 +211,12 @@ def play(order):
     print("'late' is the last frame after the move at which a band's sample differs from the unlimited tree's by more than")
     print("2 of its last bit, and 'zero' the last at which one of its own is not 0. The largest are in the input's peaks")
     print("bands  for    peak    state    joint   frames a limit held    late    zero    the design's practical tail of 120 dB")
-    for bands in ((2, 4, 8, 13, 16) if order == 4 else (2, 4, 8, 16)) if order <= 8 else (2, 4):
-        shape, draw = lin.Shape(bands, order), random.Random(bands)
-        start = words(crowded(bands, TOP))
-        found, held = largest(shape, start, 0, 0, draw, False)
+    for bands in {4: (2, 4, 8, 11, 13, 16), 8: (2, 4, 7, 11, 16)}.get(order, (2, 4)):
+        shape = lin.Shape(bands, order)
+        found, memories = largest(shape, words(crowded(bands, TOP)), 0, met("step", order, bands), False)
         for kind in ("joint", "state"):
-            _, frame, goal, best = found[kind]
-            g = words(goal)
+            _, frame, (start, g), best = found[kind]
+            held = memories[tuple(start)]
             tail = 13.8155 / (min(model.ks_of(order)) / 2.0**26 * g[0] / 2.0**26)
             after = min(6000, int(1.5 * tail))
             xs = lin.signs(best.weights[kind], held.shape[1], frame + 1) + [0] * after
@@ -222,7 +246,7 @@ def play(order):
 
 
 if __name__ == "__main__":
-    MODES = {"step": step, "caps": caps, "ramp": ramp, "turn": turn, "play": play}
+    MODES = {"step": step, "first": first, "caps": caps, "ramp": ramp, "turn": turn, "play": play}
     if len(sys.argv) != 3 or sys.argv[1] not in MODES or int(sys.argv[2]) not in model.ORDERS:
         sys.exit("usage: python3 peaks.py " + "|".join(MODES) + " 4|8|12|16")
     MODES[sys.argv[1]](int(sys.argv[2]))

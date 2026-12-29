@@ -5,15 +5,19 @@
 #
 #   ./measure.sh BIN [NAME...]     BIN a scratch directory; NAME a file of out/ without .txt, or all
 #
-# All of it takes about an hour on four cores, `rest-lr16`, `step-lr16`, `rest-lr12` and `step-lr12` most of
-# it. `cost` needs the Arm toolchain, qemu-system-arm and PLUGIN (cost.sh); peaks.py needs numpy.
+# All of it takes some hours, the climbs most of them: `step`, `caps`, `ramp`, `play` and `held` work again the moves
+# that the `climb-*` of out/ found. `cost` needs the Arm toolchain, qemu-system-arm and PLUGIN (cost.sh); peaks.py
+# needs numpy.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 bin=${1:?a scratch directory}
 shift
-[ $# -gt 0 ] || set -- agree words exact reciprocal rest-lr4 rest-lr8 step-lr4 step-lr8 caps-lr4 caps-lr8 ramp-lr4 \
-    ramp-lr8 turn-lr4 turn-lr8 play-lr4 play-lr8 error ramped flat quiet settle tails cost rest-lr12 rest-lr16 \
-    step-lr12 step-lr16 ramp-lr12 error-lr12 error-lr16 tails-lr12 tails-lr16 mutants cost-ipa
+[ $# -gt 0 ] || set -- agree words exact reciprocal rest-lr4 rest-lr8 climb-step-lr4 climb-step-lr8 climb-caps-lr4 \
+    climb-caps-lr8 climb-ramp-lr4 climb-ramp-lr8 step-lr4 step-lr8 held first-lr4 first-lr8 caps-lr4 caps-lr8 ramp-lr4 \
+    ramp-lr8 turn-lr4 turn-lr8 play-lr4 play-lr8 error ramped flat quiet settle tails cost cost-ipa mutants \
+    rest-lr12 rest-lr16 climb-step-lr12 climb-step-lr16 step-lr12 step-lr16 ramp-lr12 error-lr12 error-lr16 \
+    tails-lr12 tails-lr16
+counts="2 3 4 5 6 7 8 9 10 11 12 13 14 15 16"
 export OPENBLAS_NUM_THREADS=1
 mkdir -p "$here/out"
 [ -x "$bin/floor" ] || "$here/build.sh" "$bin"
@@ -23,14 +27,22 @@ for name in "$@"; do
     case $name in
     agree) set -- ./agree.sh "$bin" ;;
     words | exact | reciprocal) set -- python3 model.py "$name" ;;
+    rest-lr[48]) set -- "$bin/rest" "$order" 120 ;;
     rest-*) set -- "$bin/rest" "$order" 60 ;;
-    step-* | caps-* | ramp-* | turn-* | play-*) set -- python3 peaks.py "${name%%-*}" "$order" ;;
+    climb-step-lr[48]) set -- "$bin/climb" "$order" 0 0.49 1000 64000 $counts ;;
+    climb-step-*) set -- "$bin/climb" "$order" 0 0.49 500 32000 $counts ;;
+    climb-caps-*) set -- "$bin/climb" "$order" 0 0.4167 500 32000 $counts ;;
+    climb-ramp-*) set -- sh -c "'$bin/climb' $order 64 0.49 100 3200 $counts
+        '$bin/climb' $order 480 0.49 50 1600 2 4 10 16" ;;
+    held) set -- sh -c "for o in 4 8; do echo LR\$o; sed -n '/bands state/{N;p;}' out/climb-step-lr\$o.txt; done |
+        '$bin/held' 1 4000" ;;
+    step-* | first-* | caps-* | ramp-* | turn-* | play-*) set -- python3 peaks.py "${name%%-*}" "$order" ;;
     error-* | tails-*) set -- "$bin/floor" "${name%%-*}" "$order" ;;
     ramped) set -- "$bin/floor" ramp ;;
     error | flat | quiet | settle | tails) set -- "$bin/floor" "$name" ;;
     cost) set -- ./cost.sh "$bin/cost" host m4f m4-softfp m33 m55 ;;
     cost-ipa) set -- env CXXFLAGS="-fno-ipa-cp -fno-ipa-sra" \
-        ROWS="sketch_icount_lr4_2_steps_q4_27 sketch_icount_lr4_2_rest_q4_27" ./cost.sh "$bin/ipa2" host ;;
+        ROWS="$(printf 'sketch_icount_lr4_2_%s_q4_27 ' steps rest mono_steps mono_rest)" ./cost.sh "$bin/ipa2" host ;;
     mutants) set -- python3 mutants.py "$bin/kernel.lines" ;;
     *) exit 2 ;;
     esac

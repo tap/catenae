@@ -9,7 +9,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)
 bin=${1:?the directory to build in}
 shift
-[ $# -gt 0 ] || set -- kernel rest floor
+[ $# -gt 0 ] || set -- kernel rest floor climb held
 mkdir -p "$bin/generated/catenae"
 [ -f "$bin/generated/catenae/config.h" ] || {
     mkdir -p "$bin/cmake"
@@ -17,7 +17,10 @@ mkdir -p "$bin/generated/catenae"
     cp "$bin/cmake/generated/include/catenae/config.h" "$bin/generated/catenae/config.h"
 }
 for program in "$@"; do
-    ${CXX:-g++} -std=c++17 -O2 -ffp-contract=off -fno-exceptions -fno-rtti -Wall -Wextra -I"$bin/generated" \
+    # A figure of climb's is a sum a lane, so the machine's own vectors change none; clang++ makes it twice as fast.
+    case $program in climb | held) tune="-O3 -march=native" ;; *) tune=-O2 ;; esac
+    # shellcheck disable=SC2086
+    ${CXX:-g++} -std=c++17 $tune -ffp-contract=off -fno-exceptions -fno-rtti -Wall -Wextra -I"$bin/generated" \
         -I"$root/include" "$here/$program.cpp" "$here/trap.cpp" -o "$bin/$program" &
 done
 wait

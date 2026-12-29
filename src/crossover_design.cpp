@@ -321,9 +321,10 @@ namespace detail {
         };
 
         /// The latency: the sum's delay at DC, and its largest departure at Nyquist and at each corner
-        /// times 2^(j / 4), j from -8 to 8.
+        /// times 2^(j / 4), j from -8 to 8. Out of line, as `tails_of` is: inlined into `designed` the two
+        /// frames are one, past the library's limit on a function's stack on some targets.
         template <typename R>
-        void latency_of(const tree<R>& all, svf_numbers& numbers) noexcept {
+        CATENAE_NOINLINE void latency_of(const tree<R>& all, svf_numbers& numbers) noexcept {
             const R nominal = all.delay(R{0});
             R       worst   = magnitude(all.delay_at_nyquist() - nominal);
             for (std::size_t s = 0; s < all.splits(); ++s) {
@@ -339,7 +340,8 @@ namespace detail {
 
         /// The tails and the residue: the longest band's of each. Whether every number is finite.
         template <typename R>
-        bool tails_of(const tree<R>& all, span<crossover_section<R>> storage, svf_numbers& numbers) noexcept {
+        CATENAE_NOINLINE bool tails_of(const tree<R>& all, span<crossover_section<R>> storage,
+                                       svf_numbers& numbers) noexcept {
             R    held   = R{0};
             bool finite = true;
             for (std::size_t band = 0; band <= all.splits(); ++band) {

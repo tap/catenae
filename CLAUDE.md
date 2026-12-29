@@ -1467,6 +1467,18 @@ the consumer's project runs a stage of its own in a band (CAT-OUTSIDE-005). The 
 `bench/icount/multiband_main.cpp`'s, and the probe set is `multiband`, with
 `link_gate.MultibandImageHasNoSoftwareDouble`, their baselines and ceilings Bench run
 52512098913's.
+Its fourth part is written: the pages. `examples/three_bands.h` and `.cpp`, a stereo bus in three bands
+at 250 Hz and 4 kHz, its crossover from `three_bands_tables.h`, a `gain` in each beside the band's own
+dry signal (`mix | parallel | mix`), whose crossovers a host moves between calls over 480 frames, by one
+hop, and whose levels and dry share it sets by two. The C ABI's section is `capi/three_bands.cpp`, five
+rows of the first kind, each with a maker that sets a new design with the state kept: the bus
+(`three_bands`) and the crossover alone, a channel in and three bands out, at orders 4 and 8, at order 4
+in `double` and at order 4 in the static form (`split_lr4`, `split_lr8`, `split_lr4_f64`,
+`split_steps`). The notebook `notebooks/three_bands.ipynb` measures each band against its formula and
+the sum's flatness, orders 4 and 8 beside each other with the sum's delay, a tone's largest step as the
+crossovers step and as they ramp, the loudest a move down from 20 kHz can be with the input that reaches
+it, and half the input beside the bands, which cancels, and inside each band, which does not. The
+guide's page, Splitting into bands, follows A filter an LFO sweeps.
 
 ## How to work here
 

@@ -78,9 +78,9 @@ CATENAE_EXAMPLE_DONE ok=1
 
 - **A step down from high up is loud.** A crossover's sections each remember two values
   a channel, larger the nearer its frequency is to Nyquist. A step from there leaves a
-  low crossover holding far more than it would have gathered itself. Stepped from 20 kHz
-  to 4 kHz under the input within full scale that is worst for the step, the notebook's
-  upper crossover makes 10.32 full scales in its first frame.
+  low crossover holding far more than it would have gathered itself. The notebook steps
+  the upper crossover from 20 kHz to 4 kHz under the input within full scale that is worst
+  for it: the sum's first frame comes to 10.32 full scales.
 
 ## What catenae does instead
 
@@ -173,7 +173,7 @@ A dry signal may also be the bands' plain sum, and never the input.
 
 ### Moving the crossovers
 
-`largest_step()` runs that many callbacks of the sine.
+`largest_step(t, n)` reads the sine's largest change over n callbacks.
 
 ```cpp
 {{#include ../../examples/three_bands.cpp:move}}
@@ -252,8 +252,8 @@ sine: the sum comes to 2.25 full scales after a step and 2.61 over 480 frames. A
 4 the ramp is the gentler (CAT-CROSSOVER-038).
 
 **No bound is claimed of a move.** The figures in `requirements/crossover.sdoc` are the
-most a search met. With more bands a step is louder: at ten of order 4, from the highest
-crossover, 594.8 full scales (CAT-CROSSOVER-037).
+most a search met. With more bands a step is louder: at ten of order 4, from 0.49, 594.8
+full scales (CAT-CROSSOVER-037).
 
 **One count of frames serves every crossover.** Moving one starts the others' ramps
 again.

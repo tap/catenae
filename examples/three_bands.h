@@ -72,9 +72,10 @@ namespace example {
     // ANCHOR_END: bands
 
     // ANCHOR: host
-    /// What a host does between two calls. The crossovers are the chain's own stage, one hop away: a
-    /// new pair, in hertz at 48 kHz, is moved to over `ramp_frames`. False where the designer refuses
-    /// it, and the bus runs on as it was.
+    /// What a host does between two calls, one thread making the design and setting it; a control thread
+    /// makes it and posts it through a mailbox for the audio thread to set. The crossovers are the
+    /// chain's own stage, one hop away: a new pair, in hertz at 48 kHz, is moved to over `ramp_frames`.
+    /// False where the designer refuses it, and the bus runs on as it was.
     inline bool set_crossovers(three_bands_t& bus, float lower_hz, float upper_hz,
                                std::uint32_t ramp_frames = band_ramp_frames) noexcept {
         const auto design = split_t::design_type::from_spec(

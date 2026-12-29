@@ -470,6 +470,23 @@
     P(pan, position, double) \
     P(pan, ramp_frames, double)
 
+/* notebooks/three_bands.ipynb: the bus of examples/three_bands.h, made from its two crossovers in cycles per
+   sample, its three levels, the dry share inside each band and the crossovers' ramp; and the crossover alone,
+   one channel in and three bands out, at orders 4 and 8 and in double in the form that ramps, and at order 4
+   in the form that steps. */
+#define CATENAE_C_THREE_BANDS(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                          \
+    X(three_bands, float, 2, float, 2, 384, 16, 960, 16, 14080, 16, three_bands)                            \
+    M(three_bands, make, (double lower, double upper, double low, double mid, double high, double dry,      \
+      unsigned ramp_frames), (lower, upper, low, mid, high, dry, ramp_frames))                              \
+    X(split_lr4, float, 1, float, 3, 128, 16, 128, 16, 320, 16, split_lr4)                                  \
+    M(split_lr4, make, (double lower, double upper, unsigned ramp_frames), (lower, upper, ramp_frames))     \
+    X(split_lr8, float, 1, float, 3, 128, 16, 192, 16, 320, 16, split_lr8)                                  \
+    M(split_lr8, make, (double lower, double upper, unsigned ramp_frames), (lower, upper, ramp_frames))     \
+    X(split_lr4_f64, double, 1, double, 3, 128, 16, 192, 16, 576, 16, split_lr4_f64)                        \
+    M(split_lr4_f64, make, (double lower, double upper, unsigned ramp_frames), (lower, upper, ramp_frames)) \
+    X(split_steps, float, 1, float, 3, 64, 16, 128, 16, 320, 16, split_steps)                               \
+    M(split_steps, make, (double lower, double upper), (lower, upper))
+
 /* clang-format on */
 
 /* Every section. */
@@ -500,6 +517,7 @@
     CATENAE_C_TAPE_ECHO(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                           \
     CATENAE_C_MIDI_VOICE(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                          \
     CATENAE_C_FREEZE(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                              \
-    CATENAE_C_MULTITAP(X, J, M, D, P, R, K, Y, B, BK, Q, E)
+    CATENAE_C_MULTITAP(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                            \
+    CATENAE_C_THREE_BANDS(X, J, M, D, P, R, K, Y, B, BK, Q, E)
 
 #endif /* CATENAE_CAPI_CATENAE_MANIFEST_H */

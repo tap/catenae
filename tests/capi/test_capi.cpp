@@ -26,12 +26,14 @@
 #include "catenae/async.h"
 #include "catenae/chain.h"
 #include "catenae/config.h"
+#include "catenae/crossover.h"
 #include "catenae/expected.h"
 #include "catenae/frame_clock.h"
 #include "catenae/midi.h"
 #include "catenae/namespace.h"
 #include "catenae/play.h"
 #include "catenae/queue.h"
+#include "catenae/redesign.h"
 #include "catenae/svf.h"
 #include "catenae/svf_design.h"
 #include "catenae_c.h"
@@ -44,6 +46,7 @@
 #include "slapback.h"
 #include "tape_echo.h"
 #include "test_signals.h"
+#include "three_bands.h"
 
 namespace {
 
@@ -990,6 +993,149 @@ namespace {
                 ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(float)), 0) << call;
             }
         }
+    }
+
+    // The bus in three bands is the example's, bit for bit, where a host moves its crossovers, its
+    // levels and its dry share between calls and the state runs on; a pair of crossovers that do not
+    // ascend, one above the designer's range and a number that is not finite are refused and change
+    // nothing.
+    //
+    // @relation(CAT-CAPI-006, scope=function)
+    TEST(capi, TheThreeBandsAreTheirChainBitForBit) {
+        const flushing_as_built flushing;
+        entry_memory            bus(catenae_c_three_bands_layout);
+        const auto&             l    = bus.l;
+        const auto              make = [&bus, &l](double lower, double upper, double high, double dry) {
+            return catenae_c_three_bands_make(bus.configuration->get(), l.configuration_size, lower, upper, 0.5, 0.75,
+                                                           high, dry, 64u);
+        };
+        constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+        ASSERT_EQ(catenae_c_three_bands_configuration_copy(bus.configuration->get(), l.configuration_size),
+                  CATENAE_C_OK);
+        ASSERT_EQ(
+            catenae_c_three_bands_init(bus.configuration->get(), l.configuration_size, bus.state->get(), l.state_size),
+            CATENAE_C_OK);
+        auto chain = example::three_bands;
+        auto mem   = std::make_unique<catenae::memory_of<decltype(chain)>>();
+        chain.reset(mem->state);
+        std::uint32_t seed = 71;
+        for (int call = 0; call < 100; ++call) {
+            if (call == 20) {
+                ASSERT_TRUE(example::set_crossovers(chain, 200.0f, 3000.0f, 64));
+                example::set_level(example::band<example::low>(chain), 0.5f);
+                example::set_level(example::band<example::mid>(chain), 0.75f);
+                example::set_level(example::band<example::high>(chain), 1.25f);
+                example::set_dry(example::band<example::low>(chain), 0.25f);
+                example::set_dry(example::band<example::mid>(chain), 0.25f);
+                example::set_dry(example::band<example::high>(chain), 0.25f);
+                // The corners as the example divides them, in float.
+                ASSERT_EQ(
+                    make(static_cast<double>(200.0f / 48000.0f), static_cast<double>(3000.0f / 48000.0f), 1.25, 0.25),
+                    CATENAE_C_OK);
+            }
+            if (call == 60) {
+                EXPECT_EQ(make(0.1, 0.05, 1.0, 0.0), CATENAE_C_INVALID_ARGUMENT);
+                EXPECT_EQ(make(0.1, 0.495, 1.0, 0.0), CATENAE_C_OUT_OF_RANGE);
+                EXPECT_EQ(make(0.1, 0.2, nan, 0.0), CATENAE_C_INVALID_ARGUMENT);
+                EXPECT_EQ(make(0.1, 0.2, 1.0, nan), CATENAE_C_INVALID_ARGUMENT);
+            }
+            const std::vector<float> in = noise(2 * 64, seed);
+            std::vector<float>       want(in.size());
+            std::vector<float>       got(in.size());
+            std::size_t              written = 0;
+            ASSERT_EQ(chain.process(*mem, in, want), 64u);
+            ASSERT_EQ(catenae_c_three_bands_process(bus.configuration->get(), l.configuration_size, bus.state->get(),
+                                                    l.state_size, bus.workspace->get(), l.workspace_size, in.data(),
+                                                    in.size(), got.data(), got.size(), &written),
+                      CATENAE_C_OK);
+            ASSERT_EQ(written, got.size());
+            ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(float)), 0) << call;
+        }
+    }
+
+    /// The functions of a row that is a crossover alone, its input and output of type V.
+    template <typename V>
+    struct split_row {
+        void (*layout)(catenae_c_layout*);
+        catenae_c_status (*copy)(void*, std::size_t);
+        catenae_c_status (*init)(const void*, std::size_t, void*, std::size_t);
+        catenae_c_status (*process)(const void*, std::size_t, void*, std::size_t, void*, std::size_t, const V*,
+                                    std::size_t, V*, std::size_t, std::size_t*);
+    };
+
+    /// Runs a row beside the chain that is `first`, the crossover the row ships, in calls of 37
+    /// frames, and gives both a new design between two of them: `next` the chain, `make` the row.
+    template <typename X, typename V, typename Make>
+    void expect_its_crossover(const split_row<V>& row, const X& first, const X& next, const Make& make) {
+        entry_memory m(row.layout);
+        const auto&  l = m.l;
+        ASSERT_EQ(row.copy(m.configuration->get(), l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(row.init(m.configuration->get(), l.configuration_size, m.state->get(), l.state_size), CATENAE_C_OK);
+        auto                                chain = catenae::chain(first);
+        catenae::memory_of<decltype(chain)> mem{};
+        chain.reset(mem.state);
+        std::uint32_t seed = 73;
+        for (int call = 0; call < 100; ++call) {
+            if (call == 40) {
+                catenae::apply_design<X>(chain, next.design());
+                ASSERT_EQ(make(m.configuration->get(), l.configuration_size, 0.025, 0.1875), CATENAE_C_OK);
+                EXPECT_EQ(make(m.configuration->get(), l.configuration_size, 0.1, 0.05), CATENAE_C_INVALID_ARGUMENT);
+            }
+            const std::vector<float> samples = noise(37, seed);
+            const std::vector<V>     in(samples.begin(), samples.end());
+            std::vector<V>           want(3 * in.size());
+            std::vector<V>           got(want.size());
+            std::size_t              written = 0;
+            ASSERT_EQ(chain.process(mem, in, want), 37u);
+            ASSERT_EQ(row.process(m.configuration->get(), l.configuration_size, m.state->get(), l.state_size,
+                                  m.workspace->get(), l.workspace_size, in.data(), in.size(), got.data(), got.size(),
+                                  &written),
+                      CATENAE_C_OK);
+            ASSERT_EQ(written, got.size());
+            ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(V)), 0) << call;
+        }
+    }
+
+    // Each crossover alone is the one its name says, its order, its type and its form, bit for bit,
+    // over the example's corners and through a new pair between two calls: over its ramp's frames in the
+    // form that ramps, from the next frame in the form that steps.
+    //
+    // @relation(CAT-CAPI-006, scope=function)
+    TEST(capi, EachSplitIsItsCrossoverBitForBit) {
+        const flushing_as_built flushing;
+        constexpr double        lower = 250.0 / 48000.0;
+        constexpr double        upper = 4000.0 / 48000.0;
+        using lr4                     = catenae::crossover<float, 1, 3, 4>;
+        using lr8                     = catenae::crossover<float, 1, 3, 8>;
+        using lr4_f64                 = catenae::crossover<double, 1, 3, 4>;
+        using steps                   = catenae::crossover<float, 1, 3, 4, catenae::redesign::steps>;
+        constexpr catenae::crossover_spec<float, 3> first{{static_cast<float>(lower), static_cast<float>(upper)}};
+        constexpr catenae::crossover_spec<float, 3> next{{0.025f, 0.1875f}};
+        expect_its_crossover<lr4, float>({catenae_c_split_lr4_layout, catenae_c_split_lr4_configuration_copy,
+                                          catenae_c_split_lr4_init, catenae_c_split_lr4_process},
+                                         *lr4::from_spec(first, 480), *lr4::from_spec(next, 100),
+                                         [](void* c, std::size_t size, double lo, double hi) {
+                                             return catenae_c_split_lr4_make(c, size, lo, hi, 100u);
+                                         });
+        expect_its_crossover<lr8, float>({catenae_c_split_lr8_layout, catenae_c_split_lr8_configuration_copy,
+                                          catenae_c_split_lr8_init, catenae_c_split_lr8_process},
+                                         *lr8::from_spec(first, 480), *lr8::from_spec(next, 100),
+                                         [](void* c, std::size_t size, double lo, double hi) {
+                                             return catenae_c_split_lr8_make(c, size, lo, hi, 100u);
+                                         });
+        expect_its_crossover<lr4_f64, double>(
+            {catenae_c_split_lr4_f64_layout, catenae_c_split_lr4_f64_configuration_copy, catenae_c_split_lr4_f64_init,
+             catenae_c_split_lr4_f64_process},
+            *lr4_f64::from_spec({{lower, upper}}, 480), *lr4_f64::from_spec({{0.025, 0.1875}}, 100),
+            [](void* c, std::size_t size, double lo, double hi) {
+                return catenae_c_split_lr4_f64_make(c, size, lo, hi, 100u);
+            });
+        expect_its_crossover<steps, float>({catenae_c_split_steps_layout, catenae_c_split_steps_configuration_copy,
+                                            catenae_c_split_steps_init, catenae_c_split_steps_process},
+                                           *steps::from_spec(first), *steps::from_spec(next),
+                                           [](void* c, std::size_t size, double lo, double hi) {
+                                               return catenae_c_split_steps_make(c, size, lo, hi);
+                                           });
     }
 
     /// What a played entry's handler is handed: the packet's first word and the frame within the

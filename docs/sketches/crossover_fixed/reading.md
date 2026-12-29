@@ -75,8 +75,8 @@ A designer cannot refuse this: it depends on the design before.
 The bits agree there too. At rest a signal within 1.0 passes no limit: the largest state is 235 at LR12 and
 326 at LR16. One that fills Q4.27 passes a state's from 10 bands of LR12 (192) and 5 of LR16 (185), and one band's
 port alone passes 16.0 at 16 bands of LR12 and from 12 of LR16 for a signal within 1.0 (`rest-lr12`, `rest-lr16`). A
-step from the top passes a joint's for a signal within 1.0 from 6 and 4 bands of the counts run (`step-lr12`,
-`step-lr16`).
+step from the top passes a joint's for a signal within 1.0 from 6 and 4 bands of the counts run, and a state's
+too from 13 of LR16 (`step-lr12`, `step-lr16`).
 
 6. **Orders 12 and 16 in Q4.27.** (a) Every shape, a Limit giving the input's peak each holds at rest. (b) Not the
    shapes that can pass at 16.0. (c) Neither order. *Recommended: (a), decided with the sixth.*

@@ -29,7 +29,7 @@
 /// | Tail       | 0 frames: its output is not a response to its input                                     |
 /// | Formats    | the generator's                                                                         |
 ///
-/// Its requirements, @reqref{CAT-EMIT-001} to @reqref{CAT-EMIT-006}, are in
+/// Its requirements, @reqref{CAT-EMIT-001} to @reqref{CAT-EMIT-007}, are in
 /// `requirements/emit.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -198,6 +198,10 @@ emit(const Generator&) -> emit<generator_traits<Generator>::output_port::channel
 
 template <std::size_t Ch, typename Generator>
 struct is_stage<emit<Ch, Generator>> : std::true_type {};
+
+/// An emit holds a view when its generator does.
+template <std::size_t Ch, typename Generator>
+struct holds_view<emit<Ch, Generator>> : holds_view<Generator> {};
 
 
 namespace detail {

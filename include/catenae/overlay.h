@@ -28,7 +28,7 @@
 /// | Tail       | 0 frames: the generator's signal is not a response to the input              |
 /// | Formats    | the generator's; in a fixed format the sum saturates at the format's limits  |
 ///
-/// Its requirements, @reqref{CAT-OVERLAY-001} to @reqref{CAT-OVERLAY-006}, are in
+/// Its requirements, @reqref{CAT-OVERLAY-001} to @reqref{CAT-OVERLAY-007}, are in
 /// `requirements/overlay.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -238,6 +238,10 @@ overlay(const Generator&) -> overlay<generator_traits<Generator>::output_port::c
 
 template <std::size_t Ch, typename Generator, std::size_t Chunk>
 struct is_stage<overlay<Ch, Generator, Chunk>> : std::true_type {};
+
+/// An overlay holds a view when its generator does.
+template <std::size_t Ch, typename Generator, std::size_t Chunk>
+struct holds_view<overlay<Ch, Generator, Chunk>> : holds_view<Generator> {};
 
 
 namespace detail {

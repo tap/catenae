@@ -157,4 +157,14 @@ namespace {
         EXPECT_STREQ(status_words(refused.error()), status_words(status::invalid_argument));
     }
 
+    // @relation(CAT-EXPECTED-008, scope=function)
+    TEST(expected, HoldsAViewWhenItsValueOrItsErrorDoes) {
+        using catenae::holds_view;
+        using view = catenae::table_view<float, 4>;
+        static_assert(!holds_view<expected<design, status>>::value, "a design that owns its numbers");
+        static_assert(holds_view<expected<view, status>>::value, "a value that views a table");
+        static_assert(holds_view<expected<int, view>>::value, "an error that does");
+        static_assert(holds_view<const expected<view, status>>::value, "and a const one");
+    }
+
 } // namespace

@@ -201,7 +201,8 @@ namespace {
             std::size_t         wrong = both.rest(at, 20);
             const auto          moved = with_one_moved(at, split, 1.7);
             both.moving.set(moved, 50);
-            wrong += both.run(ramp{at.g(), moved, 50}, 50) + both.rest(moved, 10);
+            wrong += both.run(ramp{at.g(), moved, 50}, 50);
+            wrong += both.rest(moved, 10);
 
             auto g            = moved.g();
             g[split]          = std::nextafter(g[split], typename tried::sample{0});
@@ -313,16 +314,19 @@ namespace {
             rig<stage>  plain(at);
             std::size_t wrong = differing(told.run(in), plain.run(in));
             told.set(at, length);
-            wrong += differing(told.run(in), plain.run(in)) + differing_states<stage>(told.st, plain.st);
+            wrong += differing(told.run(in), plain.run(in));
+            wrong += differing_states<stage>(told.st, plain.st);
             EXPECT_EQ(told.st.remaining, 0U);
             told.set(to, 200);
             plain.set(to, 200);
             wrong += differing(told.run(in), plain.run(in));
             told.set(to, length);
             EXPECT_EQ(told.stage.design().ramp_frames, length);
-            wrong += differing(told.run(in), plain.run(in)) + differing_states<stage>(told.st, plain.st);
+            wrong += differing(told.run(in), plain.run(in));
+            wrong += differing_states<stage>(told.st, plain.st);
             EXPECT_EQ(told.st.remaining, 80U);
-            wrong += differing(told.run(in), plain.run(in)) + differing(told.run(in), plain.run(in));
+            wrong += differing(told.run(in), plain.run(in));
+            wrong += differing(told.run(in), plain.run(in));
             EXPECT_EQ(told.st.remaining, 0U);
             EXPECT_EQ(wrong, 0U) << "a length of " << length;
         };

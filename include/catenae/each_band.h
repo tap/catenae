@@ -222,11 +222,12 @@ class each_band_body {
 
     static constexpr std::size_t bands = k_count; ///< how many stages it runs
 
-    /// Where band b's channels start in the input port and in the output port.
+    /// Where band b's channels start in the input port.
     static constexpr std::size_t input_channel(std::size_t b) noexcept {
         return k_in_at[b];
     }
 
+    /// Where band b's channels start in the output port.
     static constexpr std::size_t output_channel(std::size_t b) noexcept {
         return k_out_at[b];
     }
@@ -334,6 +335,7 @@ class each_band_body {
         return detail::pack_at<detail::band_at<I, Stages...>::k_index>::get(st.bands);
     }
 
+    /// Band I's part of a state that can change.
     template <std::size_t I>
     static constexpr state_of<typename detail::band_at<I, Stages...>::type>& stage_state(state& st) noexcept {
         return detail::pack_at<detail::band_at<I, Stages...>::k_index>::get(st.bands);
@@ -346,6 +348,7 @@ class each_band_body {
         return detail::pack_at<detail::band_answering<T, Stages...>::k_index>::get(st.bands);
     }
 
+    /// The part of a state that can change of the one band of type `T` or named `T`.
     template <typename T>
     static constexpr state_of<typename detail::band_answering<T, Stages...>::type>& stage_state(state& st) noexcept {
         return detail::pack_at<detail::band_answering<T, Stages...>::k_index>::get(st.bands);
@@ -615,6 +618,7 @@ class each_band_by_caller : public each_band_body<align::by_caller, Stages...> {
 template <typename... Stages>
 each_band(Stages...) -> each_band<Stages...>;
 
+/// `each_band_by_caller{a, b, c}` is of three bands, none delayed.
 template <typename... Stages>
 each_band_by_caller(Stages...) -> each_band_by_caller<Stages...>;
 

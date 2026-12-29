@@ -27,13 +27,13 @@ for name in "$@"; do
     case $name in
     agree) set -- ./agree.sh "$bin" ;;
     words | exact | reciprocal) set -- python3 model.py "$name" ;;
-    rest-lr[48]) set -- "$bin/rest" "$order" 120 ;;
+    rest-lr[48]) set -- "$bin/rest" "$order" 1000 ;;
     rest-*) set -- "$bin/rest" "$order" 60 ;;
     climb-step-lr[48]) set -- "$bin/climb" "$order" 0 0.49 1000 64000 $counts ;;
     climb-step-*) set -- "$bin/climb" "$order" 0 0.49 500 32000 $counts ;;
     climb-caps-*) set -- "$bin/climb" "$order" 0 0.4167 500 32000 $counts ;;
     climb-ramp-*) set -- sh -c "'$bin/climb' $order 64 0.49 100 3200 $counts
-        '$bin/climb' $order 480 0.49 50 1600 2 4 10 16" ;;
+        '$bin/climb' $order 480 0.49 50 1600 2 4 8 9 10 16" ;;
     held) set -- sh -c "for o in 4 8; do echo LR\$o; sed -n '/bands state/{N;p;}' out/climb-step-lr\$o.txt; done |
         '$bin/held' 1 4000" ;;
     step-* | first-* | caps-* | ramp-* | turn-* | play-*) set -- python3 peaks.py "${name%%-*}" "$order" ;;

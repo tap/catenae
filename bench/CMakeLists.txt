@@ -186,6 +186,9 @@ foreach(_count IN ITEMS short:0 sharp:1 lowest:2)
                        DEFINITIONS CATENAE_DESIGN_SVF=4 CATENAE_DESIGN_COUNT=${_cid} CATENAE_DESIGN_T=catenae::q31)
     target_link_libraries(catenae_icount_callmax_design_svf_ranged_count_${_cname} PRIVATE catenae::trap_handler)
 endforeach()
+# CQ's: crossover_design's from_spec() in float at the bands and orders the crossover's rows run.
+catenae_add_icount(callmax_design_crossover icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_CROSSOVER=1)
+target_link_libraries(catenae_icount_callmax_design_crossover PRIVATE catenae::trap_handler)
 # CS's: the state-variable filter at 1, 2 and 4 sections in float, steady and ramping; its
 # design's value() and its run's checks as the design's above.
 foreach(_sections IN ITEMS 1 2 4)
@@ -427,6 +430,45 @@ foreach(_kind IN ITEMS multitap_truncated_f32:0 multitap_linear_f32:1 multitap_h
     target_link_libraries(catenae_icount_${_kname} PRIVATE catenae::trap_handler)
 endforeach()
 
+# The crossover (CQ): the static form, and the moving one at rest and with a new design before every
+# buffer, at 2, 4 and 5 bands of order 4 and 3 of order 8 in stereo float, 2 and 4 of order 4 in
+# mono, the moving one ramping alone at 3 of order 4 and 2 of order 8, and the band sum behind one.
+foreach(_shape IN ITEMS 4:2:2 4:4:2 4:5:2 8:3:2 4:2:1 4:4:1 4:3:2:ramp 8:2:2:ramp)
+    string(REPLACE ":" ";" _parts "${_shape}")
+    list(GET _parts 0 _order)
+    list(GET _parts 1 _bands)
+    list(GET _parts 2 _channels)
+    set(_kinds steps:0 rest:1 ramp:2)
+    if(_shape MATCHES "ramp$")
+        set(_kinds ramp:2)
+    endif()
+    set(_row lr${_order}_${_bands}_f32)
+    if(_channels EQUAL 1)
+        set(_row lr${_order}_${_bands}_mono_f32)
+    endif()
+    foreach(_kind IN LISTS _kinds)
+        string(REPLACE ":" ";" _kparts "${_kind}")
+        list(GET _kparts 0 _kname)
+        list(GET _kparts 1 _kid)
+        catenae_add_icount(crossover_${_kname}_${_row} icount/crossover_main.cpp
+                           DEFINITIONS CATENAE_CROSSOVER_KIND=${_kid} CATENAE_CROSSOVER_ORDER=${_order}
+                                       CATENAE_CROSSOVER_BANDS=${_bands} CATENAE_CROSSOVER_CH=${_channels})
+        target_link_libraries(catenae_icount_crossover_${_kname}_${_row} PRIVATE catenae::trap_handler)
+    endforeach()
+endforeach()
+catenae_add_icount(crossover_sum_lr4_4_f32 icount/crossover_main.cpp DEFINITIONS CATENAE_CROSSOVER_SUM=1)
+target_link_libraries(catenae_icount_crossover_sum_lr4_4_f32 PRIVATE catenae::trap_handler)
+if(NOT _catenae_bare_metal)
+    # At rest the moving form is the static one, bit for bit: each pair prints one checksum.
+    foreach(_row IN ITEMS lr4_2_f32 lr4_4_f32 lr4_5_f32 lr8_3_f32 lr4_2_mono_f32 lr4_4_mono_f32)
+        add_test(NAME bench.crossover_at_rest_is_the_static_form_${_row}
+                 COMMAND ${CMAKE_COMMAND} -DFIRST=$<TARGET_FILE:catenae_icount_crossover_steps_${_row}>
+                         -DSECOND=$<TARGET_FILE:catenae_icount_crossover_rest_${_row}>
+                         "-DEMULATOR=${CMAKE_CROSSCOMPILING_EMULATOR}" -P ${CMAKE_CURRENT_SOURCE_DIR}/icount/agree.cmake)
+        set_tests_properties(bench.crossover_at_rest_is_the_static_form_${_row} PROPERTIES LABELS bench)
+    endforeach()
+endif()
+
 # The FFT FIR (C4): the 255-tap low-pass of examples/long_filter.h by fast convolution in a
 # callback, the same taps frame by frame, the worst single callback, and what the spectrum's
 # from_spec() costs (QEMU keys only for the last two).
@@ -625,7 +667,11 @@ target_link_libraries(catenae_stack_multitap PRIVATE catenae::trap_handler)
 catenae_add_probe(multitap_fixed probe/multitap_fixed_probe.cpp)
 target_link_libraries(catenae_probe_multitap_fixed PRIVATE catenae::trap_handler)
 target_link_libraries(catenae_stack_multitap_fixed PRIVATE catenae::trap_handler)
-foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key midi)
+# D76's, the crossover: a static one of three bands of order 4 from the example's table with the band
+# sum behind it, and a moving one whose design is made on the target and ramped to, stereo, in float.
+catenae_add_probe(crossover probe/crossover_probe.cpp)
+foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key midi
+                        crossover)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -766,6 +812,20 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.MultitapFixedImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_multitap_fixed>)
+    add_test(NAME link_gate.CrossoverImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_crossover>)
+    # CAT-CROSSOVER-030: the audio path of both forms alone holds no function of the maths library; the
+    # probe above, whose designer calls some, is refused by the same pattern.
+    set(_float_libm "^(tan|sin|cos|sincos|atan|atan2|exp|exp2|expm1|log|log2|log10|log1p|pow|sqrt|cbrt)f$|^__(ieee754|kernel)_")
+    add_executable(catenae_gate_crossover_audio_path link_gate/crossover_audio_path.cpp)
+    target_link_libraries(catenae_gate_crossover_audio_path PRIVATE catenae_bench_support catenae::trap_handler)
+    add_test(NAME link_gate.CrossoverAudioPathLinksNoMathsLibrary
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --refuse ${_float_libm}
+                     $<TARGET_FILE:catenae_gate_crossover_audio_path>)
+    add_test(NAME link_gate.ACrossoversDesignerLinksTheMathsLibrary
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --expect-refusal
+                     --refuse ${_float_libm} $<TARGET_FILE:catenae_probe_crossover>)
     # CAT-OSCILLATOR-017: a float voice whose designs are constants links no software double; an
     # oscillator whose design is made at run time links what realises its frequency, where double
     # is software.

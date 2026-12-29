@@ -1,0 +1,64 @@
+[DOCUMENT]
+TITLE: splits_into_bands
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``splits_into_bands<T>`` (``include/catenae/splits_into_bands.h``) promises: which stages say
+that they write bands side by side, how many, and that nothing says it for them.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SPLITS-INTO-BANDS-001
+TITLE: By default a stage writes no bands
+KIND: Promise
+WHEN: ``splits_into_bands<T>::value`` is read of a type that has not said it.
+THEN: >>>
+It is 0, a ``std::size_t`` in a constant expression: of ``band_sum``, of a stage whose output is
+several times as wide as its input, and of a type that is no stage.
+<<<
+RATIONALE: >>>
+A product of widths does not tell bands from channels: two mono stages widened to stereo and laid
+side by side have the ports of two stereo bands, and their sum is left plus right on both sides. So
+nothing is inferred.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SPLITS-INTO-BANDS-002
+TITLE: A crossover's bands
+KIND: Promise
+WHEN: ``splits_into_bands`` is read of a ``crossover``, in either form and at any order it has.
+THEN: It is its count of bands, whatever its count of channels.
+
+[REQUIREMENT]
+UID: CAT-SPLITS-INTO-BANDS-003
+TITLE: A name and a const
+KIND: Promise
+WHEN: ``splits_into_bands`` is read of ``named<Name, Stage>``, or of a const type.
+THEN: It is that of Stage, and of the type: a name that holds a name is followed too.
+
+[REQUIREMENT]
+UID: CAT-SPLITS-INTO-BANDS-004
+TITLE: A stage of another's own
+KIND: Promise
+WHEN: An author outside the library specialises ``catenae::splits_into_bands`` for a stage, with a count above 0.
+THEN: >>>
+The trait is that count for the stage, for the stage with a name and for its const type. The author
+promises what the count says: the stage's output has that many times its input's channels, channel c
+of band b at ``b * Ch + c``, the lowest band first.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SPLITS-INTO-BANDS-005
+TITLE: A chain writes no bands
+KIND: Promise
+WHEN: ``splits_into_bands`` is read of a chain, one that ends in a crossover or is a crossover alone among them.
+THEN: It is 0.
+RATIONALE: >>>
+A chain's bands are joined to what follows with ``|``, where the crossover is a stage of the longer
+chain and answers for itself.
+<<<

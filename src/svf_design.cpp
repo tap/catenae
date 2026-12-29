@@ -44,26 +44,6 @@ namespace detail {
         constexpr R k_root_two = static_cast<R>(1.4142135623730951);
         template <typename R>
         constexpr R k_ln10_over_40 = static_cast<R>(0.057564627324851146);
-        template <typename R>
-        constexpr R k_half_ln_two = static_cast<R>(0.34657359027997264);
-
-        /// 120 dB, in nepers: the practical tail's span.
-        template <typename R>
-        constexpr R k_practical_nepers = static_cast<R>(13.815510557964274);
-
-        /// The logarithm of R's largest finite value over its smallest normal one.
-        template <typename R>
-        constexpr R k_range_nepers = std::numeric_limits<R>::digits == 24 ? static_cast<R>(176.05938380262145)
-                                                                          : static_cast<R>(1418.1791314256482);
-
-        /// The most a frame may be taken to remove of a pole's margin, 1 - 2^-20: the deadbeat
-        /// row, both poles at 0, then decays 13.9 nepers a frame and not without bound.
-        template <typename R>
-        constexpr R k_margin_cap = static_cast<R>(0.9999990463256836);
-
-        /// The condition past which a section's eigenvectors are taken as coincident.
-        template <typename R>
-        constexpr R k_kappa_cap = static_cast<R>(1e6);
 
         /// The Butterworth Qs of order 4 and of order 8, sharpest last. Copies of this file's own: read
         /// where they are shared, the two tables were 24 bytes more of the core on Hexagon.
@@ -104,24 +84,6 @@ namespace detail {
 
         /// The bisections that find an edge of the band.
         constexpr int k_edge_bisections = 24;
-
-        /// The passes the tail's recurrence may take.
-        constexpr int k_tail_passes = 64;
-
-        template <typename R>
-        constexpr R magnitude(R x) noexcept {
-            return x < R{0} ? -x : x;
-        }
-
-        template <typename R>
-        constexpr R smaller(R a, R b) noexcept {
-            return b < a ? b : a;
-        }
-
-        template <typename R>
-        constexpr R larger(R a, R b) noexcept {
-            return a < b ? b : a;
-        }
 
         /// Whether the response reads its gain, which only one section can have.
         constexpr bool has_gain(svf_response r) noexcept {

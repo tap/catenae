@@ -1,0 +1,413 @@
+[DOCUMENT]
+TITLE: crossover_design
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What a crossover's designs (``include/catenae/crossover_design.h``) promise: what a spec holds and
+is by default, the words its designer makes of it and what it refuses, a table's check, the length
+of a ramp, which is always written, and the latency, the tails and the residue a design states, with
+what those numbers do not say. The library builds orders 4 and 8, in ``float`` and ``double``, and a
+promise that names neither is of both. A frequency in hertz is at a rate of 48 kHz. The numbers
+quoted are the ones the battery prints on the hosted Linux leg (GCC 13, glibc),
+``build/tests/catenae_tests_crossover``, but where a sentence says that a search found one: that
+search is the design's (``docs/design/multiband.md``, 5.6 and 10.1).
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-001
+TITLE: A spec
+KIND: Promise
+WHEN: ``crossover_spec<S, Bands>`` is used, S ``float`` or ``double`` and Bands 2 to 16.
+THEN: >>>
+It is an aggregate, trivially copyable, of ``Bands - 1`` frequencies in S and nothing else: those
+that divide its bands, the lowest first, in cycles per sample. ``with_frequency(array)`` is a copy
+with those frequencies and ``with_frequency(split, value)`` one with that frequency at crossover
+``split``, 0 the lowest, the others as they were; the audit level checks that there is such a
+crossover, ``check::index_out_of_range``. Both are constant expressions.
+<<<
+RATIONALE: >>>
+A host moves one crossover at a time, so a setter that writes the whole array would have it carry
+the others. The spec knows neither the order nor a ramp: one spec serves every order and both forms.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-002
+TITLE: A spec by default
+KIND: Promise
+WHEN: ``crossover_spec<S, Bands>{}`` is written, at any count of bands from 2 to 16.
+THEN: >>>
+It is the crossovers of Bands bands whose centres stand log-evenly from 100 Hz to 10 kHz at a rate
+of 48 kHz: two bands cross at 1 kHz, and four at 215.4, 1,000 and 4,641.6 Hz. Its designer makes it
+at each order and count of bands whose design is within 512 bytes, and the numbers of that design
+are usable: tails that are counts, the practical one the shorter, and a residue under 1e-20.
+<<<
+RATIONALE: >>>
+A default is made as written or it is a trap, and the count of bands that a caller types is not one
+of a few the author tried.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-003
+TITLE: A spec from a list of bands
+KIND: Promise
+WHEN: ``crossover_spec<S, Bands>::from_bands(list)`` is given a ``normalized_bands<S, Bands>``.
+THEN: >>>
+Its frequencies are ``crossover_frequencies(list)``'s, bit for bit: the geometric means of
+neighbouring centres. It is a constant expression. It reads no Q, and it checks nothing: what the
+designer refuses of a spec it refuses of this one.
+<<<
+RATIONALE: >>>
+A list is what a filter bank and a graphic equaliser are given, so a crossover given the same list
+has its bands about the same centres. A list in hertz is another type and is taken to a rate first,
+so a frequency in hertz cannot reach a design by a missing division.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-004
+TITLE: The words
+KIND: Promise
+WHEN: ``crossover_design<S, Bands, Order>::from_spec(spec)`` makes a design.
+THEN: >>>
+``words()`` holds, for each crossover from the lowest up, its ``g``, tan(pi f) as the designers of
+``svf`` make it in S, and then ``a1`` and ``a2`` for each pair of poles of the Butterworth of half
+the order, as ``svf`` derives them from that ``g`` and the pair's ``k``, the sharpest pair last, bit
+for bit: three words a crossover at order 4 and five at order 8. ``g()`` is the ``g`` alone. The
+``k`` are constants of the order, in no design.
+<<<
+RATIONALE: >>>
+A split's two sides and its all-pass are the same pair or pairs of poles read at other nodes, so a
+crossover needs one set of words however many bands pass it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-005
+TITLE: Who makes a design
+KIND: Promise
+WHEN: A ``crossover_design<S, Bands, Order>`` is formed.
+THEN: >>>
+It is a class and no aggregate, with no default constructor, trivially copyable: only
+``from_spec()`` and ``from_table()`` make one, so each that exists holds words that were checked.
+``numbers()`` is the ``svf_numbers`` it holds, and ``latency()``, ``tail_frames()``,
+``practical_tail_frames()`` and ``flush_residue()`` read them.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-006
+TITLE: The corners it takes
+KIND: Promise
+WHEN: >>>
+A spec of two bands is given one frequency from ``svf_min_frequency<S>``, 1e-4 cycles per sample in
+``float`` and 1e-5 in ``double``, to ``crossover_max_frequency<S>``.
+<<<
+THEN: >>>
+``from_spec()`` makes the design and its numbers are usable as a default's are
+(CAT-CROSSOVER-DESIGN-002), at each of 801 corners an order, evenly in the logarithm from the lowest
+and evenly in the logarithm of the distance to Nyquist towards the highest, both ends among them.
+<<<
+RATIONALE: >>>
+The refusals the card names are all there are: no corner inside the range is refused because a tail
+or a residue passed the format.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-007
+TITLE: The highest corner
+KIND: Promise
+WHEN: A corner is at the top of the range, in a spec of either form or as a table's ``g``.
+THEN: >>>
+``crossover_max_frequency<S>`` is the S nearest 0.49, 23,520 Hz at 48 kHz: 0.49000000953674316 in
+``float`` and 0.48999999999999999 in ``double``. It is taken, and the next S above it is
+``out_of_range``. As a table its ``g`` is taken whether the maths library's tangent made it or
+``svf_fit_g`` did, 31.820547 in ``float`` by both, and either tangent of the next S reaches the
+handler, ``check::table_rejected``.
+<<<
+RATIONALE: >>>
+What a section's memory is left at, which a step or a ramp starts from, grows with its ``g``, and a
+corner nearer Nyquist splits nothing off a programme. The bound on ``g`` stands halfway to the next
+S's tangent, so a table made by another maths library is refused nowhere that its spec is not.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-008
+TITLE: What from_spec() refuses
+KIND: Promise
+WHEN: ``crossover_design::from_spec()`` is given a spec it does not make.
+THEN: >>>
+It returns ``invalid_argument`` where any frequency is not finite or is not above the one before it,
+whatever the others are, and otherwise ``out_of_range`` where one is under the lowest corner, zero
+and negative ones among them, or above the highest. The static crossover's ``from_spec()`` returns
+the same statuses.
+<<<
+RATIONALE: >>>
+The order is seen by a caller whose spec has both faults: frequencies that do not ascend are a
+mistake in the spec, and one out of range may be a knob at its end.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-009
+TITLE: Two crossovers of one word
+KIND: Promise
+WHEN: Two frequencies of a spec ascend and their ``g`` in S are one word.
+THEN: >>>
+``from_spec()`` returns ``out_of_range``: 0.01 cycles per sample and the next S above it are such a
+pair in ``float`` and in ``double``.
+<<<
+RATIONALE: >>>
+A band between two crossovers at one ``g`` has no width, and a table of those words would be refused
+for not ascending, so the maker refuses what the table's check would.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-010
+TITLE: A table is the design
+KIND: Promise
+WHEN: ``from_table(g, numbers)`` is given a made design's ``g()`` and ``numbers()``.
+THEN: >>>
+It is that design: the same words, bit for bit with contraction off, and the numbers as they were
+given. It calls nothing and is a constant expression, for the static form's design and for the
+moving form's.
+<<<
+RATIONALE: >>>
+A constant crossover on a device is its ``g`` and the five numbers in ROM, with no designer in the
+image. The numbers are its author's word: the check reads whether they are finite and cannot know
+whether they are those of the ``g``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-011
+TITLE: A table that fails, at run time
+KIND: Promise
+WHEN: >>>
+``from_table()`` is given at run time a ``g`` that is not finite, is under 3.1415e-4 in ``float`` or
+3.1415e-5 in ``double``, which are a part in 34,000 under the lowest corner's, is above the tangent
+halfway from the highest corner to the next number of the format or is not above the one before it, a
+latency, a deviation or a residue that is not finite, or, for the moving form, a length above 2^24.
+<<<
+THEN: It reaches the handler, ``check::table_rejected``, at either check level.
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-012
+TITLE: A table that fails, in a constant
+KIND: Promise
+WHEN: A constant is initialised by ``from_table()`` with a table that fails, a ``g`` above the highest corner's.
+THEN: It does not compile.
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-013
+TITLE: The design of the moving form
+KIND: Promise
+WHEN: ``ramped_crossover_design<S, Bands, Order>`` is used.
+THEN: >>>
+It is ``filter``, a ``crossover_design``, and ``ramp_frames``, the length a stage takes to reach it,
+0 for a jump, and is trivially copyable. ``{filter, frames}``, ``from_spec(spec, frames)`` and
+``from_table(g, numbers, frames)`` make one, each with the length written, and ``with_filter()`` and
+``with_ramp_frames()`` are copies with that member changed. It is no aggregate and has no default
+constructor.
+<<<
+RATIONALE: >>>
+An aggregate would take ``{filter}`` and make the length 0, so a host that forgot it would hear
+every move click and be told nothing.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-014
+TITLE: The longest ramp
+KIND: Promise
+WHEN: ``ramped_crossover_design::from_spec(spec, frames)``, or the moving crossover's, is given a length.
+THEN: >>>
+It makes the design at any length to 2^24 frames, and returns ``out_of_range`` above that, whatever
+the spec is. At a length it takes it returns the status ``crossover_design::from_spec(spec)`` does.
+<<<
+RATIONALE: >>>
+A ``float`` holds each count of frames to 2^24 exactly, which the ramp's arithmetic divides and
+multiplies by.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-015
+TITLE: A length left out
+KIND: Promise
+WHEN: >>>
+A moving form's design is written from a filter alone, by ``from_spec(spec)`` or by
+``from_table(g, numbers)``, or the moving stage by ``from_spec(spec)`` or from a filter alone, in
+its constructor or in ``set_design()``.
+<<<
+THEN: >>>
+It does not compile, and the message says that a crossover that ramps takes its ramp's length, gives
+the form to write and says that 0 jumps.
+<<<
+RATIONALE: >>>
+There is no length that suits every move, so the library does not choose one in silence.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-016
+TITLE: What does not compile
+KIND: Promise
+WHEN: >>>
+A crossover, its spec or its design is formed in a fixed-point format or another type than ``float``
+and ``double``, of one band or of more than 16; or a crossover or its design at order 0, at one
+above 16, or at an order from 1 to 16 that is not 4 or 8.
+<<<
+THEN: >>>
+It does not compile, each with its own message: a fixed-point one says to convert to ``float`` or
+``double`` before the crossover and back after its bands, and an order the library does not have
+says which it has.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-017
+TITLE: A float design in float
+KIND: Promise
+WHEN: An image links ``from_spec()`` of a ``float`` crossover, and the stage that runs the design.
+THEN: >>>
+It links no software double and no double-precision function of the maths library, on a core with no
+double-precision unit: ``link_gate.CrossoverImageHasNoSoftwareDouble`` holds the image to it on the
+Cortex-M legs.
+<<<
+RATIONALE: >>>
+The numbers are nearly all of a design's cost, and in ``double`` a Cortex-M would pay for them in
+software.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-018
+TITLE: The nominal latency
+KIND: Promise
+WHEN: ``latency().nominal`` of a made design is read.
+THEN: >>>
+It is the group delay at DC of the plain sum of its bands, in frames, not rounded: to a part in
+10^5 the delay the stage's impulse response has there. Three bands that cross at 891.3 and 1,122.0 Hz
+state 43.439770 frames at order 4 where the response has 43.439768, and four bands from 40 Hz to 12
+kHz 1058.339600 at order 8 where it has 1058.339597, in ``double``; ``float``'s are within 1.3e-4 of
+them.
+<<<
+RATIONALE: >>>
+The sum is one all-pass, the product of the crossovers' own, so its delay is the sum of theirs. A
+single band's own delay is not the one stated: what follows a crossover is most often the sum.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-019
+TITLE: The latency's deviation
+KIND: Promise
+WHEN: ``latency().deviation`` of a made design is read.
+THEN: >>>
+It is the largest departure of the sum's group delay from the nominal at the card's points: Nyquist,
+and each crossover's ``g`` times 2^(j/4), j from -8 to 8, as tan(w / 2). It agrees with the delay
+worked from the Butterworth's poles there: 43.253139 frames for the three bands above and 1055.601
+for the four.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-020
+TITLE: The exact tail and the residue
+KIND: Promise
+WHEN: >>>
+A crossover of either form, at rest, has run ``tail_frames()`` frames of zero input after a
+full-scale signal, or from a memory near the largest S holds, with the thread's flush-to-zero on or,
+at the boundary level, off.
+<<<
+THEN: Every value of every band is within ``flush_residue()`` of 0 from then on.
+RATIONALE: >>>
+The longest band's numbers are stated for all of them, so a flush of a chain that holds a crossover
+ends with no band sounding. In ``double`` the residue is under ``float``'s smallest normal number
+and is stated as ``float``'s smallest positive one, as every stage's is.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-021
+TITLE: The practical tail covers the decay
+KIND: Promise
+WHEN: A crossover at rest is given an impulse.
+THEN: >>>
+From ``practical_tail_frames()`` frames on, no band of its response is above 120 dB below the
+response's peak. The practical tail is at most the exact one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-022
+TITLE: One set of numbers for a range, at two bands
+KIND: Promise
+WHEN: >>>
+A host keeps one set of numbers for every design of two bands whose corner is in a range, any from
+20 Hz to 23,520 Hz.
+<<<
+THEN: >>>
+The larger of what the range's two ends report, of each number apart, is at least what any design in
+it reports: the practical tail, the exact one, the residue and the deviation, in ``float`` and in
+``double``. No corner of 4,001 evenly spaced in the logarithm reports more than the larger of two
+others about it.
+<<<
+RATIONALE: >>>
+The lowest corner's numbers alone do not do: in ``float``, from 10 to 20 kHz, the largest residue is 4.78 times the
+lowest corner's at order 4 and 5.76 at order 8, the practical tail 2.07 and 1.96 times, the exact
+one 2.22 and 1.98 and the deviation 5.48 and 3.41. A host that turns a knob reads this to give
+``from_table()`` numbers without a designer.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-023
+TITLE: With more bands a design between reports more
+KIND: Limit
+WHEN: >>>
+A design of three bands or more moves between two others, every corner evenly in the logarithm, and
+a host keeps the larger of what the two ends report.
+<<<
+THEN: >>>
+A design on the way can report more. Four bands of order 4 moved from 252, 8,146.8 and 13,223.9 Hz
+to 290.9, 11,859.6 and 20,000 Hz have practical tails of 1,369 and 1,131 frames at the ends and of
+1,549 at 0.2917 of the way; at order 8 they are 3,475 and 3,046, and 3,754.
+<<<
+RATIONALE: >>>
+The tail is of a band's whole path, whose sections' decays may stand nearer to one another between
+the ends than at either. A search over 4,420 to 5,910 moves at each of three, four, six and ten
+bands found up to 1.22 times the larger end's practical tail, 1.04 times its exact one and 1.02
+times its deviation, and never a larger residue. The largest of nine designs evenly over the range
+and a quarter more held every one of them, and is no bound.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-024
+TITLE: The deviation is over stated points
+KIND: Limit
+WHEN: ``latency().deviation`` is read as the most the sum's delay departs from the nominal.
+THEN: >>>
+Between the card's points the delay departs by a little more: by up to 1.0082 times the deviation at
+order 4 and 1.0105 at order 8, over 64 points to the octave of 108 layouts an order, the largest
+tried and no bound. And with a corner high up it is of the top of the spectrum: one crossover at 20
+kHz states 0.379 frames and a deviation of 6.182 at order 4, the delay at Nyquist being 5.278, and
+0.700 and 14.495 at order 8; at 23,520 Hz 0.044 and 54.118, and 0.082 and 123.304.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-025
+TITLE: The practical tail is longer than the decay
+KIND: Limit
+WHEN: ``practical_tail_frames()`` is read as the time a crossover takes to fall 120 dB.
+THEN: >>>
+It is a bound over each band's cascade and grows with its sections: 1.46 to 5.88 times the frames an
+impulse's response takes to fall 120 dB below its peak, over eleven shapes. Two bands of order 4 at
+692.8 Hz state 313 frames for 214, four from 40 Hz to 12 kHz 7,832 for 3,271, and ten over that
+range at order 8 41,338 for 7,036.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-026
+TITLE: A type trait does not see the length left out
+KIND: Limit
+WHEN: >>>
+``std::is_constructible`` or ``std::is_convertible`` is asked whether a ``ramped_crossover_design``
+is made from a ``crossover_design`` alone, or ``std::is_constructible`` whether a moving
+``crossover`` is.
+<<<
+THEN: They say that it is, though writing it does not compile (CAT-CROSSOVER-DESIGN-015).
+RATIONALE: >>>
+A trait reads a declaration, and the refusal, in words, is in the body. Without the declaration the
+compiler's own message would be a list of constructors that do not match.
+<<<

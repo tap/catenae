@@ -148,7 +148,11 @@ jobs:
     # half as much again. MSVC's waf builds the boundary level alone (scripts/ci_scope.py): in run
     # 50136047256 its job took 115 minutes, CMake 36 at each level and waf 43 at both, of which
     # its audit level was some 22, CMake's audit level built again by the same compiler.
-    timeout-minutes: 180
+    # Its runners come at two speeds: MSVC at C++20 took 69, 71 and 36 minutes for its three
+    # builds on main (run 52294604804) where C++23 took 43, 44 and 23, and with the crossover's
+    # battery 74 and 74, and ran out of 180 some 32 minutes into waf's (run 52460537516), nothing
+    # having failed: it has 240.
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:

@@ -45,10 +45,15 @@
 //                                                 count's rows above: 0.01 to 0.4 at Q 0.7071
 //                                                 (short) and at Q 20 (sharp), and 1e-4 to 0.01 at
 //                                                 Q 100 (lowest)
+//   catenae_icount_callmax_design_crossover       CATENAE_DESIGN_CROSSOVER=1: crossover_design's
+//                                                 from_spec() of two, four and five bands of order
+//                                                 4 and of three of order 8, the lowest crossover
+//                                                 at 0.001, 0.05 and 0.2 and each other 4, 2 and
+//                                                 1.25 times the one below it
 //
 // A float design's last bits are its target's maths library's, so these judge a design by a
-// tolerance (ok=1 when each low-pass's g is tan(pi f) within 1e-5 of it) and their checksum is
-// compared only between builds of one target.
+// tolerance (ok=1 when each low-pass's g, and the g of each crossover design's lowest corner, is
+// tan(pi f) within 1e-5 of it) and their checksum is compared only between builds of one target.
 
 #include <array>
 #include <cinttypes>
@@ -59,13 +64,18 @@
 
 #include "call_marker.h"
 #include "catenae/biquad_design.h"
+#include "catenae/crossover_design.h"
 #include "catenae/svf_controlled_design.h"
 #include "catenae/svf_design.h"
 
 #ifndef CATENAE_DESIGN_SVF
 #define CATENAE_DESIGN_SVF 0
 #endif
-#if !CATENAE_DESIGN_SVF && !defined(CATENAE_DESIGN_SECTIONS) // an svf scenario reads no sections
+#ifndef CATENAE_DESIGN_CROSSOVER
+#define CATENAE_DESIGN_CROSSOVER 0
+#endif
+// An svf scenario reads no sections, nor does the crossover's.
+#if !CATENAE_DESIGN_SVF && !CATENAE_DESIGN_CROSSOVER && !defined(CATENAE_DESIGN_SECTIONS)
 #define CATENAE_DESIGN_SECTIONS 0
 #endif
 #ifndef CATENAE_DESIGN_T
@@ -83,7 +93,22 @@ namespace {
     using design_format = CATENAE_DESIGN_T;
 
     // Each scenario compiles only the helpers it calls: Clang refuses a template no one uses.
-#if !CATENAE_DESIGN_SVF
+#if CATENAE_DESIGN_CROSSOVER
+    /// A crossover design's words and tails, folded.
+    template <std::size_t Bands, std::size_t Order>
+    std::uint64_t fold(std::uint64_t hash, const catenae::crossover_design<design_format, Bands, Order>& d) noexcept {
+        for (const auto& row : d.words()) {
+            for (const auto c : row) {
+                static_assert(sizeof c == 4, "a word of 32 bits");
+                std::uint32_t bits = 0;
+                std::memcpy(&bits, &c, sizeof bits);
+                hash = (hash ^ bits) * k_fnv_prime;
+            }
+        }
+        hash = (hash ^ d.tail_frames()) * k_fnv_prime;
+        return (hash ^ d.practical_tail_frames()) * k_fnv_prime;
+    }
+#elif !CATENAE_DESIGN_SVF
     template <std::size_t K>
     std::uint64_t fold(std::uint64_t hash, const catenae::biquad_design<design_format, K>& d) noexcept {
         for (const auto& row : d.table()) {
@@ -161,13 +186,47 @@ namespace {
 
     bool s_ok = true; // every design made, and within its tolerance
 
+#if CATENAE_DESIGN_CROSSOVER
+    /// The design of crossovers from `lowest` up, each `ratio` times the one below it, made inside the
+    /// markers and folded; `g` is tan(pi lowest).
+    template <std::size_t Bands, std::size_t Order>
+    std::uint64_t made_and_folded(std::uint64_t hash, float lowest, float ratio, double g) noexcept {
+        using design = catenae::crossover_design<design_format, Bands, Order>;
+        typename design::spec_type spec{};
+        for (float& f : spec.frequency) {
+            f = lowest;
+            lowest *= ratio;
+        }
+        catenae_call_begin();
+        const auto made = design::from_spec(spec);
+        catenae_call_end();
+        if (!made) {
+            s_ok = false;
+            return hash;
+        }
+        const double first = static_cast<double>(made->g()[0]);
+        s_ok               = s_ok && first > g * (1.0 - 1e-5) && first < g * (1.0 + 1e-5);
+        return fold(hash, *made);
+    }
+#endif
+
 } // namespace
 
 
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     std::uint64_t hash = k_fnv_basis;
-#if CATENAE_DESIGN_SVF == 2
+#if CATENAE_DESIGN_CROSSOVER
+    constexpr std::array<float, 3>  fs     = {0.001f, 0.05f, 0.2f};
+    constexpr std::array<float, 3>  ratios = {4.0f, 2.0f, 1.25f};
+    constexpr std::array<double, 3> gs     = {0.0031416029890561563, 0.15838444032453627, 0.7265425280053609};
+    for (std::size_t i = 0; i < fs.size(); ++i) {
+        hash = made_and_folded<2, 4>(hash, fs[i], ratios[i], gs[i]);
+        hash = made_and_folded<4, 4>(hash, fs[i], ratios[i], gs[i]);
+        hash = made_and_folded<5, 4>(hash, fs[i], ratios[i], gs[i]);
+        hash = made_and_folded<3, 8>(hash, fs[i], ratios[i], gs[i]);
+    }
+#elif CATENAE_DESIGN_SVF == 2
     using spec = catenae::svf_spec<design_format>;
     using real = typename spec::real;
 #if CATENAE_DESIGN_COUNT == 0

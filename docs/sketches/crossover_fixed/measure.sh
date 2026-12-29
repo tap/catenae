@@ -28,7 +28,7 @@ for name in "$@"; do
     error-* | tails-*) set -- "$bin/floor" "${name%%-*}" "$order" ;;
     ramped) set -- "$bin/floor" ramp ;;
     error | flat | quiet | settle | tails) set -- "$bin/floor" "$name" ;;
-    cost) set -- ./cost.sh "$bin/cost" host m4-softfp m4f m33 m55 ;;
+    cost) set -- ./cost.sh "$bin/cost" host m4f m4-softfp m33 m55 ;;
     cost-ipa) set -- env CXXFLAGS="-fno-ipa-cp -fno-ipa-sra" \
         ROWS="sketch_icount_lr4_2_steps_q4_27 sketch_icount_lr4_2_rest_q4_27" ./cost.sh "$bin/ipa2" host ;;
     mutants) set -- python3 mutants.py "$bin/kernel.lines" ;;

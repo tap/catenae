@@ -91,7 +91,7 @@ namespace {
     }
 
     struct best {
-        figures                         most{};
+        figures                          most{};
         std::vector<std::vector<double>> at{k_kinds};
 
         void take(const figures& now, const std::vector<double>& f) {

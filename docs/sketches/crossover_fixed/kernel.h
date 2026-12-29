@@ -34,8 +34,8 @@ namespace sketch {
     using sample = std::int32_t;
     using value  = std::int64_t;
 
-    inline constexpr int   k_below = 24;                            ///< what a state holds below a sample's last bit
-    inline constexpr value k_joint = d::k_svf_joint_limit<value>;   ///< 64 of the format's full scales
+    inline constexpr int   k_below = 24;                          ///< what a state holds below a sample's last bit
+    inline constexpr value k_joint = d::k_svf_joint_limit<value>; ///< 64 of the format's full scales
 
     /// The k words of an order: each pair's 1/Q, a constant, rounded once to Q5.26.
     template <std::size_t Order>
@@ -143,11 +143,10 @@ namespace sketch {
                                                std::size_t stride) noexcept {
             if constexpr (Lo >= Hi) {
                 const value y    = catenae::shift_right(x + (value{1} << (k_below - 1)), k_below);
-                out[Lo * stride] = static_cast<sample>(y > std::numeric_limits<sample>::max()
-                                                           ? std::numeric_limits<sample>::max()
-                                                           : (y < std::numeric_limits<sample>::min()
-                                                                  ? std::numeric_limits<sample>::min()
-                                                                  : y));
+                out[Lo * stride] = static_cast<sample>(
+                    y > std::numeric_limits<sample>::max()
+                        ? std::numeric_limits<sample>::max()
+                        : (y < std::numeric_limits<sample>::min() ? std::numeric_limits<sample>::min() : y));
             }
             else {
                 constexpr std::size_t     mid    = d::crossover_middle(Lo, Hi);
@@ -159,8 +158,7 @@ namespace sketch {
                 value* const              left   = below + 2 * k_allpass * (mid - Lo);
                 value* const              right  = left + inside;
                 const d::svf_nodes<value> shared = tick<0>(w[mid], at, x);
-                const value               low =
-                    allpasses<mid + 1, Hi>(w, above, side_from<false, 1>(w[mid], lows, held(shared.v2)));
+                const value low  = allpasses<mid + 1, Hi>(w, above, side_from<false, 1>(w[mid], lows, held(shared.v2)));
                 const value high = allpasses<Lo, mid>(
                     w, below, side_from<true, 1>(w[mid], highs, less<true>(x, k_ks<Order>[0], shared)));
                 node<Lo, mid>(w, left, low, out, stride);
@@ -198,11 +196,11 @@ namespace sketch {
         using kernel = tree<Bands, Order>;
 
         struct state {
-            typename kernel::words_type                          ran;       ///< the words the last frame ran
-            typename kernel::gs_type                             goal;      ///< where each `g` is, or is going
-            std::array<std::int64_t, Bands - 1>                  step;      ///< a frame's change, 30 fraction bits
-            std::uint32_t                                        remaining; ///< frames of ramp left
-            std::array<typename kernel::memory_type, Ch>         ic;
+            typename kernel::words_type                  ran;       ///< the words the last frame ran
+            typename kernel::gs_type                     goal;      ///< where each `g` is, or is going
+            std::array<std::int64_t, Bands - 1>          step;      ///< a frame's change, 30 fraction bits
+            std::uint32_t                                remaining; ///< frames of ramp left
+            std::array<typename kernel::memory_type, Ch> ic;
         };
 
         typename kernel::words_type words;

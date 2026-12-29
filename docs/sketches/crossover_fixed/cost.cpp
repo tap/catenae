@@ -39,7 +39,7 @@ namespace {
     using stage = sketch::moving<k_channels, k_bands, k_order, COST_QUOTIENT != 0>;
 
     // Evenly spaced in the logarithm from 100 Hz to 8 kHz at 48 kHz, two bands at 1 kHz: tan(pi f) in Q5.26.
-    constexpr std::array<std::int32_t, 9> k_g = {COST_G};
+    constexpr std::array<std::int32_t, 9> k_g  = {COST_G};
     constexpr std::array<std::int32_t, 9> k_up = {COST_UP};
 
     constexpr stage at(const std::array<std::int32_t, 9>& from) noexcept {
@@ -55,12 +55,12 @@ namespace {
     constexpr stage k_third_up = at(k_up);
 #endif
 
-    stage                                                               s_stage = k_stage;
-    stage::state                                                        s_state;
-    std::array<std::int32_t, k_frames * k_channels>                     s_in;
-    std::array<std::int32_t, k_frames * k_channels * k_bands>           s_out;
+    stage                                                     s_stage = k_stage;
+    stage::state                                              s_state;
+    std::array<std::int32_t, k_frames * k_channels>           s_in;
+    std::array<std::int32_t, k_frames * k_channels * k_bands> s_out;
 #if COST_SUM
-    std::array<std::int32_t, k_frames * k_channels>                     s_sum;
+    std::array<std::int32_t, k_frames * k_channels> s_sum;
 #endif
 
     CATENAE_PROBE_NOINLINE void fill(std::uint32_t& seed) noexcept {
@@ -111,7 +111,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 int main() {
     s_stage.reset(s_state);
     const std::uint64_t hash = catenae_host_counted();
-    std::printf("CATENAE_ICOUNT_DONE ok=1 checksum=%08" PRIx32 "%08" PRIx32 "\n", static_cast<std::uint32_t>(hash >> 32u),
-                static_cast<std::uint32_t>(hash));
+    std::printf("CATENAE_ICOUNT_DONE ok=1 checksum=%08" PRIx32 "%08" PRIx32 "\n",
+                static_cast<std::uint32_t>(hash >> 32u), static_cast<std::uint32_t>(hash));
     return 0;
 }

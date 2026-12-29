@@ -37,8 +37,8 @@ namespace sketch {
         const R g = static_cast<R>(w.g) / R{67108864}, k = static_cast<R>(w.k) / R{67108864};
         const R a1 = static_cast<R>(w.a1) / R{1073741824}, a2 = static_cast<R>(w.a2) / R{1073741824};
         // The damping from the integers, exactly in 56 fraction bits.
-        const std::int64_t half =
-            (std::int64_t{d::k_svf_pair_one} - w.a1) * std::int64_t{d::k_svf_row_one} - static_cast<std::int64_t>(w.g) * w.a2;
+        const std::int64_t half = (std::int64_t{d::k_svf_pair_one} - w.a1) * std::int64_t{d::k_svf_row_one}
+                                  - static_cast<std::int64_t>(w.g) * w.a2;
         const R    h    = static_cast<R>(half) / R{72057594037927936};
         const bool pass = kind == part::pass;
         const R    m1   = pass ? R{-2} * k : (high ? -k : R{0});
@@ -56,7 +56,8 @@ namespace sketch {
         }
         else {
             const R r = std::sqrt(disc);
-            away = std::min(R{2} * std::min(ga2 * (R{1} + R{2} * a1 / (h + r)), a1 * (R{1} + R{2} * ga2 / (h + r))), cap);
+            away =
+                std::min(R{2} * std::min(ga2 * (R{1} + R{2} * a1 / (h + r)), a1 * (R{1} + R{2} * ga2 / (h + r))), cap);
             decay = -std::log1p(-away);
             skew  = R{4} * a2;
         }
@@ -151,7 +152,7 @@ namespace sketch {
                 const op& p = t.ops[o];
                 path.push_back(section_of<R>(words[p.split * t.pairs + p.pair], p.kind, high));
             }
-            out.exact     = std::max(out.exact, tail_of<R>(path, static_cast<R>(5.19295685 + 41.0 * 0.6931471805599453)));
+            out.exact = std::max(out.exact, tail_of<R>(path, static_cast<R>(5.19295685 + 41.0 * 0.6931471805599453)));
             out.practical = std::max(out.practical, tail_of<R>(path, static_cast<R>(13.815510557964274)));
             R most{1}, slope{0}, held{0}, left{0};
             for (std::size_t i = path.size(); i-- > 0;) {

@@ -88,11 +88,16 @@ namespace sketch {
     /// The k words of an order at run time.
     inline std::vector<word> ks_at(std::size_t order) {
         switch (order) {
-        case 4: return {k_ks<4>.begin(), k_ks<4>.end()};
-        case 8: return {k_ks<8>.begin(), k_ks<8>.end()};
-        case 12: return {k_ks<12>.begin(), k_ks<12>.end()};
-        case 16: return {k_ks<16>.begin(), k_ks<16>.end()};
-        default: std::abort();
+        case 4:
+            return {k_ks<4>.begin(), k_ks<4>.end()};
+        case 8:
+            return {k_ks<8>.begin(), k_ks<8>.end()};
+        case 12:
+            return {k_ks<12>.begin(), k_ks<12>.end()};
+        case 16:
+            return {k_ks<16>.begin(), k_ks<16>.end()};
+        default:
+            std::abort();
         }
     }
 
@@ -199,13 +204,13 @@ namespace sketch {
                Watch&& saw = {}) {
         v[0] = x;
         for (std::size_t o = 0; o < t.ops.size(); ++o) {
-            const op&                 p  = t.ops[o];
-            const four<T>&            w  = words[p.split * t.pairs + p.pair];
-            d::svf_pair<T>            at = {ic[2 * p.at], ic[2 * p.at + 1]};
-            const T                   v0 = v[p.from];
-            const d::two_pole_nodes<T> n = d::two_pole_tick(w.g, w.k, d::svf_pair<T>{w.a1, w.a2}, at, v0);
-            ic[2 * p.at]                 = at[0];
-            ic[2 * p.at + 1]             = at[1];
+            const op&                  p  = t.ops[o];
+            const four<T>&             w  = words[p.split * t.pairs + p.pair];
+            d::svf_pair<T>             at = {ic[2 * p.at], ic[2 * p.at + 1]};
+            const T                    v0 = v[p.from];
+            const d::two_pole_nodes<T> n  = d::two_pole_tick(w.g, w.k, d::svf_pair<T>{w.a1, w.a2}, at, v0);
+            ic[2 * p.at]                  = at[0];
+            ic[2 * p.at + 1]              = at[1];
             switch (p.kind) {
             case part::split:
                 v[p.to]      = n.low;
@@ -234,8 +239,8 @@ namespace sketch {
     /// A band's value in a state's format as its Q4.27 sample.
     inline sample as_sample(value x) noexcept {
         const value y = catenae::shift_right(x + (value{1} << (k_below - 1)), k_below);
-        return static_cast<sample>(std::clamp<value>(y, std::numeric_limits<sample>::min(),
-                                                     std::numeric_limits<sample>::max()));
+        return static_cast<sample>(
+            std::clamp<value>(y, std::numeric_limits<sample>::min(), std::numeric_limits<sample>::max()));
     }
 
     /// A corner's word as the designer in float makes it: the tangent in float, then the nearest Q5.26.
@@ -258,7 +263,8 @@ namespace sketch {
     inline std::vector<double> spread(std::size_t bands, double low, double high) {
         std::vector<double> f;
         for (std::size_t i = 0; i + 1 < bands; ++i) {
-            f.push_back(bands == 2 ? low : low * std::pow(high / low, static_cast<double>(i) / static_cast<double>(bands - 2)));
+            f.push_back(
+                bands == 2 ? low : low * std::pow(high / low, static_cast<double>(i) / static_cast<double>(bands - 2)));
         }
         return f;
     }

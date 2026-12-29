@@ -39,8 +39,8 @@ namespace {
 
     template <std::size_t Bands, std::size_t Order>
     void run(const scenario& s) {
-        using stage = moving<1, Bands, Order>;
-        using gs    = typename stage::kernel::gs_type;
+        using stage      = moving<1, Bands, Order>;
+        using gs         = typename stage::kernel::gs_type;
         const auto to_gs = [](const std::vector<word>& from) -> gs {
             gs g{};
             for (std::size_t s = 0; s < g.size(); ++s) {
@@ -58,7 +58,7 @@ namespace {
         std::vector<sample> in(total);
         std::uint32_t       seed = s.seed;
         for (std::size_t n = 0; n < total; ++n) {
-            seed          = seed * 1664525u + 1013904223u;
+            seed           = seed * 1664525u + 1013904223u;
             std::int64_t x = static_cast<std::int32_t>(seed);
             if (s.kind == "square") {
                 x = (n / 24) % 2 == 0 ? 2147483647ll : -2147483648ll;
@@ -125,11 +125,10 @@ namespace {
                     std::cin >> g;
                 }
             }
-            const bool known =
-                s.order == 4    ? with<4>(s.bands, [&](auto b) { run<decltype(b)::value, 4>(s); })
-                : s.order == 8  ? with<8>(s.bands, [&](auto b) { run<decltype(b)::value, 8>(s); })
-                : s.order == 12 ? with<12>(s.bands, [&](auto b) { run<decltype(b)::value, 12>(s); })
-                                : with<16>(s.bands, [&](auto b) { run<decltype(b)::value, 16>(s); });
+            const bool known = s.order == 4    ? with<4>(s.bands, [&](auto b) { run<decltype(b)::value, 4>(s); })
+                               : s.order == 8  ? with<8>(s.bands, [&](auto b) { run<decltype(b)::value, 8>(s); })
+                               : s.order == 12 ? with<12>(s.bands, [&](auto b) { run<decltype(b)::value, 12>(s); })
+                                               : with<16>(s.bands, [&](auto b) { run<decltype(b)::value, 16>(s); });
             if (!known) {
                 return 1;
             }
@@ -146,19 +145,19 @@ namespace {
         std::array<std::size_t, 2> out{};
         std::mt19937               draw(1);
         for (const auto& f : {spread(Bands, 1.0e-4, 0.49), spread(Bands, 0.002, 0.2), spread(Bands, 0.4, 0.49)}) {
-            const std::vector<word>      gs = g_words(f);
-            typename fixed::words_type   w{};
-            typename real::words_type    r{};
-            std::vector<double>          rg;
+            const std::vector<word>    gs = g_words(f);
+            typename fixed::words_type w{};
+            typename real::words_type  r{};
+            std::vector<double>        rg;
             for (std::size_t s = 0; s + 1 < Bands; ++s) {
                 w[s] = fixed::derive(gs[s]);
                 rg.push_back(exact_g(f[s]));
                 r[s] = real::derive(rg[s]);
             }
-            auto                          m = std::make_unique<typename fixed::memory_type>();
-            auto                          q = std::make_unique<typename real::memory_type>();
-            std::vector<value>            ic(2 * t.sections), v(t.values);
-            std::vector<double>           rc(2 * t.sections), u(t.values);
+            auto                            m = std::make_unique<typename fixed::memory_type>();
+            auto                            q = std::make_unique<typename real::memory_type>();
+            std::vector<value>              ic(2 * t.sections), v(t.values);
+            std::vector<double>             rc(2 * t.sections), u(t.values);
             const std::vector<four<word>>   words = fixed_words(gs, Order);
             const std::vector<four<double>> reals = real_words<double>(rg, Order);
             for (int n = 0; n < 2000; ++n) {
@@ -175,10 +174,10 @@ namespace {
                     same = same && a[i] == as_sample(b[i]);
                 }
                 out[0] += same && std::equal(ic.begin(), ic.end(), m->begin()) ? 0 : 1;
-                out[1] += std::memcmp(c.data(), e.data(), sizeof c) == 0
-                                  && std::memcmp(rc.data(), q->data(), sizeof *q) == 0
-                              ? 0
-                              : 1;
+                out[1] +=
+                    std::memcmp(c.data(), e.data(), sizeof c) == 0 && std::memcmp(rc.data(), q->data(), sizeof *q) == 0
+                        ? 0
+                        : 1;
             }
         }
         return out;

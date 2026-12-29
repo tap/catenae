@@ -31,6 +31,7 @@ for key in "$@"; do
     # shellcheck disable=SC2086
     ${LOCK:-} ninja -j2 -C "$build/$key" ${ROWS:-all} >>"$build/$key.log" 2>&1
     # shellcheck disable=SC2086
+    echo "== $key"
     python3 "$root/scripts/icount.py" --key "$key" --build-dir "$build/$key/icount" --prefix sketch_icount_ \
         --report-only $plugin
 done

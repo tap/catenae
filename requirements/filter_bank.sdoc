@@ -262,8 +262,8 @@ THEN: >>>
 The ramp runs as one of 2^24.
 <<<
 RATIONALE: >>>
-Past that a ``float`` does not count frames one by one. The designer refuses such a length, and a
-design is an aggregate that a caller can write.
+Past that a ``float`` does not count frames one by one. The designer refuses such a length, and
+``{filter, ramp_frames}`` and ``with_ramp_frames()`` take any.
 <<<
 
 [REQUIREMENT]
@@ -402,8 +402,9 @@ WHEN: The static form's band goes to 1 kHz at one Q from a centre near half the 
 THEN: >>>
 At one section the most a tone comes out at is +11.65 dB from 20 kHz at a third of an octave by the
 centre, +12.76 from 20 kHz at an octave by the edges, +29.96 from 23,520 Hz and +43.4 from 23,900
-Hz; at three sections +22.78 from 20 kHz and +44.0 from 23,900 Hz. Under the same tones a ramp of
-4,800 frames leaves less than 0.1 dB at one section, and less than 1.5 and 2.6 at three.
+Hz; at three sections +22.78 from 20 kHz and +44.0 from 23,900 Hz. A ramp of 4,800 frames leaves
+less than 0.12 dB at one section under any tone, the most at 2,155 Hz from the octave at 20 kHz, and
+less than 1.5 and 2.6 at three.
 <<<
 RATIONALE: >>>
 Near half the rate a section's ``g`` is large and what it keeps for one output is many times that
@@ -467,17 +468,23 @@ TITLE: The designs a host puts between
 KIND: Limit
 WHEN: A host moves a bank far, or a band whose Q or centre falls, under a signal.
 THEN: >>>
-It is quiet through designs between, even in the logarithms of the centre and of Q, one for each
+It is quieter through designs between, even in the logarithms of the centre and of Q, one for each
 third of an octave of the larger change, each over 480 frames or more, all of them over at least the
 sharper Q over the lower centre in frames where either falls, and over 4,800 from a centre above 20
-kHz. With less it is not: a band at 20 Hz whose Q rises from 0.35 comes to +7.30, +9.13 and +10.58
-dB at two, three and four sections through designs of 64 frames, and under 2.6, 3.9 and 4.8 through
-designs of 480; and a third-octave at 8 kHz taken to an octave at 125 Hz at two sections is +4.79 dB
-by one ramp of 7,680 frames, +1.49 through sixteen of 480 and +7.97 by a step.
+kHz. It is not quiet where the Q falls: by all of this a search over bands from 20 Hz to 20 kHz at
+48 kHz of a Q from 0.35 to 20 came to +4.96, +7.50, +10.32 and +12.59 dB over the band's own 0 at
+one to four sections, each a Q of 20 taken to 0.35 at a low centre, and four times as slowly the
+last is still +6.08. With less a move is louder: a band at 20 Hz whose Q rises from 0.35 comes to
++7.30, +9.13 and +10.58 dB at two, three and four sections through designs of 64 frames, and under
+2.6, 3.9 and 4.8 through designs of 480; and a third-octave at 8 kHz taken to an octave at 125 Hz at
+two sections is +4.79 dB by one ramp of 7,680 frames, +1.49 through sixteen of 480 and +7.97 by a
+step.
 <<<
 RATIONALE: >>>
-The bank makes no design between by itself: it would need the maths library on the audio path. These
-are the most that was met, and are no bound.
+The bank makes no design between by itself: it would need the maths library on the audio path. A
+sharp band holds many times what a wide one passes, for about Q over the centre in frames, and as
+the Q falls the words let more of it out than has yet decayed. These are the most that was met, and
+are no bound.
 <<<
 
 [REQUIREMENT]
@@ -504,7 +511,10 @@ WHEN: A band's output is compared bit for bit with ``svf``'s, or with another bu
 THEN: >>>
 Where a band in silence has rung down to zero the bank may write a negative zero where ``svf``
 writes a positive one: equal values, and unlike bits. And where a compiler is let to fuse a multiply
-and an add, the output differs from the pinned bits by rounding, and the two forms need not agree.
+and an add, the output differs from the pinned bits by rounding: with the last product of each sum
+unrounded, most values of 31 third-octave bands of two sections under noise within 0.5 differ, by
+1.8e-07 at most in ``float`` and 3.4e-16 in ``double``. The two forms are two functions, which a
+compiler may fuse in two ways, and need not then agree.
 <<<
 RATIONALE: >>>
 ``svf`` adds the products of its two mixes that are zero, which makes a zero positive, and the bank

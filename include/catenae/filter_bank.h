@@ -27,7 +27,8 @@
 /// A host that moves a bank under a signal uses the moving form, and a far move goes through designs
 /// between: even in the logarithms of the centre and of Q, one for each third of an octave of the
 /// larger change, each over 480 frames or more, all of them over at least the sharper Q over the lower
-/// centre in frames where either falls, and over 4,800 from a centre above 20 kHz at 48 kHz.
+/// centre in frames where either falls, and over 4,800 from a centre above 20 kHz at 48 kHz. A Q that
+/// falls comes out louder even so, a tone at up to +5.0 dB at one section and +12.6 at four.
 ///
 /// It assumes that `in` and `out` do not overlap, that `set_design()` is called between calls of
 /// `run`, that a table it views outlives it and is written only between its calls, `set_design()`

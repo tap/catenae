@@ -125,6 +125,11 @@ namespace {
         from_the_top<1>(20000.0, third_q, band_fit::centre, 20042.0, 11.65, 0.1);
         from_the_top<1>(20000.0, octave_q, band_fit::edges, 23999.0, 12.76, 0.1);
         from_the_top<3>(20000.0, octave_q, band_fit::edges, 17010.0, 22.78, 1.5);
+        // The ramp's own loudest tone is not the step's: of 301 from 80 Hz up this one, the most of any here.
+        const double q       = static_cast<double>(octave_q);
+        const auto   designs = between<float>(20000.0, q, 1000.0, q, band_fit::edges);
+        const double most    = one_move<1>("from the top to 1 kHz", designs, 4800, 2155.0, 12000).peak;
+        EXPECT_NEAR(most, 0.113, 0.005);
         if constexpr (!emulated) {
             from_the_top<1>(23520.0, third_q, band_fit::centre, 23524.0, 29.97, 0.1);
             from_the_top<1>(23900.0, third_q, band_fit::centre, 23904.0, 43.44, 0.1);
@@ -221,6 +226,43 @@ namespace {
             EXPECT_NEAR(through(four, 0.7, 3, 64, 7.6), 10.58, 0.05);
             EXPECT_LT(through(three, 0.8819, 4, 480, 7.3), 3.9);
             EXPECT_LT(through(four, 0.7, 3, 480, 7.6), 4.8);
+        }
+    }
+
+    // A Q that falls at a low centre is loud by the whole rule: a design for each third of an octave of the
+    // larger change, 480 frames or more each, all of them over the sharper Q over the lower centre. These are
+    // the moves the design's search found loudest at one to four sections, the first two at five times the
+    // centre, where a fifth of the frames are the same move.
+    //
+    // @relation(CAT-FILTER-BANK-032, scope=function)
+    TEST(filter_bank_limits, AQThatFallsIsLoudByTheWholeRule) {
+        const auto by_rule = [](auto sections, double hertz, double to_hertz, double tone, double memories) -> double {
+            constexpr double    from_q  = 20.0;
+            constexpr double    to_q    = 0.35;
+            const double        thirds  = 3.0 * std::max(std::log2(from_q / to_q), std::log2(hertz / to_hertz));
+            const auto          designs = static_cast<std::size_t>(std::ceil(thirds));
+            const double        memory  = from_q / to_hertz * filter_bank_support::rate;
+            const double        each    = std::ceil(memories * memory / static_cast<double>(designs));
+            const std::uint32_t length  = std::max(std::uint32_t{480}, static_cast<std::uint32_t>(each));
+            const std::size_t   before  = 4 * static_cast<std::size_t>(memory); // in which it comes to its level
+            const auto          through = between<float>(hertz, from_q, to_hertz, to_q, band_fit::centre, designs);
+            const double        got     = moved_under<float, sections.value>(through, length, tone, before, 4800).peak;
+            std::printf("[ filter bank ] designs: %.1f Hz Q %.4g to %.1f Hz Q %.4g, %lu section(s), %lu designs of %lu "
+                        "frames: %+.2f dB at %.1f Hz\n",
+                        hertz, from_q, to_hertz, to_q, count(sections.value), count(designs),
+                        static_cast<unsigned long>(length), got, tone);
+            return got;
+        };
+        const std::integral_constant<std::size_t, 1> one;
+        const std::integral_constant<std::size_t, 2> two;
+        const std::integral_constant<std::size_t, 3> three;
+        const std::integral_constant<std::size_t, 4> four;
+        EXPECT_NEAR(by_rule(one, 100.0, 100.0, 100.0, 1.0), 4.96, 0.03);
+        EXPECT_NEAR(by_rule(two, 100.0, 100.0, 98.5, 1.0), 7.50, 0.05);
+        if constexpr (!emulated) {
+            EXPECT_NEAR(by_rule(three, 32.8, 30.7, 32.1, 1.0), 10.32, 0.1);
+            EXPECT_NEAR(by_rule(four, 40.0, 36.9, 39.2, 1.0), 12.59, 0.05);
+            EXPECT_NEAR(by_rule(four, 40.0, 36.9, 39.2, 4.0), 6.08, 0.05);
         }
     }
 

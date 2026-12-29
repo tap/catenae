@@ -296,6 +296,67 @@ namespace {
         }
     }
 
+    /// `section_by_hand()` as a compiler that may fuse compiles it: the last product of each sum is added
+    /// unrounded.
+    template <typename S>
+    S section_fused(const band_section<S>& w, std::array<S, 2>& ic, S x) {
+        const S v3 = x - ic[1];
+        const S v1 = std::fma(w.a1, ic[0], w.a2 * v3);
+        const S v2 = std::fma(w.g, v1, ic[1]);
+        ic[0]      = S(2) * v1 - ic[0];
+        ic[1]      = S(2) * v2 - ic[1];
+        return w.m1 * v1;
+    }
+
+    /// Whether `std::fma` leaves its product unrounded: newlib's in double, where no instruction does it, is a
+    /// multiply and an add.
+    template <typename S>
+    bool fma_fuses() {
+        volatile S over = S(1) + std::numeric_limits<S>::epsilon(); // read at run time: a constant is folded exactly
+        const S    x    = over;
+        return std::fma(x, x, -(x * x)) > S(0);
+    }
+
+    // The bank against the same sections with their sums fused, under noise: other bits, a rounding apart.
+    // Where the target's `fma` does not fuse they are the same.
+    //
+    // @relation(CAT-FILTER-BANK-034, scope=function)
+    TYPED_TEST(filter_bank_stage, FusedSumsAreARoundingApart) {
+        using sample                                                = TypeParam;
+        constexpr std::size_t                              bands    = 31;
+        constexpr std::size_t                              sections = 2;
+        const std::size_t                                  frames   = sized<std::size_t>(4096, 256);
+        std::array<band_section<sample>, bands * sections> rows{};
+        const auto                filter = filter_of<sample, bands, sections>(third_octaves<sample>(), rows);
+        const std::vector<sample> in     = noise_of<sample>(frames, 5);
+        const std::vector<sample> out    = rig<filter_bank<sample, 1, bands, sections>>(filter).run(in);
+        std::size_t               differ = 0;
+        double                    worst  = 0.0;
+        for (std::size_t b = 0; b < bands; ++b) {
+            std::array<std::array<sample, 2>, sections> ic{};
+            for (std::size_t f = 0; f < frames; ++f) {
+                sample v = in[f];
+                for (std::size_t s = 0; s < sections; ++s) {
+                    v = section_fused(filter.section(b, s), ic[s], v);
+                }
+                const sample mine = out[f * bands + b];
+                differ += differing(v, mine);
+                worst = std::max(worst, std::fabs(static_cast<double>(v) - static_cast<double>(mine)));
+            }
+        }
+        std::printf("[ filter bank ] fused: %s, 31 bands of 2 under noise within 0.5: %lu of %lu values differ, by "
+                    "%.3g at most\n",
+                    name_of<sample>(), count(differ), count(out.size()), worst);
+        if (fma_fuses<sample>()) {
+            EXPECT_GT(differ, out.size() / 4);
+        }
+        else {
+            EXPECT_TRUE(emulated) << "a hosted target's fma fuses";
+            EXPECT_EQ(differ, 0U);
+        }
+        EXPECT_LT(worst, 4.0 * static_cast<double>(std::numeric_limits<sample>::epsilon()));
+    }
+
     // @relation(CAT-FILTER-BANK-004, scope=function)
     TYPED_TEST(filter_bank_stage, EachChannelIsABankOfItsOwn) {
         using sample = TypeParam;

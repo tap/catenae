@@ -10,6 +10,6 @@ one Newton step in a ramp                      59 of 108 scenarios differ
 the quotient in every ramping frame            22 of 108 scenarios differ
 the ramp's step rounded to minus infinity      18 of 108 scenarios differ
 a frame of ramp too many                       7 of 108 scenarios differ
-all-passes in a split's memory swapped         does not run
+a split's two sides in one memory              108 of 108 scenarios differ
 a side's pairs in the other order              54 of 108 scenarios differ
 a split a band further up                      108 of 108 scenarios differ

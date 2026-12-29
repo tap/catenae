@@ -214,8 +214,8 @@ target_include_directories(catenae_tests_svf_control PRIVATE support fixtures ..
 
 # The bands (CQ): the lists of band centres and their makers, the two forms of a redesign, and the
 # sections a crossover and a filter bank run, a state-variable section's nodes, the first-order
-# section and each order's lists, against svf and against closed forms. An image of its own, which
-# the crossover's battery joins.
+# section and each order's lists, against svf and against closed forms; and the crossover, its
+# designs and the band sum. An image of its own.
 catenae_add_test_image(catenae_tests_crossover
     SOURCES
         test_band_nodes.cpp

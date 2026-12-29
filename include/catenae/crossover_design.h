@@ -17,8 +17,8 @@
 /// The latency is that of the bands' sum, the product of the crossovers' all-passes: its group delay
 /// at DC, and its largest departure at Nyquist and at quarter octaves two octaves either side of each
 /// crossover. Between those points it departs by a little more, and with a corner high up it is
-/// largest at Nyquist. The tails and the residue are the longest band's, by a bound: from each
-/// section's decay, its transition's powers and what the sections before it feed it, a recurrence of
+/// largest a little above that corner, at the top of the spectrum. The tails and the residue are the longest band's, by
+/// a bound: from each section's decay, its transition's powers and what the sections before it feed it, a recurrence of
 /// at most 64 passes; and, for what a flushed value leaves, from the most the rest of the path makes
 /// of a bounded input (F. Carlson, "Une inegalite", Arkiv for Matematik, Astronomi och Fysik 25B,
 /// 1934). They are the design's alone, so a ramp that is running is in none of them.
@@ -101,7 +101,7 @@ namespace detail {
         static_assert(Bands >= k_crossover_min_bands, "catenae: a crossover has two bands or more");
         static_assert(Bands <= k_crossover_max_bands, "catenae: a crossover has at most 16 bands");
 
-        static constexpr bool made = true; ///< named so that the assertions above are made
+        static constexpr bool k_made = true; ///< named so that the assertions above are made
     };
 
     /// The same of a crossover's order, and all of the above.
@@ -147,7 +147,7 @@ namespace detail {
 /// 48 kHz, two bands crossing at 1 kHz.
 template <typename S, std::size_t Bands>
 struct crossover_spec {
-    static_assert(detail::crossover_bands_checks<S, Bands>::made, "catenae: a crossover's spec");
+    static_assert(detail::crossover_bands_checks<S, Bands>::k_made, "catenae: a crossover's spec");
 
     using real = S; ///< the type its frequencies are in
 
@@ -178,7 +178,7 @@ struct crossover_spec {
 /// design. A class, not an aggregate: only `from_spec()` and `from_table()` produce one.
 template <typename S, std::size_t Bands, std::size_t Order = 4>
 class crossover_design {
-    static_assert(detail::crossover_checks<S, Bands, Order>::made, "catenae: a crossover's design");
+    static_assert(detail::crossover_checks<S, Bands, Order>::k_made, "catenae: a crossover's design");
 
     using kernel_type = detail::crossover_kernel<S, Bands, Order>;
 
@@ -191,7 +191,7 @@ class crossover_design {
 
     /// The design `spec` asks for, or the card's status. Outside the audio path.
     static expected<crossover_design, status> from_spec(const spec_type& spec) noexcept {
-        constexpr std::size_t        each = 1 + 2 * kernel_type::pairs;
+        constexpr std::size_t        each = 1 + 2 * kernel_type::k_pairs;
         std::array<S, splits * each> flat{};
         std::array<detail::crossover_section<S>, detail::crossover_longest_path(Order, 0, splits)> path{};
         const expected<svf_numbers, status>                                                        numbers =
@@ -221,7 +221,7 @@ class crossover_design {
         for (std::size_t s = 0; s < splits; ++s) {
             ok = ok
                  && detail::crossover_accepted(g[s], below, detail::k_svf_g_low<S>,
-                                               detail::k_crossover_ks<S, Order>.data(), kernel_type::pairs,
+                                               detail::k_crossover_ks<S, Order>.data(), kernel_type::k_pairs,
                                                words[s].data());
             below = g[s];
         }

@@ -82,7 +82,7 @@ is rooted at a noinline `catenae_probe::probe_<call>`. The sets and their calls 
 | `iir` | The monitor path of `examples/rate_within_a_family.h`: the recursive half-band down, nonlinear in phase, and its guard band filter, stereo, in float, at economy, their coefficients constants; the recursive converters' image for the link-stage gate | `reset`, `process` (128 frames in at 96 kHz) |
 | `iir_thirdband` | The codec path of `examples/rate_within_a_family.h`: the recursive stage down by 3, nonlinear in phase, and its guard band filter, stereo, in float, at economy, their coefficients constants; the stage by 3's image for the link-stage gate, apart from `iir`'s so that probe's figures stay what they were | `reset`, `process` (192 frames in at 48 kHz) |
 | `bridge` | bridge each way, `examples/between_44k1_and_48k.h`: 44.1 kHz to 48 kHz and back, stereo, in float, at economy, their tables in ROM; bridge's image for the link-stage gate | `reset` (both), `up` (147 frames into 160), `down` (160 frames into 147) |
-| `crossover` | The crossover, `include/catenae/crossover.h`: a static one of four bands of order 4 from a table in ROM with the band sum behind it, and a moving one of the same shape whose design is made on the target, stereo, in float; the crossover's image for the link-stage gate | `reset` (both), `process` (the static one, 64 stereo frames), `make` (the designer, and the design set), `process_moving` (the ramp to it, 64 stereo frames) |
+| `crossover` | The crossover, `include/catenae/crossover.h`: a static one of three bands of order 4 from its table in ROM (`examples/three_bands_tables.h`) with the band sum behind it, and a moving one of the same shape whose design is made on the target, stereo, in float; the crossover's image for the link-stage gate | `reset` (both), `process` (the static one, 64 stereo frames), `make` (the designer, and the design set), `process_moving` (the ramp to it, 64 stereo frames) |
 
 `scripts/ceilings.py` reads, per key:
 
@@ -1411,7 +1411,9 @@ window and transforms are the core's float constants and plan and whose gate's d
 the guide's low-pass from its table and a design posted through a mailbox
 (`catenae_probe_svf`, `link_gate.SvfImageHasNoSoftwareDouble`), and the crossover, a static one from
 its table and a moving one whose design is made there in float
-(`catenae_probe_crossover`, `link_gate.CrossoverImageHasNoSoftwareDouble`). The `designers`
+(`catenae_probe_crossover`, `link_gate.CrossoverImageHasNoSoftwareDouble`); an image of both
+forms' audio path alone links no function of the maths library either
+(`link_gate.CrossoverAudioPathLinksNoMathsLibrary`). The `designers`
 probe links `make()` and so its software double on purpose, and the gate does not read it.
 It also proves itself on two fixtures on every Arm key (`bench/link_gate/`, CTest label
 `link_gate`). On the M55, GCC's default FPU has double precision, so a double product is an

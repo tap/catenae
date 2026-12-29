@@ -133,7 +133,7 @@ namespace {
 #endif
         }
         noise      source(static_cast<std::uint32_t>(101 + Order));
-        const auto drawn = [&source](std::size_t bands) {
+        const auto drawn = [&source](std::size_t bands) -> std::vector<double> {
             std::vector<double> out(bands - 1);
             for (double& hz : out) {
                 hz = 20.0 * std::pow(1100.0, 0.5 * (source.next() + 1.0));
@@ -474,6 +474,27 @@ namespace {
     }
 
 #if !defined(CATENAE_TEST_EMULATED) // ten bands, and memories of 40,000 frames, are no board's
+    /// What each frame of the input gives frame `n` after the move, the oldest first, and the sum of their
+    /// magnitudes: `of_memory` and `of_input` are that frame's rows.
+    double weights_of(const std::vector<double>& memory, const double* of_memory, std::size_t values,
+                      const double* of_input, std::size_t n, std::vector<double>& weights) {
+        const std::size_t ages = memory.size() / values;
+        double            sum  = 0.0;
+        for (std::size_t a = 0; a < ages; ++a) {
+            double w = 0.0;
+            for (std::size_t d = 0; d < values; ++d) {
+                w += of_memory[d] * memory[a * values + d];
+            }
+            weights[ages - 1 - a] = w;
+            sum += std::fabs(w);
+        }
+        for (std::size_t m = 0; ages + m < weights.size(); ++m) {
+            weights[ages + m] = m <= n ? of_input[m] : 0.0;
+            sum += std::fabs(weights[ages + m]);
+        }
+        return sum;
+    }
+
     /// The loudest the sum is in frames `first` to `last` after a move, over every input within full scale,
     /// where `loudest_move` would be long: the memory the old design's response left at each age, and what
     /// each value of the memory gives each frame after the move, are the weights of the input before it.
@@ -517,19 +538,8 @@ namespace {
         crossover_support::move found{0.0, 0.0};
         std::size_t             row = 0;
         for (std::size_t n = first; n <= last; ++n) {
-            double sum = 0.0;
-            for (std::size_t a = 0; a < ages; ++a) {
-                double w = 0.0;
-                for (std::size_t d = 0; d < values; ++d) {
-                    w += of_memory[n * values + d] * memory[a * values + d];
-                }
-                weights[ages - 1 - a] = w;
-                sum += std::fabs(w);
-            }
-            for (std::size_t m = 0; m < kept; ++m) {
-                weights[ages + m] = m <= n ? of_input[n * kept + m] : 0.0;
-                sum += std::fabs(weights[ages + m]);
-            }
+            const double sum =
+                weights_of(memory, of_memory.data() + n * values, values, of_input.data() + n * kept, n, weights);
             if (sum > found.bound) {
                 found.bound = sum;
                 best        = weights;
@@ -790,12 +800,12 @@ namespace {
     /// How far under white noise the error of the `float` sum of two bands is, in dB, against the `double`
     /// stage of the same words.
     template <std::size_t Order>
-    double noise_under(double hertz) {
+    double noise_under(double hertz, std::uint32_t seed = 89) {
         const auto single = pinned<2, Order>({hertz});
         const auto exact  = crossover_design<double, 2, Order>::from_table({static_cast<double>(single.g()[0])}, {});
         rig<crossover<float, 1, 2, Order, redesign::steps>>  a(single);
         rig<crossover<double, 1, 2, Order, redesign::steps>> b(exact);
-        noise                                                source(89);
+        noise                                                source(seed);
         double                                               input  = 0.0;
         double                                               error  = 0.0;
         const std::size_t                                    settle = sized(std::size_t{48000}, std::size_t{4800});
@@ -820,7 +830,7 @@ namespace {
     }
 
     // @relation(CAT-CROSSOVER-044, scope=function)
-    TEST(CrossoverLimits, FloatsNoiseIsHighestAtTheEndsOfTheRange) {
+    TEST(CrossoverLimits, FloatsNoiseIsHighestAtALowCorner) {
         EXPECT_NEAR(noise_under<4>(1000.0), 135.4, 1.0);
         EXPECT_NEAR(noise_under<4>(23000.0), 124.7, 1.0);
         if (!emulated) { // a double stage in software is most of a run there, and 5 Hz takes the longest
@@ -830,6 +840,20 @@ namespace {
             EXPECT_NEAR(noise_under<8>(100.0), 126.8, 1.0);
             EXPECT_NEAR(noise_under<8>(1000.0), 137.2, 1.0);
             EXPECT_NEAR(noise_under<8>(23000.0), 121.7, 1.0);
+
+            const auto highest = [](auto under, double at) { // the most of six noises, and where
+                std::pair<double, double> most{1000.0, 0.0};
+                for (const double hertz : {5.0, 7.0, 10.0, 14.0, 20.0, 30.0, 50.0, 100.0, 1000.0, 23000.0, 23519.0}) {
+                    for (const std::uint32_t seed : {89U, 1U, 2U, 3U, 4U, 5U}) {
+                        most = std::min(most, {under(hertz, seed), hertz});
+                    }
+                }
+                EXPECT_GT(most.second, at - 0.5);
+                EXPECT_LT(most.second, at + 0.5);
+                return most.first;
+            };
+            EXPECT_NEAR(highest([](double f, std::uint32_t seed) { return noise_under<4>(f, seed); }, 5.0), 108.1, 0.2);
+            EXPECT_NEAR(highest([](double f, std::uint32_t seed) { return noise_under<8>(f, seed); }, 7.0), 109.4, 0.2);
         }
     }
 
@@ -865,11 +889,13 @@ namespace {
     // stage itself leaves of a tone at each.
     // @relation(CAT-CROSSOVER-046, scope=function)
     TEST(CrossoverLimits, ADrySignalBesideTheBandsNotches) {
-        const auto held = [](const auto& design, const std::vector<double>& notches) {
-            const closed_form exact(design);
-            const auto        mixed = [exact](double hertz) {
+        const auto mix_of = [](const closed_form& exact) {
+            return [exact](double hertz) {
                 return static_cast<double>(std::abs(0.5L + 0.5L * exact.sum(static_cast<long double>(hertz / rate))));
             };
+        };
+        const auto held = [&mix_of](const auto& design, const std::vector<double>& notches) {
+            const auto          mixed = mix_of(closed_form(design));
             std::vector<double> found;
             double              below = 1.0; // the levels a hertz under and at the last one looked at
             double              here  = mixed(1.0);
@@ -882,11 +908,11 @@ namespace {
                 here  = above;
             }
             EXPECT_EQ(found, notches);
-            return mixed;
         };
         const auto four  = at_hertz<float, 2, 4>({1000.0});
         const auto eight = at_hertz<double, 2, 8>({1000.0});
-        const auto mixed = held(four, {1000.0});
+        const auto mixed = mix_of(closed_form(four));
+        held(four, {1000.0});
         held(eight, {569.0, 1753.0});
 
         // Where the mix has half its power, by halving, each side of the notch.

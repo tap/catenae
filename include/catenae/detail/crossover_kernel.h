@@ -169,27 +169,27 @@ namespace detail {
     /// the resting loop.
     template <typename T, std::size_t Bands, std::size_t Order>
     struct crossover_kernel {
-        static constexpr std::size_t splits   = Bands - 1;                            ///< how many crossovers
-        static constexpr std::size_t pairs    = crossover_pairs(Order);               ///< the Butterworth's pairs
-        static constexpr std::size_t side     = split_section_count(Order);           ///< sections a side
-        static constexpr std::size_t allpass  = allpass_section_count(Order);         ///< sections an all-pass
-        static constexpr std::size_t sections = crossover_sections(Order, 0, splits); ///< a channel's
+        static constexpr std::size_t k_splits   = Bands - 1;                              ///< how many crossovers
+        static constexpr std::size_t k_pairs    = crossover_pairs(Order);                 ///< the Butterworth's pairs
+        static constexpr std::size_t k_side     = split_section_count(Order);             ///< sections a side
+        static constexpr std::size_t k_allpass  = allpass_section_count(Order);           ///< sections an all-pass
+        static constexpr std::size_t k_sections = crossover_sections(Order, 0, k_splits); ///< a channel's
 
-        using split_words = std::array<T, 1 + 2 * pairs>;    ///< `g`, then each pair's `a1` and `a2`
-        using words_type  = std::array<split_words, splits>; ///< every crossover's, ascending
-        using memory_type = std::array<T, 2 * sections>;     ///< one channel's, two values a section
-        using gs_type     = std::array<T, splits>;           ///< every crossover's `g`
+        using split_words = std::array<T, 1 + 2 * k_pairs>;    ///< `g`, then each pair's `a1` and `a2`
+        using words_type  = std::array<split_words, k_splits>; ///< every crossover's, ascending
+        using memory_type = std::array<T, 2 * k_sections>;     ///< one channel's, two values a section
+        using gs_type     = std::array<T, k_splits>;           ///< every crossover's `g`
 
         static_assert(!crossover_has_order(Order)
                           || (split_section_count(Order) == 2 * crossover_pairs(Order)
                               && allpass_section_count(Order) == crossover_pairs(Order)),
                       "catenae: this tree's sides are its Butterworth's pairs twice, its all-pass those pairs once");
 
-        /// A crossover's words from its `g`: one division and one product a pair.
+        /// A crossover's words from its `g`: one division and two products a pair.
         static constexpr split_words derive(T g) noexcept {
             split_words words{};
             words[0] = g;
-            for (std::size_t i = 0; i < pairs; ++i) {
+            for (std::size_t i = 0; i < k_pairs; ++i) {
                 const svf_pair<T> derived = svf_derived(g, k_crossover_ks<T, Order>[i]);
                 words[1 + 2 * i]          = derived[0];
                 words[2 + 2 * i]          = derived[1];
@@ -212,13 +212,13 @@ namespace detail {
         /// high one; `at` is the memory of section J.
         template <bool High, std::size_t J>
         static CATENAE_ALWAYS_INLINE T side_from(const split_words& w, T* at, T x) noexcept {
-            if constexpr (J >= side) {
+            if constexpr (J >= k_side) {
                 static_cast<void>(w);
                 static_cast<void>(at);
                 return x;
             }
             else {
-                const two_pole_nodes<T> nodes = tick<J % pairs>(w, at, x);
+                const two_pole_nodes<T> nodes = tick<J % k_pairs>(w, at, x);
                 return side_from<High, J + 1>(w, at + 2, High ? nodes.high : nodes.low);
             }
         }
@@ -226,7 +226,7 @@ namespace detail {
         /// A crossover's all-pass from its section A on; `at` is the memory of section A.
         template <std::size_t A>
         static CATENAE_ALWAYS_INLINE T allpass_from(const split_words& w, T* at, T x) noexcept {
-            if constexpr (A >= allpass) {
+            if constexpr (A >= k_allpass) {
                 static_cast<void>(w);
                 static_cast<void>(at);
                 return x;
@@ -246,7 +246,7 @@ namespace detail {
                 return x;
             }
             else {
-                return allpasses<From + 1, To>(w, at + 2 * allpass, allpass_from<0>(w[From], at, x));
+                return allpasses<From + 1, To>(w, at + 2 * k_allpass, allpass_from<0>(w[From], at, x));
             }
         }
 
@@ -265,10 +265,10 @@ namespace detail {
                 constexpr std::size_t mid    = crossover_middle(Lo, Hi);
                 constexpr std::size_t inside = 2 * crossover_sections(Order, Lo, mid); // a constant, not a call a frame
                 T* const              lows   = at + 2;
-                T* const              highs  = lows + 2 * (side - 1);
-                T* const              above  = highs + 2 * (side - 1);
-                T* const              below  = above + 2 * allpass * (Hi - mid - 1);
-                T* const              left   = below + 2 * allpass * (mid - Lo);
+                T* const              highs  = lows + 2 * (k_side - 1);
+                T* const              above  = highs + 2 * (k_side - 1);
+                T* const              below  = above + 2 * k_allpass * (Hi - mid - 1);
+                T* const              left   = below + 2 * k_allpass * (mid - Lo);
                 T* const              right  = left + inside;
                 const two_pole_nodes<T> shared = tick<0>(w[mid], at, x);
                 const T low  = allpasses<mid + 1, Hi>(w, above, side_from<false, 1>(w[mid], lows, shared.low));
@@ -281,7 +281,7 @@ namespace detail {
         /// One frame of one channel: the input `x` to the Bands bands at `out[b * stride]`.
         static CATENAE_ALWAYS_INLINE void frame(const words_type& w, memory_type& ic, T x, T* out,
                                                 std::size_t stride) noexcept {
-            node<0, splits>(w, ic.data(), x, out, stride);
+            node<0, k_splits>(w, ic.data(), x, out, stride);
         }
 
         /// `frames` frames of Ch channels at rest, a channel at a time: the words and that channel's

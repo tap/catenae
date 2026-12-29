@@ -81,5 +81,5 @@ adds its gain. The stage adds and does not scale.
 <<<
 RATIONALE: >>>
 A gain of its own would be a level the chain does not show. What follows the sum, where it is a
-converter, needs a ``gain`` or a limiter ahead of it.
+converter, needs a ``gain`` ahead of it.
 <<<

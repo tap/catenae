@@ -177,6 +177,13 @@ namespace {
             EXPECT_EQ(differing(spec.with_frequency(split, sample(0.2)).frequency, one), 0U) << split;
         }
         EXPECT_EQ(differing(spec.with_frequency(want).frequency, want), 0U);
+        if constexpr (catenae::detail::k_audit_level) {
+            CATENAE_EXPECT_NO_CHECK(static_cast<void>(spec.with_frequency(2, sample(0.2))));
+            for (const std::size_t none : {std::size_t{3}, std::size_t{4}}) {
+                CATENAE_EXPECT_CHECK(catenae::check::index_out_of_range,
+                                     static_cast<void>(spec.with_frequency(none, sample(0.2))));
+            }
+        }
         const std::array<sample, 3> kept = {sample(0.03), sample(0.04), sample(0.05)};
         EXPECT_EQ(differing(spec.frequency, kept), 0U);
     }
@@ -473,6 +480,25 @@ namespace {
         refuse(sample(0.1), catenae::svf_max_frequency<sample>, status::out_of_range);
         refuse(sample(0.1), sample(0.5), status::out_of_range);
         refuse(sample(0.6), sample(1.7), status::out_of_range);
+
+        // Each fault at every crossover of five bands, the others sound.
+        const std::array<sample, 4> good  = {sample(0.01), sample(0.05), sample(0.1), sample(0.2)};
+        const auto                  asked = [&good](std::size_t split, sample bad) {
+            return crossover_design<sample, 5>::from_spec(crossover_spec<sample, 5>{good}.with_frequency(split, bad));
+        };
+        for (std::size_t split = 0; split < good.size(); ++split) {
+            EXPECT_TRUE(asked(split, good[split]).has_value()) << split;
+            for (const sample bad : {nan, inf, -inf}) {
+                EXPECT_TRUE(refused(asked(split, bad), status::invalid_argument)) << bad << " at " << split;
+            }
+            if (split > 0) { // the one below it again, and one just under that
+                EXPECT_TRUE(refused(asked(split, good[split - 1]), status::invalid_argument)) << split;
+                EXPECT_TRUE(refused(asked(split, good[split - 1] * sample(0.9)), status::invalid_argument)) << split;
+            }
+        }
+        EXPECT_TRUE(refused(asked(0, sample(0)), status::out_of_range));
+        EXPECT_TRUE(refused(asked(3, sample(0.6)), status::out_of_range));
+        EXPECT_TRUE(refused(asked(3, sample(1.2)), status::out_of_range)); // its tangent is a g in the range
     }
 
     // @relation(CAT-CROSSOVER-DESIGN-009, scope=function)
@@ -565,9 +591,13 @@ namespace {
         const table  good = {low, sample(0.25), high};
         CATENAE_EXPECT_NO_CHECK(static_cast<void>(design::from_table(good, k_carried)));
         CATENAE_EXPECT_NO_CHECK(static_cast<void>(ramped::from_table(good, k_carried, longest_ramp)));
+        // The lowest g taken stands a part in 34,000 under the lowest corner's.
+        const sample least = catenae::detail::k_svf_g_low<sample>;
+        EXPECT_NEAR(static_cast<double>((low - least) / low), 2.95e-5, 1e-6);
+        CATENAE_EXPECT_NO_CHECK(static_cast<void>(design::from_table({least, sample(0.25), high}, k_carried)));
         for (std::size_t s = 0; s < 3; ++s) {
             for (const sample bad :
-                 {nan, inf, -inf, sample(0), sample(-1), high * sample(1.0001), low * sample(0.9999)}) {
+                 {nan, inf, -inf, sample(0), sample(-1), high * sample(1.0001), next(least, sample(0))}) {
                 table g = good;
                 g[s]    = bad;
                 expect_rejected<sample>(g, k_carried, "a g of its own");
@@ -729,7 +759,8 @@ namespace {
         // In float the designer's own rounding is a few parts in a million.
         EXPECT_NEAR(nominal, at_dc, 1e-5 * at_dc);
         EXPECT_NEAR(deviation, most, (sizeof(S) == sizeof(float) ? 5e-5 : 1e-6) * most);
-        EXPECT_NEAR(nominal, static_cast<double>(said.nominal), 1e-5 * nominal);
+        // Two of a float's steps at 1,058 frames: the figure quoted is one, and a host's tangent may add one.
+        EXPECT_NEAR(nominal, static_cast<double>(said.nominal), 2.5e-4);
         EXPECT_NEAR(deviation, static_cast<double>(said.deviation), 1e-5 * deviation);
     }
 
@@ -1140,8 +1171,10 @@ namespace {
             const double nu    = hertz / rate;
             const auto   gains = tone_gains(design, nu, 30000, sized<std::size_t>(12000, 6000));
             const auto   want  = exact.bands(static_cast<long double>(nu));
-            for (std::size_t b = 0; b < Bands; ++b) {
-                far = std::max(far, std::abs(gains[b] - std::complex<double>(want[b])));
+            std::size_t  band  = 0;
+            for (const complex_long& one : want) {
+                far = std::max(far, std::abs(gains[band] - std::complex<double>(one)));
+                ++band;
             }
             const complex_long sum = exact.sum(static_cast<long double>(nu));
             EXPECT_NEAR(static_cast<double>(std::abs(sum)), 1.0, 1e-14);

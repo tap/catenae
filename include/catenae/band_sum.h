@@ -52,7 +52,7 @@ class band_sum : public one_to_one_immediate {
     using output_port = port<S, Ch>;         ///< what it writes
 
     static constexpr std::size_t bands         = Bands; ///< how many
-    static constexpr bool        is_in_place   = false; ///< it reads Bands frames for each it writes
+    static constexpr bool        is_in_place   = false; ///< a frame in is Bands times as wide as a frame out
     static constexpr bool        rests_at_zero = true;
 
     struct state {}; ///< nothing

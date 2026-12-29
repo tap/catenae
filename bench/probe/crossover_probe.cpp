@@ -1,7 +1,7 @@
 /// @file crossover_probe.cpp
 /// @brief The link-stage gate's probe image for the crossover (D36, PLAN.md 7.3): a static one of
-/// four bands of order 4 from a table with the band sum behind it, and a moving one whose design is
-/// made on the target and ramped to, stereo, in float.
+/// three bands of order 4 from the example's table with the band sum behind it, and a moving one
+/// whose design is made on the target and ramped to, stereo, in float.
 //
 // Copyright 2026 Timothy Place
 //
@@ -21,6 +21,7 @@
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
 #include "catenae/crossover.h"
+#include "three_bands_tables.h"
 
 #if CATENAE_PROBE_STACK
 #include <cstdio>
@@ -30,14 +31,14 @@
 
 namespace catenae_probe {
 
-    using fixed  = catenae::crossover<float, 2, 4, 4, catenae::redesign::steps>;
-    using moving = catenae::crossover<float, 2, 4, 4, catenae::redesign::ramps>;
+    using fixed  = catenae::crossover<float, 2, 3, 4, catenae::redesign::steps>;
+    using moving = catenae::crossover<float, 2, 3, 4, catenae::redesign::ramps>;
 
     /// A callback's buffer, a fixed extent: 64 stereo frames.
     using buffer = std::array<float, 64 * 2>;
 
-    /// The moving one's four bands: 64 frames of eight channels.
-    using bands_buffer = std::array<float, 64 * 2 * 4>;
+    /// The moving one's three bands: 64 frames of six channels.
+    using bands_buffer = std::array<float, 64 * 2 * 3>;
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept;
     CATENAE_PROBE_NOINLINE void probe_process(const buffer& in, buffer& out) noexcept;
@@ -48,12 +49,8 @@ namespace catenae_probe {
 
         constexpr std::uint32_t k_ramp = 64;
 
-        /// from_spec()'s words and numbers for 200 Hz, 800 Hz and 3.2 kHz at 48 kHz.
-        constexpr fixed::design_type k_filter = fixed::design_type::from_table(
-            {0.0130907185f, 0.0524077863f, 0.212556586f}, {141.669922f, 141.276688f, 10311, 1577, 2.22563288e-33f});
-
-        constexpr auto         k_path   = fixed{k_filter} | catenae::band_sum<float, 2, 4>{};
-        CATENAE_CONSTINIT auto s_moving = catenae::chain(moving{k_filter, k_ramp});
+        constexpr auto         k_path   = fixed{example::three_bands_design} | catenae::band_sum<float, 2, 3>{};
+        CATENAE_CONSTINIT auto s_moving = catenae::chain(moving{example::three_bands_design, k_ramp});
 
         CATENAE_CONSTINIT catenae::memory_of<decltype(k_path)> s_memory{};
         CATENAE_CONSTINIT catenae::memory_of<decltype(s_moving)> s_moving_memory{};
@@ -72,7 +69,7 @@ namespace catenae_probe {
 
     /// A design made at run time, in float, and set: the next buffer ramps to it.
     CATENAE_PROBE_NOINLINE bool probe_make(float rate) noexcept {
-        const moving::spec_type spec{{250.0f / rate, 1000.0f / rate, 4000.0f / rate}};
+        const moving::spec_type spec{{200.0f / rate, 3200.0f / rate}};
         const auto              design = moving::design_type::from_spec(spec, k_ramp);
         if (!design) {
             return false;

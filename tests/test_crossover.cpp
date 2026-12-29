@@ -375,7 +375,7 @@ namespace {
         const auto            first  = filter_of<S, Bands, Order>(layout::wide);
         const auto            second = filter_of<S, Bands, Order>(layout::third);
         const std::vector<S>  in     = noise_of<S>(frames * ch, 67);
-        const auto            played = [&](auto& mine, const std::vector<S>& x) {
+        const auto            played = [&](auto& mine, const std::vector<S>& x) -> std::vector<S> {
             const std::size_t half = x.size() / 2;
             const auto        at   = x.begin() + static_cast<std::ptrdiff_t>(half);
             std::vector<S>    out  = mine.run(std::vector<S>(x.begin(), at));
@@ -1008,6 +1008,9 @@ namespace {
         EXPECT_EQ(bits_of(one[0]), bits_of(sample(1))) << "((1 + large) - large) + 1";
         const auto none = summed<sample, 1, 4>({large, sample(1), sample(1), -large});
         EXPECT_EQ(bits_of(none[0]), bits_of(sample(0))) << "((large + 1) + 1) - large";
+        // No zero is added to them: bands that are each a negative zero sum to one.
+        const sample minus = -sample(0);
+        EXPECT_EQ(bits_of(summed<sample, 1, 4>({minus, minus, minus, minus})[0]), bits_of(minus));
         // And over noise, against the sum written out.
         const std::vector<sample>              bands = noise_of<sample>(300 * 2 * 5, 89);
         std::vector<sample>                    got(300 * 2);

@@ -2,8 +2,8 @@
 //
 // A crossover's design in q31, as a table's author would name it.
 // @relation(CAT-CROSSOVER-DESIGN-016, scope=line)
-// Expect: catenae: a crossover is float's or double's: in a fixed-point chain, convert to float or double before it and
-// back after its bands Never: catenae: a crossover's samples are float or double
+// Expect: catenae: a crossover is float's or double's: in a fixed-point chain, convert to float or double
+// Never: catenae: a crossover's samples are float or double
 
 #include "catenae/crossover_design.h"
 

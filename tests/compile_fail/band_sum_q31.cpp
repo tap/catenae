@@ -2,8 +2,8 @@
 //
 // A band sum in q31: the bands it would add are not made in a fixed-point format.
 // @relation(CAT-BAND-SUM-005, scope=line)
-// Expect: catenae: a band sum is float's or double's: in a fixed-point chain, convert to float or double before the
-// bands and back after their sum Never: a band sum's samples are float or double
+// Expect: catenae: a band sum is float's or double's: in a fixed-point chain, convert to float or double
+// Never: catenae: a band sum's samples are float or double
 
 #include "catenae/band_sum.h"
 

@@ -40,49 +40,11 @@ namespace detail {
 
     namespace {
 
-        template <typename R>
-        constexpr R k_half_ln_two = static_cast<R>(0.34657359027997264);
-
-        /// 120 dB, in nepers: the practical tail's span.
-        template <typename R>
-        constexpr R k_practical_nepers = static_cast<R>(13.815510557964274);
-
-        /// The logarithm of R's largest finite value over its smallest normal one.
-        template <typename R>
-        constexpr R k_range_nepers =
-            static_cast<R>(std::numeric_limits<R>::digits == 24 ? 176.05938380262145 : 1418.1791314256482);
-
-        /// The most a frame may be taken to remove of a pole's margin, 1 - 2^-20.
-        template <typename R>
-        constexpr R k_margin_cap = static_cast<R>(0.9999990463256836);
-
-        /// The condition past which a section's eigenvectors are taken as coincident.
-        template <typename R>
-        constexpr R k_kappa_cap = static_cast<R>(1e6);
-
         /// What `growth` takes its scale down by, 2^-40, and the logarithm of 2^40.
         template <typename R>
         constexpr R k_step_down = static_cast<R>(9.094947017729282e-13);
         template <typename R>
         constexpr R k_step_nepers = static_cast<R>(27.725887222397812);
-
-        /// The passes the tail's recurrence may take.
-        constexpr int k_tail_passes = 64;
-
-        template <typename R>
-        constexpr R magnitude(R x) noexcept {
-            return x < R{0} ? -x : x;
-        }
-
-        template <typename R>
-        constexpr R smaller(R a, R b) noexcept {
-            return b < a ? b : a;
-        }
-
-        template <typename R>
-        constexpr R larger(R a, R b) noexcept {
-            return a < b ? b : a;
-        }
 
         /// What a node of a section is of its frame: of the input, of v1 and of v2.
         template <typename R>
@@ -97,9 +59,9 @@ namespace detail {
         /// circle, s = j x and x = tan(w / 2) / g. The denominator u = (1 - x^2)^2 + k^2 x^2 is at
         /// least (k^2 / 4) (1 + x^2)^2 for k to 2, and dx / dw = (1 + g^2 x^2) / (2 g). The low and
         /// the high node are at most 1, or 1 / (k sqrt(1 - k^2 / 4)) at a k below sqrt(2), and their
-        /// derivatives in s at most 2 sqrt(1 + x^2) / u, whose products with 1 and with x^2 are each
-        /// at most 8 / k^2: so `slope` is (4 / k^2) (1 / g + g). The all-pass's is its delay, within
-        /// 2 k (1 + x^2) / u, whose products are at most 8 / k: (4 / k) (1 / g + g).
+        /// derivatives in s at most 2 sqrt(1 + x^2) / u, the low's, and x times that, the high's,
+        /// whose products with 1 and with x^2 are each at most 8 / k^2: so `slope` is (4 / k^2) (1 / g + g). The
+        /// all-pass's is its delay, within 2 k (1 + x^2) / u, whose products are at most 8 / k: (4 / k) (1 / g + g).
         template <typename R>
         CATENAE_NOINLINE crossover_section<R> numbers_of(R g, R k, R a1, R a2, const node_mix<R>& mix) noexcept {
             const R h    = svf_half_damping(g, a1, a2);

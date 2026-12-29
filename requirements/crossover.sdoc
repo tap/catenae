@@ -150,8 +150,8 @@ dB, every choice, at 2 to 4 bands an octave apart and over 20 Hz to 23.9 kHz, it
 dB, and with some bands muted and the rest at 0 dB it is not above 0 dB.
 <<<
 RATIONALE: >>>
-Bands in phase add as magnitudes do, so a compressor in one band makes no peak or notch at its edge.
-Crossing at 1 kHz with one side 12 dB up, the sum is 7.93 dB up there and its phase is the
+Bands in phase add as magnitudes do, so a gain that moves in one band makes no peak or notch at its
+edge. Crossing at 1 kHz with one side 12 dB up, the sum is 7.93 dB up there and its phase is the
 all-pass's.
 <<<
 
@@ -415,8 +415,9 @@ KIND: Promise
 WHEN: An image runs a ``float`` crossover of either form, a ramp among its frames.
 THEN: >>>
 ``run`` calls no function of the maths library, and allocates nothing: a frame is additions,
-multiplications and, in a ramp, divisions in S. ``link_gate.CrossoverImageHasNoSoftwareDouble``
-holds the image to no software double on the Cortex-M legs.
+multiplications and, in a ramp, divisions in S. On the Cortex-M legs
+``link_gate.CrossoverAudioPathLinksNoMathsLibrary`` holds an image of both forms' audio path to that,
+and ``link_gate.CrossoverImageHasNoSoftwareDouble`` one with the designer to no software double.
 <<<
 
 [REQUIREMENT]
@@ -629,9 +630,11 @@ TITLE: Float's own noise
 KIND: Limit
 WHEN: White noise runs through two bands in ``float`` and in ``double``, over the same words.
 THEN: >>>
-The error of the ``float`` sum is highest where the corner is at an end of its range: at order 4 it
-is 110.6 dB under the input at 5 Hz, 123.9 at 100 Hz, 135.4 at 1 kHz and 124.7 at 23 kHz, and at
-order 8 117.6, 126.8, 137.2 and 121.7, each within a dB from one noise to another.
+The error of the ``float`` sum is highest at a low corner. At order 4 it is 110.6 dB under the input
+at 5 Hz, the lowest corner, 123.9 at 100 Hz, 135.4 at 1 kHz and 124.7 at 23 kHz, and at order 8
+117.6, 126.8, 137.2 and 121.7. It moves with the noise and with the corner's words: over six noises
+at eleven corners from 5 to 23,519 Hz the most is 108.1 dB under at order 4, at 5 Hz, and 109.4 at
+order 8, at 7 Hz, the largest met and no bound.
 <<<
 
 [REQUIREMENT]

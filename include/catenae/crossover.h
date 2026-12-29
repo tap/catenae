@@ -49,7 +49,8 @@
 /// | Ramp       | linear in `g`, `goal - step x frames left`; its last frame is the design's own                     |
 /// | Latency    | not exact: the sum's delay at DC, and its largest departure, the design's                          |
 /// | Tail       | the design's, in either form; a running ramp is in neither                                         |
-/// | Cost       | a ramping frame is at most 2.44 times one at rest in stereo, 2.25 in mono; the vectoriser's        |
+/// | Cost       | a call of 64 frames, all but its last ramping, is at most 2.44 times one at rest in stereo and     |
+/// |            | 2.25 in mono, in a chain with the harness counted; the vectoriser's                                |
 /// | Formats    | float and double                                                                                   |
 /// | Limits     | steps, a ramp's tail and level, low corners, quiet tones on a constant, peaks, not finite, dry path |
 ///
@@ -79,17 +80,15 @@ namespace detail {
     /// What both forms declare.
     template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order>
     struct crossover_base : one_to_one {
-        static_assert(crossover_checks<S, Bands, Order>::made, "catenae: a crossover");
+        static_assert(crossover_checks<S, Bands, Order>::k_made, "catenae: a crossover");
         static_assert(Ch >= 1, "catenae: a crossover has a channel or more");
 
         using input_port  = port<S, Ch>;         ///< what it reads
         using output_port = port<S, Bands * Ch>; ///< what it writes: band b's channel c at `b * Ch + c`
         using workspace   = no_workspace;        ///< nothing
 
-        static constexpr std::size_t bands             = Bands; ///< how many
-        static constexpr std::size_t order             = Order; ///< each crossover's
-        static constexpr bool        is_in_place       = false; ///< it writes Bands frames for each it reads
-        static constexpr bool        has_exact_latency = false; ///< a recursion delays each frequency its own way
+        static constexpr bool is_in_place       = false; ///< a frame out is Bands times as wide as a frame in
+        static constexpr bool has_exact_latency = false; ///< a recursion delays each frequency its own way
     };
 
     /// The audit level's checks of a call.
@@ -123,6 +122,9 @@ class crossover<S, Ch, Bands, Order, redesign::steps> : public detail::crossover
     using design_type = crossover_design<S, Bands, Order>; ///< what it runs
     using spec_type   = crossover_spec<S, Bands>;          ///< what its designer is asked for
     using workspace   = no_workspace;                      ///< nothing
+
+    static constexpr std::size_t bands = Bands; ///< how many
+    static constexpr std::size_t order = Order; ///< each crossover's
 
     static constexpr bool rests_at_zero = true;
 
@@ -182,6 +184,9 @@ class crossover<S, Ch, Bands, Order, redesign::steps> : public detail::crossover
     std::size_t run(state& st, workspace&, span<const S> in, span<S> out) const noexcept {
         detail::crossover_call<S, Ch, Bands>(in, out);
         const std::size_t frames = in.size() / Ch;
+        if (frames == 0) {
+            return 0; // nothing to filter, and an empty buffer's pointer may be null
+        }
         kernel_type::template rest<Ch, redesign::steps>(m_design.words(), st.ic, in.data(), out.data(), frames);
         return frames;
     }
@@ -222,6 +227,9 @@ class crossover<S, Ch, Bands, Order, redesign::ramps> : public detail::crossover
     using filter_type = crossover_design<S, Bands, Order>;        ///< the static form's design
     using spec_type   = crossover_spec<S, Bands>;                 ///< what its designer is asked for
     using workspace   = no_workspace;                             ///< nothing
+
+    static constexpr std::size_t bands = Bands; ///< how many
+    static constexpr std::size_t order = Order; ///< each crossover's
 
     /// Where each `g` is going, how far it has to go, and each channel's memory.
     struct state {

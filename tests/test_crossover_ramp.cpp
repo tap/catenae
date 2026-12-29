@@ -169,13 +169,13 @@ namespace {
     // others fall, the frames after a ramp's last among them.
     // @relation(CAT-CROSSOVER-015, CAT-CROSSOVER-016, CAT-CROSSOVER-017, scope=function)
     TYPED_TEST(crossover_ramp, EveryFrameIsTheStaticFormOfItsWords) {
-        using Shape       = TypeParam;
-        using ramp        = typename side_by_side<Shape>::ramp;
-        const auto low    = corners<Shape>(70.0, 1.9);
-        const auto high   = corners<Shape>(2100.0, 1.4);
-        const auto middle = corners<Shape>(900.0, 1.1);
+        using tried       = TypeParam;
+        using ramp        = typename side_by_side<tried>::ramp;
+        const auto low    = corners<tried>(70.0, 1.9);
+        const auto high   = corners<tried>(2100.0, 1.4);
+        const auto middle = corners<tried>(900.0, 1.1);
         for (const std::uint32_t length : {1U, 2U, 37U, 500U}) {
-            side_by_side<Shape> both(low);
+            side_by_side<tried> both(low);
             std::size_t         wrong = both.rest(low, 40);
             auto                at    = low;
             for (const auto& goal : {high, middle, low}) {
@@ -193,38 +193,55 @@ namespace {
     // One crossover alone moves, each in turn, and by a last bit of its `g`; the others stand still.
     // @relation(CAT-CROSSOVER-018, scope=function)
     TYPED_TEST(crossover_ramp, StartsWhicheverCrossoverMoved) {
-        using Shape   = TypeParam;
-        using ramp    = typename side_by_side<Shape>::ramp;
-        const auto at = corners<Shape>(150.0, 1.9);
-        for (std::size_t split = 0; split < Shape::splits; ++split) {
-            side_by_side<Shape> both(at);
+        using tried   = TypeParam;
+        using ramp    = typename side_by_side<tried>::ramp;
+        const auto at = corners<tried>(150.0, 1.9);
+        for (std::size_t split = 0; split < tried::splits; ++split) {
+            side_by_side<tried> both(at);
             std::size_t         wrong = both.rest(at, 20);
             const auto          moved = with_one_moved(at, split, 1.7);
             both.moving.set(moved, 50);
             wrong += both.run(ramp{at.g(), moved, 50}, 50) + both.rest(moved, 10);
 
             auto g            = moved.g();
-            g[split]          = std::nextafter(g[split], typename Shape::sample{0});
-            const auto nudged = Shape::filter::from_table(g, moved.numbers());
+            g[split]          = std::nextafter(g[split], typename tried::sample{0});
+            const auto nudged = tried::filter::from_table(g, moved.numbers());
             both.moving.set(nudged, 9);
             wrong += both.run(ramp{moved.g(), nudged, 9}, 9);
             EXPECT_EQ(wrong, 0U) << "crossover " << split;
         }
     }
 
+    // A call of no frames, whose buffers may be null, leaves either form as it was.
+    // @relation(CAT-CROSSOVER-002, scope=function)
+    TYPED_TEST(crossover_ramp, ACallOfNoFramesOverNoBuffersDoesNothing) {
+        using tried     = TypeParam;
+        const auto at   = corners<tried>(150.0, 1.9);
+        const auto over = [](auto mine) {
+            using stage = decltype(mine.stage);
+            mine.run(noise_of<typename tried::sample>(20 * tried::ch, 5));
+            const typename stage::state before = mine.st;
+            catenae::no_workspace       ws{};
+            EXPECT_EQ(mine.stage.run(mine.st, ws, {}, {}), 0U);
+            return differing_states<stage>(mine.st, before);
+        };
+        EXPECT_EQ(over(rig<typename tried::ramps>(at)), 0U);
+        EXPECT_EQ(over(rig<typename tried::steps>(at)), 0U);
+    }
+
     // A design set and replaced before a frame ran, with calls of no frames between, against one that
     // never saw it; and a call of no frames over a design that waits, and inside a ramp.
     // @relation(CAT-CROSSOVER-018, scope=function)
     TYPED_TEST(crossover_ramp, StartsOnlyWhereAFrameRuns) {
-        using Shape    = TypeParam;
-        using sample   = typename Shape::sample;
-        using stage    = typename Shape::ramps;
-        const auto at  = corners<Shape>(150.0, 1.9);
-        const auto far = corners<Shape>(3000.0, 1.25);
-        const auto to  = corners<Shape>(400.0, 1.5);
+        using tried    = TypeParam;
+        using sample   = typename tried::sample;
+        using stage    = typename tried::ramps;
+        const auto at  = corners<tried>(150.0, 1.9);
+        const auto far = corners<tried>(3000.0, 1.25);
+        const auto to  = corners<tried>(400.0, 1.5);
         rig<stage> told(at);
         rig<stage> plain(at);
-        const auto in = noise_of<sample>(120 * Shape::ch, 61);
+        const auto in = noise_of<sample>(120 * tried::ch, 61);
         const auto a  = told.run(in);
         const auto b  = plain.run(in);
         EXPECT_EQ(differing(a, b), 0U);
@@ -261,13 +278,13 @@ namespace {
     // are.
     // @relation(CAT-CROSSOVER-019, scope=function)
     TYPED_TEST(crossover_ramp, AReplacedRampStartsFromTheWordsLastRun) {
-        using Shape        = TypeParam;
-        using ramp         = typename side_by_side<Shape>::ramp;
-        const auto at      = corners<Shape>(150.0, 1.9);
-        const auto first   = corners<Shape>(900.0, 1.4);
+        using tried        = TypeParam;
+        using ramp         = typename side_by_side<tried>::ramp;
+        const auto at      = corners<tried>(150.0, 1.9);
+        const auto first   = corners<tried>(900.0, 1.4);
         const auto another = with_one_moved(first, 0, 0.31);
         for (const std::uint32_t length : {60U, 200U, 450U, 1U, 0U}) {
-            side_by_side<Shape> both(at);
+            side_by_side<tried> both(at);
             std::size_t         wrong = both.rest(at, 20);
             const ramp          running{at.g(), first, 300};
             both.moving.set(first, 300);
@@ -285,12 +302,12 @@ namespace {
     // At rest and inside a ramp, a length shorter, longer and of 0 with the `g` as they are.
     // @relation(CAT-CROSSOVER-020, scope=function)
     TYPED_TEST(crossover_ramp, ALengthAloneStartsNothing) {
-        using Shape    = TypeParam;
-        using sample   = typename Shape::sample;
-        using stage    = typename Shape::ramps;
-        const auto at  = corners<Shape>(150.0, 1.9);
-        const auto to  = corners<Shape>(700.0, 1.5);
-        const auto in  = noise_of<sample>(60 * Shape::ch, 67);
+        using tried    = TypeParam;
+        using sample   = typename tried::sample;
+        using stage    = typename tried::ramps;
+        const auto at  = corners<tried>(150.0, 1.9);
+        const auto to  = corners<tried>(700.0, 1.5);
+        const auto in  = noise_of<sample>(60 * tried::ch, 67);
         const auto one = [&](std::uint32_t length) {
             rig<stage>  told(at);
             rig<stage>  plain(at);
@@ -317,11 +334,11 @@ namespace {
     // A jump from rest, over a memory that sounds.
     // @relation(CAT-CROSSOVER-021, scope=function)
     TYPED_TEST(crossover_ramp, ALengthOfNothingIsTheStaticFormsStep) {
-        using Shape = TypeParam;
-        side_by_side<Shape> both(corners<Shape>(150.0, 1.9));
-        std::size_t         wrong = both.rest(corners<Shape>(150.0, 1.9), 40);
+        using tried = TypeParam;
+        side_by_side<tried> both(corners<tried>(150.0, 1.9));
+        std::size_t         wrong = both.rest(corners<tried>(150.0, 1.9), 40);
         for (const double lowest : {2500.0, 60.0, 61.0}) {
-            const auto goal = corners<Shape>(lowest, 1.3);
+            const auto goal = corners<tried>(lowest, 1.3);
             both.moving.set(goal, 0);
             wrong += both.rest(goal, 1);
             EXPECT_EQ(both.moving.st.remaining, 0U);
@@ -330,23 +347,23 @@ namespace {
         EXPECT_EQ(wrong, 0U);
     }
 
-    // Each crossover's goal in turn written over, at rest and with a ramp running, under a design that
-    // would ramp over 300 frames; a minus infinity under a running ramp is held at its floor, and ramped
-    // from there.
+    // Each crossover's goal in turn written over, at rest and with a ramp running, and a running ramp's
+    // step, under a design that would ramp over 300 frames; a minus infinity under a running ramp is held at its floor,
+    // and ramped from there.
     // @relation(CAT-CROSSOVER-022, scope=function)
     TYPED_TEST(crossover_ramp, AWordThatIsNotFiniteIsLeftByAJump) {
-        using Shape          = TypeParam;
-        using sample         = typename Shape::sample;
-        using ramp           = typename side_by_side<Shape>::ramp;
-        const auto   at      = corners<Shape>(150.0, 1.9);
-        const auto   to      = corners<Shape>(900.0, 1.4);
+        using tried          = TypeParam;
+        using sample         = typename tried::sample;
+        using ramp           = typename side_by_side<tried>::ramp;
+        const auto   at      = corners<tried>(150.0, 1.9);
+        const auto   to      = corners<tried>(900.0, 1.4);
         const sample never[] = {std::numeric_limits<sample>::quiet_NaN(), std::numeric_limits<sample>::infinity(),
                                 -std::numeric_limits<sample>::infinity()};
         for (const bool running : {false, true}) {
             for (const sample bad : never) {
-                for (std::size_t split = 0; split < Shape::splits; ++split) {
+                for (std::size_t split = 0; split < tried::splits; ++split) {
                     const bool          is_held = running && bad < sample{0};
-                    side_by_side<Shape> both(at);
+                    side_by_side<tried> both(at);
                     std::size_t         wrong = both.rest(at, 20);
                     if (running) {
                         both.moving.set(to, 300);
@@ -357,8 +374,8 @@ namespace {
                     both.moving.set(goal, 300);
                     if (is_held) {
                         catenae::no_workspace                             none{};
-                        const std::array<sample, Shape::ch>               in{};
-                        std::array<sample, Shape::ch*(Shape::splits + 1)> out{};
+                        const std::array<sample, tried::ch>               in{};
+                        std::array<sample, tried::ch*(tried::splits + 1)> out{};
                         both.moving.stage.run(both.moving.st, none, in, out);
                         EXPECT_EQ(both.moving.st.remaining, 299U);
                         EXPECT_EQ(differing(both.moving.st.goal, goal.g()), 0U);
@@ -370,6 +387,26 @@ namespace {
                     EXPECT_EQ(differing(both.moving.st.goal, goal.g()), 0U);
                     EXPECT_EQ(wrong, 0U) << static_cast<double>(bad) << " in crossover " << split;
                 }
+            }
+        }
+        // And a running ramp's step written over, its goal finite: a plus infinity gives a minus infinity,
+        // which the floor holds.
+        for (const sample bad : never) {
+            for (std::size_t split = 0; split < tried::splits; ++split) {
+                side_by_side<tried> both(at);
+                std::size_t         wrong = both.rest(at, 20);
+                both.moving.set(to, 300);
+                wrong += both.run(ramp{at.g(), to, 300}, 50);
+                both.moving.st.step[split] = bad;
+                both.moving.set(at, 300);
+                catenae::no_workspace                             none{};
+                const std::array<sample, tried::ch>               in{};
+                std::array<sample, tried::ch*(tried::splits + 1)> out{};
+                both.moving.stage.run(both.moving.st, none, in, out);
+                EXPECT_EQ(both.moving.st.remaining, bad > sample{0} ? 299U : 0U)
+                    << static_cast<double>(bad) << " in crossover " << split;
+                EXPECT_EQ(differing(both.moving.st.goal, at.g()), 0U);
+                EXPECT_EQ(wrong, 0U);
             }
         }
     }
@@ -452,14 +489,14 @@ namespace {
     // Written both ways, against a design that holds 2^24, and one of a frame less, which is another ramp.
     // @relation(CAT-CROSSOVER-024, scope=function)
     TYPED_TEST(crossover_ramp, ALongerLengthThanTheLongestIsTheLongest) {
-        using Shape                  = TypeParam;
-        using sample                 = typename Shape::sample;
-        using stage                  = typename Shape::ramps;
-        using ramped                 = typename Shape::ramped;
+        using tried                  = TypeParam;
+        using sample                 = typename tried::sample;
+        using stage                  = typename tried::ramps;
+        using ramped                 = typename tried::ramped;
         constexpr std::uint32_t most = std::uint32_t{1} << 24U;
-        const auto              at   = corners<Shape>(150.0, 1.9);
-        const auto              to   = corners<Shape>(900.0, 1.4);
-        const auto              in   = noise_of<sample>(300 * Shape::ch, 71);
+        const auto              at   = corners<tried>(150.0, 1.9);
+        const auto              to   = corners<tried>(900.0, 1.4);
+        const auto              in   = noise_of<sample>(300 * tried::ch, 71);
         const auto              over = [&](const ramped& design, std::vector<sample>& out) {
             rig<stage> mine(at);
             mine.stage.set_design(design);
@@ -486,24 +523,24 @@ namespace {
     // The state is compared wherever a design is set, twice inside a ramp.
     // @relation(CAT-CROSSOVER-025, scope=function)
     TYPED_TEST(crossover_ramp, AnySplitIsTheSameBits) {
-        using Shape  = TypeParam;
-        using sample = typename Shape::sample;
-        using stage  = typename Shape::ramps;
+        using tried  = TypeParam;
+        using sample = typename tried::sample;
+        using stage  = typename tried::ramps;
         struct part {
-            typename Shape::filter goal;
+            typename tried::filter goal;
             std::uint32_t          length;
             std::size_t            frames;
         };
-        const auto at      = corners<Shape>(150.0, 1.9);
-        const auto first   = corners<Shape>(1100.0, 1.4);
-        const auto second  = corners<Shape>(300.0, 1.2);
+        const auto at      = corners<tried>(150.0, 1.9);
+        const auto first   = corners<tried>(1100.0, 1.4);
+        const auto second  = corners<tried>(300.0, 1.2);
         const part parts[] = {{at, 0, 33}, {first, 300, 100}, {second, 120, 119}, {second, 120, 60}, {at, 40, 90}};
         const std::vector<std::vector<std::size_t>> splits = {{1000}, {1}, {2}, {7, 13, 64}, {40, 80, 1}, {39, 1, 50}};
         std::vector<rig<stage>>                     each(splits.size(), rig<stage>(at));
         std::size_t                                 wrong = 0;
         std::uint32_t                               seed  = 73;
         for (const part& now : parts) {
-            const auto          in = noise_of<sample>(now.frames * Shape::ch, ++seed);
+            const auto          in = noise_of<sample>(now.frames * tried::ch, ++seed);
             std::vector<sample> whole;
             for (std::size_t i = 0; i < splits.size(); ++i) {
                 each[i].set(now.goal, now.length);

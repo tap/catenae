@@ -183,9 +183,10 @@ UID: CAT-CROSSOVER-DESIGN-011
 TITLE: A table that fails, at run time
 KIND: Promise
 WHEN: >>>
-``from_table()`` is given at run time a ``g`` that is not finite, is under the lowest corner's, is
-above the highest's or is not above the one before it, a latency, a deviation or a residue that is
-not finite, or, for the moving form, a length above 2^24.
+``from_table()`` is given at run time a ``g`` that is not finite, is under 3.1415e-4 in ``float`` or
+3.1415e-5 in ``double``, which are a part in 34,000 under the lowest corner's, is above the tangent
+halfway from the highest corner to the next number of the format or is not above the one before it, a
+latency, a deviation or a residue that is not finite, or, for the moving form, a length above 2^24.
 <<<
 THEN: It reaches the handler, ``check::table_rejected``, at either check level.
 

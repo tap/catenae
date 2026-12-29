@@ -667,12 +667,11 @@ target_link_libraries(catenae_stack_multitap PRIVATE catenae::trap_handler)
 catenae_add_probe(multitap_fixed probe/multitap_fixed_probe.cpp)
 target_link_libraries(catenae_probe_multitap_fixed PRIVATE catenae::trap_handler)
 target_link_libraries(catenae_stack_multitap_fixed PRIVATE catenae::trap_handler)
-# D76's, the crossover: a static one of four bands of order 4 from a table with the band sum behind
-# it, and a moving one whose design is made on the target and ramped to, stereo, in float.
+# D76's, the crossover: a static one of three bands of order 4 from the example's table with the band
+# sum behind it, and a moving one whose design is made on the target and ramped to, stereo, in float.
 catenae_add_probe(crossover probe/crossover_probe.cpp)
-target_link_libraries(catenae_probe_crossover PRIVATE catenae::trap_handler)
-target_link_libraries(catenae_stack_crossover PRIVATE catenae::trap_handler)
-foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key midi)
+foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key midi
+                        crossover)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -816,6 +815,17 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.CrossoverImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_crossover>)
+    # CAT-CROSSOVER-030: the audio path of both forms alone holds no function of the maths library; the
+    # probe above, whose designer calls some, is refused by the same pattern.
+    set(_float_libm "^(tan|sin|cos|sincos|atan|atan2|exp|exp2|expm1|log|log2|log10|log1p|pow|sqrt|cbrt)f$|^__(ieee754|kernel)_")
+    add_executable(catenae_gate_crossover_audio_path link_gate/crossover_audio_path.cpp)
+    target_link_libraries(catenae_gate_crossover_audio_path PRIVATE catenae_bench_support catenae::trap_handler)
+    add_test(NAME link_gate.CrossoverAudioPathLinksNoMathsLibrary
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --refuse ${_float_libm}
+                     $<TARGET_FILE:catenae_gate_crossover_audio_path>)
+    add_test(NAME link_gate.ACrossoversDesignerLinksTheMathsLibrary
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --expect-refusal
+                     --refuse ${_float_libm} $<TARGET_FILE:catenae_probe_crossover>)
     # CAT-OSCILLATOR-017: a float voice whose designs are constants links no software double; an
     # oscillator whose design is made at run time links what realises its frequency, where double
     # is software.

@@ -1460,8 +1460,8 @@ the input beside a multiband nulls, bands not aligned sum as they arrive, and th
 checks the total of the channels alone), with 43 compile-fail cases (`each_band_*`, `multiband_*`), and
 the consumer's project runs a stage of its own in a band (CAT-OUTSIDE-005). The ratchet's rows are
 `bench/icount/multiband_main.cpp`'s, and the probe set is `multiband`, with
-`link_gate.MultibandImageHasNoSoftwareDouble`, their baselines and ceilings to be copied from the first
-Bench run that measures them.
+`link_gate.MultibandImageHasNoSoftwareDouble`, their baselines and ceilings Bench run
+52512098913's.
 
 ## How to work here
 

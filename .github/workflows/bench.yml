@@ -66,9 +66,10 @@ jobs:
     # Pinned image: the counts follow the image's toolchain packages, so a run must not
     # straddle an image rollout unnoticed; the versions step records them.
     runs-on: ubuntu-24.04
-    # Hexagon builds its workloads at three standards with a slower compiler: 18 to 23 minutes as a
-    # rule and 34 on a slow runner (run 52058884907), which 45 minutes cut off.
-    timeout-minutes: ${{ matrix.key == 'hexagon' && 60 || 45 }}
+    # The runners come at two speeds. Hexagon, whose compiler is the slowest, and the soft-float M4,
+    # whose counts are, take 22 to 32 minutes on a fast one and 45 to 48 on a slow one (runs
+    # 52145158607 and 52486847961, the second cut off at 45).
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

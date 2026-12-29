@@ -1,0 +1,176 @@
+[DOCUMENT]
+TITLE: multiband
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``multiband`` and ``multiband_of`` (``include/catenae/multiband.h``) promise: a crossover, a
+stage for each of its bands and the bands' sum, as one chain; what they refuse that the chain written
+out does not; how its parts are redesigned; and what a caller meets who puts the input beside one. The
+holder of its bands is ``each_band`` (``requirements/each_band.sdoc``). "At unity" is with each band's
+stage a gain of 1, and a frequency in hertz is at a rate of 48 kHz.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTIBAND-001
+TITLE: It is a chain of three stages
+KIND: Promise
+WHEN: >>>
+``multiband<X, A, B, C>`` is named, ``multiband_of(x, a, b, c)`` is called, or
+``x | each_band{a, b, c} | band_sum<S, Ch, 3>{}`` is written.
+<<<
+THEN: >>>
+The three are one type, ``chain<X, each_band<A, B, C>, band_sum<S, Ch, 3>>``, S and Ch the sample
+format and the channels of X's input, and one sound. So its calls, its state, its workspace, its
+latency, its tails and the backings it takes are the chain's, and ``|`` flattens it into a longer one.
+Its input is X's and its output of the same format and channels, at the bands' ratio. Its bits, both a
+band and the crossover redesigned as it runs, are the battery's pins
+(``tests/support/multiband_fingerprints.h``). Without its last stage the chain writes the bands side
+by side.
+<<<
+RATIONALE: >>>
+A class of its own would not flatten, and would need every member a chain has.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTIBAND-002
+TITLE: Bands left alone
+KIND: Promise
+WHEN: >>>
+Every band's stage is a gain of 1, at 2, 3, 4, 5 and 8 bands, orders 4 and 8, in either form of the
+crossover.
+<<<
+THEN: >>>
+The output is that of ``crossover | band_sum``, bit for bit, under any split and to the last frame of
+a flush: the input through one all-pass (CAT-CROSSOVER-006).
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTIBAND-003
+TITLE: What its first part may be
+KIND: Promise
+WHEN: A multiband is formed over a stage that is not a ``crossover`` itself.
+THEN: >>>
+It is formed where ``splits_into_bands<T>`` says that the stage writes two bands or more of its
+input's channels side by side, its ports' channels agree, and its bands are interleaved and in its
+input's format, ``float`` or ``double``, as the sum reads them: a crossover with a name, or a stage of
+a caller's own that specialises the trait. Any other stage, a chain that ends in a crossover among them, is
+refused; a multiband behind other stages is written ``chain | multiband_of(...)``.
+<<<
+RATIONALE: >>>
+Widths alone do not say it: two mono stages that each write stereo are four channels of two, and
+their sum is left plus right on both sides. A first part whose bands the sum would not take is
+refused here, before the sum's own words (CAT-BAND-SUM-005).
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTIBAND-004
+TITLE: One message a refusal
+KIND: Promise
+WHEN: >>>
+``multiband<...>``, ``multiband_by_caller<...>`` or ``multiband_of(...)`` is written with parts to
+which one of the thirteen reasons below applies.
+<<<
+THEN: >>>
+It does not compile, and prints one message, the first of thirteen that applies, the same by the type
+and by the maker: a first part that is not one CAT-MULTIBAND-003 takes; a count of stages that is not
+its count of bands; a band that is no stage; a key in a band; a control in one; a band that reads
+other than the crossover's channels; one that writes other than them; one of another sample format;
+one of another layout; bands of unlike ratios; a band that is not frame-synchronous; and, aligned by
+type, a band whose latency is not exact, and one whose exact latency has a fraction of a frame, each
+of the two naming ``multiband_of<align::by_caller>(...)`` and ``multiband_by_caller<...>``. What a
+part is refused for wherever it stands, a const type (CAT-STAGE-024) or a band past 512 bytes
+(CAT-STAGE-007), is refused in those words, and a compiler may add its own.
+<<<
+RATIONALE: >>>
+Without the order, a band of the wrong width would print the joint's refusal and the sum's beside the
+multiband's own.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTIBAND-005
+TITLE: Each band is the crossover's width
+KIND: Promise
+WHEN: A band's stage is given to a multiband.
+THEN: >>>
+It reads and writes the crossover's count of channels, its sample format and its layout, or the
+multiband does not compile, whatever the bands' channels add up to.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTIBAND-006
+TITLE: Aligned by the caller
+KIND: Promise
+WHEN: ``multiband_by_caller<X, Stages...>`` is named or ``multiband_of<align::by_caller>(x, stages...)`` is called.
+THEN: >>>
+It is the same chain over ``each_band_by_caller``: no band waits, and a band's latency may be of any
+kind, a filter's among them. Written with ``align::by_type``, the default, each band waits for the
+latest (CAT-EACH-BAND-004).
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTIBAND-007
+TITLE: A redesign inside it
+KIND: Promise
+WHEN: The crossover or a band's stage of a multiband is given a new design between two calls.
+THEN: >>>
+``apply_design<split>(mb, design)`` sets the crossover's, found by its position, its type or its name,
+and the output is that of the crossover redesigned alone: by a step in the static form and over the
+design's ramp in the moving one. ``apply_design<low>(stage<1>(mb), design)`` sets a band's, and is
+heard in that band alone. In a longer chain, where the three stages stand among others, the holder is
+found by its type, or the multiband is given a name, which keeps it one stage. A multiband is a
+constant expression where its stages are, its crossover's design a table's in either form.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTIBAND-008
+TITLE: The input beside a multiband nulls
+KIND: Limit
+WHEN: The input is added to a multiband's output, half of each, its bands at unity.
+THEN: >>>
+The two cancel wherever the crossovers' all-passes together turn the phase by an odd count of half
+turns, once a crossover at order 4 and twice at order 8. Two bands at 1 kHz, order 4, cancel there, to
+under -200 dB in ``double`` and -110 in ``float``; at order 8 at 569 and 1,753 Hz and not at the
+crossover; and three bands at 250 Hz and 4 kHz, order 4, at 236 and 4,226 Hz. A dry ``gain`` beside
+the stage inside each band does not: in ``double``, with the stages at unity, it is flat within 1e-6
+dB, and beside a stage 48 frames late too, where ``parallel`` holds it back.
+<<<
+RATIONALE: >>>
+The multiband's sum is its input through an all-pass and not its input. Inside a band the dry signal
+has been turned by the same phase as the processed one, so a host that blends or bypasses under a
+signal does it there.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTIBAND-009
+TITLE: Bands not aligned sum as they arrive
+KIND: Limit
+WHEN: >>>
+A multiband aligned by the caller has a band later than the others and no ``delay`` placed: 48 frames
+in the middle of three bands crossed at 200 Hz and 4 kHz, order 4, at unity.
+<<<
+THEN: >>>
+The sum is not flat: its least gain is -12.4 dB. Aligned by type, or with a ``delay`` of 48 frames in
+each of the other two, it is that of the bands at unity, 48 frames later, bit for bit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTIBAND-010
+TITLE: The chain written out checks the total alone
+KIND: Limit
+WHEN: >>>
+``crossover | each_band<...> | band_sum`` is written out over bands that are not the crossover's width
+but whose channels add up to its output's: of 1, 2 and 3 channels, behind a stereo crossover of three
+bands.
+<<<
+THEN: >>>
+It compiles, and a band's stage runs over parts of two bands. The multiband of the same stages is
+refused (CAT-MULTIBAND-005).
+<<<
+RATIONALE: >>>
+A chain's joint compares two ports, and the bands are in neither's type.
+<<<

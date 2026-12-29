@@ -41,7 +41,8 @@ constants of the core up to 8192 samples, and `from_spec()` builds them at any l
 Kaiser's. A spectral gate, an example, runs between them. `steady` makes a segmented stage
 frame-synchronous,
 `parallel` runs two chains on two groups of a port's channels, and `planar_section` runs a
-chain of mono stages over each channel of a port. `handoff` joins two threads of one clock with
+chain of mono stages over each channel of a port. `crossover` divides a signal into bands, and
+`multiband` runs a stage in each and sums them. `handoff` joins two threads of one clock with
 a fill policy stated as
 numbers, `feeding` and `fed_by` run a chain on either side of it, and a `mailbox` carries a
 value from one thread to another; none of them waits. The example chain's memory, start-up

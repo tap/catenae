@@ -524,6 +524,101 @@ namespace {
         SUCCEED();
     }
 
+    /// What `state::chain_type` names, for a chain's type or a const one.
+    template <typename Chain>
+    using named_by_state = typename catenae::state_of<Chain>::chain_type;
+
+    /// The frame a chain's delay writes next, from a state alone: the chain is the state's to name,
+    /// and nothing here deduces it.
+    template <typename State>
+    std::uint32_t delay_write_of(const State& state) {
+        return State::chain_type::template stage_state<catenae::delay<float, 2, 5>>(state).write;
+    }
+
+    // @relation(CAT-CHAIN-035, scope=function)
+    TEST(chain, ItsStateNamesIt) {
+        using gain_t = catenae::gain<float, 2>;
+        using late_t = catenae::delay<float, 2, 5>;
+        using c_t    = chain<gain_t, late_t>;
+        static_assert(std::is_same<named_by_state<c_t>, c_t>::value, "the chain it is the state of");
+        static_assert(std::is_same<named_by_state<const c_t>, c_t>::value, "and not the const type of a constant one");
+        static_assert(std::is_same<named_by_state<chain<gain_t>>, chain<gain_t>>::value, "of one stage too");
+        static_assert(std::is_same<named_by_state<decltype(gain_t{1.0f, 0} | (gain_t{1.0f, 0} | late_t{}))>,
+                                   chain<gain_t, gain_t, late_t>>::value,
+                      "composed, it is of the stages laid out flat");
+
+        // Through a function given the state alone: 7 frames leave a line of 5 at its frame 2.
+        const auto c = gain_t{0.5f, 0} | late_t{};
+        auto       m = std::make_unique<catenae::memory_of<decltype(c)>>();
+        c.reset(m->state);
+        EXPECT_EQ(delay_write_of(m->state), 0u);
+        const std::vector<float> in = ramp_input(2 * 7);
+        std::array<float, 14>    out{};
+        EXPECT_EQ(c.process(*m, in, out), 7u);
+        EXPECT_EQ(delay_write_of(m->state), 2u);
+        EXPECT_EQ(&decltype(m->state)::chain_type::stage_state<1>(m->state), &decltype(c)::stage_state<1>(m->state));
+    }
+
+    // A chain of its own chunk is named with it. At the default chunk the plain chain's name stands
+    // for both: the two have one state, so what either finds in it is the same.
+    // @relation(CAT-CHAIN-035, scope=function)
+    TEST(chain, TheStateOfAChainOfItsOwnChunkNamesTheChunk) {
+        using gain_t           = catenae::gain<float, 2>;
+        using late_t           = catenae::delay<float, 2, 5>;
+        constexpr auto c       = gain_t{0.5f, 0} | late_t{};
+        constexpr auto by_8    = catenae::with_chunk<8>(c);
+        constexpr auto by_64   = catenae::with_chunk<catenae::default_chunk>(c);
+        constexpr auto by_8_64 = catenae::with_chunk<catenae::default_chunk>(by_8);
+        static_assert(std::is_same<named_by_state<decltype(by_8)>, catenae::chunked_chain<8, gain_t, late_t>>::value,
+                      "the chain and its chunk");
+        static_assert(std::is_same<std::remove_const_t<decltype(by_64)>,
+                                   catenae::chunked_chain<catenae::default_chunk, gain_t, late_t>>::value,
+                      "a type of its own");
+        static_assert(std::is_same<named_by_state<decltype(by_64)>, chain<gain_t, late_t>>::value,
+                      "whose state names the plain chain");
+        static_assert(std::is_same<named_by_state<decltype(by_8_64)>, chain<gain_t, late_t>>::value,
+                      "and so when the chunk was another's first");
+        static_assert(std::is_same<catenae::state_of<decltype(by_64)>, catenae::state_of<decltype(c)>>::value,
+                      "and is its state");
+
+        const auto read_after = [](const auto& chunked) {
+            auto m = std::make_unique<catenae::memory_of<std::remove_reference_t<decltype(chunked)>>>();
+            chunked.reset(m->state);
+            const std::vector<float> in = ramp_input(2 * 7);
+            std::array<float, 14>    out{};
+            EXPECT_EQ(chunked.process(*m, in, out), 7u);
+            return delay_write_of(m->state);
+        };
+        EXPECT_EQ(read_after(by_8), 2u);
+        EXPECT_EQ(read_after(by_64), 2u);
+    }
+
+    // A chain that holds a backing records its size and place at the audit level, in a state of
+    // another type there, which names its chain as the plain one does.
+    // @relation(CAT-CHAIN-035, scope=function)
+    TEST(chain, TheStateOfAChainWithABackingNamesIt) {
+        using lag_t  = catenae_fixtures::lagged<float, 2>;
+        using late_t = catenae::delay<float, 2, 5>;
+        using c_t    = chain<lag_t, late_t>;
+        static_assert(std::is_same<named_by_state<c_t>, c_t>::value, "the chain it is the state of");
+        static_assert(std::is_same<named_by_state<catenae::chunked_chain<8, lag_t, late_t>>,
+                                   catenae::chunked_chain<8, lag_t, late_t>>::value,
+                      "and its chunk");
+        static_assert(
+            std::is_same<named_by_state<catenae::chunked_chain<catenae::default_chunk, lag_t, late_t>>, c_t>::value,
+            "the default chunk's by the plain chain");
+
+        const auto         c = lag_t{catenae_fixtures::lagged_design{4, 8}} | late_t{};
+        auto               m = std::make_unique<catenae::memory_of<decltype(c)>>();
+        std::vector<float> line(18, 0.0f);
+        c.reset(m->state, catenae::backing<lag_t>(line));
+        const std::vector<float> in = ramp_input(2 * 7);
+        std::array<float, 14>    out{};
+        EXPECT_EQ(c.process(*m, in, out), 7u);
+        EXPECT_EQ(delay_write_of(m->state), 2u);
+        EXPECT_EQ(decltype(m->state)::chain_type::stage_state<lag_t>(m->state).line, line.data());
+    }
+
     // @relation(CAT-CHAIN-014, scope=function)
     TEST(chain, ADefaultChainWhenEveryStageHasOne) {
         using c_t = chain<catenae::delay<float, 2, 3>, up2_toy<2>, catenae::delay<float, 2, 5>>;

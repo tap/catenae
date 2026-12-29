@@ -99,9 +99,9 @@ WHEN: ``stage_traits<T>`` reads a stage's configuration.
 THEN: >>>
 It is trivially copyable and, unless ``is_size_exempt<T>`` is true, at most
 ``max_configuration_bytes`` (512) bytes: 512 compiles, 516 does not. It is true of a chain,
-``oversample``, ``planar_section`` and ``parallel``, and of a ``steady``, a ``named`` or a
-``feedback_delay`` when it is true of the stage they hold, or of the loop stage. Each stage such a
-type holds is held to the 512 bytes itself, wherever it is held.
+``oversample``, ``planar_section``, ``parallel`` and ``each_band``, and of a ``steady``, a ``named``
+or a ``feedback_delay`` when it is true of the stage they hold, or of the loop stage. Each stage such
+a type holds is held to the 512 bytes itself, wherever it is held.
 <<<
 RATIONALE: >>>
 A configuration is a small constant; a larger table is held by view. What holds stages is as large
@@ -329,7 +329,7 @@ A stage, in the library or outside it, declares the stage it holds as a member o
 THEN: >>>
 The member's type is ``T`` where ``T`` is a stage's own type. Where ``T`` is const or volatile,
 as ``decltype`` gives of a constant, the holder does not compile, with the one message a chain, a
-``parallel`` and a ``steady`` give (@reqref{CAT-CHAIN-017}).
+``parallel``, an ``each_band`` and a ``steady`` give (@reqref{CAT-CHAIN-017}).
 <<<
 RATIONALE: >>>
 The traits read a const type as the type, so a holder written with one would otherwise compile

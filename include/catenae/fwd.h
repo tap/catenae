@@ -119,10 +119,10 @@ template <typename Config>
 class steady;
 
 
-/// How parallel<> aligns its two arms' latencies.
+/// How `parallel` aligns its two arms' latencies, and `multiband_of` its bands'.
 enum class align : std::uint8_t {
-    by_type,   ///< a delay the types size, in the arm that is ahead
-    by_caller, ///< none: the caller places a delay in an arm
+    by_type,   ///< a delay the types size, in the arm or the band that is ahead
+    by_caller, ///< none: the caller places a delay in one
 };
 
 

@@ -42,8 +42,9 @@
 /// | Enters   | only behind stages frame-synchronous and of ratio 1; `latency_before<T>()` is theirs            |
 /// | Backings | each at the reset, `backing<Stage>(values)`, its length checked at the boundary                 |
 /// | Sizes    | `backing_sizes()`: each backing's `backing_size()`, in the order of `backings`                  |
+/// | State    | names its chain, `state::chain_type`, for a function given a state alone                        |
 ///
-/// Its requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-034}, are in
+/// Its requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-035}, are in
 /// `requirements/chain.sdoc`, and the control contract's, @reqref{CAT-CONTROL-001} to
 /// @reqref{CAT-CONTROL-011}, in `requirements/control.sdoc`.
 //
@@ -1317,12 +1318,21 @@ class chain_body {
     static constexpr bool k_records = detail::k_audit_level && backings::size != 0;
 
     struct plain_state {
+        /// The chain this is the state of, for a function given a state alone: `chain<Stages...>` at
+        /// the default chunk, which a `chunked_chain` of that chunk is too.
+        using chain_type =
+            std::conditional_t<Chunk == default_chunk, chain<Stages...>, chunked_chain<Chunk, Stages...>>;
+
         detail::pack<state_of<Stages>...> stages;  ///< each stage's own
         std::uint32_t                     ready;   ///< set by reset, checked at the audit level
         std::uint32_t                     flushed; ///< zero frames a flush has fed so far
     };
 
     struct recording_state {
+        /// The chain this is the state of, as a plain_state's.
+        using chain_type =
+            std::conditional_t<Chunk == default_chunk, chain<Stages...>, chunked_chain<Chunk, Stages...>>;
+
         detail::pack<state_of<Stages>...>                 stages;  ///< each stage's own
         std::uint32_t                                     ready;   ///< set by reset, checked at the audit level
         std::uint32_t                                     flushed; ///< zero frames a flush has fed so far

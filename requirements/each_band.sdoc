@@ -1,0 +1,218 @@
+[DOCUMENT]
+TITLE: each_band
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``each_band`` and ``each_band_by_caller`` (``include/catenae/each_band.h``) promise: a stage a
+band, each on its own channels of one audio port, their latencies aligned by the types or by the
+caller; the memory that takes, how a band is reached, what a band brings with it, and what the holder
+refuses. "The holder" is either of the two, and a band is a stage and its channels.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EACH-BAND-001
+TITLE: Each stage on its own channels
+KIND: Promise
+WHEN: The holder runs one stage or more, in any sample format, its input in calls of any lengths and then a flush.
+THEN: >>>
+The first stage reads the first of the input's channels and writes the first of the output's, the
+second the next, and so on, each band's output what its stage writes alone, later by the frames it
+waits. The output is that of nested ``parallel`` over the same stages, bit for bit, under any split
+and to the last frame of a flush; and at a ratio as far as both flushes go, since the holder rounds a
+wait up to input frames once, where nested ones round at every level. One band is that stage.
+<<<
+RATIONALE: >>>
+``parallel`` has two arms, so more bands nest, each level gathering every band under it. One level
+gives the same bits for less memory and fewer copies.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EACH-BAND-002
+TITLE: Its ports, its ratio and its counts
+KIND: Promise
+WHEN: The holder's type is formed over bands of any channel counts, one ratio L/1 and one format and layout a side.
+THEN: >>>
+Its input port carries the bands' input channels in order and its output port their output channels,
+in the bands' format and layout on each side; a band may change its count of channels, and the two
+sides may differ in format and layout. ``bands`` is the count of stages, and ``input_channel(b)`` and
+``output_channel(b)`` are where band b's channels start. Its ratio is the bands', its input group 1,
+with no shortfall and no lead, and its quantum L: n frames in write n L, ``frames_needed`` is the
+fewest frames that write k, and any split into calls gives the same bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EACH-BAND-003
+TITLE: What does not compile
+KIND: Promise
+WHEN: >>>
+The holder is written of no band; of a type that is no stage, or a const stage's type; of a band
+whose input or output is not an audio port, that is not frame-synchronous, or that takes a key or a
+control; or of bands of unlike ratios, or that read, or that write, unlike sample formats or layouts.
+<<<
+THEN: >>>
+It does not compile, each with its own message in the holder's words: a bursting band is to be
+wrapped in ``steady<>``, a stage in a band hears its own band alone, and a stage in a band moves by
+its design, between calls. A const type is refused as every holder refuses one (CAT-CHAIN-017).
+<<<
+RATIONALE: >>>
+A band's frames are not the call's channels, and a control or a key for one band would be named
+through the holder, which no stage asks for yet. A refusal can be lifted without changing a type that
+compiles.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EACH-BAND-004
+TITLE: Aligned by the types
+KIND: Promise
+WHEN: The bands are aligned by their types: ``each_band<Stages...>``.
+THEN: >>>
+``exact_latency`` is the latest band's, in output frames, and each band ahead of it is held back by
+the difference, on its output, bit for bit. A band whose latency is not exact, a filter among them,
+does not compile, the message naming ``each_band_by_caller``; nor does one whose exact latency has a
+fraction of a frame.
+<<<
+RATIONALE: >>>
+Bands of one signal that leave at different times do not add to it. A band the types cannot align is
+refused and not passed on as it is, so none is out of place in silence.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EACH-BAND-005
+TITLE: Aligned by the caller
+KIND: Promise
+WHEN: The bands are aligned by the caller: ``each_band_by_caller<Stages...>``.
+THEN: >>>
+No band waits: each writes what its stage writes alone, bit for bit. ``has_exact_latency`` is false,
+and ``latency()`` is the latest band's nominal, with a deviation that is the widest of the bands' and
+the frames from the earliest nominal to the latest: 20 at bands of 0, 10 and 20 frames. Every other
+promise of this document holds of it as of ``each_band``.
+<<<
+RATIONALE: >>>
+A caller with a filter in a band places a ``delay`` in another where one is wanted. The spread is
+counted once, where nested ``parallel`` adds a level's to the next's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EACH-BAND-006
+TITLE: One buffer that the bands take in turn
+KIND: Promise
+WHEN: The holder runs a call.
+THEN: >>>
+It works a chunk of at most ``default_chunk`` (64) frames at a time, and in it a band at a time: the
+band's channels are gathered, the band runs, and its output is put in its place. The workspace holds
+the bands' own workspaces, a chunk of the input channels of the widest band that does not run in
+place, and a chunk, L times over, of the output channels of the widest band, so it does not grow with
+the count of bands but by the bands' own. A planar side has no buffer and is not copied: a band reads
+or writes the port's own spans. The holder is in place, its output free to be its input, where its two
+ports are one type, the ratio is 1:1 and no band changes its count of channels; and, planar, where
+every band runs in place itself.
+<<<
+RATIONALE: >>>
+A band is written before the next is read, so in place a band's output must lie where its input lay:
+equal totals are not enough.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EACH-BAND-007
+TITLE: State and reset
+KIND: Promise
+WHEN: The holder is configured, and its state is reset over any storage.
+THEN: >>>
+Its configuration is its stages and nothing else. Its state is the bands' states and, for each band
+that waits, the frames it waits and where the next is written; where no band waits, the bands' states
+alone. The reset brings each band to rest by its own reset and fills the waits with silence, whatever
+the storage held.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EACH-BAND-008
+TITLE: Tails and residue
+KIND: Promise
+WHEN: ``tail_frames()``, ``practical_tail_frames()`` and ``flush_residue()`` are read.
+THEN: >>>
+Each tail is the longest of the bands', the exact ones or the practical, each with the input frames
+its wait holds, rounded up at a ratio above 1. The residue is the largest of the bands', compared
+without the floating-point unit, as a chain's is (CAT-CHAIN-018).
+<<<
+
+[REQUIREMENT]
+UID: CAT-EACH-BAND-009
+TITLE: A band is found as a chain's stage is
+KIND: Promise
+WHEN: A band's configuration or its part of the state is asked for.
+THEN: >>>
+``stage<I>()`` and ``stage_state<I>(state)`` give it by position, ``stage<T>()`` and
+``stage_state<T>(state)`` by the band's type or its name or, where it is an ``emit``, an ``overlay``,
+a ``steady`` or a ``tap`` with no name, by what it holds, and ``catenae::stage<...>(holder)`` and
+``catenae::apply_design<...>(holder, design)`` are the same of the holder. A position past the last
+band, a ``T`` that finds none, one that finds two, one that is a band's type or name while another
+holds it, and one that a band holds while a backing of ``T`` is another band's do not compile, each
+with one message in the holder's words. A chain's own lookup ends at the holder: a band is two hops
+from the chain, as in ``apply_design<low>(stage<1>(chain), design)``.
+<<<
+RATIONALE: >>>
+A lookup that went through a holder would change what a name means in every chain that holds one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EACH-BAND-010
+TITLE: Its size, and the views its bands hold
+KIND: Promise
+WHEN: The holder is formed over bands of any sizes, or over a band that holds a view.
+THEN: >>>
+``is_size_exempt`` is true of it: each band is held to the 512 bytes of a stage (CAT-STAGE-007) and
+the holder is not, nor is a chain or a ``parallel`` that holds it. ``holds_view`` is true of it where
+it is true of any band.
+<<<
+RATIONALE: >>>
+The holder adds nothing to its stages, so its size is their count and not a table that belongs in a
+view.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EACH-BAND-011
+TITLE: A band's backing
+KIND: Promise
+WHEN: A band is a stage that takes a backing, or holds one.
+THEN: >>>
+The holder publishes the bands' ``backings`` in order, with ``backing_sizes()`` in the same order, and
+the chain that holds it gives each at its reset, in any order, by ``backing<T>(values)``, ``T`` the
+type or the name of the stage it backs, or a name on the holder where it has one backing inside
+(CAT-NAMED-005).
+<<<
+
+[REQUIREMENT]
+UID: CAT-EACH-BAND-012
+TITLE: Every wait is in the state
+KIND: Limit
+WHEN: One band is later than the others by its type.
+THEN: >>>
+Each of the others holds what it waits in the state: the frames, in output frames, times its output
+channels, in the output's format, and a count of 4 bytes. In ``float``, beside a band 4,800 frames
+late, a stereo one that is not late and a mono one 200 late hold 14,200 values, 56,800 bytes, and two
+counts.
+<<<
+RATIONALE: >>>
+A look-ahead in one band is paid for in every other. A band whose stage narrows its channels waits in
+fewer values, since the wait is on its output.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EACH-BAND-013
+TITLE: A tail with no end, beside a wait
+KIND: Limit
+WHEN: A band whose tail has no end, the largest ``std::size_t`` there is, waits for a later one.
+THEN: >>>
+The frames of its wait are added to that count, which wraps, so the holder reports a short tail: the
+longest of what is left, 5 frames for a wait of 5 beside a delay of 5 frames. ``parallel`` does the
+same. A band with no such tail, or one that waits for none, is reported as it is.
+<<<
+RATIONALE: >>>
+A stage that sounds for ever has no tail to report, and a caller who flushes one stops it by a count
+of its own.
+<<<

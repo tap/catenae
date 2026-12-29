@@ -57,7 +57,7 @@ TITLE: A value that holds a view
 KIND: Promise
 WHEN: >>>
 ``T`` holds a view: ``holds_view<T>`` is true, as for a ``table_view``, and for a chain,
-``steady<>`` or ``parallel<>`` with a stage that holds one.
+``steady<>``, ``parallel<>`` or ``each_band<>`` with a stage that holds one.
 <<<
 THEN: A mailbox of it does not compile.
 RATIONALE: >>>

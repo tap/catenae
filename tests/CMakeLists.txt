@@ -228,6 +228,18 @@ catenae_add_test_image(catenae_tests_crossover
 # test_crossover_design.cpp reads the example's tables (examples/three_bands_tables.h).
 target_include_directories(catenae_tests_crossover PRIVATE support fixtures ../examples)
 
+# The holder of bands and the multiband (CQ): each_band against nested parallels, its waits, its
+# tails, its lookups and the backings it carries; the multiband against its crossover and the sum
+# alone, its refusals' controls, and the input beside one. An image of its own.
+catenae_add_test_image(catenae_tests_each_band
+    SOURCES
+        test_each_band.cpp
+        test_each_band_generic.cpp
+        test_multiband.cpp
+        test_multiband_generic.cpp
+        test_multiband_limits.cpp)
+target_include_directories(catenae_tests_each_band PRIVATE support fixtures ../examples)
+
 # The control input (CC): the control port, a stage's controls, the chain's entries that pass
 # them, the holders that carry or refuse them, a generator's controls and the emit and overlay that
 # carry them, a holder found by the type of what it holds, events, and the harness's checks of

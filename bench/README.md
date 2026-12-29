@@ -83,6 +83,7 @@ is rooted at a noinline `catenae_probe::probe_<call>`. The sets and their calls 
 | `iir_thirdband` | The codec path of `examples/rate_within_a_family.h`: the recursive stage down by 3, nonlinear in phase, and its guard band filter, stereo, in float, at economy, their coefficients constants; the stage by 3's image for the link-stage gate, apart from `iir`'s so that probe's figures stay what they were | `reset`, `process` (192 frames in at 48 kHz) |
 | `bridge` | bridge each way, `examples/between_44k1_and_48k.h`: 44.1 kHz to 48 kHz and back, stereo, in float, at economy, their tables in ROM; bridge's image for the link-stage gate | `reset` (both), `up` (147 frames into 160), `down` (160 frames into 147) |
 | `crossover` | The crossover, `include/catenae/crossover.h`: a static one of three bands of order 4 from its table in ROM (`examples/three_bands_tables.h`) with the band sum behind it, and a moving one of the same shape whose design is made on the target, stereo, in float; the crossover's image for the link-stage gate | `reset` (both), `process` (the static one, 64 stereo frames), `make` (the designer, and the design set), `process_moving` (the ramp to it, 64 stereo frames) |
+| `multiband` | The holder of bands, `include/catenae/multiband.h`: a static multiband of three stereo bands of order 4, its crossover the table in ROM (`examples/three_bands_tables.h`) and a gain in each band, in float; the holder's image for the link-stage gate | `reset`, `process` (64 stereo frames) |
 
 `scripts/ceilings.py` reads, per key:
 
@@ -1446,7 +1447,9 @@ the guide's low-pass from its table and a design posted through a mailbox
 its table and a moving one whose design is made there in float
 (`catenae_probe_crossover`, `link_gate.CrossoverImageHasNoSoftwareDouble`); an image of both
 forms' audio path alone links no function of the maths library either
-(`link_gate.CrossoverAudioPathLinksNoMathsLibrary`). The `designers`
+(`link_gate.CrossoverAudioPathLinksNoMathsLibrary`), and the holder of bands, a static multiband of
+gains whose crossover is the same table
+(`catenae_probe_multiband`, `link_gate.MultibandImageHasNoSoftwareDouble`). The `designers`
 probe links `make()` and so its software double on purpose, and the gate does not read it.
 It also proves itself on two fixtures on every Arm key (`bench/link_gate/`, CTest label
 `link_gate`). On the M55, GCC's default FPU has double precision, so a double product is an
@@ -2494,6 +2497,29 @@ its state 140, the static call takes 92 bytes of stack and the ramping one 156, 
 designer 1,184 static and 1,060 painted; the code is 568 bytes for the static call, 1,402 for the moving
 one and 8,636 for the designer, the C library's part in it. The link-stage gate finds no software
 `double` in the image on any Arm key (`link_gate.CrossoverImageHasNoSoftwareDouble`).
+
+### The holder of bands
+
+`multiband_main.cpp` runs 1000 buffers of 64 frames of float noise through a chain, a stereo gain in
+each band, each at a level of its own and none ramping. A run reads 64,000 frames.
+
+| Scenario | What it runs |
+|---|---|
+| `each_band_4_f32` | A chain of one `each_band` of four stereo gains, its input the bands' 8 channels |
+| `each_band_8_f32` | The same of eight, 16 channels |
+| `multiband_3_f32` | `multiband_of()` a static crossover of three bands of order 4 and three gains, stereo in and out |
+| `multiband_5_f32` | The same of five bands |
+
+The crossovers are the crossover's rows', from 100 Hz to 8 kHz evenly in the logarithm, their design a
+constant. `multiband_5_f32` reads the input `crossover_steps_lr4_5_f32` reads, through a crossover of the
+same corners, so what it costs over that row is the holder, its gains and the sum, to within what the two
+rows fold. The `each_band` rows make 4 and 8 times a stereo signal's noise, which their counts hold. Each
+scenario folds the last frame written each buffer, every channel of it, into a checksum, so a band that
+stands in another's place moves it.
+
+The probe `multiband` holds a static multiband of three stereo bands of gains, its crossover the
+example's table: its configuration, state and workspace as the target lays them out, and the stack and
+the code of `reset` and `process`.
 
 ### The queue
 

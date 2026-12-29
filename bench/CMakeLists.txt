@@ -469,6 +469,19 @@ if(NOT _catenae_bare_metal)
     endforeach()
 endif()
 
+# The holder of bands (CQ): each_band of four and of eight stereo gains, and a multiband of three and
+# of five stereo bands of gains behind a static crossover of order 4, in float.
+foreach(_shape IN ITEMS each_band:0:4 each_band:0:8 multiband:1:3 multiband:1:5)
+    string(REPLACE ":" ";" _parts "${_shape}")
+    list(GET _parts 0 _name)
+    list(GET _parts 1 _split)
+    list(GET _parts 2 _bands)
+    set(_row ${_name}_${_bands}_f32)
+    catenae_add_icount(${_row} icount/multiband_main.cpp
+                       DEFINITIONS CATENAE_MULTIBAND_SPLIT=${_split} CATENAE_MULTIBAND_BANDS=${_bands})
+    target_link_libraries(catenae_icount_${_row} PRIVATE catenae::trap_handler)
+endforeach()
+
 # The FFT FIR (C4): the 255-tap low-pass of examples/long_filter.h by fast convolution in a
 # callback, the same taps frame by frame, the worst single callback, and what the spectrum's
 # from_spec() costs (QEMU keys only for the last two).
@@ -670,8 +683,11 @@ target_link_libraries(catenae_stack_multitap_fixed PRIVATE catenae::trap_handler
 # D76's, the crossover: a static one of three bands of order 4 from the example's table with the band
 # sum behind it, and a moving one whose design is made on the target and ramped to, stereo, in float.
 catenae_add_probe(crossover probe/crossover_probe.cpp)
+# D76's, the holder of bands: a static multiband of three stereo bands of gains, its crossover the
+# example's table, in float.
+catenae_add_probe(multiband probe/multiband_probe.cpp)
 foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key midi
-                        crossover)
+                        crossover multiband)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -815,6 +831,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.CrossoverImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_crossover>)
+    add_test(NAME link_gate.MultibandImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_multiband>)
     # CAT-CROSSOVER-030: the audio path of both forms alone holds no function of the maths library; the
     # probe above, whose designer calls some, is refused by the same pattern.
     set(_float_libm "^(tan|sin|cos|sincos|atan|atan2|exp|exp2|expm1|log|log2|log10|log1p|pow|sqrt|cbrt)f$|^__(ieee754|kernel)_")

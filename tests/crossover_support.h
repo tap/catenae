@@ -26,6 +26,7 @@
 
 #include <gtest/gtest.h>
 
+#include "catenae/compiler.h"
 #include "catenae/crossover.h"
 #include "catenae/detail/residue.h"
 #include "catenae/stage.h"
@@ -358,8 +359,9 @@ namespace crossover_support {
             EXPECT_EQ(got, frames);
         }
 
-        /// Every frame of `in`, in one call.
-        std::vector<sample> run(const std::vector<sample>& in) {
+        /// Every frame of `in`, in one call. Out of line: inlined at -O3, GCC 13 warns of a null pointer
+        /// in the vector it makes.
+        CATENAE_NOINLINE std::vector<sample> run(const std::vector<sample>& in) {
             std::vector<sample> out(in.size() * bands);
             run(in.data(), in.size() / ch, out.data());
             return out;

@@ -348,8 +348,8 @@ namespace {
     }
 
     // Each crossover's goal in turn written over, at rest and with a ramp running, and a running ramp's
-    // step, under a design that would ramp over 300 frames; a minus infinity under a running ramp is held at its floor,
-    // and ramped from there.
+    // step, under a design that would ramp over 300 frames; a NaN or a minus infinity under a running ramp
+    // is held at its floor, and ramped from there.
     // @relation(CAT-CROSSOVER-022, scope=function)
     TYPED_TEST(crossover_ramp, AWordThatIsNotFiniteIsLeftByAJump) {
         using tried          = TypeParam;
@@ -362,7 +362,7 @@ namespace {
         for (const bool running : {false, true}) {
             for (const sample bad : never) {
                 for (std::size_t split = 0; split < tried::splits; ++split) {
-                    const bool          is_held = running && bad < sample{0};
+                    const bool          is_held = running && !(bad > sample{0});
                     side_by_side<tried> both(at);
                     std::size_t         wrong = both.rest(at, 20);
                     if (running) {
@@ -389,8 +389,8 @@ namespace {
                 }
             }
         }
-        // And a running ramp's step written over, its goal finite: a plus infinity gives a minus infinity,
-        // which the floor holds.
+        // And a running ramp's step written over, its goal finite: a NaN gives a NaN and a plus infinity a minus
+        // infinity, which the floor holds; a minus infinity gives a plus infinity.
         for (const sample bad : never) {
             for (std::size_t split = 0; split < tried::splits; ++split) {
                 side_by_side<tried> both(at);
@@ -403,7 +403,7 @@ namespace {
                 const std::array<sample, tried::ch>               in{};
                 std::array<sample, tried::ch*(tried::splits + 1)> out{};
                 both.moving.stage.run(both.moving.st, none, in, out);
-                EXPECT_EQ(both.moving.st.remaining, bad > sample{0} ? 299U : 0U)
+                EXPECT_EQ(both.moving.st.remaining, bad < sample{0} ? 0U : 299U)
                     << static_cast<double>(bad) << " in crossover " << split;
                 EXPECT_EQ(differing(both.moving.st.goal, at.g()), 0U);
                 EXPECT_EQ(wrong, 0U);

@@ -346,8 +346,9 @@ class crossover<S, Ch, Bands, Order, redesign::ramps> : public detail::crossover
         if (st.remaining == 0) {
             return st.goal[s];
         }
+        // The comparison is false of a NaN, which the floor holds then as it does a word below it.
         const S g = st.goal[s] - st.step[s] * static_cast<S>(st.remaining);
-        return g < st.floor[s] ? st.floor[s] : g;
+        return g >= st.floor[s] ? g : st.floor[s];
     }
 
     /// A ramp to the design from the `g` the last frame ran, or a jump: where the design's ramp is 0

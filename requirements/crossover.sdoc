@@ -313,8 +313,8 @@ floor, is a NaN or an infinity.
 THEN: The stage jumps to the design, whatever its length, and its words are the design's from the next frame.
 RATIONALE: >>>
 A ramp from such a word would not be finite, and neither would one frame of it. A state that has
-been written over is the one way to one: no design holds such a ``g``. A minus infinity written over a
-running ramp is held at that ramp's floor, which is a ``g`` to ramp from.
+been written over is the one way to one: no design holds such a ``g``. A NaN or a minus infinity written
+over a running ramp is held at that ramp's floor, which is a ``g`` to ramp from.
 <<<
 
 [REQUIREMENT]

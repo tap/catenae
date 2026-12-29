@@ -244,7 +244,8 @@ THEN: >>>
 ``is_stage``, ``is_chain``, ``is_size_exempt``, ``holds_view``, ``stage_traits``, ``state_of``,
 ``workspace_of`` and ``memory_of`` give for ``decltype(channel_strip)`` what they give for the
 chain's type, so none needs ``std::remove_cv_t``. What holds a stage holds its own type: a chain, a
-``parallel`` or a ``steady`` written with a const stage's type does not compile, with one message.
+``parallel``, an ``each_band`` or a ``steady`` written with a const stage's type does not compile,
+with one message.
 <<<
 
 [REQUIREMENT]
@@ -255,8 +256,8 @@ WHEN: A chain's ``flush_residue()`` is read, whatever the thread's flush-to-zero
 THEN: >>>
 It is the largest of the stages' own. A residue that is its stage's type's (a static
 ``constexpr`` member) is compared in a constant expression and any other by its bits, read back
-through a volatile so that the compiler compares integers; ``parallel`` compares its arms' the
-same way.
+through a volatile so that the compiler compares integers; ``parallel`` compares its arms' and
+``each_band`` its bands' the same way.
 <<<
 RATIONALE: >>>
 Under flush-to-zero bits the floating-point unit reads a subnormal residue (a double stage's,
@@ -474,7 +475,7 @@ is written over by one of them.
 UID: CAT-CHAIN-030
 TITLE: The sizes a caller allocates
 KIND: Promise
-WHEN: ``backing_sizes()`` is called on a chain, ``steady`` or ``parallel``.
+WHEN: ``backing_sizes()`` is called on a chain, ``steady``, ``parallel`` or ``each_band``.
 THEN: >>>
 It returns a ``std::array<std::size_t, N>``, each entry the ``backing_size()`` of the stage of
 that entry of ``backings``, in the list's order, through names, chains and holders.
@@ -490,9 +491,9 @@ TITLE: The holders of a backing
 KIND: Promise
 WHEN: A stage with a backing is held by a holder, or a generator declares ``backing_value``.
 THEN: >>>
-A chain, a chain of its own chunk, ``named``, ``steady`` and ``parallel`` carry it, publish its
-entry (a named holder's under its name, CAT-NAMED-005) and give it its backing by their trusted
-reset, ``reset_backings(state&, backings...)``, which does not compile where a stage of theirs is
+A chain, a chain of its own chunk, ``named``, ``steady``, ``parallel`` and ``each_band`` carry it,
+publish its entry (a named holder's under its name, CAT-NAMED-005) and give it its backing by their
+trusted reset, ``reset_backings(state&, backings...)``, which does not compile where a stage of theirs is
 given none. ``planar_section``, ``oversample``, ``feeding`` and ``fed_by`` do not compile, each with
 its own message ("catenae: planar_section<> carries no backing", and so on), and a generator does
 not compile: "catenae: a generator takes no backing".
@@ -561,4 +562,21 @@ The parts of a checked call are whole frames, and have room by the whole's check
 is frame-synchronous, whose count of frames written is its type's, or where nothing moved its state
 between them. A design set between two parts can ask another backing, which the audit level still
 catches in the part after it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-035
+TITLE: A state names its chain
+KIND: Promise
+WHEN: A chain's ``state`` type is read, at either check level.
+THEN: >>>
+``state::chain_type`` is the chain of the same stages and the same chunk: ``chain<Stages...>`` at the
+default chunk, whichever of the two forms was written, and ``chunked_chain<Chunk, Stages...>`` at any
+other. A ``chunked_chain<default_chunk, Stages...>`` so names ``chain<Stages...>``, whose stages,
+state and calls are its own.
+<<<
+RATIONALE: >>>
+A function that is given a state alone, a reading of its stages' meters, finds the chain that says
+where each stage's part is: the state is a type nested in its chain, and C++ deduces no chain from
+one.
 <<<

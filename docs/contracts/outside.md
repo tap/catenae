@@ -44,6 +44,14 @@ A stage of its namespace opts in by specialising `is_stage` in plain `namespace 
 joins catenae's stages through `catenae::chain(a) | b` or `using catenae::operator|;`, since
 argument-dependent lookup finds catenae's `|` only when one operand is a catenae type.
 
+It goes in a band of a `multiband`, or of the holder `each_band` alone, beside catenae's stages and
+with nothing more said (@reqref{CAT-OUTSIDE-005}): `multiband_of(crossover, a, b, c)` takes one stage a
+band, and each reads and writes the crossover's channels in its format. A band's stage is reached in
+two hops, the chain's to the holder and the holder's to the band, by its type or by the name it was
+given: `catenae::stage<mid>(catenae::stage<1>(mb))`. A stage whose latency is not exact goes in
+`multiband_of<align::by_caller>(...)`, which delays no band; one that keeps a backing is given it at
+the multiband's reset; and one that takes a key or a control is refused.
+
 ## An analyzer of its own
 
 An analyzer of its namespace opts in the same way, by specialising `is_analyzer`, and goes in a
@@ -97,7 +105,9 @@ catenae's battery builds such a library as one outside it would be (`tests/consu
 project of its own, `outside`, with two stages in a namespace opened by the level's word, the
 second a scrub over catenae's `line` that reads back through its own frames, an analyzer that
 counts changes of sign, and a function that answers by a transform in a second opened by the back
-ends', its battery through the generic harness, two compile-fail cases and two whose own runs must be refused, and link cases showing that its compiled functions
-built at one level, or for one choice of back ends, do not link into an image built at the other
-or for another. CTest configures, builds and tests it as `consumer.BuildsAndPassesItsTests`, with
-the toolchain and the options of the build that runs it, so it runs on every leg.
+ends', its battery through the generic harness, each of its two stages in a band of catenae's
+`multiband` beside catenae's gains, two compile-fail cases and two whose own runs must be refused,
+and link cases showing that its compiled functions built at one level, or for one choice of back
+ends, do not link into an image built at the other or for another. CTest configures, builds and tests
+it as `consumer.BuildsAndPassesItsTests`, with the toolchain and the options of the build that runs
+it, so it runs on every leg.

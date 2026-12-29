@@ -93,3 +93,22 @@ RATIONALE: >>>
 A tap's own checks see the audio it passes through and not the results, so an analyzer written
 outside had no generic test of what it is for.
 <<<
+
+[REQUIREMENT]
+UID: CAT-OUTSIDE-005
+TITLE: A stage of another library in a band
+KIND: Promise
+WHEN: >>>
+A stage of a library written on catenae, which opts in by ``is_stage`` alone, is given to
+``multiband_of()``, ``multiband`` or ``each_band`` as one band's stage, beside catenae's own.
+<<<
+THEN: >>>
+It runs in its band as it runs alone on that band's signal, bit for bit; it is found by its type or
+its name in two hops, the chain's to the holder and the holder's to the band, and its design is set
+there; and a backing it declares is bound at the multiband's reset. A stage whose latency is not
+exact takes a band of the form the caller aligns, ``multiband_of<align::by_caller>()``.
+<<<
+RATIONALE: >>>
+What a band does is the reader's own, a stage of another library among them, so the holder asks nothing
+of a stage but the contract every stage meets.
+<<<

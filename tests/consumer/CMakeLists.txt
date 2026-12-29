@@ -6,10 +6,10 @@
 # (tests/CMakeLists.txt, consumer.BuildsAndPassesItsTests), so that the offer is tried as such a
 # library meets it without catenae naming one. It holds two stages and an analyzer in a namespace of
 # its own, opened with the check level's word, and a function that answers by a transform in a
-# second, opened with the FFT back ends'; its battery on an image catenae_add_test_image() makes; four compile-fail cases;
-# and link cases that show its compiled functions, which take no type of catenae's, built at one
-# level, or for one choice of back ends, do not link into an image built at the other or for
-# another.
+# second, opened with the FFT back ends'; its battery on an image catenae_add_test_image() makes, its
+# stages in the bands of a catenae multiband among it; four compile-fail cases; and link cases that
+# show its compiled functions, which take no type of catenae's, built at one level, or for one choice
+# of back ends, do not link into an image built at the other or for another.
 cmake_minimum_required(VERSION 3.25)
 project(outside LANGUAGES CXX)
 
@@ -46,7 +46,8 @@ target_link_libraries(outside PUBLIC catenae::catenae outside_headers PRIVATE ca
                                                                               catenae::contraction)
 
 # Its battery.
-catenae_add_test_image(outside_tests SOURCES tests/test_crossings.cpp tests/test_scrub.cpp tests/test_trim.cpp)
+catenae_add_test_image(outside_tests SOURCES tests/test_crossings.cpp tests/test_multiband.cpp tests/test_scrub.cpp
+                                             tests/test_trim.cpp)
 target_link_libraries(outside_tests PRIVATE outside)
 
 # The battery again, as an image built from another's sources is: its tests under a prefix, with a

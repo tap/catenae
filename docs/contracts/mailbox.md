@@ -40,9 +40,9 @@ state, and its constant constructor is what puts a static one in `.bss` at every
   `tests/bare_metal/interrupt.cpp`).
 - **A value owns what it refers to** (AOU-004). A pointer inside a posted value hands the
   race back to its two threads. A type that holds a view says so, by specialising
-  `holds_view` (`catenae/table_view.h`), as a table design does; a chain, `steady<>` and
-  `parallel<>` hold one when a stage does, and the mailbox refuses them. A raw pointer says
-  nothing, so it stays the integrator's to keep out.
+  `holds_view` (`catenae/table_view.h`), as a table design does; a chain, `steady<>`,
+  `parallel<>` and `each_band<>` hold one when a stage does, and the mailbox refuses them. A raw
+  pointer says nothing, so it stays the integrator's to keep out.
 - **The value's lifetime.** A post constructs with placement new and a take reads through
   `std::launder` (DEV-013). No sanitizer sees a mistake here and no constant expression can
   test it, so `scripts/check_slots.py` refuses an assignment into a slot (CAT-MAILBOX-003).

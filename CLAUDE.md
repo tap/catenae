@@ -1435,6 +1435,33 @@ is made from, its first output `examples/three_bands_tables.h`; the ratchet's ro
 `bench/icount/crossover_main.cpp`'s and `callmax_design_crossover`, and the probe set is `crossover`,
 with `link_gate.CrossoverImageHasNoSoftwareDouble`, their baselines and ceilings Bench run
 52453364036's.
+Its third part is written: the holder of bands and the multiband. `each_band<Stages...>`
+(`catenae/each_band.h`) runs a stage a band, each on its own channels of one port, nested `parallel`'s
+output bit for bit from one level: a chunk at a time and in it a band at a time, through one buffer
+that the bands take in turn, so its buffers do not grow with their count. It aligns by type, each
+band ahead held back to the latest on its output, and a band of no exact latency is refused there;
+`each_band_by_caller<Stages...>` holds none back. A band is found as a chain's stage is, two hops from
+the chain (`apply_design<low>(stage<1>(chain), design)`), a band's backing is carried, and a control or
+a key in one is refused. `multiband<Crossover, Stages...>` (`catenae/multiband.h`) is an alias of the
+chain `crossover | each_band<...> | band_sum`, made by `multiband_of(crossover, stages...)`, and
+`multiband_by_caller<...>` the same over the other holder; the alias and the maker refuse what the
+chain written out does not, a band that is not the crossover's width and a first part that does not say
+it writes bands, and ahead of the holder what the holder would: thirteen reasons asked in order, one
+message printed. Its first part is any stage of `splits_into_bands<T>` bands, a caller's own among
+them. And a chain's state names its chain, `state::chain_type` (`chain.h`, CAT-CHAIN-035), which
+catedyn's reading of a multiband asks.
+Their battery is an image of its own, `catenae_tests_each_band` (`tests/test_each_band.cpp`,
+`test_each_band_generic.cpp`, `test_multiband.cpp`, `test_multiband_generic.cpp` and
+`test_multiband_limits.cpp`, over `tests/each_band_support.h` and `multiband_support.h`, its pins
+`tests/support/multiband_fingerprints.h`); their requirements are
+`requirements/each_band.sdoc` (CAT-EACH-BAND-001 to 013, its limits from 012: a wait is in the state, and
+a tail with no end wraps beside one) and `multiband.sdoc` (CAT-MULTIBAND-001 to 010, its limits from 008:
+the input beside a multiband nulls, bands not aligned sum as they arrive, and the chain written out
+checks the total of the channels alone), with 43 compile-fail cases (`each_band_*`, `multiband_*`), and
+the consumer's project runs a stage of its own in a band (CAT-OUTSIDE-005). The ratchet's rows are
+`bench/icount/multiband_main.cpp`'s, and the probe set is `multiband`, with
+`link_gate.MultibandImageHasNoSoftwareDouble`, their baselines and ceilings Bench run
+52512098913's.
 
 ## How to work here
 

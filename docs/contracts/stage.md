@@ -70,8 +70,8 @@ constant expression where the member is static; the library has no call that ask
 view (@reqref{CAT-STAGE-007}). What holds stages is as large as they are together, so the limit is
 on each of them and not on it. `is_size_exempt<T>` says whether a type is one of these. It is
 `is_chain<T>` unless its author specialises it, so it is true of a chain, `oversample` and
-`planar_section` and false of a single stage. It is true of `parallel`, and for a `steady`, a
-`named` or a `feedback_delay`, each of which holds one stage, it is that stage's. The author of a
+`planar_section` and false of a single stage. It is true of `parallel` and `each_band`, and for a
+`steady`, a `named` or a `feedback_delay`, each of which holds one stage, it is that stage's. The author of a
 stage that holds others specialises it in `namespace catenae`, beside `is_stage`: `std::true_type`
 where it holds several, `is_size_exempt<Inner>` where it holds one. It is the author's promise,
 which nothing checks, that the type reads `stage_traits` of each stage it holds, where each is held

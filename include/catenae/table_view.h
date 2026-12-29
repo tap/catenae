@@ -9,15 +9,16 @@
 /// values binds a temporary array, as `std::span` does, so a constructor that took one could not
 /// refuse a table that ends before it does. A copy of a type that holds a view refers to storage
 /// it does not own, and the compiler cannot see that, so the type's author says it: `holds_view`
-/// is false unless specialised, a chain composes it, and a mailbox, whose posted value owns what
-/// it refers to, refuses it. A table design is replaced through an acknowledgement instead.
+/// is false unless specialised, what holds stages composes it from theirs, and a mailbox, whose
+/// posted value owns what it refers to, refuses it. A table design is replaced through an
+/// acknowledgement instead.
 ///
 /// | Contract  |                                                                                                  |
 /// |-----------|--------------------------------------------------------------------------------------------------|
 /// | View      | a pointer to `N` values of `const T`: trivially copyable, `constexpr`                            |
 /// | Made from | an lvalue `std::array<T, N>` or `T[N]` (implicit), or `span<T, N>` (explicit); never a temporary |
 /// | Read      | `operator[]`, checked at audit; `data()`, `size()`, `values()` as a span                         |
-/// | Opt-in    | `holds_view<T>`, specialised by a type's author; chains compose it, and a mailbox refuses it     |
+/// | Opt-in    | `holds_view<T>`, specialised by a type's author; holders compose it, and a mailbox refuses it    |
 ///
 /// Its requirements, @reqref{CAT-TABLE-VIEW-001} to @reqref{CAT-TABLE-VIEW-003}, are in
 /// `requirements/table_view.sdoc`.

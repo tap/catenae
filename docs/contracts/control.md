@@ -64,7 +64,7 @@ with no `controls` publishes none, the chain would never ask for the control, an
 would run held for every frame, in silence. With the held form named apart that holder does not
 compile (@reqref{CAT-CONTROL-006}), and whoever wrote it chooses: carry the control, publishing
 it, passing it in a `run` of its own and holding it in a `run_held`; or refuse it with a
-message, as `parallel` does.
+message, as `parallel` and `each_band` do.
 
 And the held form is not the stage without its control. It holds each control at the value its
 last frame had, and at the design's rest value only before any frame, so after a sweep it
@@ -115,7 +115,7 @@ ahead has delayed: `latency_before<T>()` is the latency of the stages ahead of `
 | a chain, `with_chunk<N>(...)`, `named` | carried |
 | `steady` | carried to a stage ahead of its segmented stage (@reqref{CAT-STEADY-006}); at or after it, refused by the rule |
 | `oversample`, an STFT region | refused by the rule (@reqref{CAT-OVERSAMPLE-004}) |
-| `parallel`, `planar_section`, `feeding`, `fed_by` | refused, each with its own message (@reqref{CAT-CONTROL-008}) |
+| `parallel`, `each_band`, `planar_section`, `feeding`, `fed_by` | refused, each with its own message (@reqref{CAT-CONTROL-008}) |
 | `emit` | holds a generator and not a stage: a generator's controls are its own, its `run` passing their views to `generate` and its `run_held` calling `generate_held` (@reqref{CAT-EMIT-004}) |
 | `overlay` | the same, each chunk of its workspace given its part of every control (@reqref{CAT-OVERLAY-004}) |
 
@@ -163,7 +163,7 @@ channel_strip.stage<envelope>().trigger(channel_strip.stage_state<envelope>(memo
 ```
 
 A stage inside a holder is reached through each holder in turn, by `inner()`, `arm<0>()`,
-`mono()` or `generator()` and the holder's part of the state
+`stage<I>()` of an `each_band`, `mono()` or `generator()` and the holder's part of the state
 (@reqref{CAT-CONTROL-010}). Applied after frame k, the call split there, an event gives the same
 bits however the frames either side are divided into calls (@reqref{CAT-STAGE-023}), so a host
 that wants one at frame k splits its call at k. It acts at frame k of the chain's input where

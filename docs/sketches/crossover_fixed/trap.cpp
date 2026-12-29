@@ -12,10 +12,18 @@
 CATENAE_BEGIN_NAMESPACE
 
 
+// The library's declaration withholds [[noreturn]] on purpose.
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wmissing-noreturn" // DEV-019
+#endif
 void check_failed(check code) noexcept {
     std::printf("a check failed: %u\n", static_cast<unsigned>(code));
     std::abort();
 }
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 
 
 CATENAE_END_NAMESPACE

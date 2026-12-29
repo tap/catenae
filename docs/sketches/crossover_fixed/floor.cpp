@@ -273,7 +273,7 @@ namespace {
     }
 
     void error(std::size_t order) {
-        for (const std::size_t bands : {2, 3, 4, 6, 10, 16}) {
+        for (const std::size_t bands : {2u, 3u, 4u, 6u, 10u, 16u}) {
             const walk t(bands, order);
             for (const layout& l : layouts(bands)) {
                 const std::size_t frames = l.cycles[0] < 0.001 ? 200000 : 60000;
@@ -284,7 +284,7 @@ namespace {
     }
 
     void ramp(std::size_t order) {
-        for (const std::size_t bands : {2, 4, 10}) {
+        for (const std::size_t bands : {2u, 4u, 10u}) {
             const walk t(bands, order);
             struct way {
                 const char*         name;
@@ -335,198 +335,224 @@ namespace {
         return out;
     }
 
+    /// Every section's words as the float designer makes them.
+    std::vector<four<real>> single_words(const std::vector<double>& cycles, std::size_t order) {
+        std::vector<four<real>> out;
+        for (const double f : cycles) {
+            for (const double k : real_ks_at(order)) {
+                const d::svf_pair<float> p = d::svf_derived(g_of(f), static_cast<float>(k));
+                out.push_back({static_cast<real>(g_of(f)), static_cast<real>(static_cast<float>(k)),
+                               static_cast<real>(p[0]), static_cast<real>(p[1])});
+            }
+        }
+        return out;
+    }
+
+    /// The most the sum of the words' response leaves 0 dB by over 2,001 frequencies, and where.
+    std::array<double, 2> unflat(const walk& t, const std::vector<four<real>>& words) {
+        double at = 0.0, by = 0.0;
+        for (int i = 0; i <= 2000; ++i) {
+            const double       f   = 2.0e-5 * std::pow(0.4999 / 2.0e-5, i / 2000.0);
+            std::complex<real> sum = 0;
+            for (const auto& b : response(t, words, 2 * 3.14159265358979323846264338327950288L * f)) {
+                sum += b;
+            }
+            const double off = std::fabs(decibels(static_cast<double>(std::abs(sum))));
+            if (off > by) {
+                by = off;
+                at = f;
+            }
+        }
+        return {by, at};
+    }
+
+    /// A tone's gain, dB, by its own quadrature: what `run` is given and what it gives, from `from` frames on.
+    template <typename Run>
+    double tone_gain(double f, double constant, double peak, std::size_t from, std::size_t frames, Run&& run) {
+        double c = 0.0, s = 0.0, cx = 0.0, sx = 0.0;
+        for (std::size_t n = 0; n < frames; ++n) {
+            const double                phase   = 6.283185307179586 * std::fmod(f * static_cast<double>(n), 1.0);
+            const std::array<double, 2> through = run(constant + peak * std::cos(phase));
+            if (n >= from) {
+                c += through[1] * std::cos(phase);
+                s += through[1] * std::sin(phase);
+                cx += through[0] * std::cos(phase);
+                sx += through[0] * std::sin(phase);
+            }
+        }
+        return decibels(std::hypot(c, s) / std::hypot(cx, sx));
+    }
+
+    /// The integers from a value to the bands' sum: what went in and what came out.
+    class through_integers {
+        moving_tree        m_stage;
+        std::vector<value> m_y;
+        double             m_full;
+
+      public:
+        through_integers(const walk& t, const std::vector<double>& cycles, double full)
+        : m_stage(t, g_words(cycles))
+        , m_y(t.bands)
+        , m_full(full) {}
+
+        std::array<double, 2> operator()(double x) {
+            const auto   q   = static_cast<sample>(std::lround(x * m_full));
+            std::int64_t sum = 0;
+            m_stage.run(catenae::shift_left(static_cast<value>(q), k_below), m_y.data());
+            for (const value b : m_y) {
+                sum += as_sample(b);
+            }
+            return {q * k_lsb, static_cast<double>(sum) * k_lsb};
+        }
+    };
+
     void flat(std::size_t order) {
-        for (const std::size_t bands : {2, 4, 10, 16}) {
+        for (const std::size_t bands : {2u, 4u, 10u, 16u}) {
             const walk t(bands, order);
             for (const layout& l : layouts(bands)) {
-                const std::vector<four<word>> words = fixed_words(g_words(l.cycles), order);
-                const std::vector<four<real>> own   = as_numbers<real>(words);
-                std::vector<four<real>>       single;
-                for (const double f : l.cycles) {
-                    for (const double k : real_ks_at(order)) {
-                        const d::svf_pair<float> p = d::svf_derived(g_of(f), static_cast<float>(k));
-                        single.push_back({static_cast<real>(g_of(f)), static_cast<real>(static_cast<float>(k)),
-                                          static_cast<real>(p[0]), static_cast<real>(p[1])});
-                    }
-                }
-                double at = 0.0, by = 0.0, in_float = 0.0;
-                for (int i = 0; i <= 2000; ++i) {
-                    const double       f   = 2.0e-5 * std::pow(0.4999 / 2.0e-5, i / 2000.0);
-                    std::complex<real> sum = 0, other = 0;
-                    for (const auto& b : response(t, own, 2 * 3.14159265358979323846264338327950288L * f)) {
-                        sum += b;
-                    }
-                    for (const auto& b : response(t, single, 2 * 3.14159265358979323846264338327950288L * f)) {
-                        other += b;
-                    }
-                    const double off = std::fabs(decibels(static_cast<double>(std::abs(sum))));
-                    in_float         = std::max(in_float, std::fabs(decibels(static_cast<double>(std::abs(other)))));
-                    if (off > by) {
-                        by = off;
-                        at = f;
-                    }
-                }
-                // Tones through the integers, each long enough to settle, read by their own quadrature.
-                double heard = 0.0;
+                const std::array<double, 2> own = unflat(t, as_numbers<real>(fixed_words(g_words(l.cycles), order)));
+                const std::array<double, 2> in_float = unflat(t, single_words(l.cycles, order));
+                // Tones through the integers, each long enough to settle, over whole periods of every one.
+                const std::size_t settle = l.cycles[0] < 0.001 ? 150000 : 30000;
+                double            heard  = 0.0;
                 for (const double f : {0.0005, 0.004, 0.03, 0.2, 0.45}) {
-                    moving_tree        stage(t, g_words(l.cycles));
-                    std::vector<value> y(bands);
-                    const std::size_t  settle = l.cycles[0] < 0.001 ? 150000 : 30000;
-                    const std::size_t  length = 20000; // whole periods of every one
-                    double             c = 0.0, s = 0.0, cx = 0.0, sx = 0.0;
-                    for (std::size_t n = 0; n < settle + length; ++n) {
-                        const double phase = 6.283185307179586 * std::fmod(f * static_cast<double>(n), 1.0);
-                        const auto   x     = static_cast<sample>(std::lround(std::cos(phase) * 134217727.0));
-                        stage.run(catenae::shift_left(static_cast<value>(x), k_below), y.data());
-                        if (n >= settle) {
-                            std::int64_t sum = 0;
-                            for (const value b : y) {
-                                sum += as_sample(b);
-                            }
-                            c += static_cast<double>(sum) * std::cos(phase);
-                            s += static_cast<double>(sum) * std::sin(phase);
-                            cx += static_cast<double>(x) * std::cos(phase);
-                            sx += static_cast<double>(x) * std::sin(phase);
-                        }
-                    }
-                    heard = std::max(heard, std::fabs(decibels(std::hypot(c, s) / std::hypot(cx, sx))));
+                    heard = std::max(heard, std::fabs(tone_gain(f, 0.0, 1.0, settle, settle + 20000,
+                                                                through_integers(t, l.cycles, 134217727.0))));
                 }
-                std::printf("LR%-3zu %5zu  %-20s %12.2e at %-9.3g %12.2e %14.2e\n", order, bands, l.name, by, at, heard,
-                            in_float);
+                std::printf("LR%-3zu %5zu  %-20s %12.2e at %-9.3g %12.2e %14.2e\n", order, bands, l.name, own[0],
+                            own[1], heard, in_float[0]);
             }
         }
     }
 
     /// A quiet low tone on a constant, and a constant alone.
     void quiet(std::size_t order) {
-        for (const std::size_t bands : {2, 4, 10}) {
+        for (const std::size_t bands : {2u, 4u, 10u}) {
             const walk t(bands, order);
             for (const double low : {20.0, 100.0}) {
                 const std::vector<double> cycles = spread(bands, low / 48000.0, 8000.0 / 48000.0);
                 std::printf("LR%-3zu %5zu  %5.0f Hz to 8 kHz ", order, bands, low);
                 for (const double level : {-60.0, -80.0, -100.0, -120.0}) {
                     const double peak = std::pow(10.0, level / 20.0);
-                    double       gain[2]{};
-                    for (int which = 0; which < 2; ++which) {
-                        moving_tree        stage(t, g_words(cycles));
-                        moving_real<float> single(t, float_gs(cycles));
-                        std::vector<value> y(bands);
-                        std::vector<float> z(bands);
-                        double             c = 0.0, s = 0.0, cx = 0.0, sx = 0.0;
-                        for (std::size_t n = 0; n < 96000; ++n) {
-                            const double phase = 6.283185307179586 * std::fmod(static_cast<double>(n) / 2400.0, 1.0);
-                            const double x     = 0.5 + peak * std::cos(phase);
-                            const auto   q     = static_cast<sample>(std::lround(x * 134217728.0));
-                            double       sum = 0.0, in = 0.0;
-                            if (which == 0) {
-                                stage.run(catenae::shift_left(static_cast<value>(q), k_below), y.data());
-                                for (const value b : y) {
-                                    sum += as_sample(b) * k_lsb;
-                                }
-                                in = q * k_lsb;
+                    const double fixed =
+                        tone_gain(1.0 / 2400.0, 0.5, peak, 72000, 96000, through_integers(t, cycles, 134217728.0));
+                    moving_real<float> stage(t, float_gs(cycles));
+                    std::vector<float> z(bands);
+                    const double       single =
+                        tone_gain(1.0 / 2400.0, 0.5, peak, 72000, 96000, [&](double x) -> std::array<double, 2> {
+                            double sum = 0.0;
+                            stage.run(static_cast<float>(x), z.data());
+                            for (const float b : z) {
+                                sum += static_cast<double>(b);
                             }
-                            else {
-                                single.run(static_cast<float>(x), z.data());
-                                for (const float b : z) {
-                                    sum += static_cast<double>(b);
-                                }
-                                in = static_cast<double>(static_cast<float>(x));
-                            }
-                            if (n >= 72000) {
-                                c += sum * std::cos(phase);
-                                s += sum * std::sin(phase);
-                                cx += in * std::cos(phase);
-                                sx += in * std::sin(phase);
-                            }
-                        }
-                        gain[which] = decibels(std::hypot(c, s) / std::hypot(cx, sx));
-                    }
-                    std::printf("  %9.4f (%8.3f)", gain[0], gain[1]);
+                            return {static_cast<double>(static_cast<float>(x)), sum};
+                        });
+                    std::printf("  %9.4f (%8.3f)", fixed, single);
                 }
                 std::printf("\n");
             }
         }
     }
 
+    /// The last frame of `frames` of silence at which a band is not 0, counted from 1, and the largest it is from
+    /// `tail` on, each kept where it is the larger.
+    void silence(moving_tree& stage, std::vector<value>& y, std::size_t frames, std::size_t tail, std::size_t& last,
+                 std::int64_t& left) {
+        for (std::size_t n = 0; n < frames; ++n) {
+            stage.run(0, y.data());
+            for (const value b : y) {
+                if (as_sample(b) != 0) {
+                    last = std::max(last, n + 1);
+                    left = n >= tail ? std::max<std::int64_t>(left, std::abs(as_sample(b))) : left;
+                }
+            }
+        }
+    }
+
+    /// How far the sum rests from a constant, how much of it a band above the lowest has, and what silence leaves.
+    struct rested {
+        std::int64_t off = 0, spilt = 0, left = 0, state = 0;
+        std::size_t  last = 0;
+
+        void hold(const walk& t, const std::vector<word>& g, std::size_t tail, std::int64_t x) {
+            moving_tree        stage(t, g);
+            std::vector<value> y(t.bands);
+            for (std::size_t i = 0; i < tail; ++i) {
+                stage.run(catenae::shift_left(static_cast<value>(x), k_below), y.data());
+            }
+            std::int64_t sum = 0;
+            for (std::size_t b = 0; b < t.bands; ++b) {
+                sum += as_sample(y[b]);
+                // The lowest band alone passes a constant.
+                spilt = std::max<std::int64_t>(spilt, b == 0 ? 0 : std::abs(as_sample(y[b])));
+            }
+            off = std::max(off, std::abs(sum - x));
+            silence(stage, y, 2 * tail, tail, last, left);
+            for (const value v : stage.ic) {
+                state = std::max(state, std::abs(v));
+            }
+        }
+    };
+
     /// A constant held, and then silence: how far the sum rests from the constant, and what is left of it.
     void settle(std::size_t order) {
-        for (const std::size_t bands : {2, 4, 10, 16}) {
+        for (const std::size_t bands : {2u, 4u, 10u, 16u}) {
             const walk t(bands, order);
             for (const layout& l : layouts(bands)) {
                 const std::vector<word> g    = g_words(l.cycles);
                 const fixed_numbers     n    = numbers_for<float>(t, fixed_words(g, order));
                 const auto              tail = static_cast<std::size_t>(n.exact);
                 std::mt19937            draw(static_cast<std::uint32_t>(bands));
-                std::int64_t            off = 0, spilt = 0, left = 0, state = 0;
-                std::size_t             last = 0;
+                rested                  r;
                 for (const std::int64_t x : {std::int64_t{1}, std::int64_t{-1}, std::int64_t{327}, std::int64_t{-7345},
                                              std::int64_t{134217728}, std::int64_t{-134217728},
                                              std::int64_t{static_cast<std::int32_t>(draw()) >> 4},
                                              std::int64_t{static_cast<std::int32_t>(draw()) >> 14}}) {
-                    moving_tree        stage(t, g);
-                    std::vector<value> y(bands);
-                    for (std::size_t i = 0; i < tail; ++i) {
-                        stage.run(catenae::shift_left(static_cast<value>(x), k_below), y.data());
-                    }
-                    std::int64_t sum = 0;
-                    for (std::size_t b = 0; b < bands; ++b) {
-                        sum += as_sample(y[b]);
-                        // The lowest band alone passes a constant.
-                        spilt = std::max<std::int64_t>(spilt, b == 0 ? 0 : std::abs(as_sample(y[b])));
-                    }
-                    off = std::max(off, std::abs(sum - x));
-                    for (std::size_t i = 0; i < 2 * tail; ++i) {
-                        stage.run(0, y.data());
-                        for (const value b : y) {
-                            if (as_sample(b) != 0) {
-                                last = std::max(last, i + 1);
-                                left = i >= tail ? std::max<std::int64_t>(left, std::abs(as_sample(b))) : left;
-                            }
-                        }
-                    }
-                    for (const value v : stage.ic) {
-                        state = std::max(state, std::abs(v));
-                    }
+                    r.hold(t, g, tail, x);
                 }
                 std::printf("LR%-3zu %5zu  %-20s %6lld %6lld   %10zu %10zu %8lld %14.2e %12.3f\n", order, bands, l.name,
-                            static_cast<long long>(off), static_cast<long long>(spilt), tail, last,
-                            static_cast<long long>(left), static_cast<double>(state) / 16777216.0, n.rounding + n.left);
+                            static_cast<long long>(r.off), static_cast<long long>(r.spilt), tail, r.last,
+                            static_cast<long long>(r.left), static_cast<double>(r.state) / 16777216.0,
+                            n.rounding + n.left);
             }
         }
     }
 
-    /// The closed forms over many layouts, in float beside double, and the memory from its limit to rest.
-    void tails(std::size_t order) {
-        std::mt19937                           draw(static_cast<std::uint32_t>(order));
-        std::uniform_real_distribution<double> unit(0.0, 1.0);
-        for (const std::size_t bands : {2, 4, 10, 16}) {
-            const walk          t(bands, order);
-            double              most = 0.0, left = 0.0, apart = 0.0, exact = 0.0;
-            std::size_t         made = 0, past = 0;
-            std::vector<double> where;
-            const int           tries = bands < 10 ? 3000 : 500;
-            const auto          look  = [&](const std::vector<double>& f) {
-                const std::vector<word> g = g_words(f);
-                for (std::size_t s = 1; s < g.size(); ++s) {
-                    if (g[s] <= g[s - 1]) {
-                        return;
-                    }
-                }
-                const std::vector<four<word>> w = fixed_words(g, order);
-                const fixed_numbers           a = numbers_for<float>(t, w), b = numbers_for<double>(t, w);
-                ++made;
-                past += a.rounding + a.left >= 0.5 ? 1 : 0;
-                apart = std::max(apart, std::fabs(a.exact / b.exact - 1.0));
-                exact = std::max(exact, a.exact);
-                left  = std::max(left, a.left);
-                if (a.rounding > most) {
-                    most  = a.rounding;
-                    where = f;
-                }
-            };
-            for (const layout& l : layouts(bands)) {
-                look(l.cycles);
+    /// The largest of the closed forms over the layouts it is shown.
+    struct forms {
+        double              most = 0.0, left = 0.0, apart = 0.0, exact = 0.0;
+        std::size_t         made = 0, past = 0;
+        std::vector<double> where;
+
+        void look(const walk& t, const std::vector<double>& f) {
+            const std::vector<word> g = g_words(f);
+            if (std::adjacent_find(g.begin(), g.end(), [](word a, word b) { return b <= a; }) != g.end()) {
+                return;
             }
+            const std::vector<four<word>> w = fixed_words(g, t.order);
+            const fixed_numbers           a = numbers_for<float>(t, w), b = numbers_for<double>(t, w);
+            ++made;
+            past += a.rounding + a.left >= 0.5 ? 1 : 0;
+            apart = std::max(apart, std::fabs(a.exact / b.exact - 1.0));
+            exact = std::max(exact, a.exact);
+            left  = std::max(left, a.left);
+            if (a.rounding > most) {
+                most  = a.rounding;
+                where = f;
+            }
+        }
+    };
+
+    using uniform = std::uniform_real_distribution<double>;
+
+    void tail_forms(std::size_t order, std::mt19937& draw, uniform& unit) {
+        for (const std::size_t bands : {2u, 4u, 10u, 16u}) {
+            const walk t(bands, order);
+            forms      all;
+            for (const layout& l : layouts(bands)) {
+                all.look(t, l.cycles);
+            }
+            const int tries = bands < 10 ? 3000 : 500;
             for (int i = 0; i < tries; ++i) {
                 const double a = 1.0e-4 * std::pow(4900.0, unit(draw)), b = 1.0e-4 * std::pow(4900.0, unit(draw));
                 std::vector<double> f;
@@ -534,15 +560,16 @@ namespace {
                     f.push_back(std::min(a, b) * std::pow(std::max(a, b) / std::min(a, b), unit(draw)));
                 }
                 std::sort(f.begin(), f.end());
-                look(f);
+                all.look(t, f);
             }
             std::printf("LR%-3zu %5zu %6zu  %12.3g %10.3g %8zu   %12.0f %10.1e   lowest %.3g, highest %.3g\n", order,
-                        bands, made, most, left, past, exact, apart, where.front(), where.back());
+                        bands, all.made, all.most, all.left, all.past, all.exact, all.apart, all.where.front(),
+                        all.where.back());
         }
-        std::printf(
-            "the memory put at random within its limit and then silence: frames until every band is 0 for good\n"
-            "order bands  corners                    the exact tail     the last not 0   the largest after the tail\n");
-        for (const std::size_t bands : {2, 4, 10}) {
+    }
+
+    void tail_memories(std::size_t order, std::mt19937& draw, uniform& unit) {
+        for (const std::size_t bands : {2u, 4u, 10u}) {
             const walk t(bands, order);
             for (const layout& l : layouts(bands)) {
                 const std::vector<word> g = g_words(l.cycles);
@@ -553,23 +580,27 @@ namespace {
                     moving_tree        stage(t, g);
                     std::vector<value> y(bands);
                     for (value& v : stage.ic) {
-                        v = static_cast<value>((i < 3 ? (unit(draw) < 0.5 ? -1.0 : 1.0) : 2.0 * unit(draw) - 1.0)
-                                               * static_cast<double>(d::k_svf_state_limit<value> - 1024));
+                        const double x = unit(draw);
+                        v              = static_cast<value>((i < 3 ? (x < 0.5 ? -1.0 : 1.0) : 2.0 * x - 1.0)
+                                                            * static_cast<double>(d::k_svf_state_limit<value> - 1024));
                     }
-                    for (std::size_t n = 0; n < tail + tail / 2; ++n) {
-                        stage.run(0, y.data());
-                        for (const value b : y) {
-                            if (as_sample(b) != 0) {
-                                last = std::max(last, n + 1);
-                                left = n >= tail ? std::max<std::int64_t>(left, std::abs(as_sample(b))) : left;
-                            }
-                        }
-                    }
+                    silence(stage, y, tail + tail / 2, tail, last, left);
                 }
                 std::printf("LR%-3zu %5zu  %-24s %15zu %18zu %14lld\n", order, bands, l.name, tail, last,
                             static_cast<long long>(left));
             }
         }
+    }
+
+    /// The closed forms over many layouts, in float beside double, and the memory from its limit to rest.
+    void tails(std::size_t order) {
+        std::mt19937 draw(static_cast<std::uint32_t>(order));
+        uniform      unit(0.0, 1.0);
+        tail_forms(order, draw, unit);
+        std::printf(
+            "the memory put at random within its limit and then silence: frames until every band is 0 for good\n"
+            "order bands  corners                    the exact tail     the last not 0   the largest after the tail\n");
+        tail_memories(order, draw, unit);
     }
 
 } // namespace

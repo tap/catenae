@@ -256,7 +256,7 @@ namespace sketch {
 
     /// The exact corner's tangent, to double's precision.
     inline double exact_g(double cycles) {
-        const long double f = static_cast<float>(cycles);
+        const auto f = static_cast<long double>(static_cast<float>(cycles));
         return static_cast<double>(std::tan(3.14159265358979323846264338327950288L * f));
     }
 

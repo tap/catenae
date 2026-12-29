@@ -43,8 +43,8 @@ namespace {
         using gs         = typename stage::kernel::gs_type;
         const auto to_gs = [](const std::vector<word>& from) -> gs {
             gs g{};
-            for (std::size_t s = 0; s < g.size(); ++s) {
-                g[s] = from[s];
+            for (std::size_t i = 0; i < g.size(); ++i) {
+                g[i] = from[i];
             }
             return g;
         };

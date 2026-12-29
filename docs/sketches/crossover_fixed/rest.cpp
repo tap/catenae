@@ -104,6 +104,91 @@ namespace {
         }
     };
 
+    const std::vector<double> k_points = {1.0e-4, 5.0e-4, 0.002, 0.01, 0.05, 0.1, 0.25, 0.4, 0.47, 0.49};
+
+    /// Corners crowded at one: up from it by parts of it where it is low, down from it by parts of the rate where
+    /// high.
+    std::vector<double> crowded(std::size_t bands, double at, double gap) {
+        std::vector<double> f;
+        for (std::size_t s = 0; s + 1 < bands; ++s) {
+            const auto n = static_cast<double>(s);
+            f.push_back(at < 0.3 ? at * std::pow(1.0 + std::max(gap, 6.0e-5), n)
+                                 : at - gap * 0.1 * static_cast<double>(bands - 2 - s));
+        }
+        return f;
+    }
+
+    /// The low corners at consecutive words from the lowest, with the last `high` kept at `at`.
+    std::vector<double> parted(std::size_t bands, std::size_t high, double at) {
+        std::vector<double> f;
+        for (std::size_t s = 0; s + 1 + high < bands; ++s) {
+            f.push_back(static_cast<double>(static_cast<float>(
+                std::atan((21083.0 + static_cast<double>(s)) / 67108864.0) / 3.14159265358979323846)));
+        }
+        for (std::size_t s = high; s-- > 0;) {
+            f.push_back(at - 1.0e-6 * static_cast<double>(s));
+        }
+        return f;
+    }
+
+    std::vector<std::vector<double>> listed(std::size_t bands) {
+        std::vector<std::vector<double>> out;
+        for (std::size_t i = 0; i < k_points.size(); ++i) {
+            if (bands == 2) {
+                out.push_back({k_points[i]});
+                continue;
+            }
+            for (std::size_t j = i + 1; j < k_points.size(); ++j) {
+                out.push_back(spread(bands, k_points[i], k_points[j]));
+            }
+            for (const double gap : {1.0e-6, 1.0e-4, 1.0e-3, 0.01, 0.1, 0.25}) {
+                out.push_back(crowded(bands, k_points[i], gap));
+            }
+            for (std::size_t high = 1; high <= 2 && high + 2 < bands && i > 2; ++high) {
+                out.push_back(parted(bands, high, k_points[i]));
+            }
+        }
+        return out;
+    }
+
+    /// One corner, or those from it up, moved in the logarithm of f / (0.4901 - f), which spreads out both ends of
+    /// the range.
+    std::vector<double> stirred(std::vector<double> f, double size, std::mt19937& draw,
+                                std::normal_distribution<double>& step) {
+        const std::size_t first = draw() % f.size();
+        const std::size_t last  = draw() % 3 == 0 ? f.size() : first + 1;
+        const double      by    = size * step(draw);
+        for (std::size_t s = first; s < last; ++s) {
+            const double x = std::log(f[s] / (0.4901 - f[s])) + by;
+            f[s]           = std::clamp(0.4901 / (1.0 + std::exp(-x)), 1.0e-4, 0.49);
+        }
+        std::sort(f.begin(), f.end());
+        return f;
+    }
+
+    void climb(const walk& t, best& all, std::size_t kind, std::size_t steps, std::mt19937& draw) {
+        std::vector<double>              f    = all.at[kind];
+        double                           size = 0.3;
+        std::normal_distribution<double> step(0.0, 1.0);
+        for (std::size_t c = 0; c < steps; ++c) {
+            const std::vector<double> to = stirred(f, size, draw, step);
+            if (!allowed(to)) {
+                size = std::max(size * 0.97, 1.0e-4);
+                continue;
+            }
+            const double  was = all.most[kind];
+            const figures now = reach(t, to);
+            all.take(now, to);
+            if (now[kind] > was) {
+                f    = to;
+                size = std::min(size * 1.5, 1.0);
+            }
+            else {
+                size = std::max(size * 0.95, 1.0e-4);
+            }
+        }
+    }
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -112,87 +197,36 @@ int main(int argc, char** argv) {
     }
     const std::size_t order  = std::stoul(argv[1]);
     const std::size_t climbs = argc > 2 ? std::stoul(argv[2]) : 120;
-    std::printf("LR%zu at rest, the most under any input of peak 1.0: over spreads between ten corners, corners "
-                "crowded at each, then %zu steps of a climb for each kind\n",
-                order, climbs);
+    std::printf(
+        "LR%zu at rest, the most under any input of peak 1.0: over spreads between ten corners, corners "
+        "crowded at each and the low ones crowded with one or two high, then %zu steps of a climb for each kind\n",
+        order, climbs);
     std::printf("bands sections");
     for (const char* name : k_names) {
         std::printf("  %8s climbed", name);
     }
     std::printf("\n");
-    const std::vector<double> points = {1.0e-4, 5.0e-4, 0.002, 0.01, 0.05, 0.1, 0.25, 0.4, 0.47, 0.49};
-    std::mt19937              draw(static_cast<std::uint32_t>(order));
-    std::vector<std::string>  where;
+    std::mt19937             draw(static_cast<std::uint32_t>(order));
+    std::vector<std::string> where;
     for (std::size_t bands = 2; bands <= 16; ++bands) {
         const walk t(bands, order);
         best       all;
-        const auto look = [&](const std::vector<double>& f) {
+        for (const std::vector<double>& f : listed(bands)) {
             if (allowed(f)) {
                 all.take(reach(t, f), f);
             }
-        };
-        for (std::size_t i = 0; i < points.size(); ++i) {
-            for (std::size_t j = i + 1; bands > 2 && j < points.size(); ++j) {
-                look(spread(bands, points[i], points[j]));
-            }
-            if (bands == 2) {
-                look({points[i]});
-                continue;
-            }
-            for (const double gap : {1.0e-6, 1.0e-4, 1.0e-3, 0.01, 0.1, 0.25}) {
-                // Up from the corner by parts of it where it is low, down from it by parts of the rate where high.
-                std::vector<double> f;
-                for (std::size_t s = 0; s + 1 < bands; ++s) {
-                    const auto n = static_cast<double>(s);
-                    f.push_back(points[i] < 0.3 ? points[i] * std::pow(1.0 + std::max(gap, 6.0e-5), n)
-                                                : points[i] - gap * 0.1 * static_cast<double>(bands - 2 - s));
-                }
-                look(f);
-            }
         }
         const figures grid = all.most;
-        for (std::size_t k = 0; bands > 2 && k < k_kinds; ++k) {
-            std::vector<double>              f    = all.at[k];
-            double                           size = 0.3;
-            std::normal_distribution<double> step(0.0, 1.0);
-            for (std::size_t c = 0; c < climbs; ++c) {
-                // In the logarithm of f / (0.4901 - f), which spreads out both ends of the range.
-                std::vector<double> to    = f;
-                const std::size_t   first = draw() % to.size();
-                const std::size_t   last  = draw() % 3 == 0 ? to.size() : first + 1;
-                const double        by    = size * step(draw);
-                for (std::size_t s = first; s < last; ++s) {
-                    const double x = std::log(to[s] / (0.4901 - to[s])) + by;
-                    to[s]          = std::clamp(0.4901 / (1.0 + std::exp(-x)), 1.0e-4, 0.49);
-                }
-                std::sort(to.begin(), to.end());
-                if (!allowed(to)) {
-                    size = std::max(size * 0.97, 1.0e-4);
-                    continue;
-                }
-                const double  was = all.most[k];
-                const figures now = reach(t, to);
-                all.take(now, to);
-                if (now[k] > was) {
-                    f    = to;
-                    size = std::min(size * 1.5, 1.0);
-                }
-                else {
-                    size = std::max(size * 0.95, 1.0e-4);
-                }
-            }
-        }
         std::printf("%5zu %8zu", bands, t.sections);
+        for (std::size_t k = 0; bands > 2 && k < k_kinds; ++k) {
+            climb(t, all, k, climbs, draw);
+        }
         for (std::size_t k = 0; k < k_kinds; ++k) {
             std::printf("  %8.2f %7.2f", grid[k], all.most[k]);
+            where.push_back(std::to_string(bands) + " bands, " + k_names[k] + ":" + text(all.at[k]));
         }
         std::printf("\n");
-        std::fflush(stdout);
-        if (bands == 2 || bands == 4 || bands == 10 || bands == 16) {
-            for (std::size_t k = 0; k < k_kinds; ++k) {
-                where.push_back(std::to_string(bands) + " bands, " + k_names[k] + ":" + text(all.at[k]));
-            }
-        }
+        std::fflush(nullptr);
     }
     std::printf("the corners of each largest, cycles per sample\n");
     for (const std::string& line : where) {

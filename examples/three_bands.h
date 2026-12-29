@@ -4,9 +4,10 @@
 //
 // Copyright 2026 Timothy Place
 //
-// The stage in each band is a gain, so that what comes out can be worked out by hand; any stereo
-// stage whose latency is exact and a whole count of frames stands in its place. The crossover starts
-// from a table in ROM (three_bands_tables.h), so the bus is a constant.
+// The stage in each band is a gain, so that what comes out can be worked out by hand. Any stereo
+// stage in `float` stands in its place that gives one frame out for each in, takes no key and no
+// control, and has a latency that is exact and a whole count of frames. The crossover starts from a
+// table in ROM (three_bands_tables.h), so the bus is a constant.
 
 #ifndef CATENAE_EXAMPLES_THREE_BANDS_H
 #define CATENAE_EXAMPLES_THREE_BANDS_H
@@ -29,17 +30,19 @@ namespace example {
     inline constexpr std::uint32_t band_ramp_frames = 480;
 
     // ANCHOR: band
-    /// A stage beside its own band's dry signal: the band copied to four channels, a dry gain on the
-    /// first two and the stage on the others, and the two pairs blended back to one. Both have been
-    /// through the same crossovers, so they are in phase; `parallel` holds the dry pair back by the
-    /// stage's latency.
+    /// Two stereo pairs, a dry and a wet, summed to one.
     using band_blend_t = catenae::mix<float, 4, 2>;
 
+    /// The blend that is `dry` of the dry pair and the rest of the wet, reached over the example's ramp.
     constexpr band_blend_t::design_type band_blend(float dry) noexcept {
         const float wet = 1.0f - dry;
         return {{dry, 0.0f, wet, 0.0f, 0.0f, dry, 0.0f, wet}, band_ramp_frames};
     }
 
+    /// A stage beside its own band's dry signal: the band copied to four channels, a dry gain on the
+    /// first two and the stage on the others, and the two pairs blended back to one. Both have been
+    /// through the same crossovers, so they are in phase; `parallel` holds the dry pair back by the
+    /// stage's latency.
     template <typename Stage>
     constexpr auto with_dry(const Stage& stage) noexcept {
         return catenae::mix<float, 2, 4>{{1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f}, 0}
@@ -89,13 +92,13 @@ namespace example {
     }
 
     /// A band's level, its stage's design.
-    inline void set_level(band_t& band, float level) noexcept {
-        band.stage<1>().arm<1>().set_design({level, band_ramp_frames});
+    inline void set_level(band_t& of, float level) noexcept {
+        of.stage<1>().arm<1>().set_design({level, band_ramp_frames});
     }
 
     /// A band's dry signal, from 0, none, to 1, which bypasses the band.
-    inline void set_dry(band_t& band, float dry) noexcept {
-        band.stage<band_blend_t>().set_design(band_blend(dry));
+    inline void set_dry(band_t& of, float dry) noexcept {
+        of.stage<band_blend_t>().set_design(band_blend(dry));
     }
     // ANCHOR_END: host
 

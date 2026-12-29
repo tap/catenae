@@ -1,8 +1,8 @@
 /// @file three_bands.cpp
 /// @brief The bus of three_bands.h at 48 kHz in callbacks of 64 frames: each band's level read in its
 /// middle; the bands at unity, whose sum is flat; half the input beside the bus, which nulls, and
-/// inside each band, which does not; and the crossovers moved under a tone, ramped and jumped to
-/// (guide: Splitting into bands).
+/// inside each band, which does not, whatever the bands' levels; and the crossovers moved under a tone,
+/// ramped and jumped to (guide: Splitting into bands).
 //
 // Copyright 2026 Timothy Place
 
@@ -35,11 +35,11 @@ namespace {
     // ANCHOR_END: callback
 
     /// What of a tone comes through, in dB, at each of `hertz`, with `beside` of the input added to
-    /// the bus's output at 1 - `beside`: from the response to an impulse in the left channel, 4,096
-    /// frames of it, after which nothing is left to hear. The bus is reset, so it starts at the
-    /// designs it has, no ramp running.
+    /// the bus's output at 1 - `beside`: from one channel's response, the left's unless `channel` is 1,
+    /// to an impulse in that channel, 4,096 frames of it, after which nothing is left to hear. The bus
+    /// is reset, so it starts at the designs it has, no ramp running.
     template <std::size_t N>
-    std::array<double, N> levels(const std::array<double, N>& hertz, double beside = 0.0) {
+    std::array<double, N> levels(const std::array<double, N>& hertz, double beside = 0.0, std::size_t channel = 0) {
         s_bus.reset(s_memory.state);
         std::array<double, N> turn_re{};
         std::array<double, N> turn_im{};
@@ -56,11 +56,11 @@ namespace {
         std::array<float, 64 * 2> in{};
         std::array<float, 64 * 2> out{};
         for (std::size_t call = 0; call < 64; ++call) {
-            in[0] = call == 0 ? 1.0f : 0.0f;
+            in[channel] = call == 0 ? 1.0f : 0.0f;
             callback(in, out);
             for (std::size_t f = 0; f < 64; ++f) {
-                const double y =
-                    (1.0 - beside) * static_cast<double>(out[2 * f]) + beside * static_cast<double>(in[2 * f]);
+                const double y = (1.0 - beside) * static_cast<double>(out[2 * f + channel])
+                                 + beside * static_cast<double>(in[2 * f + channel]);
                 for (std::size_t k = 0; k < N; ++k) {
                     sum_re[k] += y * at_re[k];
                     sum_im[k] += y * at_im[k];
@@ -136,11 +136,12 @@ int main() {
     using example::set_level;
     bool ok = true;
 
-    // Each band's level, read well inside it.
+    // Each band's level, read well inside it, and the same in the right channel.
     constexpr std::array<double, 3> middles = {{30.0, 1000.0, 16000.0}};
     const std::array<double, 3>     shipped = levels(middles);
     print("three bands at half, one and twice their level", middles, shipped);
-    ok = all_near(shipped, {{-6.02, 0.0, 6.02}}, 0.02) && ok;
+    constexpr std::array<double, 3> leveled = {{-6.02, 0.0, 6.02}};
+    ok = all_near(shipped, leveled, 0.02) && all_near(levels(middles, 0.0, 1), leveled, 0.02) && ok;
 
     // ANCHOR: unity
     // Every band at unity: they sum to the input through an all-pass, flat at every frequency.
@@ -153,16 +154,28 @@ int main() {
     ok = all_near(unity, {}, 0.001) && ok;
 
     // ANCHOR: dry
-    // Half the input beside the whole bus; then half of it inside each band.
+    // Half the input beside the whole bus; then half of it inside each band; then that with the bands
+    // at levels of a half, a half and two, each of which now stands halfway between its level and one.
     const std::array<double, 5> beside = levels(hertz, 0.5);
     set_dry(band<low>(s_bus), 0.5f);
     set_dry(band<mid>(s_bus), 0.5f);
     set_dry(band<high>(s_bus), 0.5f);
     const std::array<double, 5> inside = levels(hertz);
+    set_level(band<low>(s_bus), 0.5f);
+    set_level(band<mid>(s_bus), 0.5f);
+    set_level(band<high>(s_bus), 2.0f);
+    const std::array<double, 3> halfway = levels(middles);
     // ANCHOR_END: dry
     print("half the input beside the bus", hertz, beside);
     print("half of it inside each band", hertz, inside);
+    print("half inside, the bands at a half, a half and two", middles, halfway);
     ok = beside[1] < -60.0 && beside[3] < -60.0 && beside[2] > -0.01 && all_near(inside, {}, 0.001) && ok;
+    // 0.75, 0.75 and 1.5, in both channels; at 1 kHz the bands beside leak 0.03 dB in.
+    constexpr std::array<double, 3> blended = {{-2.50, -2.50, 3.52}};
+    ok = all_near(halfway, blended, 0.05) && all_near(levels(middles, 0.0, 1), blended, 0.05) && ok;
+    set_level(band<low>(s_bus), 1.0f);
+    set_level(band<mid>(s_bus), 1.0f);
+    set_level(band<high>(s_bus), 1.0f);
 
     // ANCHOR: move
     // The crossovers moved between two callbacks of a tone: ramped to over 480 frames; then moved

@@ -38,7 +38,7 @@
 /// | Formats  | float, double; q15 and q31 in Q0.15 and Q0.31, the spectrum x 2^-`fft_forward_exponent<S>(N)`  |
 /// | Limits   | a tone's error off the powers of two: up to 1.15 times their worst, 1.18 in double             |
 ///
-/// Its requirements, @reqref{CAT-FFT-001} to @reqref{CAT-FFT-013}, are in `requirements/fft.sdoc`.
+/// Its requirements, @reqref{CAT-FFT-001} to @reqref{CAT-FFT-014}, are in `requirements/fft.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -55,6 +55,7 @@
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
 #include "catenae/span.h"
+#include "catenae/table_view.h"
 #include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -856,6 +857,12 @@ extern template expected<fft_plan<q31>, status> fft_plan<q31>::from_spec(const f
 #endif
 
 CATENAE_END_FFT_NAMESPACE
+
+
+/// A plan of a length known when it runs views its tables, which may be a caller's: true on every
+/// engine, a back end that has none among them. A plan of a constant length holds nothing.
+template <typename S>
+struct holds_view<fft_plan<S>> : std::true_type {};
 
 
 CATENAE_END_NAMESPACE

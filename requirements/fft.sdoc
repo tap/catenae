@@ -238,3 +238,20 @@ RATIONALE: >>>
 The tables are integer arithmetic, so their bits are the same on every host, and the kernel shared
 with the powers of two runs on the same values they do.
 <<<
+
+[REQUIREMENT]
+UID: CAT-FFT-014
+TITLE: What a plan holds
+KIND: Promise
+WHEN: ``holds_view<T>`` is read of a plan.
+THEN: >>>
+It is true of ``fft_plan<S>``, whose length is known when it runs, on every engine, and false of
+``fft_fixed_plan<S, N>``.
+<<<
+RATIONALE: >>>
+A plan made by ``from_spec()`` views the storage its tables were built into, so a mailbox refuses
+it: the poster could build another plan there while the taker transforms. Its type does not say
+where its tables are, so a plan over constant tables is refused too, and so is a back end's, which
+views none, so that a program that compiles for one engine compiles for another. A plan of a
+constant length holds nothing, and a length known when it runs is posted as a number.
+<<<

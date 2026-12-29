@@ -517,6 +517,10 @@ class fir_design : private detail::fir_stored_latency<Phase> {
 template <typename S, std::size_t Taps>
 using fir_any_design = fir_design<S, Taps, fir_phase::any>;
 
+/// A design whose taps are too many to hold by value views the caller's, so a mailbox refuses it.
+template <typename S, std::size_t Taps, fir_phase Phase>
+struct holds_view<fir_design<S, Taps, Phase>> : std::bool_constant<!fir_design<S, Taps, Phase>::holds_by_value> {};
+
 
 CATENAE_END_NAMESPACE
 

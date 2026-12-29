@@ -428,4 +428,17 @@ namespace {
 
 #endif
 
+    // On every engine, a back end's plans among them.
+    // @relation(CAT-FFT-014, scope=function)
+    TEST(fft_plan, HoldsAViewWhereItsLengthIsKnownWhenItRuns) {
+        using catenae::holds_view;
+        static_assert(holds_view<catenae::fft_plan<float>>::value && holds_view<catenae::fft_plan<double>>::value
+                          && holds_view<catenae::fft_plan<catenae::q15>>::value
+                          && holds_view<const catenae::fft_plan<catenae::q31>>::value,
+                      "its tables may be a caller's");
+        static_assert(!holds_view<catenae::fft_fixed_plan<float, 256>>::value
+                          && !holds_view<catenae::fft_fixed_plan<catenae::q15, 256>>::value,
+                      "a plan of a constant length holds nothing");
+    }
+
 } // namespace

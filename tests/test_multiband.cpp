@@ -200,7 +200,7 @@ namespace {
         const auto               x    = crossed<Split>();
         const auto               mb   = alike(x, level<value, form::ch>(1.0));
         const auto               sum  = x | band_sum<value, form::ch, n>{};
-        const std::vector<value> in   = noise<value>(crossover_support::sized(1500, 400), form::ch);
+        const std::vector<value> in   = noise<value>(crossover_support::sized<std::size_t>(1500, 400), form::ch);
         const std::vector<value> want = run(sum, in, in.size());
         EXPECT_TRUE(same_bits(run(mb, in, 83), want));
         EXPECT_TRUE(same_bits(run(mb, in, 1), want));

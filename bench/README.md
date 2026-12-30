@@ -84,7 +84,7 @@ is rooted at a noinline `catenae_probe::probe_<call>`. The sets and their calls 
 | `bridge` | bridge each way, `examples/between_44k1_and_48k.h`: 44.1 kHz to 48 kHz and back, stereo, in float, at economy, their tables in ROM; bridge's image for the link-stage gate | `reset` (both), `up` (147 frames into 160), `down` (160 frames into 147) |
 | `crossover` | The crossover, `include/catenae/crossover.h`: a static one of three bands of order 4 from its table in ROM (`examples/three_bands_tables.h`) with the band sum behind it, and a moving one of the same shape whose design is made on the target, stereo, in float; the crossover's image for the link-stage gate | `reset` (both), `process` (the static one, 64 stereo frames), `make` (the designer, and the design set), `process_moving` (the ramp to it, 64 stereo frames) |
 | `multiband` | The holder of bands, `include/catenae/multiband.h`: a static multiband of three stereo bands of order 4, its crossover the table in ROM (`examples/three_bands_tables.h`) and a gain in each band, in float; the holder's image for the link-stage gate | `reset`, `process` (64 stereo frames) |
-| `filter_bank` | The filter bank, `include/catenae/filter_bank.h`: the 31 third-octave bands of three sections of its table in ROM (`examples/third_octaves_tables.h`), as an analyzer's static bank and as one that ramps, one channel, in float, with no designer in the image; the bank's image for the link-stage gate | `reset` (both), `process` (the static one, 64 frames), `process_moving` (a design taken from a table in RAM, set, and the ramp to it, 64 frames) |
+| `filter_bank` | The filter bank, `include/catenae/filter_bank.h`: the 31 third-octave bands of three sections of its table in ROM (`examples/third_octaves_tables.h`), as a static bank, as one that ramps and as a real-time analyzer, the band meter (`include/catenae/band_meter.h`) in a `tap`, one channel, in float, with no designer in the image; the bank's and the meter's image for the link-stage gate | `reset` (the three), `process` (the static one, 64 frames), `process_moving` (a design taken from a table in RAM, set, and the ramp to it, 64 frames), `analyze` (the meter over 64 frames, a result at the last) |
 
 `scripts/ceilings.py` reads, per key:
 
@@ -1479,10 +1479,10 @@ forms' audio path alone links no function of the maths library either
 (`link_gate.CrossoverAudioPathLinksNoMathsLibrary`), and the holder of bands, a static multiband of
 gains whose crossover is the same table
 (`catenae_probe_multiband`, `link_gate.MultibandImageHasNoSoftwareDouble`), and the filter bank, a
-third-octave analyzer from its table and a bank that ramps
+static one from its table, a bank that ramps and a third-octave analyzer over the same table
 (`catenae_probe_filter_bank`, `link_gate.FilterBankImageHasNoSoftwareDouble`); an image of its two
-forms' audio path links no function of the maths library, and one of its float designer no software
-double (`link_gate.FilterBankAudioPathLinksNoMathsLibrary`,
+forms' audio path and the band meter's links no function of the maths library, and one of their float
+designers no software double (`link_gate.FilterBankAudioPathLinksNoMathsLibrary`,
 `link_gate.FilterBankDesignerHasNoSoftwareDouble`). The `designers`
 probe links `make()` and so its software double on purpose, and the gate does not read it.
 It also proves itself on two fixtures on every Arm key (`bench/link_gate/`, CTest label
@@ -2544,10 +2544,15 @@ of the buffer's 64 frames (`ramp`).
 
 | Bands | Sections | Scenarios |
 |--:|--:|---|
-| 10 | 1 | `filter_bank_steps_10_1_f32`, `filter_bank_rest_10_1_f32`, `filter_bank_ramp_10_1_f32` |
-| 10 | 3 | `filter_bank_steps_10_3_f32` |
-| 31 | 1 | `filter_bank_steps_31_1_f32` |
-| 31 | 3 | `filter_bank_steps_31_3_f32`, `filter_bank_rest_31_3_f32`, `filter_bank_ramp_31_3_f32` |
+| 10 | 1 | `filter_bank_steps_10_1_f32`, `filter_bank_rest_10_1_f32`, `filter_bank_ramp_10_1_f32`, `band_meter_10_1_f32` |
+| 10 | 3 | `filter_bank_steps_10_3_f32`, `band_meter_10_3_f32` |
+| 31 | 1 | `filter_bank_steps_31_1_f32`, `band_meter_31_1_f32` |
+| 31 | 3 | `filter_bank_steps_31_3_f32`, `filter_bank_rest_31_3_f32`, `filter_bank_ramp_31_3_f32`, `band_meter_31_3_f32` |
+
+A `band_meter` row is the band meter of the static row's design in a `tap`, a result every 480 frames
+with the time weighting F at 48 kHz: over its `steps` row it is what a level costs where the bank writes
+an output, with the copy of the signal the tap passes on. Its checksum folds the latest result's first
+and last level too.
 
 A shape's `rest` over its `steps` is what the comparison of a call and the ramp's memory cost: the
 design stops at 3 %. The two forms at rest print one checksum
@@ -2560,8 +2565,8 @@ its 31 third-octaves, by their edges, each of one section a band and of three, t
 table. It checks that the lowest band's `g` is the geometric mean of its two edges' tangents within 1e-5
 of it.
 
-The probe `filter_bank` holds an analyzer's 31 bands of three sections from the example's table, static,
-and the same bank ramping, no designer in the image.
+The probe `filter_bank` holds 31 bands of three sections from the example's table as a static bank, as
+one that ramps and as a real-time analyzer, no designer in the image.
 
 ### The holder of bands
 

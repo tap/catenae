@@ -1,6 +1,7 @@
 /// @file filter_bank_main.cpp
-/// @brief The filter bank in the ratchet: the static form, and the moving one at rest and ramping, at
-/// ten octave and 31 third-octave bands, one section a band and three, in float.
+/// @brief The filter bank in the ratchet: the static form, the moving one at rest and ramping, and the
+/// band meter over the static one's bands, at ten octave and 31 third-octave bands, one section a band
+/// and three, in float.
 //
 // Copyright 2026 Timothy Place
 //
@@ -18,13 +19,17 @@
 //                                                  octave down and back, over a ramp of the buffer's
 //                                                  64 frames, so 63 of them ramp and the last is at
 //                                                  rest
+//   catenae_icount_band_meter_<B>_<K>_f32          3: band_meter<float, 1, B, K> of the static row's
+//                                                  design in a tap, a result every 480 frames with the
+//                                                  time weighting F at 48 kHz; its checksum folds the
+//                                                  latest result's first and last level too
 //
 // The bands are read by their centres, ten octaves from 31.6 Hz to 15.8 kHz or 31 third-octaves from
 // 20 Hz to 20 kHz at 48 kHz: every band then has the same damping, and its corners the same ratios to
 // its centre, which are the numbers below, from the band-pass transform in double. So a design is a
 // constant, its `g` by svf_fit_g, and no row calls a designer or the maths library; the numbers beside
 // the words are round ones, and nothing here reads them. A buffer's noise is made out of line, so that
-// every row runs the same code for it and two rows' difference is the bank's own.
+// every row runs the same code for it and two rows' difference is the bank's own, or the meter's.
 
 #include <array>
 #include <cinttypes>
@@ -122,9 +127,19 @@ namespace {
 #elif CATENAE_FILTER_BANK_KIND == 1 || CATENAE_FILTER_BANK_KIND == 2
     using stage = catenae::filter_bank<float, 1, k_bands, k_sections, catenae::redesign::ramps>;
     constexpr stage k_stage{k_filter, std::uint32_t{k_frames}};
+#elif CATENAE_FILTER_BANK_KIND == 3
+    using meter = catenae::band_meter<float, 1, k_bands, k_sections>;
+    using stage = catenae::tap<1, meter>;
+
+    /// `1 - exp(-1 / 6000)` by its series.
+    constexpr float k_fast = (1.0f / 6000.0f) * (1.0f - 1.0f / 12000.0f);
+    constexpr stage k_stage{meter{meter::design_type::from_table(k_filter, k_fast)}};
 #else
-#error "CATENAE_FILTER_BANK_KIND: 0, 1 or 2"
+#error "CATENAE_FILTER_BANK_KIND: 0, 1, 2 or 3"
 #endif
+
+    /// The values the chain writes a frame: a band each, or the meter's one channel passed on.
+    constexpr std::size_t k_written = stage::output_port::channels;
 
 #if CATENAE_FILTER_BANK_KIND == 2
     constexpr table              k_table_down = table_at(0.7943282347242815); // 10^-0.1
@@ -137,7 +152,7 @@ namespace {
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
     CATENAE_CONSTINIT std::array<float, k_frames> s_in{};
-    CATENAE_CONSTINIT std::array<float, k_frames * k_bands> s_out{};
+    CATENAE_CONSTINIT std::array<float, k_frames * k_written> s_out{};
 
 
     /// The next buffer's input, on [-0.5, 0.5).
@@ -169,6 +184,15 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
             hash ^= bits;
             hash *= k_fnv_prime;
         }
+#if CATENAE_FILTER_BANK_KIND == 3
+        const meter::result_type& levels = catenae::stage<0>(s_path).result(path_t::stage_state<0>(s_memory.state));
+        for (const float level : {levels.front(), levels.back()}) {
+            std::uint32_t bits = 0;
+            std::memcpy(&bits, &level, sizeof bits);
+            hash ^= bits;
+            hash *= k_fnv_prime;
+        }
+#endif
     }
     return hash;
 }

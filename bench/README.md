@@ -2556,7 +2556,8 @@ an output, with the copy of the signal the tap passes on. Its checksum folds the
 and last level too.
 
 A shape's `rest` over its `steps` is what the comparison of a call and the ramp's memory cost: the
-design stops at 3 %. The two forms at rest print one checksum
+design stops at 3 %. Under GCC the loop both run at rest is kept from being vectorized as straight-line
+code (`detail/filter_bank_kernel.h`), which GCC 13 did to one form's copy and not to the other's. The two forms at rest print one checksum
 (`bench.filter_bank_at_rest_is_the_static_form_<shape>`, off the bare-metal keys). Each scenario folds
 the first and last value written each buffer into a checksum.
 

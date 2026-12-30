@@ -24,6 +24,15 @@
 #include "catenae/namespace.h"
 #include "catenae/redesign.h"
 
+// Under GCC the frames at rest are not vectorized as straight-line code. GCC 13 at -O3 takes one form's
+// copy of the loop below so and not the other's: for the host, where the static form then costs less than
+// the moving one at rest, and for the Cortex-M55, where it costs more. No output moves.
+#if defined(__GNUC__) && !defined(__clang__)
+#define CATENAE_FILTER_BANK_REST __attribute__((optimize("no-tree-slp-vectorize")))
+#else
+#define CATENAE_FILTER_BANK_REST
+#endif
+
 CATENAE_BEGIN_NAMESPACE
 
 
@@ -54,8 +63,9 @@ namespace detail {
     /// cannot reach. A function of each form, out of line, which a compiler may copy, as the
     /// crossover's is.
     template <redesign Form, typename T, std::size_t Ch, std::size_t Bands, std::size_t Sections>
-    CATENAE_NOINLINE void filter_bank_rest(const band_section<T>* rows, filter_bank_memory<T, Ch, Bands, Sections>& ic,
-                                           const T* in, T* out, std::size_t frames) noexcept {
+    CATENAE_NOINLINE CATENAE_FILTER_BANK_REST void filter_bank_rest(const band_section<T>*                      rows,
+                                                                    filter_bank_memory<T, Ch, Bands, Sections>& ic,
+                                                                    const T* in, T* out, std::size_t frames) noexcept {
         for (std::size_t b = 0; b < Bands; ++b) {
             std::array<band_section<T>, Sections> words{};
             for (std::size_t s = 0; s < Sections; ++s) {
@@ -117,5 +127,7 @@ namespace detail {
 
 
 CATENAE_END_NAMESPACE
+
+#undef CATENAE_FILTER_BANK_REST
 
 #endif // CATENAE_DETAIL_FILTER_BANK_KERNEL_H

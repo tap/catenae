@@ -1121,12 +1121,12 @@ s_new_bank.take([](const bank_message& next) noexcept {
 ```
 
 So one table on the audio thread serves every design of a bank that moves, beside the mailbox's three.
-`from_table()` checks every section there, `a1` and `a2` held to within four last bits of their row's
-own: 15,031.1 instructions on the host and 15,617.6 on the M4F for 31 bands at three sections, 8.8 and
-16.3 frames of the mono bank (`bank/out/cost-host.txt`, `cost-m4f.txt`). Making the table is the control
-thread's: `from_spec(spec, table)` designs each band twice, once to judge and once to write, 3,720,756
-instructions there on the host, 34 buffers of 64 frames of the mono bank, and 3,767,708 on the M4F, 62
-(MB71).
+`from_table()` checks every section there, `a1` and `a2` held to within four epsilon of their row's own, 4
+to 7 last bits: 15,031.1 instructions on the host and 15,617.6 on the M4F for 31 bands at three sections,
+8.8 and 16.3 frames of the mono bank (`bank/out/cost-host.txt`, `cost-m4f.txt`). Making the table is the
+control thread's: `from_spec(spec, table)` designs each band twice, once to judge and once to write,
+3,720,756 instructions there on the host, 34 buffers of 64 frames of the mono bank, and 3,767,708 on the
+M4F, 62 (MB71).
 
 ### 8.4 What it costs
 
@@ -1157,8 +1157,16 @@ one at rest (section 8, row k):
 | Ramping, 31 bands of 3 sections, mono | 2.38 | 2.44 | 3.50 | 3.25 | 3.86 |
 | The same, stereo | 1.80 | 1.72 | 2.05 | 2.06 | 2.21 |
 
-At rest it adds the comparison, 1,223 to 1,613 instructions a run at 31 mono bands of three sections. A
-ramping frame derives two words a section, which mono pays alone and two channels share.
+At rest it adds the comparison, 1,223 to 1,613 instructions a run at 31 mono bands of three sections. In the
+library GCC 13 at `-O3` vectorized one form's copy of the loop as straight-line code and not the other's,
+and the moving form at rest counted 6.76 % over the static one at that shape on the host, past section 16's
+stop, and 16.83 % under it on the M55. The loop is kept from that under GCC, the maintainer's choice of
+2026-12-30, no output moving, and the library's two shapes stand at 1.70 % (ten bands of one section) and
+1.06 % on the host, 2.18 and 2.33 on the M4F, 2.16 and 2.33 on the M33 and 2.32 and 2.40 on the M55, mono
+(`python3 scripts/icount.py --key KEY --build-dir DIR --plugin PLUGIN --prefix catenae_icount_filter_bank
+--report-only`, the `rest` rows over the `steps`).
+
+A ramping frame derives two words a section, which mono pays alone and two channels share.
 
 ### 8.5 What it refuses, and what a rate holds
 

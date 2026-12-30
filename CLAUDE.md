@@ -1485,7 +1485,9 @@ Its seventh part is written: the filter bank, in `float` and `double`.
 list, its peak 0 dB, band b's channel c its output channel `b * Ch + c`; the bands do not sum to the
 input. `redesign::steps`, its default, runs a new design from the next frame and rests at zero;
 `redesign::ramps` moves each section's `g`, `k` and `m1` linearly over a length that is always
-written, and at rest is the static form bit for bit with contraction off. The designs
+written, and at rest is the static form bit for bit with contraction off; under GCC the loop both run
+at rest is kept from straight-line vectorizing, which had put the moving form 6.76 % over the static one
+on the host against the design's 3 % (the maintainer's choice of 2026-12-30). The designs
 (`catenae/filter_bank_design.h`) are made from a `filter_bank_spec`, a list and how it is read,
 `band_fit::edges`, a band's -3 dB edges where the list puts them and the upper one held at 0.49 of the
 rate, or `band_fit::centre`; by the compiled designer (`src/filter_bank_design.cpp`), for each type and

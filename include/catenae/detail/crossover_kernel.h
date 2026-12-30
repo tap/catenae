@@ -13,7 +13,17 @@
 // the two sides sum to. The two sides' first sections are one section of one input, so one frame of
 // it serves both.
 //
-// Every index is a template argument, so a frame is straight-line code whose offsets are constants.
+// The walk is one for every format. A floating format's words, memory and nodes are the sample's
+// type. In Q4.27 they are the fixed kernel's (svf_kernel.h): the words Q5.26 and Q1.30 in an int32,
+// and the memory and the nodes an int64 with 24 bits below the sample's last, into which the input is
+// shifted; each node is an exact sum rounded once and held to the joint's limit, and a band is
+// rounded half up and saturated once, as it is written.
+//
+// Every index is a template argument, so a frame is straight-line code whose offsets are constants. In
+// Q4.27, whose section is many times a float's instructions, a side that goes on to split at three
+// crossovers or more, as one does from 7 bands, is a function of its own (`subtree`), which moves no
+// bit: in one function a frame of 16 bands of order 8 took Clang minutes and gigabytes to compile under
+// the address and undefined-behaviour sanitizers.
 // The order the sections run in and the layout of the memory are what the crossover's bits and its
 // state are, so both are promised (requirements/crossover.sdoc) and a change to either is one.
 
@@ -30,7 +40,10 @@
 #include "catenae/detail/band_nodes.h"
 #include "catenae/detail/svf_kernel.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 #include "catenae/redesign.h"
+#include "catenae/sample_format.h"
+#include "catenae/shift.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -85,20 +98,25 @@ namespace detail {
         return split_prototype(order) / 2;
     }
 
-    /// The `k` of each of them, the sharpest last.
-    template <typename T, std::size_t Order>
-    constexpr std::array<T, crossover_pairs(Order)> crossover_ks_of() noexcept {
-        std::array<T, crossover_pairs(Order)> ks{};
-        std::size_t                           i = 0;
-        for (T& k : ks) {
-            k = butterworth_k<T>(split_prototype(Order), i);
+    /// The `k` of each of them in S's words, the sharpest last.
+    template <typename S, std::size_t Order>
+    constexpr std::array<svf_word_t<S>, crossover_pairs(Order)> crossover_ks_of() noexcept {
+        std::array<svf_word_t<S>, crossover_pairs(Order)> ks{};
+        std::size_t                                       i = 0;
+        for (svf_word_t<S>& k : ks) {
+            if constexpr (format_traits<S>::is_fixed_point) {
+                k = butterworth_k_word(split_prototype(Order), i);
+            }
+            else {
+                k = butterworth_k<S>(split_prototype(Order), i);
+            }
             ++i;
         }
         return ks;
     }
 
-    template <typename T, std::size_t Order>
-    inline constexpr std::array<T, crossover_pairs(Order)> k_crossover_ks = crossover_ks_of<T, Order>();
+    template <typename S, std::size_t Order>
+    inline constexpr std::array<svf_word_t<S>, crossover_pairs(Order)> k_crossover_ks = crossover_ks_of<S, Order>();
 
     /// The largest `g` a design in T holds: the tangent halfway from its highest corner to the next T
     /// above it. A step of T there moves the tangent by some 50 of its last bits, so the highest
@@ -107,6 +125,10 @@ namespace detail {
     template <typename T>
     inline constexpr T k_crossover_g_high =
         static_cast<T>(std::is_same<T, float>::value ? 31.82059376782597 : 31.820515953774018);
+
+    /// The same in a fixed design's words, whose corners are made in float: float's, in Q5.26.
+    template <>
+    inline constexpr std::int32_t k_crossover_g_high<std::int32_t> = svf_word_of(k_crossover_g_high<float>);
 
     /// Whether `g` is a crossover's above one whose `g` is `below` (0 for the lowest), its words into
     /// `words`: `g`, then each pair's `a1` and `a2`. It is where it is finite, at least `lowest` and
@@ -143,7 +165,7 @@ namespace detail {
         R d;     ///< what the input gives the output
         R most;  ///< a bound on its response's magnitude
         R slope; ///< a bound on its response's derivative in frequency
-        R held;  ///< what its flushed values can hold its node at, with no input
+        R held;  ///< what its flushed values, or its roundings, can hold its node at, with no input
     };
 
     /// Whether two arrays of words are the same bits: an integer copy of each and a compare, with no
@@ -165,9 +187,9 @@ namespace detail {
 
     // --- The tree --------------------------------------------------------------------------------
 
-    /// The tree of `Bands` bands at `Order` in T: its words, its memory, one frame of one channel and
+    /// The tree of `Bands` bands at `Order` in S: its words, its memory, one frame of one channel and
     /// the resting loop.
-    template <typename T, std::size_t Bands, std::size_t Order>
+    template <typename S, std::size_t Bands, std::size_t Order>
     struct crossover_kernel {
         static constexpr std::size_t k_splits   = Bands - 1;                              ///< how many crossovers
         static constexpr std::size_t k_pairs    = crossover_pairs(Order);                 ///< the Butterworth's pairs
@@ -175,10 +197,16 @@ namespace detail {
         static constexpr std::size_t k_allpass  = allpass_section_count(Order);           ///< sections an all-pass
         static constexpr std::size_t k_sections = crossover_sections(Order, 0, k_splits); ///< a channel's
 
-        using split_words = std::array<T, 1 + 2 * k_pairs>;    ///< `g`, then each pair's `a1` and `a2`
-        using words_type  = std::array<split_words, k_splits>; ///< every crossover's, ascending
-        using memory_type = std::array<T, 2 * k_sections>;     ///< one channel's, two values a section
-        using gs_type     = std::array<T, k_splits>;           ///< every crossover's `g`
+        using sample_type = storage_t<S>;                           ///< what the ports carry
+        using word_type   = svf_word_t<S>;                          ///< one word of a crossover
+        using value_type  = svf_state_t<S>;                         ///< a node, and a value of memory
+        using split_words = std::array<word_type, 1 + 2 * k_pairs>; ///< `g`, then each pair's `a1` and `a2`
+        using words_type  = std::array<split_words, k_splits>;      ///< every crossover's, ascending
+        using memory_type = std::array<value_type, 2 * k_sections>; ///< one channel's, two values a section
+        using gs_type     = std::array<word_type, k_splits>;        ///< every crossover's `g`
+
+        static constexpr bool        k_fixed = format_traits<S>::is_fixed_point; ///< whether the words are integers
+        static constexpr std::size_t k_apart = 3; ///< how many crossovers a side has whose tree is out of line there
 
         static_assert(!crossover_has_order(Order)
                           || (split_section_count(Order) == 2 * crossover_pairs(Order)
@@ -186,60 +214,98 @@ namespace detail {
                       "catenae: this tree's sides are its Butterworth's pairs twice, its all-pass those pairs once");
 
         /// A crossover's words from its `g`: one division and two products a pair.
-        static constexpr split_words derive(T g) noexcept {
+        static constexpr split_words derive(word_type g) noexcept {
             split_words words{};
             words[0] = g;
             for (std::size_t i = 0; i < k_pairs; ++i) {
-                const svf_pair<T> derived = svf_derived(g, k_crossover_ks<T, Order>[i]);
-                words[1 + 2 * i]          = derived[0];
-                words[2 + 2 * i]          = derived[1];
+                const svf_pair<word_type> derived = svf_derived(g, k_crossover_ks<S, Order>[i]);
+                words[1 + 2 * i]                  = derived[0];
+                words[2 + 2 * i]                  = derived[1];
             }
             return words;
         }
 
+        /// What a frame of a section gives: every node of a floating one, the advance's of a fixed one.
+        using nodes_type = std::conditional_t<k_fixed, svf_nodes<value_type>, two_pole_nodes<value_type>>;
+
+        /// A sample as the tree's input: in fixed point with the memory's bits below its last.
+        static CATENAE_ALWAYS_INLINE value_type input_of(sample_type x) noexcept {
+            if constexpr (k_fixed) {
+                return shift_left(static_cast<value_type>(x), k_svf_below<S>);
+            }
+            else {
+                return x;
+            }
+        }
+
+        /// A band's value as its sample: in fixed point rounded half up, once, and saturated.
+        static CATENAE_ALWAYS_INLINE sample_type band_of(value_type x) noexcept {
+            if constexpr (k_fixed) {
+                constexpr value_type half = value_type{1} << (k_svf_below<S> - 1);
+                return clamp_sat<sample_type>(shift_right(x + half, k_svf_below<S>));
+            }
+            else {
+                return x;
+            }
+        }
+
         /// One frame of the section of pair I on `x`, its memory the two values at `at`.
         template <std::size_t I>
-        static CATENAE_ALWAYS_INLINE two_pole_nodes<T> tick(const split_words& w, T* at, T x) noexcept {
-            constexpr T             k     = k_crossover_ks<T, Order>[I];
-            svf_pair<T>             ic    = {at[0], at[1]};
-            const two_pole_nodes<T> nodes = two_pole_tick(w[0], k, svf_pair<T>{w[1 + 2 * I], w[2 + 2 * I]}, ic, x);
-            at[0]                         = ic[0];
-            at[1]                         = ic[1];
+        static CATENAE_ALWAYS_INLINE nodes_type tick(const split_words& w, value_type* at, value_type x) noexcept {
+            constexpr word_type  k     = k_crossover_ks<S, Order>[I];
+            svf_pair<value_type> ic    = {at[0], at[1]};
+            const nodes_type     nodes = two_pole_tick(w[0], k, svf_pair<word_type>{w[1 + 2 * I], w[2 + 2 * I]}, ic, x);
+            at[0]                      = ic[0];
+            at[1]                      = ic[1];
             return nodes;
+        }
+
+        /// What a side takes of the section of pair I on `x`: the high side its high node, the low side
+        /// its low one.
+        template <bool High, std::size_t I>
+        static CATENAE_ALWAYS_INLINE value_type side_of(value_type x, const nodes_type& nodes) noexcept {
+            if constexpr (High) {
+                return two_pole_high(k_crossover_ks<S, Order>[I], x, nodes);
+            }
+            else {
+                static_cast<void>(x);
+                return two_pole_low(nodes);
+            }
         }
 
         /// A side's sections from J on, the low side taking each one's low node and the high side its
         /// high one; `at` is the memory of section J.
         template <bool High, std::size_t J>
-        static CATENAE_ALWAYS_INLINE T side_from(const split_words& w, T* at, T x) noexcept {
+        static CATENAE_ALWAYS_INLINE value_type side_from(const split_words& w, value_type* at, value_type x) noexcept {
             if constexpr (J >= k_side) {
                 static_cast<void>(w);
                 static_cast<void>(at);
                 return x;
             }
             else {
-                const two_pole_nodes<T> nodes = tick<J % k_pairs>(w, at, x);
-                return side_from<High, J + 1>(w, at + 2, High ? nodes.high : nodes.low);
+                const nodes_type nodes = tick<J % k_pairs>(w, at, x);
+                return side_from<High, J + 1>(w, at + 2, side_of<High, J % k_pairs>(x, nodes));
             }
         }
 
         /// A crossover's all-pass from its section A on; `at` is the memory of section A.
         template <std::size_t A>
-        static CATENAE_ALWAYS_INLINE T allpass_from(const split_words& w, T* at, T x) noexcept {
+        static CATENAE_ALWAYS_INLINE value_type allpass_from(const split_words& w, value_type* at,
+                                                             value_type x) noexcept {
             if constexpr (A >= k_allpass) {
                 static_cast<void>(w);
                 static_cast<void>(at);
                 return x;
             }
             else {
-                constexpr T k = k_crossover_ks<T, Order>[A];
+                constexpr word_type k = k_crossover_ks<S, Order>[A];
                 return allpass_from<A + 1>(w, at + 2, two_pole_allpass(k, x, tick<A>(w, at, x)));
             }
         }
 
         /// The all-passes of the crossovers `[From, To)`, in ascending order, their memory at `at`.
         template <std::size_t From, std::size_t To>
-        static CATENAE_ALWAYS_INLINE T allpasses(const words_type& w, T* at, T x) noexcept {
+        static CATENAE_ALWAYS_INLINE value_type allpasses(const words_type& w, value_type* at, value_type x) noexcept {
             if constexpr (From >= To) {
                 static_cast<void>(w);
                 static_cast<void>(at);
@@ -255,33 +321,55 @@ namespace detail {
         /// the high side's others, the low side's all-passes, the high side's, the tree of the low
         /// side and the tree of the high one.
         template <std::size_t Lo, std::size_t Hi>
-        static CATENAE_ALWAYS_INLINE void node(const words_type& w, T* at, T x, T* out, std::size_t stride) noexcept {
+        static CATENAE_ALWAYS_INLINE void node(const words_type& w, value_type* at, value_type x, sample_type* out,
+                                               std::size_t stride) noexcept {
             if constexpr (Lo >= Hi) {
                 static_cast<void>(w);
                 static_cast<void>(at);
-                out[Lo * stride] = x;
+                out[Lo * stride] = band_of(x);
             }
             else {
                 constexpr std::size_t mid    = crossover_middle(Lo, Hi);
                 constexpr std::size_t inside = 2 * crossover_sections(Order, Lo, mid); // a constant, not a call a frame
-                T* const              lows   = at + 2;
-                T* const              highs  = lows + 2 * (k_side - 1);
-                T* const              above  = highs + 2 * (k_side - 1);
-                T* const              below  = above + 2 * k_allpass * (Hi - mid - 1);
-                T* const              left   = below + 2 * k_allpass * (mid - Lo);
-                T* const              right  = left + inside;
-                const two_pole_nodes<T> shared = tick<0>(w[mid], at, x);
-                const T low  = allpasses<mid + 1, Hi>(w, above, side_from<false, 1>(w[mid], lows, shared.low));
-                const T high = allpasses<Lo, mid>(w, below, side_from<true, 1>(w[mid], highs, shared.high));
-                node<Lo, mid>(w, left, low, out, stride);
-                node<mid + 1, Hi>(w, right, high, out, stride);
+                value_type* const     lows   = at + 2;
+                value_type* const     highs  = lows + 2 * (k_side - 1);
+                value_type* const     above  = highs + 2 * (k_side - 1);
+                value_type* const     below  = above + 2 * k_allpass * (Hi - mid - 1);
+                value_type* const     left   = below + 2 * k_allpass * (mid - Lo);
+                value_type* const     right  = left + inside;
+                const nodes_type      shared = tick<0>(w[mid], at, x);
+                const value_type      low =
+                    allpasses<mid + 1, Hi>(w, above, side_from<false, 1>(w[mid], lows, side_of<false, 0>(x, shared)));
+                const value_type high =
+                    allpasses<Lo, mid>(w, below, side_from<true, 1>(w[mid], highs, side_of<true, 0>(x, shared)));
+                subtree<Lo, mid>(w, left, low, out, stride);
+                subtree<mid + 1, Hi>(w, right, high, out, stride);
             }
         }
 
-        /// One frame of one channel: the input `x` to the Bands bands at `out[b * stride]`.
-        static CATENAE_ALWAYS_INLINE void frame(const words_type& w, memory_type& ic, T x, T* out,
+        /// The tree over a side's crossovers: in fixed point, from k_apart of them, a function of its own.
+        template <std::size_t Lo, std::size_t Hi>
+        static CATENAE_ALWAYS_INLINE void subtree(const words_type& w, value_type* at, value_type x, sample_type* out,
+                                                  std::size_t stride) noexcept {
+            if constexpr (k_fixed && Hi >= Lo + k_apart) {
+                node_apart<Lo, Hi>(w, at, x, out, stride);
+            }
+            else {
+                node<Lo, Hi>(w, at, x, out, stride);
+            }
+        }
+
+        /// The same, out of line.
+        template <std::size_t Lo, std::size_t Hi>
+        static CATENAE_NOINLINE void node_apart(const words_type& w, value_type* at, value_type x, sample_type* out,
                                                 std::size_t stride) noexcept {
-            node<0, k_splits>(w, ic.data(), x, out, stride);
+            node<Lo, Hi>(w, at, x, out, stride);
+        }
+
+        /// One frame of one channel: the input `x` to the Bands bands at `out[b * stride]`.
+        static CATENAE_ALWAYS_INLINE void frame(const words_type& w, memory_type& ic, sample_type x, sample_type* out,
+                                                std::size_t stride) noexcept {
+            node<0, k_splits>(w, ic.data(), input_of(x), out, stride);
         }
 
         /// `frames` frames of Ch channels at rest, a channel at a time: the words and that channel's
@@ -289,13 +377,13 @@ namespace detail {
         /// of each form, out of line, which a compiler may copy: inlined into `run` it costs a
         /// Cortex-M up to 69 % more in a chain.
         template <std::size_t Ch, redesign Form>
-        static CATENAE_NOINLINE void rest(const words_type& words, std::array<memory_type, Ch>& ic, const T* in, T* out,
-                                          std::size_t frames) noexcept {
+        static CATENAE_NOINLINE void rest(const words_type& words, std::array<memory_type, Ch>& ic,
+                                          const sample_type* in, sample_type* out, std::size_t frames) noexcept {
             const words_type w = words;
             for (std::size_t c = 0; c < Ch; ++c) {
-                memory_type m    = ic[c];
-                const T*    from = in + c;
-                T*          to   = out + c;
+                memory_type        m    = ic[c];
+                const sample_type* from = in + c;
+                sample_type*       to   = out + c;
                 for (std::size_t f = 0; f < frames; ++f) {
                     frame(w, m, *from, to, Ch);
                     from += Ch;

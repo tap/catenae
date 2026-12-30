@@ -1603,6 +1603,9 @@ What the fifth pull request builds, at LR4 and LR8 alone:
 - The tree of section 5.3 over `svf`'s fixed kernel with int64 states, 24 bits below the sample's last. A
   node is formed exactly, rounded once and held at what one section may hand the next; a band is rounded half up
   and saturated once, at the port.
+  A side that still splits at three crossovers or more is a function of its own there, so from 7 bands: forced
+  into one, 16 bands of LR8 took Clang 476 s and 6.4 GB under the address sanitizer, and take 21 s and 0.5 GB so. Up
+  to 6 bands the code is the model's, and at 8 it counts from 6.2 % fewer instructions to 1.5 % more.
 - The designer works in `float`, rounds each `g` to Q5.26 and derives `a1` and `a2` from the word in integers. It does not
   count the sums of magnitudes and refuse, as `svf`'s does: over a tree's nodes that took 25 million
   instructions at four bands of LR4 and 12,358 million at ten of LR8 (the audit's `rest`, I). Its exact tail is from

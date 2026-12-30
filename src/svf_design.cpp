@@ -689,32 +689,12 @@ namespace detail {
         // damping is taken from the integers exactly, and the forms of the tails then run in
         // float from it, with the two roundings of a frame where a float frame has its flushes.
 
-        /// 2^-26 and 2^-30: what a row's word and a1's are worth.
-        constexpr float k_row_lsb  = 1.490116119384765625e-8f;
-        constexpr float k_pair_lsb = 9.31322574615478515625e-10f;
-
         /// The frames the count adds before it carries a partial sum into its total, so that no
         /// sum of millions of terms is made one term at a time.
         constexpr std::size_t k_count_block = 4096;
 
         /// 2^-100: below it the count takes a state as 0.
         constexpr float k_count_floor = 7.88860905e-31f;
-
-        /// x rounded to the nearest integer, a tie to the even one, for x of magnitude below 2^31:
-        /// the truncation and what it left, each exact.
-        std::int64_t nearest(float x) noexcept {
-            const auto  whole = static_cast<std::int64_t>(x);
-            const float rest  = x - static_cast<float>(whole);
-            const bool  odd   = whole % 2 != 0;
-            // Past a half, away; at a half exactly, the one of the two that is even.
-            if (rest > 0.5f || (!(rest < 0.5f) && odd)) {
-                return whole + 1;
-            }
-            if (rest < -0.5f || (!(rest > -0.5f) && odd)) {
-                return whole - 1;
-            }
-            return whole;
-        }
 
         /// A float row's words, each rounded to Q5.26, a high shelf's m2 then 1 less its m0, so
         /// that its gain at DC is 1 in the words; false where a word's magnitude is 32 or more,
@@ -728,7 +708,7 @@ namespace detail {
                 if (!(magnitude(row[j]) < 32.0f)) {
                     return false;
                 }
-                w[j] = nearest(row[j] * 67108864.0f);
+                w[j] = nearest<std::int64_t>(row[j] * 67108864.0f);
             }
             if (response == svf_response::high_shelf) {
                 w[4] = std::int64_t{k_svf_row_one} - w[2];
@@ -755,11 +735,9 @@ namespace detail {
             for (std::size_t j = 0; j < 5; ++j) {
                 out.row[j] = static_cast<float>(words[j]) * k_row_lsb;
             }
-            out.pair[0]             = static_cast<float>(pair[0]) * k_pair_lsb;
-            out.pair[1]             = static_cast<float>(pair[1]) * k_pair_lsb;
-            const std::int64_t half = (std::int64_t{k_svf_pair_one} - pair[0]) * std::int64_t{k_svf_row_one}
-                                      - static_cast<std::int64_t>(words[0]) * pair[1];
-            out.h = static_cast<float>(half) * (k_row_lsb * k_pair_lsb);
+            out.pair[0] = static_cast<float>(pair[0]) * k_pair_lsb;
+            out.pair[1] = static_cast<float>(pair[1]) * k_pair_lsb;
+            out.h       = half_damping_of(words[0], pair[0], pair[1]);
             return out;
         }
 
@@ -808,9 +786,8 @@ namespace detail {
             const span<const section_numbers<float>> sections(all.data(), words.size());
             // From 180 2^(word - 8) of a state's last bit to 2^(below - 10) of it, the word's bits
             // being below + headroom + storage - 1: ln 180 + (headroom + storage + 1) ln 2.
-            constexpr float ln_180        = 5.19295685f;
-            const auto      doublings     = static_cast<float>(format.headroom + format.storage + 1);
-            numbers.tail_frames           = tail_for(sections, ln_180 + doublings * (2.0f * k_half_ln_two<float>));
+            const auto doublings          = static_cast<float>(format.headroom + format.storage + 1);
+            numbers.tail_frames           = tail_for(sections, k_ln_180 + doublings * (2.0f * k_half_ln_two<float>));
             numbers.practical_tail_frames = tail_for(sections, k_practical_nepers<float>);
         }
 
@@ -1090,7 +1067,7 @@ namespace detail {
             const float  rest  = x - static_cast<float>(whole);
             std::int64_t w     = whole;
             if (how == rounding::nearest) {
-                w = nearest(x);
+                w = nearest<std::int64_t>(x);
             }
             else if (how == rounding::up && rest > 0.0f) {
                 w = whole + 1;

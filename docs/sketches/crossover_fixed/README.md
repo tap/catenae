@@ -32,6 +32,7 @@ numbers first and asks what is to be done.
 | `rest.cpp` | The most each kind of node reaches at rest, over layouts and climbs. |
 | `climb.cpp` | The search for the worst move from one design to another, by a step or over a ramp, made once or by turns, two designs at one spacing or a cycle of up to five: four climbs a kind of node, one from random corners, doubled until a doubling moves nothing by 1 % or the most `measure.sh` gives it. In `float`, for its speed. |
 | `lin.py`, `peaks.py` | Those moves worked again in `double` over the words the kernel runs (numpy), with a list of goals beside them; the moves by turns, until they settle; what the frame of a step can come to at all; and the worst inputs played through `model.py`. |
+| `witness.py` | Four moves of seven and ten designs that pass where `climb.cpp`'s five do not, met by another search and worked again in `double`. |
 | `held.cpp` | Inputs searched for the largest state in the integers themselves, their limits on, as a design is set once and by turns. |
 | `floor.cpp` | The error, the sum's flatness, a quiet tone, constants, tails and rest, beside `long double`. |
 | `cost.cpp`, `CMakeLists.txt`, `cost.sh` | The stage's instructions, counted by `scripts/icount.py` beside the library's `float` rows. |
@@ -71,7 +72,7 @@ in `out/` and in `reading.md`, for the sixth.
   are, five at most, and how long each is held, no less than a spacing; it looks at 2,048 frames, and `turn` works
   its moves again to 8,192. It is longest at the counts next to the limits, and hardly past its list at the high
   ones. It gains by jumps, so **a count of bands from which turns pass is one at the least**, and what is under it
-  is not shown to hold. A spacing of 3 frames was climbed for LR8 at 5 and 6 bands alone. `some not settled` says
+  is not shown to hold: `witness` has moves of more designs that pass at fewer. A spacing of 3 frames was climbed for LR8 at 5 and 6 bands alone. `some not settled` says
   that a move tried, between low corners, was still settling after 8,192 frames.
 - **The joint** is what a section hands on, before its limit; **the state**, the larger of a section's two.
 - **The error over its own words** is what the integers lose, and **over the exact corners** what the words

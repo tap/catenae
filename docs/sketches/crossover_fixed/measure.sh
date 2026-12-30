@@ -7,7 +7,7 @@
 #
 # All of it takes some hours, the climbs most of them: `step`, `caps`, `ramp`, `turn`, `play` and `held` work again
 # the moves that the `climb-*` of out/ found. `cost` needs the Arm toolchain, qemu-system-arm and PLUGIN (cost.sh);
-# peaks.py needs numpy.
+# peaks.py and witness.py need numpy.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "${1:?a scratch directory}"
@@ -17,7 +17,7 @@ shift
     climb-caps-lr8 climb-ramp-lr4 climb-ramp-lr8 climb-turn-lr4 climb-turn-lr8 climb-turn-caps-lr4 \
     climb-turn-caps-lr8 climb-turn-ramp-lr4 climb-turn-ramp-lr8 climb-cycle-lr4 climb-cycle-lr8 climb-cycle-caps-lr4 \
     climb-cycle-caps-lr8 climb-cycle-ramp-lr4 climb-cycle-ramp-lr8 step-lr4 step-lr8 held held-turn first-lr4 \
-    first-lr8 caps-lr4 caps-lr8 ramp-lr4 ramp-lr8 turn-lr4 turn-lr8 play-lr4 play-lr8 error ramped \
+    first-lr8 caps-lr4 caps-lr8 ramp-lr4 ramp-lr8 turn-lr4 turn-lr8 witness play-lr4 play-lr8 error ramped \
     flat quiet settle tails cost cost-ipa mutants rest-lr12 rest-lr16 climb-step-lr12 climb-step-lr16 \
     step-lr12 step-lr16 ramp-lr12 error-lr12 error-lr16 tails-lr12 tails-lr16
 counts="2 3 4 5 6 7 8 9 10 11 12 13 14 15 16"
@@ -124,6 +124,7 @@ for name in "$@"; do
     cost) set -- ./cost.sh "$bin/cost" host m4f m4-softfp m33 m55 ;;
     cost-ipa) set -- env CXXFLAGS="-fno-ipa-cp -fno-ipa-sra" \
         ROWS="$(printf 'sketch_icount_lr4_2_%s_q4_27 ' steps rest mono_steps mono_rest)" ./cost.sh "$bin/ipa2" host ;;
+    witness) set -- python3 witness.py ;;
     mutants) set -- python3 mutants.py "$bin/kernel.lines" ;;
     *) exit 2 ;;
     esac

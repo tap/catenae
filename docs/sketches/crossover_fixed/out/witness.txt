@@ -1,0 +1,5 @@
+a joint's limit is 1024 for a signal within 1.0, a state's 2880
+LR8 at 5 bands, from 0.49, 16 frames or more apart, 10 designs: state 1410.0 at frame 155, joint 1100.7 at frame 181
+LR8 at 4 bands, from 0.49, every frame, 7 designs: state 1299.9 at frame 29, joint 1299.9 at frame 29
+LR4 at 6 bands, from 0.49, every frame, 7 designs: state 1278.5 at frame 29, joint 1278.4 at frame 30
+LR8 at 13 bands, from 0.4535, 16 frames or more apart, 10 designs: state 815.9 at frame 166, joint 1521.2 at frame 167

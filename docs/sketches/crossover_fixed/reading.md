@@ -18,34 +18,32 @@ design or move, and over all of them **the largest met, no bound**.
   lowest, one of them at times kept high. Within 1.0 a joint passes from 12 bands of LR4 (1,134; 11 come within 0.2 %
   of it, so are not safe) and 7 of LR8 (1,094), and reaches 1,576 and 2,932 at 16. For a signal that fills Q4.27 it
   passes from 2 bands, 101 and 190 (`step-lr4`, `step-lr8`).
-- **Designs set again before the last move has died away add up**, and a host sets one a call. The table says from how
-  many bands a joint passes within 1.0, over cycles of up to five designs at any spacing no closer than the one named.
-  Each count is *at the least*: a longer search may find fewer, so none under it is safe (`turn-lr4`, `turn-lr8`).
+- **Designs set again before the last move has died away add up**, and a host sets one a call. At 128 frames apart or
+  more no node met passes one step's figure by over 4 %, and at 64 by over 18 %. Closer than that a joint passes within
+  1.0 from few bands, and each longer search has found fewer, so no count is safe (`turn-lr4`, `turn-lr8`, `witness`):
 
   | No closer than | LR4 | LR8 |
   |---|---|---|
-  | one step alone | 12 | 7 |
+  | one step alone | 12 bands | 7 |
   | 128 frames | 12; at 11 it comes to 1,024.0 | 7 |
-  | 64 frames | 11 | 7; at 6 it comes to 943 |
-  | 32 frames | 9; at 8 it comes to 999 | 6 |
-  | 16 frames | 7 | 6 |
-  | 1 frame | 7; at 6 it comes to 951 | 5; at 4 it comes to 997 |
+  | 16 frames | 7 or fewer | 5 or fewer |
+  | 1 frame | 6 or fewer | 4 or fewer |
 
-  At 128 frames no node met passes one step's by over 4 %, at 64 by over 18 %. Every frame, joints come to 19,949 and
-  60,844.
+Every frame, joints come to 19,949 and 60,844.
 - **The joint's limit shields the states from one step, not from turns.** In the integers, inputs within 1.0 searched
   for it bring a state to 1,977 at most after one step (`held`). With a design every frame it comes to its own limit,
   from 9 bands of LR4 and 7 of LR8; at 16 frames or more, to 2,136 (`held-turn`).
 - **From 20 kHz at 48 kHz (0.4167 of the rate) or lower**, neither a step nor turns at 16 frames or more were met
-  passing for a signal within 1.0: the largest joints are 188 and 403. A design every frame passes, from 11 bands of
-  LR4 and 7 of LR8 at the least. A signal that fills Q4.27 passes after one step from 7 and 4 (`caps-*`, `turn-*`).
-- **From 20 kHz at 44.1 kHz (0.4535)**, a step comes to 338 and 628. Turns at 16 frames pass at 16 bands of LR8
-  (1,058), and every frame from 8 bands of LR4 and 7 of LR8. A signal that fills Q4.27 passes after one step from 5
-  and 3.
-- **In a ramp from the top**, 64 frames still pass within 1.0, from 16 bands of LR4 (1,030) and 10 of LR8 (1,163).
-  Over 480 none met does, set once or again at 16 frames or more: the largest joints are 23 and 142. For a signal that
-  fills Q4.27, 480 frames hold LR4 (a state of 137) but not LR8 from 9 bands, 198 there and 403 at 16 (`ramp-*`,
-  `turn-*`).
+  passing for a signal within 1.0: the largest joints kept are 188 and 403, and a longer search came nearer and did not
+  pass. A design every frame passes, from 11 bands of LR4 and 7 of LR8 or fewer. A signal that fills Q4.27 passes after
+  one step from 7 and 4 (`caps-*`, `turn-*`).
+- **From 20 kHz at 44.1 kHz (0.4535)**, a step comes to 338 and 628. Turns at 16 frames pass from 13 bands of LR8 or
+  fewer (1,521, `witness`), and every frame from 8 bands of LR4 and 7 of LR8 or fewer. A signal that fills Q4.27 passes
+  after one step from 5 and 3.
+- **In a ramp from the top**, 64 frames still pass within 1.0, from 16 bands of LR4 (1,030) and 10 of LR8 (1,163). Over
+  480 none met does, set once or again at 16 frames or more: the largest joints are 23 and 142. For a signal that fills
+  Q4.27, 480 frames hold LR4 (a state of 137, a little more when set again) but not LR8 from 9 bands, 198 there and 403
+  at 16 (`ramp-*`, `turn-*`).
 
 Steps, and ramps from 0.49, are climbed until a climb twice as long moves nothing by 1 %; turns less far, at high counts
 hardly past a list (`climb-*`). The one bound proven is of a step's first frame (`first-*`); the largest joints come
@@ -64,7 +62,7 @@ later. A designer cannot refuse any of this, which hangs on the designs before.
 - **The bands sum flat** within 0.0007 dB, `float`'s within 0.020 (`flat`). A 20 Hz tone at -120 dB on a constant of 0.5
   passes within 0.02 dB, where `float` loses 7 dB or all of it (`quiet`). Silence reaches 0 (`settle`, `tails`).
 - **The sum of LR8 can pass 16.0 at rest from 10 bands**, 16.6 there and 21.6 at 16, and is made with a Limit, as MC39
-  has it. LR4's comes to 15.4 at 16, too near to promise (`rest-lr4`, `rest-lr8`).
+  has it. LR8's at 9 bands comes to 15.75 and LR4's at 16 to 15.4, too near to promise (`rest-lr4`, `rest-lr8`).
 - **It is dear.** Four stereo bands of LR4 at rest take 4,177 instructions a frame on the M4F, 16.8 times `float`'s,
   and 4,684 in a ramp: 200 million a second at 48 kHz. An M4 with no FPU takes a third of `float`'s (`cost`).
 - **Section 16's 3 % may be passed on the host.** It is worded for 64 frames in a chain; the sketch counts the stage
@@ -75,23 +73,20 @@ later. A designer cannot refuse any of this, which hangs on the designs before.
 ## Choices
 
 1. **A move that passes the limits.** (a) The kernel holds it, as in `svf`. The page says to ramp over 480 frames; a
-   Limit gives one step's figures, the largest met, and says that steps closer than 128 frames add up, with nothing
-   promised of them. The static form, with no ramp, has that Limit alone. (b) The fixed form has a least ramp, near
-   480 frames, 64 being too few: a jump is lost at every count. (c) The highest corner comes down: designs that stand
-   still lose the top. *Recommended: (a): turns change what the Limit says, and the ramp it points to stands up to
-   them.*
-2. **A ramp's `a1`.** (a) Two Newton steps from the frame before's, as section 11 has it. (b) The static form's
-   quotient in every frame: closer (1.001 last bits against 1.177, `reciprocal`), at most 3.4 % dearer on a Cortex-M
-   key (`cost`), and section 5.4's promise, a ramping frame the static form of its words, holds. It amends section 11.
-   *Recommended: (b).*
-3. **The residue.** (a) The closed form: 0 in the layouts run from 100 Hz up, and at the lowest corners up to 9 last
-   bits at LR4 and 212 at LR8 (-116 dB) that no run met (`settle`, `tails`). (b) 0 always, which nothing proves.
-   *Recommended: (a).*
-4. **q15 and q31** (MB66). q31's kernel would hold every node at rest, but its port has one full scale and a band
-   reaches 14. q15's limits, 45 and 16, are passed at rest by states from 7 bands of LR4 and 2 of LR8. (a) Neither
-   compiles, and the message says to convert. (b) q31 with ports scaled down, a new contract. *Recommended: (a).*
-5. **The input the Limits speak of.** (a) A signal within 1.0, with the figures for 16.0 beside. (b) 16.0 alone, where
-   a band's own port clips first. *Recommended: (a).*
+Limit gives one step's figures, the largest met, and says that steps closer than 128 frames add up, with no count named
+and nothing promised of them. The static form, with no ramp, has that Limit alone. (b) The fixed form has a least ramp,
+near 480 frames, 64 being too few: a jump is lost at every count. (c) The highest corner comes down: designs that stand
+still lose the top. *Recommended: (a): turns change what the Limit says, and the ramp it points to stands up to them.*
+2. **A ramp's `a1`.** (a) Two Newton steps from the frame before's, as section 11 has it. (b) The static form's quotient
+in every frame: closer (1.001 last bits against 1.177, `reciprocal`), at most 3.4 % dearer on a Cortex-M key (`cost`),
+and section 5.4's promise, a ramping frame the static form of its words, holds. It amends section 11. *Recommended:
+(b).* 3. **The residue.** (a) The closed form: 0 in the layouts run from 100 Hz up, and at the lowest corners up to 9
+last bits at LR4 and 212 at LR8 (-116 dB) that no run met (`settle`, `tails`). (b) 0 always, which nothing proves.
+*Recommended: (a).* 4. **q15 and q31** (MB66). q31's kernel would hold every node at rest, but its port has one full
+scale and a band reaches 14. q15's limits, 45 and 16, are passed at rest by states from 7 bands of LR4 and 2 of LR8. (a)
+Neither compiles, and the message says to convert. (b) q31 with ports scaled down, a new contract. *Recommended: (a).*
+5. **The input the Limits speak of.** (a) A signal within 1.0, with the figures for 16.0 beside. (b) 16.0 alone, where a
+band's own port clips first. *Recommended: (a).*
 
 ## Apart: orders 12 and 16, for the sixth pull request
 

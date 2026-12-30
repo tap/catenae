@@ -1313,23 +1313,29 @@ entry's event sent to its state between calls (CAT-CAPI-012, `send()` in the bri
 cancellers' feedback notebook drives as a host does; catenae's own manifest has none, and the
 consumer's project's `delayed` pins it from C, from Python and against its chain
 (`tests/consumer/tests/test_capi.cpp`). Every manifest's sections take one more argument, `E`, after the MIDI queue's `Q`.
-**Pitch** (D73, the maintainer's choice of 2026-12-23 on issue 132, numbered when it lands): a pitch
-detector is catenae's, an analyzer beside `autocorrelation` by a design of its own, YIN the first
-(D75, below); a pitch shifter (TD-PSOLA, a phase vocoder with its LPC envelope) is a
-library's, written on the public surface, as the charter had a process with its own framing.
+**Pitch** (D73, the maintainer's choices of 2026-12-23 and 2026-12-30 on issue 132, numbered when it
+lands): a pitch shifter (TD-PSOLA, a phase vocoder with its LPC envelope) is a library's, written on
+the public surface, as the charter had a process with its own framing, and a pitch detector is that
+library's too, the choice of 2026-12-30, which replaces the earlier one that it was catenae's:
+`tap/catinuum`, a library for pitch and time, on catenae as catedyn and cat-af are, its repository
+made that day and its work not begun, its first pull request YIN by D75's design (below).
 `PLAN.md` section 13 has what a reading of DspTap's three found such a library to meet (no unit
 for a transposition, issue 133; no control at or after a segmented stage; an LPC that reads the
 segment in time).
-**CP**, the detector (D75, numbered when it lands), comes before C9: `yin<S, Ch, Longest, Hop,
+**The detector** (D75) is designed and is not catenae's to build: `yin<S, Ch, Longest, Hop,
 Window>`, steps 1 to 5 of de Cheveigné and Kawahara with the period read by a 16-lag sinc, behind a
 chain of the caller's that brings any rate near 12 kHz. Its design is `docs/design/yin.md` (the
-maintainer's Y1 to Y12 of 2026-12-26 and 2026-12-27), over a throwaway sketch
-(`docs/sketches/yin/`), read twice (`docs/audits/2026-12-26-yin-design.md`) and revised by what was
-found, and the maintainer decided it on 2026-12-27. **No code of it is written until the maintainer
-says that a reading by someone qualified is done**, which includes looking up FR 2825505 at its
-register. Its four pull requests are in CP's row.
-Its first part is written, and did not wait: the analyzer contract's mend, the maintainer's choice
-of 2026-12-26: an analyzer that declares a public type named as a stage's backing, `controls` or
+maintainer's Y1 to Y12 of 2026-12-26 and 2026-12-27, and Y13 and Y14 of 2026-12-30, the move and
+the detector cleared), over a
+throwaway sketch (`docs/sketches/yin/`), read twice (`docs/audits/2026-12-26-yin-design.md`) and
+revised by what was found, and the maintainer decided it on 2026-12-27. The design, its sketch and its audit stay here
+as the record until catinuum's first pull request takes them, and C9 does not wait for the
+detector. No code of it was to be written, here or in catinuum, until the
+maintainer said that a reading by someone qualified was done, which included looking up FR 2825505
+at its register; **on 2026-12-30 he said that the detector is cleared, and its code may be written,
+in catinuum.** The partitioned FIR's hold (CV, below) is its own and is not changed by it.
+**CP** is what of it was catenae's, and is done: the analyzer contract's mend, the maintainer's
+choice of 2026-12-26: an analyzer that declares a public type named as a stage's backing, `controls` or
 `key_port`, or a `hop_frames` of 0, does not compile, each with its own message, and its hop and
 window are constants (CAT-ANALYZER-004 and 005); its results are the same bits under any split and
 over whatever its storage held (CAT-ANALYZER-006 and 007); a tap over an analyzer that rests at zero
@@ -1812,7 +1818,8 @@ junction, mailbox, exchange and analyzer contract pages, the glossary, the card 
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
 `oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `midi.md`, the MIDI queue's, D69's;
 `breakout.md`, CB's plan; `caller_storage.md`, D67's; `feedback_delay.md`, D68's; `taps.md`, D72's;
-`partitioned_fir.md`, D74's, and `steady.md`, the change to `steady` ahead of it; `yin.md`, D75's;
+`partitioned_fir.md`, D74's, and `steady.md`, the change to `steady` ahead of it; `yin.md`, D75's,
+which catinuum takes;
 `multiband.md`, D76's),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).

@@ -1840,6 +1840,28 @@ analyzer, a vocoder, designed after the bank and with it where its home is, a gr
 bell a band with its gains solved, once the patent the maintainer named is read, and a key into a
 band, in the bands' own layout, designed with catedyn's ducker.
 
+**Spatial audio and arrays of microphones** (the maintainer's choice of 2026-12-30, on what the
+bands of D76 can serve). Two items are on the roadmap. Neither is designed, has a milestone, or is
+asked of C9.
+
+- *An ambisonic decoder*, an example first. A decoder whose matrix differs below and above a
+  crossover needs its two bands in phase, which `crossover` promises at an even order, and a matrix
+  a band, which `each_band` runs, a band's channels out not being held to its channels in:
+  `crossover<float, 4, 2> | each_band<mix<float, 4, 8>, mix<float, 4, 8>> | band_sum<float, 8, 2>`
+  compiles, first order to eight loudspeakers. What is to be designed is the matrices, for a layout
+  of loudspeakers and from published literature. A sound field's rotation and the near field's
+  correction come after it, and whether any of it is a stage of this library's, or of a library
+  written on it, is that design's question.
+- *A complex filter bank at a reduced rate.* `filter_bank`'s bands are real and at the full rate, so
+  each costs what a filter of the whole signal does, and has no phase to weigh one microphone against
+  another by. A bank of complex bands, each at a fraction of the rate, with a synthesis bank to match
+  and its aliasing stated, is what an adaptive beamformer needs, and a canceller that works in bands.
+  Its design weighs it first against `stft` and `istft`, which give complex bins already: the
+  cancellers' sketch over them held 15.0 to 18.3 dB of suppression at a segment of 512 frames, 39.3
+  to 40.4 at 1,024 and 42.0 to 42.5 at 2,048, where the canceller itself holds 41.7 to 42.7, its
+  output 256, 768 and 1,792 frames late (section 10.2's record in `docs/design/cancellers.md`, on
+  the branch `AEC`, D71). So what such a bank has to bring is that depth at less delay.
+
 **Getting started** (D70) leaves these open. The sound card: he ran `tutorial/live.cpp` on macOS, through CoreAudio, on
 2026-12-23, and it plays; on Windows and Linux it is compiled, on a push to main, and its
 callback has run on neither. The change by which a generator's

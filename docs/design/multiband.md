@@ -1838,8 +1838,8 @@ equaliser's.
   the M33, and 2.43 % for the bank, on the M55. In Q4.27 the model counts the stage called bare, at most 0.3 %
   over on every Cortex-M key and on the host 7.7 % in mono and 5.7 % in stereo at two bands, or 0.2 % where GCC
   may not clone a call (`docs/sketches/crossover_fixed/out/cost.txt`, `cost-ipa.txt`). In a chain, as the stop is
-  worded, the ratchet's rows stand at most 0.18 % over, on the host and four Cortex-M keys (`scripts/icount.py` over
-  `crossover_rest_*_q4_27` and `crossover_steps_*_q4_27`), `hexagon`'s waiting for its Bench run.
+  worded, the ratchet's rows stand at most 0.19 % over, on the six keys (Bench run 52806836737, `scripts/icount.py` over
+  `crossover_rest_*_q4_27` and `crossover_steps_*_q4_27`).
 - A crossover's ramp above 2.44 times its rest in stereo or 2.25 in mono, in a chain, at a shape that has a
   row, on Hexagon or on a compiler not counted here, by the same count: a call of 64 frames with the ramp's last
   at rest, the harness counted. The loop was left on the figures of section 5.7 (MB43),

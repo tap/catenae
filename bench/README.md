@@ -1202,11 +1202,11 @@ Probe `crossover`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `image.bss` | 3,856 / 4,032 | 3,856 / 4,032 | 3,856 / 4,032 | 3,856 / 4,032 | 3,124 / 3,264 |
 | `image.data` | 1,420 / 1,472 | 1,420 / 1,472 | 1,420 / 1,472 | 1,420 / 1,472 | 52 / 64 |
 | `image.rodata` | 1,152 / 1,216 | 1,144 / 1,216 | 1,144 / 1,216 | 1,732 / 1,792 | 1,072 / 1,152 |
-| `image.text` | 22,616 / 23,296 | 18,136 / 18,688 | 17,900 / 18,496 | 17,156 / 17,728 | 26,396 / 27,200 |
+| `image.text` | 22,680 / 23,424 | 18,200 / 18,752 | 17,952 / 18,496 | 17,208 / 17,728 | 26,460 / 27,264 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| `core.text` | 3,734 / 3,904 | 3,098 / 3,200 | 3,078 / 3,200 | 3,098 / 3,200 | 4,088 / 4,224 |
+| `core.text` | 3,766 / 3,904 | 3,150 / 3,264 | 3,130 / 3,264 | 3,150 / 3,264 | 4,148 / 4,288 |
 | `unit.bss` | 2,840 / 2,944 | 2,840 / 2,944 | 2,840 / 2,944 | 2,840 / 2,944 | 2,840 / 2,944 |
 | `unit.data` | 48 / 64 | 48 / 64 | 48 / 64 | 48 / 64 | 48 / 64 |
 | `unit.rodata` | 52 / 64 | 52 / 64 | 52 / 64 | 52 / 64 | 52 / 64 |
@@ -1215,18 +1215,51 @@ Probe `crossover`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `sizeof.state` | 140 / 192 | 140 / 192 | 140 / 192 | 140 / 192 |  |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
-| `stack.make.measured` | 1,032 / 1,064 | 1,060 / 1,096 | 1,060 / 1,096 | 1,060 / 1,096 |  |
-| `stack.make.static` | 1,232 / 1,272 | 1,184 / 1,224 | 1,184 / 1,224 | 1,192 / 1,232 |  |
+| `stack.make.measured` | 1,040 / 1,072 | 1,052 / 1,088 | 1,052 / 1,088 | 1,052 / 1,088 |  |
+| `stack.make.static` | 1,240 / 1,280 | 1,192 / 1,232 | 1,192 / 1,232 | 1,200 / 1,240 |  |
 | `stack.process.measured` | 160 / 168 | 92 / 96 | 92 / 96 | 92 / 96 |  |
 | `stack.process.static` | 160 / 168 | 92 / 96 | 92 / 96 | 92 / 96 |  |
 | `stack.process_moving.measured` | 240 / 248 | 156 / 168 | 156 / 168 | 156 / 168 |  |
 | `stack.process_moving.static` | 240 / 248 | 156 / 168 | 156 / 168 | 156 / 168 |  |
 | `stack.reset.measured` | 44 / 48 | 36 / 40 | 40 / 48 | 40 / 48 |  |
 | `stack.reset.static` | 44 / 48 | 40 / 48 | 40 / 48 | 40 / 48 |  |
-| `code.make` | 12,208 / 12,608 | 8,774 / 9,088 | 8,636 / 8,896 | 7,892 / 8,192 |  |
+| `code.make` | 12,240 / 12,608 | 8,826 / 9,152 | 8,688 / 8,960 | 7,944 / 8,192 |  |
 | `code.process` | 2,072 / 2,176 | 568 / 640 | 568 / 640 | 564 / 640 |  |
 | `code.process_moving` | 3,848 / 3,968 | 1,402 / 1,472 | 1,402 / 1,472 | 1,398 / 1,472 |  |
 | `code.reset` | 276 / 320 | 272 / 320 | 272 / 320 | 272 / 320 |  |
+
+Probe `crossover_fixed`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 4,096 / 4,224 | 4,096 / 4,224 | 4,096 / 4,224 | 4,096 / 4,224 | 3,364 / 3,520 |
+| `image.data` | 1,420 / 1,472 | 1,420 / 1,472 | 1,420 / 1,472 | 1,420 / 1,472 | 52 / 64 |
+| `image.rodata` | 1,152 / 1,216 | 1,144 / 1,216 | 1,144 / 1,216 | 1,732 / 1,792 | 1,072 / 1,152 |
+| `image.text` | 26,008 / 26,816 | 23,256 / 24,000 | 23,048 / 23,744 | 22,472 / 23,168 | 39,004 / 40,192 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 3,860 / 4,032 | 3,346 / 3,456 | 3,332 / 3,456 | 3,400 / 3,520 | 4,300 / 4,480 |
+| `unit.bss` | 3,080 / 3,200 | 3,080 / 3,200 | 3,080 / 3,200 | 3,080 / 3,200 | 3,080 / 3,200 |
+| `unit.data` | 48 / 64 | 48 / 64 | 48 / 64 | 48 / 64 | 48 / 64 |
+| `unit.rodata` | 52 / 64 | 52 / 64 | 52 / 64 | 52 / 64 | 52 / 64 |
+| `unit.text` | 6,116 / 6,336 | 5,914 / 6,144 | 5,910 / 6,144 | 6,034 / 6,272 | 15,436 / 15,936 |
+| `sizeof.design` | 48 / 64 | 48 / 64 | 48 / 64 | 48 / 64 |  |
+| `sizeof.state` | 256 / 320 | 256 / 320 | 256 / 320 | 256 / 320 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.make.measured` | 1,032 / 1,064 | 1,024 / 1,056 | 1,024 / 1,056 | 1,008 / 1,040 |  |
+| `stack.make.static` | 1,240 / 1,280 | 1,168 / 1,208 | 1,168 / 1,208 | 1,168 / 1,208 |  |
+| `stack.process.measured` | 436 / 456 | 452 / 472 | 452 / 472 | 424 / 440 |  |
+| `stack.process.static` | 436 / 456 | 452 / 472 | 452 / 472 | 424 / 440 |  |
+| `stack.process_moving.measured` | 652 / 672 | 676 / 704 | 676 / 704 | 648 / 672 |  |
+| `stack.process_moving.static` | 652 / 672 | 676 / 704 | 676 / 704 | 648 / 672 |  |
+| `stack.reset.measured` | 44 / 48 | 44 / 48 | 48 / 56 | 48 / 56 |  |
+| `stack.reset.static` | 44 / 48 | 44 / 48 | 48 / 56 | 48 / 56 |  |
+| `code.make` | 13,144 / 13,568 | 9,832 / 10,176 | 9,766 / 10,112 | 9,066 / 9,344 |  |
+| `code.process` | 2,294 / 2,368 | 2,196 / 2,304 | 2,192 / 2,304 | 2,212 / 2,304 |  |
+| `code.process_moving` | 4,820 / 4,992 | 4,722 / 4,864 | 4,788 / 4,992 | 4,796 / 4,992 |  |
+| `code.reset` | 276 / 320 | 276 / 320 | 276 / 320 | 276 / 320 |  |
 
 Probe `multiband`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
 
@@ -1627,6 +1660,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `each_band_4_f32`, `each_band_8_f32`, `multiband_3_f32` and `multiband_5_f32`, every key; `ceilings.json`: the probe set `multiband`, every key but `host` | Bench run [52512098913](https://github.com/tap/catenae/actions/runs/52512098913) at `e6e2f4b5`, 2026-12-29 (pull request 181): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The holder's first counts and figures, which failed that run's gates for want of a record and are recorded as measured; nothing else failed. Every other count within the tolerance of its record, the records kept (the largest `host`'s `feedback_delay_glide_f32` at +2.88 % and `m55`'s `feedback_delay_glide_f32` at +2.86 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.MultibandImageHasNoSoftwareDouble` among its tests |
 | `baselines.json`: the eight `filter_bank_*_f32` scenarios, every key, and `callmax_design_filter_bank`, every key but `host`; `ceilings.json`: the probe set `filter_bank`, every key but `host` | Bench run [52677943089](https://github.com/tap/catenae/actions/runs/52677943089) at `bc4cc93a`, 2026-12-30 (pull request 185): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The filter bank's first counts and figures, which failed that run's gates for want of a record and are recorded as measured; nothing else failed. Every other count is what main's last run counted, [52674128324](https://github.com/tap/catenae/actions/runs/52674128324), and within the tolerance of its record, the records kept; every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.FilterBankImageHasNoSoftwareDouble` among its tests |
 | `baselines.json`: the four `band_meter_*_f32` scenarios, every key; `ceilings.json`: the probe set `filter_bank` again, every key but `host` | Bench run [52704125502](https://github.com/tap/catenae/actions/runs/52704125502) at `805f0eb4`, 2026-12-30 (pull request 186): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The band meter's first counts, which failed that run's gates for want of a record and are recorded as measured, and the probe's image with the analyzer as a fourth call; nothing else failed. Every other count is the last run's above, and every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.FilterBankImageHasNoSoftwareDouble` and `link_gate.FilterBankDoublePathLinksNoMathsLibrary` among its tests |
+| `baselines.json`: the 16 `crossover_*_q4_27` scenarios and `multiband_3_q4_27`, every key, and `callmax_design_crossover_q4_27` and `callmax_design_crossover` again, every key but `host`; `ceilings.json`: the probe set `crossover_fixed`, and the probe set `crossover` again, every key but `host` | Bench run [52806836737](https://github.com/tap/catenae/actions/runs/52806836737) at `dcd66ea5`, 2026-12-30 (pull request 189): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The crossover's first counts and figures in Q4.27, which failed that run's gates for want of a record and are recorded as measured; nothing else failed. The designer, in float still, now makes either format's words, and `callmax_design_crossover` moved by -0.12 % to +1.23 % and the probe `crossover`'s designer by at most 64 bytes a figure, each within its margin, recorded so that the two formats' figures are one run's. Every other count within the tolerance of its record, the records kept (the largest `host`'s `feedback_delay_glide_f32` at +2.88 % and `m55`'s at +2.86 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.CrossoverFixedImageHasNoSoftwareDouble` among its tests |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -2519,7 +2553,8 @@ first and last value written each buffer into a checksum.
 and three of order 8, the lowest crossover at 0.001, 0.05 and 0.2 of the rate and each other 4, 2 and
 1.25 times the one below it. It checks that the lowest crossover's `g` is tan(pi f) within 1e-5 of it.
 
-The counts are Bench run [52453364036](https://github.com/tap/catenae/actions/runs/52453364036)'s, `hexagon`'s in packets. A run reads 64,000 frames.
+The counts are Bench run [52453364036](https://github.com/tap/catenae/actions/runs/52453364036)'s, `hexagon`'s in packets,
+`callmax_design_crossover`'s Bench run [52806836737](https://github.com/tap/catenae/actions/runs/52806836737)'s. A run reads 64,000 frames.
 
 | Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
 |---|--:|--:|--:|--:|--:|--:|
@@ -2544,7 +2579,7 @@ The counts are Bench run [52453364036](https://github.com/tap/catenae/actions/ru
 | `crossover_ramp_lr4_3_f32` | 555,990,375 | 13,209,425 | 13,462,431 | 20,333,436 | 7,891,642 | 23,133,034 |
 | `crossover_ramp_lr8_2_f32` | 534,059,987 | 12,402,263 | 12,658,268 | 22,412,269 | 7,561,641 | 33,898,034 |
 | `crossover_sum_lr4_4_f32` | 791,002,350 | 17,212,773 | 17,487,779 | 17,040,781 | 8,376,083 | 35,187,034 |
-| `callmax_design_crossover` | 1,037,991 | 46,349 | 45,256 | 44,119 | 55,813 | |
+| `callmax_design_crossover` | 1,036,741 | 46,833 | 45,814 | 44,531 | 55,813 |  |
 
 Each shape's two ratios, `rest` over `steps` and `ramp` over `rest`:
 
@@ -2581,21 +2616,61 @@ still splits at three crossovers or more is a function of its own:
 | 4 | 4 | 2 | `crossover_sum_lr4_4_q4_27`, the static form with a `band_sum` behind it |
 
 The two forms at rest print one checksum here too, and each row runs integers alone and prints one on
-the host and the four Arm keys. A ramping frame forms each pair's `a1` as the static form's
+every key. A ramping frame forms each pair's `a1` as the static form's
 words are formed, a 32-bit quotient and one Newton step.
 
 `callmax_design_crossover_q4_27` is `callmax_design_crossover` in Q4.27: the same designer, in float, over
 the words, each `g` rounded once and `a1` and `a2` derived in integers, with the fixed kernel's tail and
 residue. It checks the lowest crossover's `g`, read from its Q5.26 word, by the same tolerance. It
-prints one checksum on `m4f`, `m33` and `m55` and another on `m4-softfp`: its numbers are float's.
+prints one checksum on `m4f`, `m33` and `m55` and another on `m4-softfp` and `hexagon`: its numbers are
+float's.
+
+The counts are Bench run [52806836737](https://github.com/tap/catenae/actions/runs/52806836737)'s, `hexagon`'s in packets. A run reads 64,000 frames.
+
+| Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
+|---|--:|--:|--:|--:|--:|--:|
+| `crossover_steps_lr4_2_q4_27` | 74,935,230 | 76,215,241 | 75,448,246 | 77,626,249 | 23,852,234 | 58,499,031 |
+| `crossover_rest_lr4_2_q4_27` | 74,966,240 | 76,246,251 | 75,481,255 | 77,660,260 | 23,874,240 | 58,536,032 |
+| `crossover_ramp_lr4_2_q4_27` | 83,372,318 | 84,589,332 | 83,982,368 | 92,146,032 | 34,592,859 | 65,376,031 |
+| `crossover_steps_lr4_4_q4_27` | 262,213,819 | 267,588,721 | 268,038,992 | 279,886,988 | 91,506,435 | 203,196,031 |
+| `crossover_rest_lr4_4_q4_27` | 262,268,846 | 267,645,748 | 268,096,020 | 279,943,017 | 91,534,441 | 203,273,031 |
+| `crossover_ramp_lr4_4_q4_27` | 289,288,866 | 298,259,826 | 295,773,928 | 313,102,891 | 114,525,661 | 225,278,030 |
+| `crossover_steps_lr4_8_q4_27` | 741,428,813 | 755,124,824 | 754,635,363 | 809,934,953 | 243,709,935 | 601,197,031 |
+| `crossover_rest_lr4_8_q4_27` | 741,506,924 | 755,206,935 | 754,718,474 | 810,014,065 | 243,745,946 | 601,287,031 |
+| `crossover_ramp_lr4_8_q4_27` | 798,078,915 | 815,680,926 | 815,315,103 | 873,080,645 | 333,007,949 | 638,798,030 |
+| `crossover_steps_lr8_3_q4_27` | 356,257,997 | 363,812,008 | 361,380,013 | 378,990,500 | 122,905,560 | 287,248,031 |
+| `crossover_rest_lr8_3_q4_27` | 356,308,016 | 363,862,027 | 361,431,033 | 379,039,520 | 122,932,564 | 287,313,031 |
+| `crossover_ramp_lr8_3_q4_27` | 386,363,600 | 396,815,611 | 395,953,617 | 432,963,101 | 153,527,568 | 307,662,030 |
+| `crossover_steps_lr4_2_mono_q4_27` | 37,163,880 | 37,676,891 | 37,676,896 | 38,507,899 | 12,585,029 | 29,772,031 |
+| `crossover_rest_lr4_2_mono_q4_27` | 37,229,895 | 37,742,906 | 37,742,911 | 38,571,912 | 12,609,033 | 29,819,032 |
+| `crossover_ramp_lr4_2_mono_q4_27` | 44,500,393 | 45,265,404 | 44,727,408 | 47,165,912 | 22,950,437 | 33,711,032 |
+| `crossover_sum_lr4_4_q4_27` | 265,162,058 | 270,536,962 | 270,987,265 | 282,836,260 | 91,943,456 | 205,250,034 |
+| `callmax_design_crossover_q4_27` | 1,016,363 | 49,044 | 47,934 | 46,947 | 58,159 |  |
+
+Each shape's two ratios, `rest` over `steps` and `ramp` over `rest`:
+
+| Shape | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
+|---|--:|--:|--:|--:|--:|--:|
+| 2 bands, order 4, stereo | 1.0004, 1.11 | 1.0004, 1.11 | 1.0004, 1.11 | 1.0004, 1.19 | 1.0009, 1.45 | 1.0006, 1.12 |
+| 4 bands, order 4, stereo | 1.0002, 1.10 | 1.0002, 1.11 | 1.0002, 1.10 | 1.0002, 1.12 | 1.0003, 1.25 | 1.0004, 1.11 |
+| 8 bands, order 4, stereo | 1.0001, 1.08 | 1.0001, 1.08 | 1.0001, 1.08 | 1.0001, 1.08 | 1.0001, 1.37 | 1.0001, 1.06 |
+| 3 bands, order 8, stereo | 1.0001, 1.08 | 1.0001, 1.09 | 1.0001, 1.10 | 1.0001, 1.14 | 1.0002, 1.25 | 1.0002, 1.07 |
+| 2 bands, order 4, mono | 1.0018, 1.20 | 1.0018, 1.20 | 1.0018, 1.19 | 1.0017, 1.22 | 1.0019, 1.82 | 1.0016, 1.13 |
+
+At rest the moving form costs at most 0.19 % over the static one (two mono bands on Hexagon), and a
+ramping buffer at most 1.82 times one at rest in mono and 1.45 in stereo (two bands on Hexagon). On the
+M33 a frame of four stereo bands costs 4,188.1 instructions in the static form, 4,189.0 at rest and
+4,621.5 ramping, at rest 16.5 times `float`'s there and 0.34 of `float`'s on the soft-float M4.
 
 The probe `crossover` holds a static crossover of three stereo bands of order 4 from its table and a
 moving one of the same shape made on the target. On the M33 the moving one's design is 48 bytes and
 its state 140, the static call takes 92 bytes of stack and the ramping one 156, static and painted, and the
-designer 1,184 static and 1,060 painted; the code is 568 bytes for the static call, 1,402 for the moving
-one and 8,636 for the designer, the C library's part in it. The link-stage gate finds no software
+designer 1,192 static and 1,052 painted; the code is 568 bytes for the static call, 1,402 for the moving
+one and 8,688 for the designer, the C library's part in it. The link-stage gate finds no software
 `double` in the image on any Arm key (`link_gate.CrossoverImageHasNoSoftwareDouble`). The probe
-`crossover_fixed` holds the same two in Q4.27, with the same four calls
+`crossover_fixed` holds the same two in Q4.27, with the same four calls: on the M33 a design of 48 bytes
+and a state of 256, 452 bytes of stack for the static call and 676 for the ramping one, static and
+painted, 1,168 static and 1,024 painted for the designer, and 2,192, 4,788 and 9,766 bytes of code
 (`link_gate.CrossoverFixedImageHasNoSoftwareDouble`).
 
 ### The filter bank
@@ -2701,7 +2776,8 @@ rows fold. The `each_band` rows make 4 and 8 times a stereo signal's noise, whic
 scenario folds the last frame written each buffer, every channel of it, into a checksum, so a band that
 stands in another's place moves it.
 
-The counts are Bench run [52512098913](https://github.com/tap/catenae/actions/runs/52512098913)'s, `hexagon`'s in packets.
+The counts are Bench run [52512098913](https://github.com/tap/catenae/actions/runs/52512098913)'s, `hexagon`'s in packets,
+`multiband_3_q4_27`'s Bench run [52806836737](https://github.com/tap/catenae/actions/runs/52806836737)'s.
 
 | Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
 |---|--:|--:|--:|--:|--:|--:|
@@ -2709,11 +2785,12 @@ The counts are Bench run [52512098913](https://github.com/tap/catenae/actions/ru
 | `each_band_8_f32` | 162,564,480 | 21,097,600 | 21,146,604 | 14,666,603 | 6,489,848 | 17,326,038 |
 | `multiband_3_f32` | 525,983,020 | 15,295,774 | 15,292,778 | 12,920,781 | 7,455,244 | 24,202,038 |
 | `multiband_5_f32` | 1,166,779,819 | 34,529,207 | 35,059,211 | 31,236,216 | 14,837,375 | 51,864,038 |
+| `multiband_3_q4_27` | 182,625,421 | 186,914,219 | 187,424,499 | 190,012,294 | 60,746,147 | 141,865,169 |
 
 Over the crossover alone, the holder, five gains and the sum cost 138.8 instructions a frame on
 both the M33 and the M4F. Twice the bands cost 1.987 to 2.006 times the count. Each `each_band` row
-prints one checksum on every key; each `multiband` row, as the crossover's do, one on the four keys with a
-fused multiply-add and one on `m4-softfp` and the host.
+prints one checksum on every key, and so does `multiband_3_q4_27`; each `float` `multiband` row, as the
+crossover's do, one on the four keys with a fused multiply-add and one on `m4-softfp` and the host.
 
 The probe `multiband` holds a static multiband of three stereo bands of gains, its crossover the
 example's table: its configuration, state and workspace as the target lays them out, and the stack and

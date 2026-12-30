@@ -251,9 +251,10 @@ ramping; on the Cortex-M4 with no floating-point unit, 4,098.0 at rest, a third 
 
 The size probe holds a static multiband of three stereo bands with a gain in each. On
 the M33 its configuration is 72 bytes, its state 176 and its workspace 2,572. A call is
-1,316 bytes of code and takes 108 bytes of stack. The `float` crossover's numbers are
-[bench run 52453364036](https://github.com/tap/catenae/actions/runs/52453364036)'s and
-the holder's [bench run 52512098913](https://github.com/tap/catenae/actions/runs/52512098913)'s
+1,316 bytes of code and 108 of stack. The numbers are bench runs
+[52453364036](https://github.com/tap/catenae/actions/runs/52453364036)'s in `float`,
+[52806836737](https://github.com/tap/catenae/actions/runs/52806836737)'s in Q4.27 and
+[52512098913](https://github.com/tap/catenae/actions/runs/52512098913)'s for the holder
 (`bench/README.md`).
 
 ### What was given up

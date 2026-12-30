@@ -1,0 +1,228 @@
+[DOCUMENT]
+TITLE: exchange
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``exchange`` and ``exchange_slots`` (``include/catenae/exchange.h``) promise: a design that
+views a table handed from one control thread to one audio thread, the newest winning and nobody
+waiting, and the answer to when a table may be written again.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXCHANGE-001
+TITLE: The newest is set once
+KIND: Promise
+WHEN: One thread posts designs and another calls ``take_into()``.
+THEN: >>>
+``post()`` returns the design's generation, 1 for the first and 1 more for each after it. A
+``take_into()`` after a post sets the newest design on the stage, once, and returns true; one with
+nothing new sets nothing and returns false. A design never taken is replaced by the next post and
+is never read. Neither side waits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXCHANGE-002
+TITLE: When a table may be written again
+KIND: Promise
+WHEN: >>>
+A design has been posted as generation g, or g is 0 and the design is the one the stage was made
+with; every state that runs through the stage is named in each ``take_into()``.
+<<<
+THEN: >>>
+``retired(g)`` is true only once a design posted after g has been taken and every state named has
+settled on it: from then on no state reads the storage the design of generation g views, unless a
+later post views it too, so a host with a record of its own keeps the last post of each table. The call that finds the states settled says so, and a ``retired(g)`` after
+it is true. A design replaced before it was taken is retired as any other is.
+<<<
+RATIONALE: >>>
+A state may read the design before the one its stage holds, as one that fades from it does, so that
+a later design was taken is not enough. Whether a state has settled is the stage's to say: it has
+when it will read no design but the one its stage holds.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXCHANGE-003
+TITLE: No design is retired on an answer from before the last set
+KIND: Promise
+WHEN: ``take_into()`` is called.
+THEN: >>>
+It asks every state named whether it has settled and, where all have, retires every design posted
+before the one the stage holds; then it sets the design that waits, if one does; and then, only if
+it set one, it asks and retires again. It sets one design at most. The three are one public call,
+and none of them can be made alone.
+<<<
+RATIONALE: >>>
+A state that had settled on one design may not have on the next, so an answer is good only until a
+design is set. Asked again after it, a stage whose states hold no design frees the table before in
+the call that replaced it; without that, two tables pass a design every second call.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXCHANGE-004
+TITLE: The two memory orders
+KIND: Promise
+WHEN: The two sides run on two threads, or one is an interrupt that preempts the other.
+THEN: >>>
+What the control thread wrote in a table before it posted the design that views it is seen by the
+audio thread once that design is set. What the audio thread read of a table is read before the
+control thread is told by ``retired()`` that the table may be written.
+<<<
+RATIONALE: >>>
+Each direction is a triple buffer, whose post swaps its slot into the middle and whose take swaps it
+out, both with acquire and release (CAT-MAILBOX-002). The post of a design releases the writes to
+its table and the take of it acquires them. The post of the notice that comes back releases the
+audio thread's reads of the older tables, all made before it, and the take of it acquires them
+before the table is written. CAT-MAILBOX-002 speaks of the value in the buffer alone; these are of
+what the value views.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXCHANGE-005
+TITLE: What it asks of a design and of a stage
+KIND: Promise
+WHEN: An ``exchange<T>`` is made, or ``take_into()`` is called with a stage and its states.
+THEN: >>>
+``T`` is trivially copyable and trivially destructible and holds a view (``holds_view<T>``); the
+stage is not constant, has ``set_design()`` of a ``T`` and has ``settled(state)`` of each state
+named; and one state at least is named. What is not so does not compile, each by a message of its
+own.
+<<<
+RATIONALE: >>>
+A mailbox refuses a value that holds a view and an exchange one that does not, so no design crosses
+both ways. A design whose stage has no ``settled(state)`` crosses by neither: its table's words cross
+whole, through a mailbox (CAT-MAILBOX-004). ``settled(state)`` is asked by the exchange and is no part
+of the stage contract.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXCHANGE-006
+TITLE: A generation is 64 bits
+KIND: Promise
+WHEN: Designs are posted.
+THEN: >>>
+A later post's generation is the larger number, past 2^32 posts as before them. None wraps in use:
+at 10^9 posts a second, 2^64 are 584 years.
+<<<
+RATIONALE: >>>
+A generation is an ordinary value in a buffer's slot, so it needs no 64-bit atomic operation. In 32
+bits a table left alone while 2^31 other designs go by would never come back.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXCHANGE-007
+TITLE: The slots
+KIND: Promise
+WHEN: >>>
+The control thread keeps N tables with an ``exchange_slots<N>``, and posts every design through its
+``post()``.
+<<<
+THEN: >>>
+``writable_slot()`` gives the lowest slot that is free, or ``none``: one never posted, or one whose
+last design is retired (CAT-EXCHANGE-002). A design that waits keeps its slot, and so does one
+replaced before it was taken, until a later one has been settled on. The slot given stays writable until a design of it is posted.
+A design held from before may be posted again without asking, and its table is in use again. A design
+that views none of the tables is posted as ``elsewhere`` and keeps none of them. At rest slot 0 is
+in use, by the design the stage was made with, and the others are free.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXCHANGE-008
+TITLE: A number that is no slot
+KIND: Promise
+WHEN: >>>
+The slots' ``post()`` or ``reset()`` is given a number that is neither a slot, 0 to N - 1, nor
+``elsewhere``.
+<<<
+THEN: The boundary check ``check::argument_out_of_range`` fails, at either level, before anything is posted or reset.
+RATIONALE: >>>
+``none`` is what a control thread that did not look at ``writable_slot()``'s answer would give. The
+check is on the control thread and costs the audio path nothing.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXCHANGE-009
+TITLE: Two tables are enough
+KIND: Promise
+WHEN: There are N tables, 2 or more, and the audio thread goes on calling ``take_into()`` and running.
+THEN: >>>
+The control thread is given a slot again after each post, once the states have settled, whatever the
+order of the two sides' calls. Fewer than two tables do not compile.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXCHANGE-010
+TITLE: At rest, and reset
+KIND: Promise
+WHEN: An exchange and its slots are made, or, with neither side running, reset.
+THEN: >>>
+Made, both are all zero, by constant constructors, so static ones are in ``.bss`` with no start-up
+code. ``reset(designs, slot)`` of the slots puts both back, a design or a notice that waited lost,
+and names the slot whose table the design the stage holds views, or ``elsewhere``. An exchange's own
+``reset()`` puts it back alone, for a host that keeps its own record by ``post()`` and
+``retired()``. After either, generations count from 1 again and the design the stage holds is
+generation 0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXCHANGE-011
+TITLE: The rate designs pass at
+KIND: Limit
+WHEN: >>>
+A control thread has a design ready before every call and ``take_into()`` is called once, before each
+run.
+<<<
+THEN: >>>
+A stage that steps, whose states always have settled, takes a design every call. A stage that fades
+over a hop, with two tables, takes one every second call where a call is a hop or longer or exactly
+half of one, every second or every third where it is between the two, by where the hops end in the
+calls, and one a hop where it is a quarter: 1,000 designs take 1,999 calls of one hop or two, 2,998
+of two thirds of a hop, 2,000 of half of one and 3,998 of a quarter. A second ``take_into()`` after the run, or a third table,
+takes them in 1,000 calls of a hop.
+<<<
+RATIONALE: >>>
+The table before is free once its last hop is out, and the audio thread says so at its next call. A
+design set ahead of a run that completes no hop waits for the next run's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXCHANGE-012
+TITLE: The exchange's own reset beside slots
+KIND: Limit
+WHEN: ``exchange::reset()`` is called where there is an ``exchange_slots``, whose own is not.
+THEN: >>>
+No slot whose design was posted is given until more designs have been posted than its generation:
+with both of two slots posted, as generations 5 and 6, none comes back until the sixth post, which a
+host that waits for a slot never makes.
+<<<
+RATIONALE: >>>
+The generations start again from 1 and the slots still hold the numbers of before. No table is
+written while it is read.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXCHANGE-013
+TITLE: What an exchange cannot see
+KIND: Limit
+WHEN: >>>
+A state that runs is not named; a state named has stopped; a copy of the stage is named in place of
+the one that runs; something else sets the stage's design; a design of a slot is posted by the
+exchange's own ``post()``; the slots are reset before every state has settled or been reset; or the
+design the stage was made with views the table of a slot the slots were not told of.
+<<<
+THEN: >>>
+Nothing refuses it, at either check level, and a table is given to be written while a state still
+reads it. In two cases no table comes back instead: a state that has stopped is named, of a stage
+that fades; and one copy of a stage that fades is kept and named in every call, where a copy made
+afresh in each gives out a table in use. A stage whose states hold no design is not harmed by a
+state left out, by one that has stopped or by an early reset. A state named that runs on another
+thread is a data race, as ``tests/exchange_state_elsewhere.cpp`` shows.
+<<<
+RATIONALE: >>>
+Which states run, on which thread and through which object is not in the types an exchange is given,
+so each is an assumption it makes of the integrator.
+<<<

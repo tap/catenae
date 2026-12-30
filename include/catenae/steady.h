@@ -16,7 +16,8 @@
 /// shares no memory with its input. With no name on it, it answers to its configuration's type and
 /// to a name on that as to its own type: `stage<Config>()` reaches it. Where the configuration has
 /// the whole of a design's surface the steady has it too: made from that design alone it holds the
-/// configuration so made, and its `set_design()` is the configuration's.
+/// configuration so made, and its `set_design()` is the configuration's. Where the configuration
+/// has the `settled(state)` an `exchange` asks, the steady has it too.
 ///
 /// | Contract   |                                                                                          |
 /// |------------|------------------------------------------------------------------------------------------|
@@ -35,7 +36,7 @@
 /// | Backings   | the configuration's, `backing_sizes()` and each given at the chain's reset               |
 /// | Limits     | it evens out the frames, not the work                                                    |
 ///
-/// Its requirements, @reqref{CAT-STEADY-001} to @reqref{CAT-STEADY-008}, are in
+/// Its requirements, @reqref{CAT-STEADY-001} to @reqref{CAT-STEADY-009}, are in
 /// `requirements/steady.sdoc`, its limit @reqref{CAT-STEADY-005}; what it carries of a backing is
 /// @reqref{CAT-CHAIN-031}.
 //
@@ -44,6 +45,7 @@
 #ifndef CATENAE_STEADY_H
 #define CATENAE_STEADY_H
 
+#include "catenae/detail/settled.h"
 #include "catenae/detail/views.h"
 #include "catenae/fwd.h"
 #include "catenae/stage.h"
@@ -158,6 +160,14 @@ class steady : public detail::held_design<Config, detail::steady_base<Config>> {
               std::enable_if_t<std::is_same<C, Config>::value && detail::has_design_surface<C>::value, int> = 0>
     constexpr void set_design(const typename C::design_type& design) noexcept {
         m_inner.set_design(design);
+    }
+
+    /// Whether the configuration's part of `st` reads the design the configuration holds alone,
+    /// where the configuration answers: what an `exchange` asks. The FIFO holds samples, no design.
+    template <typename C                                                                                      = Config,
+              std::enable_if_t<std::is_same<C, Config>::value && detail::k_says_settled<C, state_of<C>>, int> = 0>
+    constexpr bool settled(const state& st) const noexcept {
+        return m_inner.settled(st.inner);
     }
 
     /// The configuration's part of a state.

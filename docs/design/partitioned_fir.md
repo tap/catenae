@@ -9,7 +9,8 @@ was revised the same day by the audit of the draft
 maintainer's answers of 2026-12-23 to 25. What was done for each finding is in
 `docs/audits/2026-12-23-partitioned-fir-design-response.md`. The maintainer accepted section 13's 41
 items as written, and no question is open (section 12). Of its pull requests the first, the change
-to `steady`, is written; none of the stage's or the exchange's code is (section 2.2).**
+to `steady`, is written, and so is the exchange, ahead of the stage by the maintainer's word of
+2026-12-30 (section 15); none of the stage's code is (section 2.2).**
 
 This is the design issue 131 asks for, *A partitioned convolution with an impulse response loaded
 at run time*. `fft_fir` runs a response whose length is in its type, a whole response a hop. A
@@ -183,7 +184,9 @@ listed when its page was read (N36):
 | US 8,626,810 B2 | Method and system for finite impulse response (FIR) digital filtering | 2014-01-07 | Active |
 | US 9,189,457 B2 | Method for distributing computing load in a data processing system | 2015-11-17 | Active |
 
-No library code is written until the maintainer says that a reading by someone qualified is done.
+No library code of the stage is written until the maintainer says that a reading by someone qualified
+is done. On 2026-12-30 the maintainer had the exchange built without waiting, with `fft_fir`'s
+`settled(state)` and `steady`'s, and nothing else.
 
 ### 2.3 What the work changes in the library
 
@@ -1674,7 +1677,7 @@ The scope, the harness and the pages:
 
 - **N34.** Section 2.1's list of what is not in the work.
 - **N35.** The proposal of 2026-12-10 is superseded, and its branch stays unmerged.
-- **N36.** Section 2.2 names four patents, and its last sentence holds the code. The maintainer
+- **N36.** Section 2.2 names four patents, and its last paragraph holds the code. The maintainer
   kept both.
 - **N37.** The names of section 10: two test images, two probe sets, the ratchet's source and three
   requirement prefixes.
@@ -1705,9 +1708,14 @@ What no question asked, for the owner of each:
 
 ## 15. Pull requests
 
-No code of the work's is written before what section 2.2's last sentence asks: none of the stage,
-the exchange, `fft_fir`'s `settled(state)` or `steady`'s. The first pull request is not held by it.
-It is `steady`'s own change, whose note is decided, and it is written.
+No code of the stage is written before what section 2.2's last paragraph asks. Two pull requests are
+not held by it: the first, `steady`'s own change, whose note is decided and which is written; and the
+third, the exchange, which waited with the rest until 2026-12-30, when the maintainer had it built
+ahead of the stage. It is written: `include/catenae/exchange.h`, its contract page
+`docs/contracts/exchange.md` and its battery `catenae_tests_exchange`, over `fft_fir` and a fixture
+that fades. What sections 6 and 7 say of the exchange as it was sketched stands, but for one refusal
+more, of a stage that has no `set_design()` of the design it is given. `fft_fir`'s card says nothing
+yet of which of the two stages is the cheaper, there being one: that sentence comes with the stage.
 
 1. **`steady`**, by its note: R4, R5 and R6. The stage's battery and the example stand on it.
 2. **The stage in `float` and `double`, stepping.** `sized_table_view` and D37's clause; the design
@@ -1730,7 +1738,7 @@ counts (V11).
 
 Each goes to the maintainer before the pull request that finds it lands.
 
-- What section 2.2's last sentence asks has not been said, or the maintainer says that the work does
+- What section 2.2's last paragraph asks has not been said, or the maintainer says that the work does
   not go on.
 - The bits: a split of the input that moves one; a checksum that differs between two keys; a flush
   to the exact tail that leaves a frame that is not zero.

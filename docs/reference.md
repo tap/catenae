@@ -13,6 +13,7 @@ The contracts a type of yours meets, their members documented once:
 - @ref control_contract, what a stage with a control declares, the call that carries it, and events
 - @ref junction_contract
 - @ref mailbox_contract
+- @ref exchange_contract, a design that views a table, and the word that an earlier table is free
 - @ref queue_contract, every item in order from one thread to another
 - @ref analyzer_contract
 - @ref generator_contract

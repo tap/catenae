@@ -79,12 +79,14 @@ the race.
 
 ## What catenae does instead
 
-Two threads meet in three places only: a *mailbox*, which carries one value, a
-*junction*, which carries frames, and a *queue*, which carries every item in order,
-with its *frame clock*, which stamps an item with the frame it arrived in. Each has
-exactly one thread on each side, the clock any number of producers, and neither side
-ever waits. This page builds the first two; the queue is
-[A voice from MIDI](midi_voice.md)'s.
+Two threads meet in four places only: a *mailbox*, which carries one value, a
+*junction*, which carries frames, a *queue*, which carries every item in order, with
+its *frame clock*, which stamps an item with the frame it arrived in, and an
+*exchange*, which carries a design that views a table and says when the table before
+it may be written again. Each has exactly one thread on each side, the clock any
+number of producers, and neither side ever waits. This page builds the first two. The
+queue is [A voice from MIDI](midi_voice.md)'s. No page builds the exchange yet; its
+card is on [the exchange's page](api/exchange_8h.html).
 
 ![The mailbox: post and take each swap their own slot with the middle one. The junction: pushes of at most 64 frames into a ring of 1024, pulls of up to 256, a target of 320, a resync above 448.](figures/two_meetings.svg)
 

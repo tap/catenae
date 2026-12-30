@@ -594,6 +594,12 @@ class Slots(Tree):
         self.assertRefuses(run("check_slots.py", "--root", str(self.root)),
                            "box.h:1: an assignment into a mailbox slot", "box.h:2: a copy into a mailbox slot")
 
+    def test_a_buffer_whose_slots_have_another_name_is_refused(self):
+        write(self.root, {"include/catenae/detail/triple_buffer.h": "m_places[m_poster] = value;\n"})
+        self.assertRefuses(run("check_slots.py", "--root", str(self.root)), "triple_buffer.h: names no m_slots")
+        write(self.root, {"include/catenae/detail/triple_buffer.h": "slot m_slots[3]{};\n"})
+        self.assertPasses(run("check_slots.py", "--root", str(self.root)))
+
 
 class Umbrella(Tree):
     def test_an_umbrella_of_every_public_header_passes(self):

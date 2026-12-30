@@ -8,7 +8,8 @@
 
 A C++17 library of audio processing *stages*, the *chain* that composes them, the
 *junctions* that join chains across threads and clocks, the *mailboxes* that carry a value
-between threads, and the *queues* that carry every item. No heap, no exceptions, no RTTI;
+between threads, the *exchanges* that carry a table, and the *queues* that carry every
+item. No heap, no exceptions, no RTTI;
 each contract a number a test pins.
 
 **Status: the chain, its first stages, the first junction and the mailbox.** The builds, CI
@@ -42,11 +43,11 @@ constants of the core up to 8192 samples, and `from_spec()` builds them at any l
 Kaiser's. A spectral gate, an example, runs between them. `steady` makes a segmented stage
 frame-synchronous,
 `parallel` runs two chains on two groups of a port's channels, and `planar_section` runs a
-chain of mono stages over each channel of a port. `crossover` divides a signal into bands, and
+chain of mono stages over each channel. `crossover` divides a signal into bands, and
 `multiband` runs a stage in each and sums them. `handoff` joins two threads of one clock with
 a fill policy stated as
-numbers, `feeding` and `fed_by` run a chain on either side of it, and a `mailbox` carries a
-value from one thread to another; none of them waits. The example chain's memory, start-up
+numbers, `feeding` and `fed_by` run a chain on either side of it, a `mailbox` carries
+a value, an `exchange` a table; none waits. The example chain's memory, start-up
 and stack are pinned numbers ([`bench/README.md`](bench/README.md)), and on the Cortex-M the
 link-stage gate finds no software `double` in a `float` image of these stages.
 The design, its decisions and the milestones are in [`PLAN.md`](PLAN.md); the guide and the

@@ -189,6 +189,10 @@ endforeach()
 # CQ's: crossover_design's from_spec() in float at the bands and orders the crossover's rows run.
 catenae_add_icount(callmax_design_crossover icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_CROSSOVER=1)
 target_link_libraries(catenae_icount_callmax_design_crossover PRIVATE catenae::trap_handler)
+# The same in Q4.27: the float designer over the fixed kernel's words.
+catenae_add_icount(callmax_design_crossover_q4_27 icount/design_main.cpp
+                   DEFINITIONS CATENAE_DESIGN_CROSSOVER=1 CATENAE_DESIGN_T=catenae::q4_27)
+target_link_libraries(catenae_icount_callmax_design_crossover_q4_27 PRIVATE catenae::trap_handler)
 # And filter_bank_design's from_spec() in float at the shapes the filter bank's rows run.
 catenae_add_icount(callmax_design_filter_bank icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_FILTER_BANK=1)
 target_link_libraries(catenae_icount_callmax_design_filter_bank PRIVATE catenae::trap_handler)
@@ -461,9 +465,35 @@ foreach(_shape IN ITEMS 4:2:2 4:4:2 4:5:2 8:3:2 4:2:1 4:4:1 4:3:2:ramp 8:2:2:ram
 endforeach()
 catenae_add_icount(crossover_sum_lr4_4_f32 icount/crossover_main.cpp DEFINITIONS CATENAE_CROSSOVER_SUM=1)
 target_link_libraries(catenae_icount_crossover_sum_lr4_4_f32 PRIVATE catenae::trap_handler)
+# The same in Q4.27, its three states each: 2, 4 and 8 bands of order 4 and 3 of order 8 in stereo and 2
+# of order 4 in mono, 8 because a side of its tree is a function of its own there; and the band sum.
+foreach(_shape IN ITEMS 4:2:2 4:4:2 4:8:2 8:3:2 4:2:1)
+    string(REPLACE ":" ";" _parts "${_shape}")
+    list(GET _parts 0 _order)
+    list(GET _parts 1 _bands)
+    list(GET _parts 2 _channels)
+    set(_row lr${_order}_${_bands}_q4_27)
+    if(_channels EQUAL 1)
+        set(_row lr${_order}_${_bands}_mono_q4_27)
+    endif()
+    foreach(_kind IN ITEMS steps:0 rest:1 ramp:2)
+        string(REPLACE ":" ";" _kparts "${_kind}")
+        list(GET _kparts 0 _kname)
+        list(GET _kparts 1 _kid)
+        catenae_add_icount(crossover_${_kname}_${_row} icount/crossover_main.cpp
+                           DEFINITIONS CATENAE_CROSSOVER_KIND=${_kid} CATENAE_CROSSOVER_ORDER=${_order}
+                                       CATENAE_CROSSOVER_BANDS=${_bands} CATENAE_CROSSOVER_CH=${_channels}
+                                       CATENAE_CROSSOVER_T=catenae::q4_27)
+        target_link_libraries(catenae_icount_crossover_${_kname}_${_row} PRIVATE catenae::trap_handler)
+    endforeach()
+endforeach()
+catenae_add_icount(crossover_sum_lr4_4_q4_27 icount/crossover_main.cpp
+                   DEFINITIONS CATENAE_CROSSOVER_SUM=1 CATENAE_CROSSOVER_T=catenae::q4_27)
+target_link_libraries(catenae_icount_crossover_sum_lr4_4_q4_27 PRIVATE catenae::trap_handler)
 if(NOT _catenae_bare_metal)
     # At rest the moving form is the static one, bit for bit: each pair prints one checksum.
-    foreach(_row IN ITEMS lr4_2_f32 lr4_4_f32 lr4_5_f32 lr8_3_f32 lr4_2_mono_f32 lr4_4_mono_f32)
+    foreach(_row IN ITEMS lr4_2_f32 lr4_4_f32 lr4_5_f32 lr8_3_f32 lr4_2_mono_f32 lr4_4_mono_f32
+                          lr4_2_q4_27 lr4_4_q4_27 lr4_8_q4_27 lr8_3_q4_27 lr4_2_mono_q4_27)
         add_test(NAME bench.crossover_at_rest_is_the_static_form_${_row}
                  COMMAND ${CMAKE_COMMAND} -DFIRST=$<TARGET_FILE:catenae_icount_crossover_steps_${_row}>
                          -DSECOND=$<TARGET_FILE:catenae_icount_crossover_rest_${_row}>
@@ -521,6 +551,10 @@ foreach(_shape IN ITEMS each_band:0:4 each_band:0:8 multiband:1:3 multiband:1:5)
                        DEFINITIONS CATENAE_MULTIBAND_SPLIT=${_split} CATENAE_MULTIBAND_BANDS=${_bands})
     target_link_libraries(catenae_icount_${_row} PRIVATE catenae::trap_handler)
 endforeach()
+# And the multiband of three in Q4.27 between two converts, a q31 signal in and out.
+catenae_add_icount(multiband_3_q4_27 icount/multiband_main.cpp
+                   DEFINITIONS CATENAE_MULTIBAND_SPLIT=1 CATENAE_MULTIBAND_BANDS=3 CATENAE_MULTIBAND_Q4_27=1)
+target_link_libraries(catenae_icount_multiband_3_q4_27 PRIVATE catenae::trap_handler)
 
 # The FFT FIR (C4): the 255-tap low-pass of examples/long_filter.h by fast convolution in a
 # callback, the same taps frame by frame, the worst single callback, and what the spectrum's
@@ -723,6 +757,9 @@ target_link_libraries(catenae_stack_multitap_fixed PRIVATE catenae::trap_handler
 # D76's, the crossover: a static one of three bands of order 4 from the example's table with the band
 # sum behind it, and a moving one whose design is made on the target and ramped to, stereo, in float.
 catenae_add_probe(crossover probe/crossover_probe.cpp)
+# And in fixed point: the same in Q4.27, the static one from the table's words, the moving one's design
+# made on the target in float.
+catenae_add_probe(crossover_fixed probe/crossover_fixed_probe.cpp)
 # D76's, the holder of bands: a static multiband of three stereo bands of gains, its crossover the
 # example's table, in float.
 catenae_add_probe(multiband probe/multiband_probe.cpp)
@@ -730,7 +767,7 @@ catenae_add_probe(multiband probe/multiband_probe.cpp)
 # static bank, as one that ramps and as the band meter in a tap, one channel, in float.
 catenae_add_probe(filter_bank probe/filter_bank_probe.cpp)
 foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key midi
-                        crossover multiband filter_bank)
+                        crossover crossover_fixed multiband filter_bank)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -874,6 +911,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.CrossoverImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_crossover>)
+    add_test(NAME link_gate.CrossoverFixedImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_crossover_fixed>)
     add_test(NAME link_gate.MultibandImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_multiband>)

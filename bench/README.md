@@ -83,6 +83,7 @@ is rooted at a noinline `catenae_probe::probe_<call>`. The sets and their calls 
 | `iir_thirdband` | The codec path of `examples/rate_within_a_family.h`: the recursive stage down by 3, nonlinear in phase, and its guard band filter, stereo, in float, at economy, their coefficients constants; the stage by 3's image for the link-stage gate, apart from `iir`'s so that probe's figures stay what they were | `reset`, `process` (192 frames in at 48 kHz) |
 | `bridge` | bridge each way, `examples/between_44k1_and_48k.h`: 44.1 kHz to 48 kHz and back, stereo, in float, at economy, their tables in ROM; bridge's image for the link-stage gate | `reset` (both), `up` (147 frames into 160), `down` (160 frames into 147) |
 | `crossover` | The crossover, `include/catenae/crossover.h`: a static one of three bands of order 4 from its table in ROM (`examples/three_bands_tables.h`) with the band sum behind it, and a moving one of the same shape whose design is made on the target, stereo, in float; the crossover's image for the link-stage gate | `reset` (both), `process` (the static one, 64 stereo frames), `make` (the designer, and the design set), `process_moving` (the ramp to it, 64 stereo frames) |
+| `crossover_fixed` | The crossover in fixed point: the same two in Q4.27, the static one from the table's words (`three_bands_design_q4_27`) and the moving one's design made on the target by the float designer, stereo; its image for the link-stage gate | `reset` (both), `process` (the static one, 64 stereo frames), `make` (the designer, and the design set), `process_moving` (the ramp to it, 64 stereo frames) |
 | `multiband` | The holder of bands, `include/catenae/multiband.h`: a static multiband of three stereo bands of order 4, its crossover the table in ROM (`examples/three_bands_tables.h`) and a gain in each band, in float; the holder's image for the link-stage gate | `reset`, `process` (64 stereo frames) |
 | `filter_bank` | The filter bank, `include/catenae/filter_bank.h`: the 31 third-octave bands of three sections of its table in ROM (`examples/third_octaves_tables.h`), as a static bank, as one that ramps and as a real-time analyzer, the band meter (`include/catenae/band_meter.h`) in a `tap`, one channel, in float, with no designer in the image; the bank's and the meter's image for the link-stage gate | `reset` (the three), `process` (the static one, 64 frames), `process_moving` (a design taken from a table in RAM, set, and the ramp to it, 64 frames), `analyze` (the meter over 64 frames, a result at the last) |
 
@@ -1507,8 +1508,10 @@ window and transforms are the core's float constants and plan and whose gate's d
 the guide's low-pass from its table and a design posted through a mailbox
 (`catenae_probe_svf`, `link_gate.SvfImageHasNoSoftwareDouble`), and the crossover, a static one from
 its table and a moving one whose design is made there in float
-(`catenae_probe_crossover`, `link_gate.CrossoverImageHasNoSoftwareDouble`); an image of both
-forms' audio path alone links no function of the maths library either
+(`catenae_probe_crossover`, `link_gate.CrossoverImageHasNoSoftwareDouble`), and the same two in Q4.27,
+the design made by the same designer in float
+(`catenae_probe_crossover_fixed`, `link_gate.CrossoverFixedImageHasNoSoftwareDouble`); an image of both
+forms' audio path alone, in `float` and in Q4.27, links no function of the maths library either
 (`link_gate.CrossoverAudioPathLinksNoMathsLibrary`), and the holder of bands, a static multiband of
 gains whose crossover is the same table
 (`catenae_probe_multiband`, `link_gate.MultibandImageHasNoSoftwareDouble`), and the filter bank, a
@@ -2562,12 +2565,38 @@ band sum behind the static one. Each row prints one checksum on the four keys wi
 multiply-add, `m4f`, `m33`, `m55` and `hexagon`, and one on `m4-softfp` and the host;
 `callmax_design_crossover` one on `m4-softfp` and `hexagon` and one on the other three Arm keys.
 
+#### In Q4.27
+
+The same workload in Q4.27 (`CATENAE_CROSSOVER_T`), its noise half of 1.0 at most and each `g` the float
+row's rounded to its word, at four of the shapes and one more, eight bands, where a side of the tree that
+still splits at three crossovers or more is a function of its own:
+
+| Bands | Order | Channels | Scenarios |
+|--:|--:|--:|---|
+| 2 | 4 | 2 | `crossover_steps_lr4_2_q4_27`, `crossover_rest_lr4_2_q4_27`, `crossover_ramp_lr4_2_q4_27` |
+| 4 | 4 | 2 | `crossover_steps_lr4_4_q4_27`, `crossover_rest_lr4_4_q4_27`, `crossover_ramp_lr4_4_q4_27` |
+| 8 | 4 | 2 | `crossover_steps_lr4_8_q4_27`, `crossover_rest_lr4_8_q4_27`, `crossover_ramp_lr4_8_q4_27` |
+| 3 | 8 | 2 | `crossover_steps_lr8_3_q4_27`, `crossover_rest_lr8_3_q4_27`, `crossover_ramp_lr8_3_q4_27` |
+| 2 | 4 | 1 | `crossover_steps_lr4_2_mono_q4_27`, `crossover_rest_lr4_2_mono_q4_27`, `crossover_ramp_lr4_2_mono_q4_27` |
+| 4 | 4 | 2 | `crossover_sum_lr4_4_q4_27`, the static form with a `band_sum` behind it |
+
+The two forms at rest print one checksum here too, and each row runs integers alone and prints one on
+the host and the four Arm keys. A ramping frame forms each pair's `a1` as the static form's
+words are formed, a 32-bit quotient and one Newton step.
+
+`callmax_design_crossover_q4_27` is `callmax_design_crossover` in Q4.27: the same designer, in float, over
+the words, each `g` rounded once and `a1` and `a2` derived in integers, with the fixed kernel's tail and
+residue. It checks the lowest crossover's `g`, read from its Q5.26 word, by the same tolerance. It
+prints one checksum on `m4f`, `m33` and `m55` and another on `m4-softfp`: its numbers are float's.
+
 The probe `crossover` holds a static crossover of three stereo bands of order 4 from its table and a
 moving one of the same shape made on the target. On the M33 the moving one's design is 48 bytes and
 its state 140, the static call takes 92 bytes of stack and the ramping one 156, static and painted, and the
 designer 1,184 static and 1,060 painted; the code is 568 bytes for the static call, 1,402 for the moving
 one and 8,636 for the designer, the C library's part in it. The link-stage gate finds no software
-`double` in the image on any Arm key (`link_gate.CrossoverImageHasNoSoftwareDouble`).
+`double` in the image on any Arm key (`link_gate.CrossoverImageHasNoSoftwareDouble`). The probe
+`crossover_fixed` holds the same two in Q4.27, with the same four calls
+(`link_gate.CrossoverFixedImageHasNoSoftwareDouble`).
 
 ### The filter bank
 
@@ -2654,7 +2683,7 @@ The link-stage gate finds no software `double` in the image on any Arm key
 
 ### The holder of bands
 
-`multiband_main.cpp` runs 1000 buffers of 64 frames of float noise through a chain, a stereo gain in
+`multiband_main.cpp` runs 1000 buffers of 64 frames of noise through a chain, a stereo gain in
 each band, each at a level of its own and none ramping. A run reads 64,000 frames.
 
 | Scenario | What it runs |
@@ -2663,6 +2692,7 @@ each band, each at a level of its own and none ramping. A run reads 64,000 frame
 | `each_band_8_f32` | The same of eight, 16 channels |
 | `multiband_3_f32` | `multiband_of()` a static crossover of three bands of order 4 and three gains, stereo in and out |
 | `multiband_5_f32` | The same of five bands |
+| `multiband_3_q4_27` | `multiband_3_f32`'s bands and gains in Q4.27, between a `convert` from q31 and one back to it |
 
 The crossovers are the crossover's rows', from 100 Hz to 8 kHz evenly in the logarithm, their design a
 constant. `multiband_5_f32` reads the input `crossover_steps_lr4_5_f32` reads, through a crossover of the

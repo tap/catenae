@@ -460,12 +460,14 @@ namespace {
         return r;
     }
 
+#if !defined(CATENAE_TEST_EMULATED)
     /// Designs held and posted again, designs of no slot, and resets.
     constexpr rules everything() {
         rules r;
         r.resets = true;
         return r;
     }
+#endif
 
     // @relation(CAT-EXCHANGE-002, CAT-EXCHANGE-003, CAT-EXCHANGE-007, CAT-EXCHANGE-009, scope=function)
     TEST(exchange_model, TwoTablesAFreshOneADesign) {

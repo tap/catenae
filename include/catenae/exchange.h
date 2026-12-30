@@ -62,7 +62,7 @@ namespace detail {
     struct exchange_seam;
 
     template <typename Stage, typename T>
-    using takes_design_op = decltype(std::declval<Stage&>().set_design(std::declval<const T&>()));
+    using sets_design_op = decltype(std::declval<Stage&>().set_design(std::declval<const T&>()));
 
 } // namespace detail
 
@@ -114,7 +114,7 @@ class exchange {
     template <typename Stage, typename... State>
     bool take_into(Stage& stage, const State&... states) noexcept {
         constexpr bool can_be_set = !std::is_const<Stage>::value;
-        constexpr bool takes      = !can_be_set || detail::k_is_detected<detail::takes_design_op, Stage, T>;
+        constexpr bool takes      = !can_be_set || detail::k_is_detected<detail::sets_design_op, Stage, T>;
         constexpr bool named      = sizeof...(State) != 0;
         constexpr bool says       = (detail::k_says_settled<Stage, State> && ...);
         static_assert(can_be_set, "catenae: an exchange sets the stage's design, so the stage is not constant");

@@ -1886,12 +1886,12 @@ release 4,800; and, the maintainer's choice of the same day, `agc_spec{}` a micr
 (`docs/audits/2026-12-06-agc-design-second-response.md`, D-I), a spec of zeros then written by
 position.
 
-**Pitch** (D73, D75) leaves these open, each catinuum's, the library for pitch and time, whose
-work is not begun. The detector is designed (`docs/design/yin.md`, kept here until
-catinuum's first pull request takes it, with its sketch and its audit), and its code, which waited for the
-reading its row names, is cleared, the maintainer's word of 2026-12-30. It has been measured on synthetic signals alone: no speech, no instrument
-and no measured room. A ready-made chain ahead of it, a detector for rates under 22.05 kHz, and
-anything that follows a pitch from result to result are not begun.
+**Pitch** (D73, D75) leaves these open, each catinuum's, the library for pitch and time, whose work
+is not begun. The detector is designed (`docs/design/yin.md`, kept here until catinuum's first pull
+request takes it, with its sketch and its audit), and its code, which waited for the reading its row
+names, is cleared, the maintainer's word of 2026-12-30. It has been measured on synthetic signals
+alone: no speech, no instrument and no measured room. A ready-made chain ahead of it, a detector for
+rates under 22.05 kHz, and anything that follows a pitch from result to result are not begun.
 What a reading of DspTap's three primitives (`yin.h`, `psola.h` and `pvoc.h` at `b26a7db`) found
 a library of shifters to meet on the public surface: a transposition has no unit, so a ratio of
 rates cannot be a control (issue 133), where a period can, in `unit::frames`; an analyzer's

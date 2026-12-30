@@ -1,6 +1,7 @@
 /// @file filter_bank_design.cpp
 /// @brief The filter bank's designer, in float and in double: the sections of a Butterworth band-pass
-/// from each band's centre and Q, and the latency, the tails and the residue of the bank they make.
+/// from each band's centre and Q, and the latency, the tails and the residue of the bank they make;
+/// and the coefficient of a band meter's time constant.
 //
 // Copyright 2026 Timothy Place
 //
@@ -20,6 +21,9 @@
 // rest it needs its own and no more. Its residue is each section's, as `svf_design` states it, through
 // the sections after it, `band_gain()` the most a section makes of a bounded input.
 //
+// A band meter's coefficient is `1 - exp(-1 / T)`, here `-expm1(-1 / T)`, which keeps its precision
+// where T is long.
+//
 // Everything is in the type R the bank's words are in, each constant written in R, so the float
 // designer calls the maths library in single precision alone and links no software double.
 
@@ -32,6 +36,7 @@
 #include <limits>
 #include <type_traits>
 
+#include "catenae/band_meter.h"
 #include "catenae/compiler.h"
 #include "catenae/detail/band_nodes.h"
 #include "catenae/detail/svf_kernel.h"
@@ -310,6 +315,14 @@ namespace detail {
     filter_bank_answer filter_bank_designed(const filter_bank_request<double>& request, span<band_section<double>> rows,
                                             filter_bank_numbers& numbers) noexcept {
         return designed(request, rows, numbers);
+    }
+
+    float band_meter_coefficient(float frames) noexcept {
+        return -std::expm1(-1.0f / frames);
+    }
+
+    double band_meter_coefficient(double frames) noexcept {
+        return -std::expm1(-1.0 / frames);
     }
 
 } // namespace detail

@@ -25,6 +25,7 @@
 #include "catenae/async_bank.h"
 #include "catenae/async_servo.h"
 #include "catenae/autocorrelation.h"
+#include "catenae/band_meter.h"
 #include "catenae/band_sum.h"
 #include "catenae/bands.h"
 #include "catenae/biquad.h"

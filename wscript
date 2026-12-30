@@ -291,6 +291,7 @@ def build(bld):
         "tape_echo": ["examples/tape_echo.cpp"],
         "test_signals": ["examples/test_signals.cpp"],
         "threads_and_clocks": ["examples/threads_and_clocks.cpp"],
+        "third_octaves": ["examples/third_octaves.cpp"],
         "three_bands": ["examples/three_bands.cpp"],
         "two_clocks": ["examples/two_clocks.cpp"],
         "voice": ["examples/voice.cpp"],

@@ -35,7 +35,7 @@
 #include "catenae_test/floating_point.h"
 #include "catenae_test/harness.h"
 #include "filter_bank_support.h"
-#include "third_octaves_tables.h"
+#include "third_octaves.h"
 
 namespace {
 
@@ -607,6 +607,23 @@ namespace {
         meter.set_design(band_meter_design<float, 31, 3>::from_table(meter.design().bank(), *slow));
         EXPECT_EQ(meter.design().bank().data(), example::third_octaves_sections.data()) << "the bank is the one it had";
         EXPECT_EQ(bits_of(meter.design().coefficient()), bits_of(*slow));
+    }
+
+    // The guide's analyzer (examples/third_octaves.h) holds the two weightings' coefficients as numbers;
+    // another maths library may round the designer's to the next float.
+    //
+    // @relation(CAT-BAND-METER-005, CAT-BAND-METER-008, scope=function)
+    TEST(band_meter_table, TheExamplesWeightingsAreTheDesigners) {
+        using design          = example::third_octaves_t::design_type;
+        const auto within_one = [](float held, float made) { return std::fabs(held - made) <= made * 1.2e-7F; };
+        const auto fast       = design::coefficient_of(catenae::time_weighting_fast<float>(48000));
+        const auto slow       = design::coefficient_of(catenae::time_weighting_slow<float>(48000));
+        ASSERT_TRUE(fast.has_value() && slow.has_value());
+        EXPECT_TRUE(within_one(example::fast_48k, *fast)) << *fast;
+        EXPECT_TRUE(within_one(example::slow_48k, *slow)) << *slow;
+        const auto& shipped = example::analyzer.stage<example::third_octaves_t>().design();
+        EXPECT_EQ(bits_of(shipped.coefficient()), bits_of(example::fast_48k));
+        EXPECT_EQ(shipped.bank().data(), example::third_octaves_sections.data());
     }
 
     /// What crosses to the audio thread where a meter's design views: its bank's table and the coefficient.

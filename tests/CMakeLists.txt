@@ -240,8 +240,8 @@ catenae_add_test_image(catenae_tests_filter_bank
         test_filter_bank_design.cpp
         test_filter_bank_limits.cpp
         test_filter_bank_ramp.cpp)
-# test_filter_bank_design.cpp and test_band_meter.cpp read the example's table
-# (examples/third_octaves_tables.h).
+# test_filter_bank_design.cpp reads the example's table (examples/third_octaves_tables.h) and
+# test_band_meter.cpp the example's analyzer over it (examples/third_octaves.h).
 target_include_directories(catenae_tests_filter_bank PRIVATE support fixtures ../examples)
 
 # The holder of bands and the multiband (CQ): each_band against nested parallels, its waits, its

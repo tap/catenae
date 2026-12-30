@@ -487,6 +487,27 @@
     X(split_steps, float, 1, float, 3, 64, 16, 128, 16, 320, 16, split_steps)                               \
     M(split_steps, make, (double lower, double upper), (lower, upper))
 
+/* notebooks/third_octaves.ipynb: the analyzer of examples/third_octaves.h, a stereo band meter in a tap, made
+   at a rate and a time constant in frames, its time constant set between calls, and its 31 bands read, band b's
+   channel c at 2 b + c, as mean squares and in dB; the same with one section a band; and the bank each runs,
+   one channel in and 31 bands out, made at a rate. */
+#define CATENAE_C_THIRD_OCTAVES(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                        \
+    X(third_octaves, float, 2, float, 2, 64, 16, 2048, 16, 576, 16, third_octaves)                          \
+    D(third_octaves, make, 1920, 16, 0, 16, (double rate, double time_constant_frames),                     \
+      (rate, time_constant_frames))                                                                         \
+    P(third_octaves, time_constant_frames, double)                                                          \
+    R(third_octaves, mean_squares, float, 62)                                                               \
+    R(third_octaves, levels_db, float, 62)                                                                  \
+    X(third_octaves_one_section, float, 2, float, 2, 64, 16, 1024, 16, 576, 16, third_octaves_one_section)  \
+    D(third_octaves_one_section, make, 640, 16, 0, 16, (double rate, double time_constant_frames),          \
+      (rate, time_constant_frames))                                                                         \
+    R(third_octaves_one_section, mean_squares, float, 62)                                                   \
+    X(third_octave_bank, float, 1, float, 31, 64, 16, 768, 16, 320, 16, third_octave_bank)                  \
+    D(third_octave_bank, make, 1920, 16, 0, 16, (double rate), (rate))                                      \
+    X(third_octave_bank_one_section, float, 1, float, 31, 64, 16, 256, 16, 320, 16,                         \
+      third_octave_bank_one_section)                                                                        \
+    D(third_octave_bank_one_section, make, 640, 16, 0, 16, (double rate), (rate))
+
 /* clang-format on */
 
 /* Every section. */
@@ -518,6 +539,7 @@
     CATENAE_C_MIDI_VOICE(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                          \
     CATENAE_C_FREEZE(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                              \
     CATENAE_C_MULTITAP(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                            \
-    CATENAE_C_THREE_BANDS(X, J, M, D, P, R, K, Y, B, BK, Q, E)
+    CATENAE_C_THREE_BANDS(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                         \
+    CATENAE_C_THIRD_OCTAVES(X, J, M, D, P, R, K, Y, B, BK, Q, E)
 
 #endif /* CATENAE_CAPI_CATENAE_MANIFEST_H */

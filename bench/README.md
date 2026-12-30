@@ -84,6 +84,7 @@ is rooted at a noinline `catenae_probe::probe_<call>`. The sets and their calls 
 | `bridge` | bridge each way, `examples/between_44k1_and_48k.h`: 44.1 kHz to 48 kHz and back, stereo, in float, at economy, their tables in ROM; bridge's image for the link-stage gate | `reset` (both), `up` (147 frames into 160), `down` (160 frames into 147) |
 | `crossover` | The crossover, `include/catenae/crossover.h`: a static one of three bands of order 4 from its table in ROM (`examples/three_bands_tables.h`) with the band sum behind it, and a moving one of the same shape whose design is made on the target, stereo, in float; the crossover's image for the link-stage gate | `reset` (both), `process` (the static one, 64 stereo frames), `make` (the designer, and the design set), `process_moving` (the ramp to it, 64 stereo frames) |
 | `multiband` | The holder of bands, `include/catenae/multiband.h`: a static multiband of three stereo bands of order 4, its crossover the table in ROM (`examples/three_bands_tables.h`) and a gain in each band, in float; the holder's image for the link-stage gate | `reset`, `process` (64 stereo frames) |
+| `filter_bank` | The filter bank, `include/catenae/filter_bank.h`: the 31 third-octave bands of three sections of its table in ROM (`examples/third_octaves_tables.h`), as an analyzer's static bank and as one that ramps, one channel, in float, with no designer in the image; the bank's image for the link-stage gate | `reset` (both), `process` (the static one, 64 frames), `process_moving` (a design taken from a table in RAM, set, and the ramp to it, 64 frames) |
 
 `scripts/ceilings.py` reads, per key:
 
@@ -1253,6 +1254,36 @@ Probe `multiband`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `stack.reset.static` | 20 / 24 | 20 / 24 | 24 / 32 | 24 / 32 |  |
 | `code.process` | 3,344 / 3,456 | 1,316 / 1,408 | 1,316 / 1,408 | 1,372 / 1,472 |  |
 | `code.reset` | 254 / 320 | 254 / 320 | 254 / 320 | 254 / 320 |  |
+
+Probe `filter_bank`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 13,956 / 14,400 | 13,956 / 14,400 | 13,956 / 14,400 | 13,956 / 14,400 | 13,228 / 13,632 |
+| `image.data` | 3,260 / 3,392 | 3,260 / 3,392 | 3,260 / 3,392 | 3,260 / 3,392 | 1,892 / 1,984 |
+| `image.rodata` | 1,968 / 2,048 | 1,968 / 2,048 | 1,968 / 2,048 | 1,968 / 2,048 | 1,891 / 1,984 |
+| `image.text` | 12,120 / 12,544 | 10,328 / 10,688 | 10,096 / 10,432 | 10,112 / 10,432 | 10,828 / 11,200 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 12,940 / 13,376 | 12,940 / 13,376 | 12,940 / 13,376 | 12,940 / 13,376 | 12,940 / 13,376 |
+| `unit.data` | 1,888 / 1,984 | 1,888 / 1,984 | 1,888 / 1,984 | 1,888 / 1,984 | 1,912 / 1,984 |
+| `unit.rodata` | 1,880 / 1,984 | 1,880 / 1,984 | 1,880 / 1,984 | 1,880 / 1,984 | 1,880 / 1,984 |
+| `unit.text` | 2,948 / 3,072 | 2,598 / 2,688 | 2,586 / 2,688 | 2,598 / 2,688 | 3,568 / 3,712 |
+| `sizeof.design` | 28 / 64 | 28 / 64 | 28 / 64 | 28 / 64 |  |
+| `sizeof.state` | 3,724 / 3,840 | 3,724 / 3,840 | 3,724 / 3,840 | 3,724 / 3,840 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.process.measured` | 188 / 200 | 156 / 168 | 160 / 168 | 160 / 168 |  |
+| `stack.process.static` | 188 / 200 | 156 / 168 | 160 / 168 | 160 / 168 |  |
+| `stack.process_moving.measured` | 392 / 408 | 348 / 360 | 352 / 368 | 352 / 368 |  |
+| `stack.process_moving.static` | 392 / 408 | 348 / 360 | 352 / 368 | 352 / 368 |  |
+| `stack.reset.measured` | 100 / 104 | 100 / 104 | 104 / 112 | 104 / 112 |  |
+| `stack.reset.static` | 100 / 104 | 100 / 104 | 104 / 112 | 104 / 112 |  |
+| `code.process` | 1,554 / 1,664 | 448 / 512 | 448 / 512 | 452 / 512 |  |
+| `code.process_moving` | 4,576 / 4,736 | 2,644 / 2,752 | 2,560 / 2,688 | 2,564 / 2,688 |  |
+| `code.reset` | 344 / 384 | 344 / 384 | 344 / 384 | 344 / 384 |  |
 <!-- ceilings:end -->
 
 ## The layout benchmark (informational, never a gate)
@@ -1477,7 +1508,12 @@ its table and a moving one whose design is made there in float
 forms' audio path alone links no function of the maths library either
 (`link_gate.CrossoverAudioPathLinksNoMathsLibrary`), and the holder of bands, a static multiband of
 gains whose crossover is the same table
-(`catenae_probe_multiband`, `link_gate.MultibandImageHasNoSoftwareDouble`). The `designers`
+(`catenae_probe_multiband`, `link_gate.MultibandImageHasNoSoftwareDouble`), and the filter bank, a
+third-octave analyzer from its table and a bank that ramps
+(`catenae_probe_filter_bank`, `link_gate.FilterBankImageHasNoSoftwareDouble`); an image of its two
+forms' audio path links no function of the maths library, and one of its float designer no software
+double (`link_gate.FilterBankAudioPathLinksNoMathsLibrary`,
+`link_gate.FilterBankDesignerHasNoSoftwareDouble`). The `designers`
 probe links `make()` and so its software double on purpose, and the gate does not read it.
 It also proves itself on two fixtures on every Arm key (`bench/link_gate/`, CTest label
 `link_gate`). On the M55, GCC's default FPU has double precision, so a double product is an
@@ -1582,6 +1618,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `hexagon`'s 15 workloads of the state-variable filter in q15: `svf_q15_` and `svf_ramp_q15_` at one, two and four sections, and `svf_ctl_rest_q15_`, `svf_ctl_slow_q15_` and `svf_ctl_fast_q15_` at one, two and eight channels | Bench run [52279055194](https://github.com/tap/catenae/actions/runs/52279055194) at `97ef4254`, 2026-12-28 (the first run of pull request 179): its `measured-hexagon.json`, the counts copied. The kernel's frame is split into an advance and a mix, and with it the 15 fell by 0.63 % to 11.53 %, ten of them past the tolerance, every checksum the one it was. The same run counted 14 of `hexagon`'s q31 and Q4.27 workloads of the filter 3.02 % to 5.31 % higher, past the tolerance, and `svf_float_designer`'s `core.rodata` at 132 B against its ceiling of 128: clang 22.1.8 had left the 64-bit advance out of line, and kept two tables of Qs that a header now shares. Neither is recorded. The commit after it has Clang inline that advance and gives the designer its own copies, and with the same toolchain and emulator in a development container every q31 and Q4.27 workload of the filter then counts its record exactly, the q15 ones this run's, and the two tables are gone from the probe's map. On the other five keys every workload was within the tolerance of its record and every figure within its ceiling, the records kept |
 | `baselines.json`: the 21 `crossover_*_f32` scenarios, every key, and `callmax_design_crossover`, every key but `host`; `ceilings.json`: the probe set `crossover`, every key but `host` | Bench run [52453364036](https://github.com/tap/catenae/actions/runs/52453364036) at `35ad496f`, 2026-12-29 (the second run of pull request 180): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The crossover's first counts and figures, which failed that run's gates for want of a record and are recorded as measured; nothing else failed. Every other count within the tolerance of its record, the records kept (the largest the host's `feedback_delay_glide_f32` at +2.88 % and `m55`'s at +2.86 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.CrossoverImageHasNoSoftwareDouble` and `link_gate.CrossoverAudioPathLinksNoMathsLibrary` among its tests |
 | `baselines.json`: `each_band_4_f32`, `each_band_8_f32`, `multiband_3_f32` and `multiband_5_f32`, every key; `ceilings.json`: the probe set `multiband`, every key but `host` | Bench run [52512098913](https://github.com/tap/catenae/actions/runs/52512098913) at `e6e2f4b5`, 2026-12-29 (pull request 181): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The holder's first counts and figures, which failed that run's gates for want of a record and are recorded as measured; nothing else failed. Every other count within the tolerance of its record, the records kept (the largest `host`'s `feedback_delay_glide_f32` at +2.88 % and `m55`'s `feedback_delay_glide_f32` at +2.86 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.MultibandImageHasNoSoftwareDouble` among its tests |
+| `baselines.json`: the eight `filter_bank_*_f32` scenarios, every key, and `callmax_design_filter_bank`, every key but `host`; `ceilings.json`: the probe set `filter_bank`, every key but `host` | Bench run [52677943089](https://github.com/tap/catenae/actions/runs/52677943089) at `bc4cc93a`, 2026-12-30 (pull request 185): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The filter bank's first counts and figures, which failed that run's gates for want of a record and are recorded as measured; nothing else failed. Every other count is what main's last run counted, [52674128324](https://github.com/tap/catenae/actions/runs/52674128324), and within the tolerance of its record, the records kept; every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.FilterBankImageHasNoSoftwareDouble` among its tests |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -2526,6 +2563,70 @@ its state 140, the static call takes 92 bytes of stack and the ramping one 156, 
 designer 1,184 static and 1,060 painted; the code is 568 bytes for the static call, 1,402 for the moving
 one and 8,636 for the designer, the C library's part in it. The link-stage gate finds no software
 `double` in the image on any Arm key (`link_gate.CrossoverImageHasNoSoftwareDouble`).
+
+### The filter bank
+
+`filter_bank_main.cpp` runs 1000 buffers of 64 frames of float noise, one channel, through a chain of
+one `filter_bank<float, 1, Bands, Sections, Redesign>`: ten octave bands from 31.6 Hz to 15.8 kHz, or 31
+third-octaves from 20 Hz to 20 kHz, at 48 kHz, read by their centres, their words constants. The states
+are the crossover's: the static form (`steps`), the moving form of the same design at rest (`rest`), and
+the moving form with a new design before every buffer, a third of an octave down and back, over a ramp
+of the buffer's 64 frames (`ramp`).
+
+| Bands | Sections | Scenarios |
+|--:|--:|---|
+| 10 | 1 | `filter_bank_steps_10_1_f32`, `filter_bank_rest_10_1_f32`, `filter_bank_ramp_10_1_f32` |
+| 10 | 3 | `filter_bank_steps_10_3_f32` |
+| 31 | 1 | `filter_bank_steps_31_1_f32` |
+| 31 | 3 | `filter_bank_steps_31_3_f32`, `filter_bank_rest_31_3_f32`, `filter_bank_ramp_31_3_f32` |
+
+A shape's `rest` over its `steps` is what the comparison of a call and the ramp's memory cost: the
+design stops at 3 %. Under GCC the loop both run at rest is kept from being vectorized as straight-line
+code (`detail/filter_bank_kernel.h`), which GCC 13 did to one form's copy and not to the other's. The two forms at rest print one checksum
+(`bench.filter_bank_at_rest_is_the_static_form_<shape>`, off the bare-metal keys). Each scenario folds
+the first and last value written each buffer into a checksum.
+
+`callmax_design_filter_bank` (`bench/icount/design_main.cpp`, QEMU keys only) is the worst single call of
+`filter_bank_design<float, Bands, Sections>::from_spec()` over four: the standard's ten octave bands and
+its 31 third-octaves, by their edges, each of one section a band and of three, the 31 written into a
+table. It checks that the lowest band's `g` is the geometric mean of its two edges' tangents within 1e-5
+of it.
+
+The counts are Bench run [52677943089](https://github.com/tap/catenae/actions/runs/52677943089)'s, `hexagon`'s in packets. A run reads 64,000 frames.
+
+| Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
+|---|--:|--:|--:|--:|--:|--:|
+| `filter_bank_steps_10_1_f32` | 310,620,533 | 9,756,548 | 9,755,553 | 9,100,556 | 4,152,208 | 15,059,031 |
+| `filter_bank_rest_10_1_f32` | 310,805,242 | 9,969,250 | 9,966,254 | 9,311,278 | 4,230,269 | 15,315,032 |
+| `filter_bank_ramp_10_1_f32` | 707,423,281 | 25,435,331 | 24,193,366 | 24,241,390 | 14,383,489 | 36,819,032 |
+| `filter_bank_steps_10_3_f32` | 912,106,183 | 20,158,650 | 20,157,655 | 19,512,658 | 11,609,333 | 37,672,031 |
+| `filter_bank_steps_31_1_f32` | 947,022,281 | 28,931,344 | 28,930,349 | 27,037,352 | 12,426,360 | 45,005,031 |
+| `filter_bank_steps_31_3_f32` | 2,805,952,919 | 61,173,733 | 61,172,770 | 59,310,773 | 35,528,737 | 115,100,031 |
+| `filter_bank_rest_31_3_f32` | 2,807,559,529 | 62,596,346 | 62,595,382 | 60,732,387 | 36,195,069 | 116,324,033 |
+| `filter_bank_ramp_31_3_f32` | 6,362,012,784 | 209,285,260 | 209,128,265 | 228,631,269 | 130,208,872 | 316,813,031 |
+| `callmax_design_filter_bank` | 61,631,294 | 3,748,574 | 3,727,662 | 4,012,702 | 3,535,450 |  |
+
+Each shape's two ratios, `rest` over `steps` and `ramp` over `rest`:
+
+| Shape | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
+|---|--:|--:|--:|--:|--:|--:|
+| 10 bands of 1 section | 1.001, 2.28 | 1.022, 2.55 | 1.022, 2.43 | 1.023, 2.60 | 1.019, 3.40 | 1.017, 2.40 |
+| 31 bands of 3 | 1.001, 2.27 | 1.023, 3.34 | 1.023, 3.34 | 1.024, 3.76 | 1.019, 3.60 | 1.011, 2.72 |
+
+At rest the moving form costs at most 2.4 % over the static one (31 bands of three sections on the M55),
+under the 3 % the design stops at, and a ramping buffer 2.27 to 3.76 times one at rest. On the M4F a frame
+of 31 bands of three sections costs 955.8 instructions in the static form, 978.1 at rest and 3,270.1 ramping.
+Each row prints one checksum on `m4-softfp` and the host, which fuse no multiply-add, and
+one on `m4f`, `m33` and `m55`, which do; `hexagon` prints the Arm keys' where a band has one section and
+another where it has three. `callmax_design_filter_bank` prints one on the three Arm keys with an FPU and
+one of its own on each of the others.
+
+The probe `filter_bank` holds an analyzer's 31 bands of three sections from the example's table, static,
+and the same bank ramping, no designer in the image. On the M33 the moving one's design is 28 bytes, a view
+of its table and the ramp's length, and its state 3,724; the static call takes 160 bytes of stack and the
+ramping one 352, static and painted; the code is 448 bytes for the static call and 2,560 for the moving one.
+The link-stage gate finds no software `double` in the image on any Arm key
+(`link_gate.FilterBankImageHasNoSoftwareDouble`).
 
 ### The holder of bands
 

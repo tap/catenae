@@ -52,6 +52,8 @@
 #include "catenae/fft.h"
 #include "catenae/fft_fir.h"
 #include "catenae/fft_fir_design.h"
+#include "catenae/filter_bank.h"
+#include "catenae/filter_bank_design.h"
 #include "catenae/fir.h"
 #include "catenae/fir_design.h"
 #include "catenae/frame_clock.h"

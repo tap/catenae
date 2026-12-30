@@ -1479,6 +1479,33 @@ the sum's flatness, orders 4 and 8 beside each other with the sum's delay, a ton
 crossovers step and as they ramp, the loudest a move down from 20 kHz can be with the input that reaches
 it, and half the input beside the bands, which cancels, and inside each band, which does not. The
 guide's page, Splitting into bands, follows A filter an LFO sweeps.
+Its seventh part is written: the filter bank, in `float` and `double`.
+`filter_bank<S, Ch, Bands, Sections, Redesign>` (`catenae/filter_bank.h`, over
+`detail/filter_bank_kernel.h`) puts a Butterworth band-pass of one to four sections at each band of a
+list, its peak 0 dB, band b's channel c its output channel `b * Ch + c`; the bands do not sum to the
+input. `redesign::steps`, its default, runs a new design from the next frame and rests at zero;
+`redesign::ramps` moves each section's `g`, `k` and `m1` linearly over a length that is always
+written, and at rest is the static form bit for bit with contraction off; under GCC the loop both run
+at rest is kept from straight-line vectorizing, which had put the moving form 6.76 % over the static one
+on the host against the design's 3 % (the maintainer's choice of 2026-12-30). The designs
+(`catenae/filter_bank_design.h`) are made from a `filter_bank_spec`, a list and how it is read,
+`band_fit::edges`, a band's -3 dB edges where the list puts them and the upper one held at 0.49 of the
+rate, or `band_fit::centre`; by the compiled designer (`src/filter_bank_design.cpp`), for each type and
+working in it, or by `from_table()`, a constant expression. A design holds its sections by value where
+they are at most 512 bytes, 24 in `float` and 12 in `double`, and views a table its caller keeps
+beyond, which is written between calls alone (AOU-027); `filter_bank_table` owns the words, for a
+generator's constant and for a mailbox, so a mailbox's documents name two ways to replace a table
+design (CAT-MAILBOX-004). Every fixed format and a Q under 1/16 are refused. Their battery is an image
+of its own, `catenae_tests_filter_bank` (`tests/test_filter_bank_design.cpp`, `test_filter_bank.cpp`,
+`test_filter_bank_ramp.cpp` and `test_filter_bank_limits.cpp`, over `tests/filter_bank_support.h`, its
+pins `tests/support/filter_bank_fingerprints.h`); their requirements are
+`requirements/filter_bank_design.sdoc` (CAT-FILTER-BANK-DESIGN-001 to 031, its limits from 023) and
+`filter_bank.sdoc` (CAT-FILTER-BANK-001 to 035, from 027), with 26 compile-fail cases
+(`filter_bank_*`). `tools/tablegen/band_tables.cpp`'s second output is
+`examples/third_octaves_tables.h`; the ratchet's rows are `bench/icount/filter_bank_main.cpp`'s and
+`callmax_design_filter_bank`, and the probe set is `filter_bank`, with
+`link_gate.FilterBankImageHasNoSoftwareDouble`, their baselines and ceilings Bench run
+52677943089's.
 
 ## How to work here
 
@@ -1720,12 +1747,13 @@ junction's producer); `docs/fit.md` CF's findings (its skeletons, `fit/`, were r
 with CD's first part); `bench/` the harness's workloads
 and records; `cmake/` and `platform/` the targets; `tools/warnings/` the warning sets, read by
 both builds; `tools/tablegen/` the table generators, whose outputs
-`include/catenae/nyquist_tables.h`, `examples/fft_fir_tables.h`, `examples/three_bands_tables.h`,
+`include/catenae/nyquist_tables.h`, `examples/fft_fir_tables.h`, `examples/three_bands_tables.h`, `examples/third_octaves_tables.h`,
 `include/catenae/detail/log_domain_tables.h`, `include/catenae/iir_tables.h`,
 `include/catenae/bridge_tables.h`, `include/catenae/detail/control_tables.h` and
 `include/catenae/detail/feedback_delay_tables.h` are and CTest checks
 (`tablegen.TablesAreTheGeneratorsOutput`, `tablegen.FftFirTablesAreTheGeneratorsOutput`,
 `tablegen.ThreeBandsTablesAreTheGeneratorsOutput`,
+`tablegen.ThirdOctavesTablesAreTheGeneratorsOutput`,
 `tablegen.LogDomainTablesAreTheGeneratorsOutput`, `tablegen.IirTablesAreTheGeneratorsOutput`,
 `tablegen.BridgeTablesAreTheGeneratorsOutput`, `tablegen.ControlTablesAreTheGeneratorsOutput`,
 `tablegen.FeedbackDelayTablesAreTheGeneratorsOutput`; the

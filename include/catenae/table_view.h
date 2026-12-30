@@ -10,8 +10,9 @@
 /// refuse a table that ends before it does. A copy of a type that holds a view refers to storage
 /// it does not own, and the compiler cannot see that, so the type's author says it: `holds_view`
 /// is false unless specialised, what holds stages composes it from theirs, and a mailbox, whose
-/// posted value owns what it refers to, refuses it. A table design is replaced through an
-/// acknowledgement instead.
+/// posted value owns what it refers to, refuses it. A table design is replaced by its table's own
+/// words, posted whole and copied by the taker into the storage its design views, or through an
+/// acknowledgement.
 ///
 /// | Contract  |                                                                                                  |
 /// |-----------|--------------------------------------------------------------------------------------------------|
@@ -42,7 +43,8 @@ CATENAE_BEGIN_NAMESPACE
 
 /// Whether a copy of a T refers to storage it does not own: false unless its author
 /// specialises it. A mailbox refuses such a value, since a posted value owns what it refers
-/// to; a table design is replaced through an acknowledgement instead.
+/// to; a table design is replaced by its table's own words, posted whole, or through an
+/// acknowledgement.
 template <typename T>
 struct holds_view : std::false_type {};
 

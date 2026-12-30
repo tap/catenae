@@ -40,8 +40,9 @@ state, and its constant constructor is what puts a static one in `.bss` at every
   `tests/bare_metal/interrupt.cpp`).
 - **A value owns what it refers to** (AOU-004). A pointer inside a posted value hands the
   race back to its two threads. A type that holds a view says so, by specialising
-  `holds_view` (`catenae/table_view.h`), as a table design does; a chain, `steady<>`,
-  `parallel<>` and `each_band<>` hold one when a stage does, and the mailbox refuses them. A raw
+  `holds_view` (`catenae/table_view.h`), as a table design does, a filter bank's past 512 bytes
+  among them; a chain, `steady<>`, `parallel<>` and `each_band<>` hold one when a stage does, and
+  the mailbox refuses them. A raw
   pointer says nothing, so it stays the integrator's to keep out.
 - **The value's lifetime.** A post constructs with placement new and a take reads through
   `std::launder` (DEV-013). No sanitizer sees a mistake here and no constant expression can
@@ -49,8 +50,15 @@ state, and its constant constructor is what puts a static one in `.bss` at every
 
 ## A table design
 
-A table design is held by view, so a mailbox cannot carry the table itself. It is replaced
-while the audio thread runs only with an acknowledgement: the control thread posts the new
-table's identity, the audio thread posts back the generation it now runs through a second
-mailbox, and the control thread reuses a table's storage only after it sees a later
-generation acknowledged (PLAN.md section 6.3). The first table design arrives at C3.
+A table design is held by view, so a mailbox carries no such design. It is replaced while the
+audio thread runs in one of two ways.
+
+- **The table crosses whole.** A type that owns the table's words, plain storage of any size,
+  holds no view, and a mailbox carries it in its three slots, as it does a `filter_bank_table`.
+  The audio thread copies what it takes into storage of its own, makes the design over that
+  storage and sets it, all between two calls (AOU-027). The control thread never writes what the
+  design views, so nothing is acknowledged.
+- **The table stays where it was written, with an acknowledgement.** The control thread posts the
+  new table's identity, the audio thread posts back the generation it now runs through a second
+  mailbox, and the control thread reuses a table's storage only after it sees a later generation
+  acknowledged (PLAN.md section 6.3).

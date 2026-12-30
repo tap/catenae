@@ -29,9 +29,12 @@ nothing is inferred.
 
 [REQUIREMENT]
 UID: CAT-SPLITS-INTO-BANDS-002
-TITLE: A crossover's bands
+TITLE: The library's own stages
 KIND: Promise
-WHEN: ``splits_into_bands`` is read of a ``crossover``, in either form and at any order it has.
+WHEN: >>>
+``splits_into_bands`` is read of a ``crossover`` or a ``filter_bank``, in either form, at any order and
+any count of sections it has.
+<<<
 THEN: It is its count of bands, whatever its count of channels.
 
 [REQUIREMENT]

@@ -189,6 +189,9 @@ endforeach()
 # CQ's: crossover_design's from_spec() in float at the bands and orders the crossover's rows run.
 catenae_add_icount(callmax_design_crossover icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_CROSSOVER=1)
 target_link_libraries(catenae_icount_callmax_design_crossover PRIVATE catenae::trap_handler)
+# And filter_bank_design's from_spec() in float at the shapes the filter bank's rows run.
+catenae_add_icount(callmax_design_filter_bank icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_FILTER_BANK=1)
+target_link_libraries(catenae_icount_callmax_design_filter_bank PRIVATE catenae::trap_handler)
 # CS's: the state-variable filter at 1, 2 and 4 sections in float, steady and ramping; its
 # design's value() and its run's checks as the design's above.
 foreach(_sections IN ITEMS 1 2 4)
@@ -469,6 +472,43 @@ if(NOT _catenae_bare_metal)
     endforeach()
 endif()
 
+# The filter bank (CQ): the static form at ten octave bands and 31 third-octaves, one section and three,
+# and the moving one at rest and with a new design before every buffer at 10 of one and 31 of three, one
+# channel, in float; and the band meter over the static form's bands at each shape.
+foreach(_shape IN ITEMS 10:1:ramps 10:3 31:1 31:3:ramps)
+    string(REPLACE ":" ";" _parts "${_shape}")
+    list(GET _parts 0 _bands)
+    list(GET _parts 1 _sections)
+    set(_kinds steps:0)
+    if(_shape MATCHES "ramps$")
+        list(APPEND _kinds rest:1 ramp:2)
+    endif()
+    foreach(_kind IN LISTS _kinds)
+        string(REPLACE ":" ";" _kparts "${_kind}")
+        list(GET _kparts 0 _kname)
+        list(GET _kparts 1 _kid)
+        set(_row filter_bank_${_kname}_${_bands}_${_sections}_f32)
+        catenae_add_icount(${_row} icount/filter_bank_main.cpp
+                           DEFINITIONS CATENAE_FILTER_BANK_KIND=${_kid} CATENAE_FILTER_BANK_BANDS=${_bands}
+                                       CATENAE_FILTER_BANK_SECTIONS=${_sections})
+        target_link_libraries(catenae_icount_${_row} PRIVATE catenae::trap_handler)
+    endforeach()
+    catenae_add_icount(band_meter_${_bands}_${_sections}_f32 icount/filter_bank_main.cpp
+                       DEFINITIONS CATENAE_FILTER_BANK_KIND=3 CATENAE_FILTER_BANK_BANDS=${_bands}
+                                   CATENAE_FILTER_BANK_SECTIONS=${_sections})
+    target_link_libraries(catenae_icount_band_meter_${_bands}_${_sections}_f32 PRIVATE catenae::trap_handler)
+endforeach()
+if(NOT _catenae_bare_metal)
+    # At rest the moving form is the static one, bit for bit: each pair prints one checksum.
+    foreach(_row IN ITEMS 10_1_f32 31_3_f32)
+        add_test(NAME bench.filter_bank_at_rest_is_the_static_form_${_row}
+                 COMMAND ${CMAKE_COMMAND} -DFIRST=$<TARGET_FILE:catenae_icount_filter_bank_steps_${_row}>
+                         -DSECOND=$<TARGET_FILE:catenae_icount_filter_bank_rest_${_row}>
+                         "-DEMULATOR=${CMAKE_CROSSCOMPILING_EMULATOR}" -P ${CMAKE_CURRENT_SOURCE_DIR}/icount/agree.cmake)
+        set_tests_properties(bench.filter_bank_at_rest_is_the_static_form_${_row} PROPERTIES LABELS bench)
+    endforeach()
+endif()
+
 # The holder of bands (CQ): each_band of four and of eight stereo gains, and a multiband of three and
 # of five stereo bands of gains behind a static crossover of order 4, in float.
 foreach(_shape IN ITEMS each_band:0:4 each_band:0:8 multiband:1:3 multiband:1:5)
@@ -686,8 +726,11 @@ catenae_add_probe(crossover probe/crossover_probe.cpp)
 # D76's, the holder of bands: a static multiband of three stereo bands of gains, its crossover the
 # example's table, in float.
 catenae_add_probe(multiband probe/multiband_probe.cpp)
+# D76's, the filter bank: the 31 third-octaves of the example's table, three sections a band, as a
+# static bank, as one that ramps and as the band meter in a tap, one channel, in float.
+catenae_add_probe(filter_bank probe/filter_bank_probe.cpp)
 foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key midi
-                        crossover multiband)
+                        crossover multiband filter_bank)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -834,6 +877,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.MultibandImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_multiband>)
+    add_test(NAME link_gate.FilterBankImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_filter_bank>)
     # CAT-CROSSOVER-030: the audio path of both forms alone holds no function of the maths library; the
     # probe above, whose designer calls some, is refused by the same pattern.
     set(_float_libm "^(tan|sin|cos|sincos|atan|atan2|exp|exp2|expm1|log|log2|log10|log1p|pow|sqrt|cbrt)f$|^__(ieee754|kernel)_")
@@ -845,6 +891,25 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.ACrossoversDesignerLinksTheMathsLibrary
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --expect-refusal
                      --refuse ${_float_libm} $<TARGET_FILE:catenae_probe_crossover>)
+    # CAT-FILTER-BANK-024 and CAT-BAND-METER-011: the filter bank's and the band meter's, the same way;
+    # their float designers, which the probe does not hold, link no software double either. The double
+    # path is asked of the maths library alone.
+    foreach(_image IN ITEMS audio_path double_path designer)
+        add_executable(catenae_gate_filter_bank_${_image} link_gate/filter_bank_${_image}.cpp)
+        target_link_libraries(catenae_gate_filter_bank_${_image} PRIVATE catenae_bench_support catenae::trap_handler)
+    endforeach()
+    add_test(NAME link_gate.FilterBankAudioPathLinksNoMathsLibrary
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --refuse ${_float_libm}
+                     $<TARGET_FILE:catenae_gate_filter_bank_audio_path>)
+    add_test(NAME link_gate.FilterBankDoublePathLinksNoMathsLibrary
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --maths
+                     $<TARGET_FILE:catenae_gate_filter_bank_double_path>)
+    add_test(NAME link_gate.FilterBankDesignerHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_gate_filter_bank_designer>)
+    add_test(NAME link_gate.AFilterBanksDesignerLinksTheMathsLibrary
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --expect-refusal
+                     --refuse ${_float_libm} $<TARGET_FILE:catenae_gate_filter_bank_designer>)
     # CAT-OSCILLATOR-017: a float voice whose designs are constants links no software double; an
     # oscillator whose design is made at run time links what realises its frequency, where double
     # is software.

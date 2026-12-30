@@ -1365,6 +1365,11 @@ it, `backing<Name>(values)` (CAT-NAMED-005). And a lookup that would find a hold
 is refused where a backing of that type or name reaches another stage, as it was for a control or a
 key (CAT-CHAIN-016). `control<Name>` and `key<Name>` over a named holder are an item of their own,
 not built (`PLAN.md` section 13).
+And a mend beside it, which does not wait for `partitioned_fir` either: a mailbox refuses two values
+it had let through, since `holds_view` is now true of a `fir_design` that views its table (CAT-FIR-DESIGN-003)
+and of `fft_plan<S>`, whose length is known when it runs, on every engine (CAT-FFT-014), and an
+`expected`, a `map`, an `emit` and an `overlay` say what they hold says (CAT-EXPECTED-008,
+CAT-MAP-002, CAT-EMIT-007, CAT-OVERLAY-007); a `tap`'s is CQ's (MB69).
 **CQ**, bands (D76, the maintainer's choices of 2026-12-23 to 2026-12-28, numbered when it lands),
 comes before C9, which waits for all of it and for catedyn's first pull request on the holder: lists
 of band centres; `crossover<S, Ch, Bands, Order, Redesign>`, whose bands stand side by side as
@@ -1462,6 +1467,74 @@ the consumer's project runs a stage of its own in a band (CAT-OUTSIDE-005). The 
 `bench/icount/multiband_main.cpp`'s, and the probe set is `multiband`, with
 `link_gate.MultibandImageHasNoSoftwareDouble`, their baselines and ceilings Bench run
 52512098913's.
+Its fourth part is written: the pages. `examples/three_bands.h` and `.cpp`, a stereo bus in three bands
+at 250 Hz and 4 kHz, its crossover from `three_bands_tables.h`, a `gain` in each beside the band's own
+dry signal (`mix | parallel | mix`), whose crossovers a host moves between calls over 480 frames, by one
+hop, and whose levels and dry share it sets by two. The C ABI's section is `capi/three_bands.cpp`, five
+rows of the first kind, each with a maker that sets a new design with the state kept: the bus
+(`three_bands`) and the crossover alone, a channel in and three bands out, at orders 4 and 8, at order 4
+in `double` and at order 4 in the static form (`split_lr4`, `split_lr8`, `split_lr4_f64`,
+`split_steps`). The notebook `notebooks/three_bands.ipynb` measures each band against its formula and
+the sum's flatness, orders 4 and 8 beside each other with the sum's delay, a tone's largest step as the
+crossovers step and as they ramp, the loudest a move down from 20 kHz can be with the input that reaches
+it, and half the input beside the bands, which cancels, and inside each band, which does not. The
+guide's page, Splitting into bands, follows A filter an LFO sweeps.
+Its seventh part is written: the filter bank, in `float` and `double`.
+`filter_bank<S, Ch, Bands, Sections, Redesign>` (`catenae/filter_bank.h`, over
+`detail/filter_bank_kernel.h`) puts a Butterworth band-pass of one to four sections at each band of a
+list, its peak 0 dB, band b's channel c its output channel `b * Ch + c`; the bands do not sum to the
+input. `redesign::steps`, its default, runs a new design from the next frame and rests at zero;
+`redesign::ramps` moves each section's `g`, `k` and `m1` linearly over a length that is always
+written, and at rest is the static form bit for bit with contraction off; under GCC the loop both run
+at rest is kept from straight-line vectorizing, which had put the moving form 6.76 % over the static one
+on the host against the design's 3 % (the maintainer's choice of 2026-12-30). The designs
+(`catenae/filter_bank_design.h`) are made from a `filter_bank_spec`, a list and how it is read,
+`band_fit::edges`, a band's -3 dB edges where the list puts them and the upper one held at 0.49 of the
+rate, or `band_fit::centre`; by the compiled designer (`src/filter_bank_design.cpp`), for each type and
+working in it, or by `from_table()`, a constant expression. A design holds its sections by value where
+they are at most 512 bytes, 24 in `float` and 12 in `double`, and views a table its caller keeps
+beyond, which is written between calls alone (AOU-027); `filter_bank_table` owns the words, for a
+generator's constant and for a mailbox, so a mailbox's documents name two ways to replace a table
+design (CAT-MAILBOX-004). Every fixed format and a Q under 1/16 are refused. Their battery is an image
+of its own, `catenae_tests_filter_bank` (`tests/test_filter_bank_design.cpp`, `test_filter_bank.cpp`,
+`test_filter_bank_ramp.cpp` and `test_filter_bank_limits.cpp`, over `tests/filter_bank_support.h`, its
+pins `tests/support/filter_bank_fingerprints.h`); their requirements are
+`requirements/filter_bank_design.sdoc` (CAT-FILTER-BANK-DESIGN-001 to 031, its limits from 023) and
+`filter_bank.sdoc` (CAT-FILTER-BANK-001 to 035, from 027), with 26 compile-fail cases
+(`filter_bank_*`). `tools/tablegen/band_tables.cpp`'s second output is
+`examples/third_octaves_tables.h`; the ratchet's rows are `bench/icount/filter_bank_main.cpp`'s and
+`callmax_design_filter_bank`, and the probe set is `filter_bank`, with
+`link_gate.FilterBankImageHasNoSoftwareDouble`, their baselines and ceilings Bench run
+52677943089's.
+Its eighth part is written: the band meter, in `float` and `double`, with its pages.
+`band_meter<S, Ch, Bands, Sections, Hop, Channels>` (`catenae/band_meter.h`) is an analyzer over the
+static bank's own kernel (`detail/filter_bank_kernel.h`) and memory: each band's square under an
+exponential time weighting, a result of mean squares every `Hop` frames, 480 by default, band b's lane c
+at `b * lanes + c`, a level a channel or, `meter_channels::summed`, one a band. A level under the smallest
+normal value reads 0, asked at a result alone, so no result depends on the split. Its
+`band_meter_design` is the bank's design and a coefficient, by `from_spec()` from a time constant in
+frames, or by `from_table()` from a bank's design and a `coefficient_of(T)`, T such as
+`time_weighting_fast()`'s or `time_weighting_slow()`'s, so a change from F to S designs no band; its
+designer is in `src/filter_bank_design.cpp`. It views a table where the bank's design does, and `holds_view` of a
+`tap` now follows its analyzer (CAT-TAP-008), so a mailbox refuses the tap of one. Its battery joins the
+bank's in `catenae_tests_filter_bank` (`tests/test_band_meter.cpp`, `test_band_meter_limits.cpp`, over
+`tests/band_meter_support.h`, its pins `tests/support/band_meter_fingerprints.h`), with ten compile-fail
+cases (`band_meter_*`); its requirements are `requirements/band_meter.sdoc` (CAT-BAND-METER-001 to 018,
+its limits from 014: the bands' delay, noise through a low order, a held band, a long time constant's
+dead band in `float`, not finite). The ratchet's rows are the four `band_meter_*` of
+`bench/icount/filter_bank_main.cpp`, the probe set `filter_bank` holds the analyzer as a fourth call,
+their baselines and ceilings Bench run 52704125502's, and
+`link_gate.FilterBankDoublePathLinksNoMathsLibrary` asks the bank's and the meter's audio path in
+`double` for the maths library alone, by `scripts/link_gate.py --maths`.
+`examples/third_octaves.h` and `.cpp` are the stereo analyzer of the 31 third-octaves, a constant over
+`third_octaves_tables.h` with F and S at 48 kHz as constants, or made at a rate learnt at run time into its
+host's table (`analyzer_at`; in `float` at the usual rates from 44.1 to 176.4 kHz, a status at 32 and at 192), its levels posted
+through one mailbox and a weighting taken through another, both emptied when the rate changes. The C
+ABI's section is `capi/third_octaves.cpp`, four rows: the analyzer and the bank it runs, each at three
+sections a band and at one (`third_octaves`, `third_octaves_one_section`, `third_octave_bank`,
+`third_octave_bank_one_section`). The notebook `notebooks/third_octaves.ipynb` measures the bands against
+their formula, tones, white and pink noise and how far a reading wanders, F and S, and the 20 kHz band at
+48 and 44.1 kHz. The guide's page, A real-time analyzer, follows Loudness and true peak.
 
 ## How to work here
 
@@ -1703,12 +1776,13 @@ junction's producer); `docs/fit.md` CF's findings (its skeletons, `fit/`, were r
 with CD's first part); `bench/` the harness's workloads
 and records; `cmake/` and `platform/` the targets; `tools/warnings/` the warning sets, read by
 both builds; `tools/tablegen/` the table generators, whose outputs
-`include/catenae/nyquist_tables.h`, `examples/fft_fir_tables.h`, `examples/three_bands_tables.h`,
+`include/catenae/nyquist_tables.h`, `examples/fft_fir_tables.h`, `examples/three_bands_tables.h`, `examples/third_octaves_tables.h`,
 `include/catenae/detail/log_domain_tables.h`, `include/catenae/iir_tables.h`,
 `include/catenae/bridge_tables.h`, `include/catenae/detail/control_tables.h` and
 `include/catenae/detail/feedback_delay_tables.h` are and CTest checks
 (`tablegen.TablesAreTheGeneratorsOutput`, `tablegen.FftFirTablesAreTheGeneratorsOutput`,
 `tablegen.ThreeBandsTablesAreTheGeneratorsOutput`,
+`tablegen.ThirdOctavesTablesAreTheGeneratorsOutput`,
 `tablegen.LogDomainTablesAreTheGeneratorsOutput`, `tablegen.IirTablesAreTheGeneratorsOutput`,
 `tablegen.BridgeTablesAreTheGeneratorsOutput`, `tablegen.ControlTablesAreTheGeneratorsOutput`,
 `tablegen.FeedbackDelayTablesAreTheGeneratorsOutput`; the

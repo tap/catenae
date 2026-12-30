@@ -1,0 +1,291 @@
+[DOCUMENT]
+TITLE: band_meter
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the band meter (``include/catenae/band_meter.h``) promises: that its levels are the filter
+bank's own bands under an exponential time weighting, when a result is taken and what one holds, what
+its designer takes and refuses, what it reads of a tone, and its limits. A promise that names no format
+is of ``float`` and ``double``, and a band is a third-octave of the standard list's 31 where none is
+named. A frequency in hertz is at a rate of 48 kHz but where it says another. The numbers quoted are the
+ones the battery prints on the hosted Linux leg (GCC 13, glibc),
+``build/tests/catenae_tests_filter_bank``. No class of a standard is claimed for a band or for a
+weighting.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-001
+TITLE: What it is
+KIND: Promise
+WHEN: ``band_meter<S, Ch, Bands, Sections, Hop, Channels>`` is formed.
+THEN: >>>
+It is an analyzer of ``port<S, Ch>``, a result every ``Hop`` frames, 1 to 2^31, that rests at zero
+and meets the analyzer's contract, and the stage's under a ``tap``. Its result is a
+``std::array<S, Bands * lanes>`` of mean squares, band b's lane c at ``b * lanes + c``: ``lanes`` is
+``Ch`` for ``meter_channels::each`` and 1 for ``summed``. ``S`` is ``float`` or ``double``; every other
+format, no channel and a hop out of range do not compile, each with a message of its own.
+<<<
+RATIONALE: >>>
+A host reads a level by its band and its channel. A fixed-point chain meters between two converts, as
+it runs a filter bank.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-002
+TITLE: Its levels are its bank's bands, weighted
+KIND: Promise
+WHEN: It analyzes a frame.
+THEN: >>>
+Each band's level of each channel moves by ``m += (y^2 - m) a``, y the output the static
+``filter_bank`` of the same design writes for that band, channel and frame, bit for bit, and a the
+design's coefficient. A ``summed`` result adds a band's levels from the first channel up.
+<<<
+RATIONALE: >>>
+The meter runs the bank's own kernel over the bank's own memory, so what a bank's tests hold of its
+response is so of the meter's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-003
+TITLE: A result, and the foot of the format
+KIND: Promise
+WHEN: A hop's last frame has been analyzed.
+THEN: >>>
+The latest result is the levels there, and the count of results is one more. A level below the
+smallest normal value has become 0 first, in the state and in the result, so no result is subnormal
+and none depends on how the frames were split into calls. Where a subnormal is not flushed, silence
+brings a level to 0; where one is, to under T + 1 times the smallest normal value, at which its step
+is flushed.
+<<<
+RATIONALE: >>>
+Asked where a call ends, the same frames in other calls would read otherwise. Asked at each frame it
+would cost a comparison in the inner loop.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-004
+TITLE: In a chain
+KIND: Promise
+WHEN: A ``tap`` of it stands in a chain.
+THEN: >>>
+The chain writes the bits it writes without the tap, and
+``apply_design<band_meter<...>>(chain, design)`` sets the meter's design.
+<<<
+RATIONALE: >>>
+A meter is put beside a path that is already right.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-005
+TITLE: What its designer is asked for
+KIND: Promise
+WHEN: A ``band_meter_spec<S, Bands>`` is written.
+THEN: >>>
+It is the bank's spec and a time constant in frames, 6,000 where none is written, each with a
+``with_<member>()``, and the default spec is made in either format at each size of design.
+``time_weighting_fast<S>(rate)`` is 0.125 s in frames at a rate in hertz and
+``time_weighting_slow<S>(rate)`` 1 s, each a constant expression where its rate is one.
+<<<
+RATIONALE: >>>
+A sound level meter's F and S are times, and a rate a host learns at run time is a number.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-006
+TITLE: A new design
+KIND: Promise
+WHEN: ``set_design()`` is given a design between two calls.
+THEN: >>>
+The next frame is run by it: each band runs its new words over the memory the old ones left, each
+level goes on from where it stands by the new coefficient, and the hop goes on being counted. A
+design made by ``from_table(design().bank(), a)`` changes the weighting alone.
+<<<
+RATIONALE: >>>
+So a change from F to S designs no band, and a host moves its list as it moves the static bank's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-007
+TITLE: A design that views
+KIND: Promise
+WHEN: The bank's design holds a view of its table.
+THEN: >>>
+``holds_view`` is true of the meter's design, of the meter and of a ``tap`` of it, and false of all
+three where the sections are held. No design of a meter is past 512 bytes.
+<<<
+RATIONALE: >>>
+A mailbox refuses what views. The table and the coefficient, which own their words, cross it, and the
+design is made over the audio side's copy.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-008
+TITLE: What its designer refuses
+KIND: Promise
+WHEN: ``from_spec()`` or ``coefficient_of()`` is given a time constant T.
+THEN: >>>
+``invalid_argument`` for one that is not finite or not above 0, and ``out_of_range`` for one under a
+frame or above ``longest_time_constant_frames``, 2^20 in ``float`` and 2^49 in ``double``; then the
+bank's own status, no table written by a spec that is refused. Any other T is taken, and its
+coefficient is ``1 - exp(-1 / T)`` within two last places.
+<<<
+RATIONALE: >>>
+Past the longest, a level that rises to a steady one would stop more than a sixteenth short of it.
+The time constant is asked first, since it is the cheaper answer.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-009
+TITLE: A coefficient from a table
+KIND: Promise
+WHEN: ``from_table(bank, a)`` is given a coefficient.
+THEN: >>>
+One that a T of a frame to the longest has is taken, and so is one within four epsilons of the format
+past either's, ``std::numeric_limits<S>::epsilon()`` of it each. Any other is ``check::table_rejected``,
+at run time by the handler and in a constant expression by not compiling.
+<<<
+RATIONALE: >>>
+A meter whose bank and weighting are constants links no designer. The four epsilons are room for the
+rounding of whatever maths library made the number; past the longest they are half a frame, which
+``coefficient_of()`` refuses.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-010
+TITLE: A reading in decibels
+KIND: Promise
+WHEN: ``decibels()`` is given a mean square.
+THEN: >>>
+It is ten times its base-ten logarithm in the meter's own type: 0 for 1, -3.01 for a half, minus
+infinity for 0.
+<<<
+RATIONALE: >>>
+A sine of amplitude 1 has a mean square of a half, so it reads -3.01 dB, as the library's other meters
+read it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-011
+TITLE: What an image links
+KIND: Promise
+WHEN: An image in ``float`` holds a meter whose design is a table's, or makes one from a spec.
+THEN: >>>
+It links no software ``double``: the meter, its spec and its designer work in ``float``. Its
+``analyze`` calls no function of the maths library in either format, so an image whose design is a
+table's links none.
+<<<
+RATIONALE: >>>
+A core with a single-precision unit would run each ``double`` in software.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-012
+TITLE: What the audit level checks
+KIND: Promise
+WHEN: It analyzes, at the audit level, on a thread that does not flush subnormals as the build states.
+THEN: >>>
+The call fails ``check::flush_to_zero`` before it analyzes a frame. At the boundary level nothing is
+asked.
+<<<
+RATIONALE: >>>
+A band that decays spends its time among subnormals, which some hosts take ten times as long over.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-013
+TITLE: What it reads of a tone
+KIND: Promise
+WHEN: A tone stands in a band, starts or stops.
+THEN: >>>
+It reads half the square of the tone's amplitude by the band's response: one of amplitude 0.5 at
+1 kHz reads -9.0305 dB in its third-octave band, half its square being -9.0309, and the five bands
+about it are within 0.003 dB of the closed form at one, two and three sections. In a third-octave
+band at 1 kHz one that starts is within 0.1 dB of its reading after 0.475 s with F and 3.783 s with
+S, and one that stops falls 4.319 and 4.340 dB a time constant, an exponential's being 4.343. The
+numbers are ``double``'s, and ``float``'s are within 0.001 dB and a millisecond of them.
+<<<
+RATIONALE: >>>
+The weighting is an exponential's to what the band adds, which at 1 kHz is little beside either.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-014
+TITLE: A reading is late by what its band is
+KIND: Limit
+WHEN: A band's signal starts, stops or changes.
+THEN: >>>
+Its level follows the band's output, which is behind the input by the band's delay, and no weighting
+takes that away. The 20 Hz third-octave band's delay at 48 kHz is 3,318 frames at its centre at one
+section, 4,693 at two and 6,637 at three, and at most 3,329, 6,134 and 10,060 across its pass band. A
+tone at its centre reads as one that started 5,054, 5,829 and 7,697 frames later and stopped 1,658,
+3,526 and 5,548 later, its delay standing between the two.
+<<<
+RATIONALE: >>>
+A narrow band is slow by what makes it narrow. A display that is to move its bands together delays
+the high ones.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-015
+TITLE: Noise through a low order
+KIND: Limit
+WHEN: A band of one or two sections reads noise.
+THEN: >>>
+It passes noise from outside its edges and reads it high, by its noise bandwidth. White noise reads
+1.902, 0.465 and 0.211 dB over the power between the 1 kHz third-octave band's edges at one, two and
+three sections, a Butterworth's noise bandwidth being 1.961, 0.456 and 0.200 dB over its width. All
+the bands are high alike: pink noise reads within 0.269, 0.203 and 0.208 dB in the 24 from 50 Hz to
+10 kHz.
+<<<
+RATIONALE: >>>
+The figures are of 60 s of white and 120 s of pink noise, whose own fluctuation is in the second
+decimal. An analyzer that is to read levels between edges takes three sections.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-016
+TITLE: A held band
+KIND: Limit
+WHEN: The list's top band is held under 0.49 of the rate.
+THEN: >>>
+It is narrower than its list asks and reads noise low by as much: over 120 s of pink noise at 44.1
+kHz the 20 kHz third-octave reads 0.73 and 0.67 dB under the middle band at one and three sections,
+and the 16 kHz octave 0.62 and 0.29.
+<<<
+RATIONALE: >>>
+What the band would pass above the held edge is mostly above Nyquist, and is not in the signal.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-017
+TITLE: A long time constant stops short
+KIND: Limit
+WHEN: The time constant is long and the format ``float``.
+THEN: >>>
+A level stops where its step rounds to nothing. Under a square that does not move, one that rose
+stops up to 0.0124 dB under it at 48,000 frames, 0.1336 at 524,288 and 0.2633 at 1,048,576, the
+longest; one that fell stops up to 0.0124, 0.1379 and 0.2803 over.
+<<<
+RATIONALE: >>>
+The step is relative, so a quiet signal reads as a loud one does. ``double`` holds any time constant a
+host has to its last places, and is the remedy.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-METER-018
+TITLE: A non-finite input
+KIND: Limit
+WHEN: An input value is not finite, or so large that a band's square is not.
+THEN: >>>
+Each reading of its channel that has met it is not finite until the state is reset: neither a new
+design nor time clears it. The other channels' readings never see it, where they are read each.
+<<<
+RATIONALE: >>>
+The bands and the levels are recursive and hold what they were given. ``sanitize`` ahead of the tap is
+the remedy.
+<<<

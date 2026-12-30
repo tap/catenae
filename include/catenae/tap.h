@@ -10,7 +10,7 @@
 /// through a mailbox. With no name on it, a tap answers to its analyzer's type `A` as to its own:
 /// `stage<A>()` reaches it. Where the analyzer has the whole of a design's surface the tap has it
 /// too: made from that design alone it holds the analyzer so made, and its `set_design()` is the
-/// analyzer's.
+/// analyzer's. It holds a view where its analyzer does, and a mailbox refuses it then.
 ///
 /// | Contract   |                                                                                        |
 /// |------------|----------------------------------------------------------------------------------------|
@@ -26,7 +26,7 @@
 /// | Results    | `result(state)` and `results_ready(state)`, the analyzer's                             |
 /// | Formats    | the analyzer's                                                                         |
 ///
-/// Its requirements, @reqref{CAT-TAP-001} to @reqref{CAT-TAP-007}, are in `requirements/tap.sdoc`.
+/// Its requirements, @reqref{CAT-TAP-001} to @reqref{CAT-TAP-008}, are in `requirements/tap.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -140,6 +140,10 @@ tap(const Analyzer&) -> tap<analyzer_traits<Analyzer>::input_port::channels, Ana
 
 template <std::size_t Ch, typename Analyzer>
 struct is_stage<tap<Ch, Analyzer>> : std::true_type {};
+
+/// A tap holds a view when its analyzer does.
+template <std::size_t Ch, typename Analyzer>
+struct holds_view<tap<Ch, Analyzer>> : holds_view<Analyzer> {};
 
 
 namespace detail {

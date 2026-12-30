@@ -50,10 +50,17 @@
 //                                                 4 and of three of order 8, the lowest crossover
 //                                                 at 0.001, 0.05 and 0.2 and each other 4, 2 and
 //                                                 1.25 times the one below it
+//   catenae_icount_callmax_design_filter_bank     CATENAE_DESIGN_FILTER_BANK=1: filter_bank_design's
+//                                                 from_spec() of the standard's ten octave bands and
+//                                                 of its 31 third-octaves at 48 kHz, by their edges,
+//                                                 each of one section a band and of three, the
+//                                                 third-octaves' into a table
 //
 // A float design's last bits are its target's maths library's, so these judge a design by a
 // tolerance (ok=1 when each low-pass's g, and the g of each crossover design's lowest corner, is
-// tan(pi f) within 1e-5 of it) and their checksum is compared only between builds of one target.
+// tan(pi f) within 1e-5 of it, and the g of each filter bank's lowest band is the geometric mean of
+// its two edges' tangents within 1e-5) and their checksum is compared only between builds of one
+// target.
 
 #include <array>
 #include <cinttypes>
@@ -63,8 +70,10 @@
 #include <cstring>
 
 #include "call_marker.h"
+#include "catenae/bands.h"
 #include "catenae/biquad_design.h"
 #include "catenae/crossover_design.h"
+#include "catenae/filter_bank_design.h"
 #include "catenae/svf_controlled_design.h"
 #include "catenae/svf_design.h"
 
@@ -74,8 +83,11 @@
 #ifndef CATENAE_DESIGN_CROSSOVER
 #define CATENAE_DESIGN_CROSSOVER 0
 #endif
-// An svf scenario reads no sections, nor does the crossover's.
-#if !CATENAE_DESIGN_SVF && !CATENAE_DESIGN_CROSSOVER && !defined(CATENAE_DESIGN_SECTIONS)
+#ifndef CATENAE_DESIGN_FILTER_BANK
+#define CATENAE_DESIGN_FILTER_BANK 0
+#endif
+// An svf scenario reads no sections, nor do the crossover's and the filter bank's.
+#if !CATENAE_DESIGN_SVF && !CATENAE_DESIGN_CROSSOVER && !CATENAE_DESIGN_FILTER_BANK && !defined(CATENAE_DESIGN_SECTIONS)
 #define CATENAE_DESIGN_SECTIONS 0
 #endif
 #ifndef CATENAE_DESIGN_T
@@ -99,6 +111,23 @@ namespace {
     std::uint64_t fold(std::uint64_t hash, const catenae::crossover_design<design_format, Bands, Order>& d) noexcept {
         for (const auto& row : d.words()) {
             for (const auto c : row) {
+                static_assert(sizeof c == 4, "a word of 32 bits");
+                std::uint32_t bits = 0;
+                std::memcpy(&bits, &c, sizeof bits);
+                hash = (hash ^ bits) * k_fnv_prime;
+            }
+        }
+        hash = (hash ^ d.tail_frames()) * k_fnv_prime;
+        return (hash ^ d.practical_tail_frames()) * k_fnv_prime;
+    }
+#elif CATENAE_DESIGN_FILTER_BANK
+    /// A filter bank design's words and tails, folded.
+    template <std::size_t Bands, std::size_t Sections>
+    std::uint64_t fold(std::uint64_t                                                      hash,
+                       const catenae::filter_bank_design<design_format, Bands, Sections>& d) noexcept {
+        for (std::size_t i = 0; i < Bands * Sections; ++i) {
+            const auto& row = d.data()[i];
+            for (const auto c : {row.g, row.k, row.m1, row.a1, row.a2}) {
                 static_assert(sizeof c == 4, "a word of 32 bits");
                 std::uint32_t bits = 0;
                 std::memcpy(&bits, &c, sizeof bits);
@@ -208,6 +237,32 @@ namespace {
         s_ok               = s_ok && first > g * (1.0 - 1e-5) && first < g * (1.0 + 1e-5);
         return fold(hash, *made);
     }
+#elif CATENAE_DESIGN_FILTER_BANK
+    /// The design of `list`, by its edges, made inside the markers and folded; `g` is its lowest band's.
+    template <std::size_t Sections, std::size_t Bands>
+    std::uint64_t made_and_folded(std::uint64_t hash, const catenae::normalized_bands<design_format, Bands>& list,
+                                  double g) noexcept {
+        using design = catenae::filter_bank_design<design_format, Bands, Sections>;
+        static typename design::rows_type s_table{}; // a design past 512 bytes views it
+        const auto                        spec = typename design::spec_type{}.with_bands(list);
+        catenae_call_begin();
+        const auto made = [&spec] {
+            if constexpr (design::holds_by_value) {
+                return design::from_spec(spec);
+            }
+            else {
+                return design::from_spec(spec, s_table);
+            }
+        }();
+        catenae_call_end();
+        if (!made) {
+            s_ok = false;
+            return hash;
+        }
+        const double first = static_cast<double>(made->section(0, 0).g);
+        s_ok               = s_ok && first > g * (1.0 - 1e-5) && first < g * (1.0 + 1e-5);
+        return fold(hash, *made);
+    }
 #endif
 
 } // namespace
@@ -226,6 +281,15 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
         hash = made_and_folded<5, 4>(hash, fs[i], ratios[i], gs[i]);
         hash = made_and_folded<3, 8>(hash, fs[i], ratios[i], gs[i]);
     }
+#elif CATENAE_DESIGN_FILTER_BANK
+    constexpr auto   octaves   = *catenae::at_rate<design_format>(*catenae::standard_bands<10>(31.5f, 16000.0f), 48000);
+    constexpr auto   thirds    = *catenae::at_rate<design_format>(*catenae::standard_bands<31>(20.0f, 20000.0f), 48000);
+    constexpr double g_octaves = 0.0020697095776218742;
+    constexpr double g_thirds  = 0.00130589689350376;
+    hash                       = made_and_folded<1>(hash, octaves, g_octaves);
+    hash                       = made_and_folded<3>(hash, octaves, g_octaves);
+    hash                       = made_and_folded<1>(hash, thirds, g_thirds);
+    hash                       = made_and_folded<3>(hash, thirds, g_thirds);
 #elif CATENAE_DESIGN_SVF == 2
     using spec = catenae::svf_spec<design_format>;
     using real = typename spec::real;

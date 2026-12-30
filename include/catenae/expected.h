@@ -21,7 +21,7 @@
 /// | Discard   | `expected` and `status` are `[[nodiscard]]`                                             |
 /// | Words     | `status_words(status)`: a code's name and what it means, a string constant, never null  |
 ///
-/// Its requirements, @reqref{CAT-EXPECTED-001} to @reqref{CAT-EXPECTED-007}, are in
+/// Its requirements, @reqref{CAT-EXPECTED-001} to @reqref{CAT-EXPECTED-008}, are in
 /// `requirements/expected.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -37,6 +37,7 @@
 #include "catenae/check.h"
 #include "catenae/fwd.h"
 #include "catenae/namespace.h"
+#include "catenae/table_view.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -198,6 +199,11 @@ class [[nodiscard]] expected {
 
     bool m_has_value;
 };
+
+
+/// An expected holds a view when its value or its error does.
+template <typename T, typename E>
+struct holds_view<expected<T, E>> : std::bool_constant<holds_view<T>::value || holds_view<E>::value> {};
 
 
 CATENAE_END_NAMESPACE

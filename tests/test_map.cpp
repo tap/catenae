@@ -12,7 +12,31 @@
 #include "catenae/map.h"
 #include "catenae_test/harness.h"
 
+namespace map_test {
+
+    /// A function that reads a table it does not own, and says so.
+    struct lookup {
+        const float* table;
+
+        constexpr float operator()(float x) const noexcept {
+            return x < 0.0f ? table[0] : table[1];
+        }
+    };
+
+} // namespace map_test
+
+
+namespace catenae {
+
+    template <>
+    struct holds_view<map_test::lookup> : std::true_type {};
+
+} // namespace catenae
+
+
 namespace {
+
+    using map_test::lookup;
 
     struct times {
         float factor;
@@ -50,6 +74,15 @@ namespace {
         EXPECT_TRUE(catenae_test::splitting_is_bit_exact(q));
         static_assert(catenae::stage_traits<m_t>::is_in_place && catenae::stage_traits<m_t>::rests_at_zero,
                       "in place, nothing to remember");
+    }
+
+    // @relation(CAT-MAP-002, scope=function)
+    TEST(map, HoldsAViewWhenItsFunctionDoes) {
+        static_assert(!catenae::holds_view<catenae::map<float, 2, times>>::value, "a factor is its own");
+        static_assert(catenae::holds_view<catenae::map<float, 2, lookup>>::value, "a table is not");
+        static_assert(
+            catenae::holds_view<catenae::chain<catenae::map<float, 2, times>, catenae::map<float, 2, lookup>>>::value,
+            "nor is it in a chain");
     }
 
 } // namespace

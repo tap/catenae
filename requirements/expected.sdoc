@@ -103,3 +103,16 @@ A program whose design was refused prints why and stops; given a number alone, i
 the header to learn what 1 means. It names no member: a designer's card says which arguments
 give each code.
 <<<
+
+[REQUIREMENT]
+UID: CAT-EXPECTED-008
+TITLE: An expected that holds a view
+KIND: Promise
+WHEN: ``holds_view`` is read of an ``expected<T, E>``.
+THEN: >>>
+It is true where ``holds_view`` is true of ``T`` or of ``E``.
+<<<
+RATIONALE: >>>
+An expected of a design that views a table refers to the same table as the design does, so a
+mailbox refuses both.
+<<<

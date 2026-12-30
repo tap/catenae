@@ -1,0 +1,536 @@
+[DOCUMENT]
+TITLE: filter_bank
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the filter bank (``include/catenae/filter_bank.h``) promises: its bands and where each stands
+on its output, a band as the state-variable filter it is, the two forms and what a new design does
+in each, the law of a ramp and where one starts, what its state holds, and its limits, most of them
+of a bank that moves under a signal. A promise that names no form is of both, and one that names no
+format is of ``float`` and ``double``. A frequency in hertz is at a rate of 48 kHz. The numbers
+quoted are the ones the battery prints on the hosted Linux leg (GCC 13, glibc),
+``build/tests/catenae_tests_filter_bank``, but where a sentence says that a search found one: that
+search is the design's (``docs/design/multiband.md``, 10.3).
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-001
+TITLE: Its ports
+KIND: Promise
+WHEN: ``filter_bank<S, Ch, Bands, Sections, Redesign>`` is formed, of one channel or more.
+THEN: >>>
+It reads ``port<S, Ch>`` and writes ``port<S, Bands * Ch>``, a frame out for each frame in, band b's
+channel c at ``b * Ch + c`` of each frame. ``bands`` and ``sections`` are its counts. No channel
+does not compile.
+<<<
+RATIONALE: >>>
+The bands are channels, so any stage that takes that many channels follows it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-002
+TITLE: The stage contract
+KIND: Promise
+WHEN: It is run as a stage, in either form, at any shape whose design it holds or views.
+THEN: >>>
+It meets the stage's contract: it is 1:1 and frame-synchronous, not in place, its latency is not
+exact, a reset ignores what its storage held, its counts are exact, and any split of its input is
+the same bits.
+<<<
+RATIONALE: >>>
+A chain relies on these and asks for nothing else.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-003
+TITLE: What a state holds
+KIND: Promise
+WHEN: A bank's state is declared, in either form.
+THEN: >>>
+The static form's is two values a section a channel, and it rests at zero, so storage that is zero
+is a bank at rest. The moving form's has eight more words a section and one count of 32 bits, the
+count one for all its bands, and it writes its own reset. Neither has a workspace.
+<<<
+RATIONALE: >>>
+In ``float`` ten bands of one section over a stereo input are 160 bytes, and 484 that ramp.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-004
+TITLE: A band is a state-variable filter
+KIND: Promise
+WHEN: A band is run, in either form, with contraction off.
+THEN: >>>
+Its output is ``svf``'s, that many sections one after another, of the same ``g``, ``k`` and band
+mix, bit for bit but for what a limit below says of a zero. Each channel is a bank of its own.
+<<<
+RATIONALE: >>>
+The library then has one advance of a state-variable section and one battery for it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-005
+TITLE: The order of the memory
+KIND: Promise
+WHEN: A state is read, by a caller that copies or compares one.
+THEN: >>>
+The filters' memory stands a band, then a channel, then a section, two values each, the same in both
+forms.
+<<<
+RATIONALE: >>>
+A band is run at a time, a channel at a time, over memory that is one run of pairs.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-006
+TITLE: The response
+KIND: Promise
+WHEN: An impulse is put through a bank of either list, or of 24 bands of a Q of 20, at 48 or 96 kHz.
+THEN: >>>
+Every band, at its centre, its edges and its neighbours' centres, is the Butterworth band-pass of
+its design within 0.05 dB in ``float`` and 1e-7 in ``double``; the most met is 4.3e-3 dB in
+``float``. At the next third-octave's centre a band is at least 7.0 dB down at one section, 12.4 at
+two and 18.2 at three.
+<<<
+RATIONALE: >>>
+The design's own requirement is of its words; this one has the stage's rounding in it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-007
+TITLE: Its bits
+KIND: Promise
+WHEN: A design's words are given and contraction is off.
+THEN: >>>
+Every output bit is what ``tests/support/filter_bank_fingerprints.h`` pins, in both forms and both
+formats, at five shapes, over a run that changes its design.
+<<<
+RATIONALE: >>>
+A change that moves a bit is then one that means to.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-008
+TITLE: The static form's new design
+KIND: Promise
+WHEN: ``set_design()`` is called on the static form between calls.
+THEN: >>>
+The next frame runs the new words over the memory the old ones left, and a call compares and
+computes nothing for it.
+<<<
+RATIONALE: >>>
+It is the cheapest thing that takes a new design, and is what an analyzer whose list never moves
+should pay.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-009
+TITLE: At rest the moving form is the static one
+KIND: Promise
+WHEN: The moving form runs with no ramp, from its first frame or after a ramp.
+THEN: >>>
+Its output and its filters' memory are the static form's, bit for bit, with contraction off.
+<<<
+RATIONALE: >>>
+The static form is then the oracle of the moving one, and a host chooses between them by what a
+change of design does and by nothing else.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-010
+TITLE: The moving form's reset
+KIND: Promise
+WHEN: The moving form is reset.
+THEN: >>>
+It is at the words of the design it holds, no ramp is running and its filters hold nothing, whatever
+ran before.
+<<<
+RATIONALE: >>>
+A chain made with a new design and reset does not sweep to it from an old one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-011
+TITLE: A ramp's frames
+KIND: Promise
+WHEN: A ramp of N frames runs from one design to another.
+THEN: >>>
+At its frame i, counted from 0, every section's ``g``, ``k`` and ``m1`` are the goal less the step
+times the ``N - 1 - i`` frames then left, the step being the N-th part of the way from the words the
+ramp started from; ``a1`` and ``a2`` are derived from those. The frame is the static form's of those
+words, bit for bit with contraction off, over one count of frames for every band. The last frame
+runs the new design's own words, so from it on the bank is the static form of the new design.
+<<<
+RATIONALE: >>>
+Computed from the goal, a frame's words do not depend on how the ramp was cut into calls, and land
+without a remainder.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-012
+TITLE: Where a ramp starts
+KIND: Promise
+WHEN: The moving form's design is set.
+THEN: >>>
+A ramp starts in the first call of a frame or more in which a ``g``, a ``k`` or an ``m1`` of any
+section differs from the words the bank is at or going to, over the length the design then has, from
+the words the last frame ran, or the reset's where none has run. A design set and replaced before a
+frame has run is never ramped from, one set and set back starts nothing, and a call of no frames
+starts nothing.
+<<<
+RATIONALE: >>>
+A control thread may set several designs between two calls, and only the last one is meant.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-013
+TITLE: A new design in mid-ramp
+KIND: Promise
+WHEN: A design whose words are others is set while a ramp runs.
+THEN: >>>
+The ramp to it starts from the words the last frame ran, over its own length.
+<<<
+RATIONALE: >>>
+So a knob that is turned without a stop moves the bank without a jump.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-014
+TITLE: A length alone
+KIND: Promise
+WHEN: >>>
+A design is set whose words are the ones the bank is at or going to and whose length is another.
+<<<
+THEN: >>>
+Nothing starts, and a ramp that is running keeps the length it has.
+<<<
+RATIONALE: >>>
+The length is of the next move and not of this one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-015
+TITLE: A length of 0
+KIND: Promise
+WHEN: A design is set with a length of 0, or of 1.
+THEN: >>>
+The next frame runs the new design's own words, as the static form's does.
+<<<
+RATIONALE: >>>
+A jump is asked for by the length it has.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-016
+TITLE: Words that are not finite
+KIND: Promise
+WHEN: A ramp would start from a word that is not finite.
+THEN: >>>
+The bank jumps to its design instead.
+<<<
+RATIONALE: >>>
+A ramp from such a word would never arrive.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-017
+TITLE: A word rounded under its end
+KIND: Promise
+WHEN: >>>
+A ramp is so long that a frame's ``g`` or ``k`` rounds under the lower of the two ends it runs
+between.
+<<<
+THEN: >>>
+It is held at that end. Of 256 ramps of 16,777,215 frames in ``float`` whose ``k`` rises, 103 have
+such a first word, and of 256 whose ``g`` rises, 102.
+<<<
+RATIONALE: >>>
+A damping rounded under the least a section runs, or a corner under 0, is no filter's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-018
+TITLE: A length written by hand
+KIND: Promise
+WHEN: A design written by hand has a length above 2^24 frames.
+THEN: >>>
+The ramp runs as one of 2^24.
+<<<
+RATIONALE: >>>
+Past that a ``float`` does not count frames one by one. The designer refuses such a length, and
+``{filter, ramp_frames}`` and ``with_ramp_frames()`` take any.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-019
+TITLE: Any split
+KIND: Promise
+WHEN: A ramp is run in calls of any lengths, calls of no frames among them.
+THEN: >>>
+The output is the same bits.
+<<<
+RATIONALE: >>>
+A host does not choose its buffer's length, and a sweep must not depend on it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-020
+TITLE: Configured by its design
+KIND: Promise
+WHEN: A bank is made from a design or a spec, and given another design.
+THEN: >>>
+The static form's ``design_type`` is ``filter_bank_design`` and the moving form's
+``ramped_filter_bank_design``; ``design()`` returns it and ``set_design()``, the one setter,
+replaces it. ``from_spec()`` takes what the design's takes and returns the bank, or the designer's
+status. A length or a moving form's design given to the static form does not compile, and its
+message names ``redesign::ramps``.
+<<<
+RATIONALE: >>>
+Every stage of the library is configured in this one way.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-021
+TITLE: Its numbers, and a flush
+KIND: Promise
+WHEN: >>>
+A bank is asked for its latency, its tails or its residue, and a chain that holds one is flushed.
+<<<
+THEN: >>>
+They are its design's, in either form and at any length of ramp, and the chain writes that many
+frames.
+<<<
+RATIONALE: >>>
+A chain at rest behind either form ends at the same frame.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-022
+TITLE: In a chain and in a multiband
+KIND: Promise
+WHEN: A chain holds a bank, or a multiband stands on one.
+THEN: >>>
+The chain finds it by its type or by a name and gives it a design there. ``splits_into_bands`` of it
+is Bands in either form, so ``multiband`` takes one as its first part, a stage a band.
+<<<
+RATIONALE: >>>
+A vocoder is a bank, a stage in each band and their sum.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-023
+TITLE: A table written again
+KIND: Promise
+WHEN: A bank's design views a table that is written again between two calls.
+THEN: >>>
+The static form runs the new words from the next call. The moving form notices them by their values
+and ramps to them over the length its design has, from the last frame's words where a ramp was
+running.
+<<<
+RATIONALE: >>>
+It is a safeguard for a caller that wrote the table and did not set a design: the latency, the tails
+and the residue stay the old design's until ``set_design()`` gives the new numbers.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-024
+TITLE: What an image links
+KIND: Promise
+WHEN: An image runs a bank from a table, in either form, or makes a ``float`` design.
+THEN: >>>
+The audio path calls no maths library, and in ``float`` neither it nor the designer uses software
+double on a target whose unit has none.
+<<<
+RATIONALE: >>>
+A ramp's words are one division a section, and a design's tangents are ``float``'s own.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-025
+TITLE: Silence
+KIND: Promise
+WHEN: The input stops.
+THEN: >>>
+After its exact tail with no ramp running the bank writes nothing above its residue. While its words
+move the energy of each band's first section never rises, but by its rounding.
+<<<
+RATIONALE: >>>
+The first section has nothing ahead of it, and a state-variable section with a damping above 0 loses
+energy whatever its words do from frame to frame.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-026
+TITLE: What the audit level checks
+KIND: Promise
+WHEN: A call is made at the audit level.
+THEN: >>>
+An output shorter than Bands values for each value in is ``check::index_out_of_range``, and a thread
+whose flush-to-zero is not what the build states is ``check::flush_to_zero``, each before a value is
+written or a state moved. The boundary level checks neither.
+<<<
+RATIONALE: >>>
+A chain has checked the lengths at its own boundary.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-027
+TITLE: A step clicks
+KIND: Limit
+WHEN: The static form is given a new design under a signal.
+THEN: >>>
+The output jumps. Where the Q falls and a tone stands at the centre it starts ``20 log10(Q old / Q
+new)`` over its new level, less one frame's fall: from a Q of 20 to one of 5 at 1 kHz and one
+section +11.96 dB. Where the Q rises it does not go over.
+<<<
+RATIONALE: >>>
+The memory holds the tone at the old band's level and the new words read it at theirs.
+``redesign::ramps`` is the remedy under a signal, and ``steps``, the default, is an analyzer's,
+whose list does not move.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-028
+TITLE: A step from near the top is far louder
+KIND: Limit
+WHEN: The static form's band goes to 1 kHz at one Q from a centre near half the rate.
+THEN: >>>
+At one section the most a tone comes out at is +11.65 dB from 20 kHz at a third of an octave by the
+centre, +12.76 from 20 kHz at an octave by the edges, +29.96 from 23,520 Hz and +43.4 from 23,900
+Hz; at three sections +22.78 from 20 kHz and +44.0 from 23,900 Hz. A ramp of 4,800 frames leaves
+less than 0.12 dB at one section under any tone, the most at 2,155 Hz from the octave at 20 kHz, and
+less than 1.5 and 2.6 at three.
+<<<
+RATIONALE: >>>
+Near half the rate a section's ``g`` is large and what it keeps for one output is many times that
+output.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-029
+TITLE: A ramp takes the click before the loudness
+KIND: Limit
+WHEN: A band is ramped under a tone.
+THEN: >>>
+The jump goes first, and what stands over the new level falls only as the ramp grows longer than the
+band's own memory, about Q over the centre in frames: a Q of 20 to 5 at 1 kHz is +9.51 dB over 64
+frames, +4.23 over 480 and +1.02 over 4,800. A band that moves passes what lies between its two
+places: from 1 kHz an octave up, a tone between them rises +4.84 dB over the louder of its two rests
+by a step, and +6.48, +9.42 and +10.08 over 64, 480 and 4,800 frames.
+<<<
+RATIONALE: >>>
+The first is the memory's and the second is the band going by; neither is an error of the ramp's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-030
+TITLE: A running ramp is in no tail
+KIND: Limit
+WHEN: A host flushes a bank that is still ramping, or waits for its level.
+THEN: >>>
+The tails count from a bank at rest. From a Q of 20 to 5 at 1 kHz and one section a tone stands
+within a hundredth of its new level 4,816 frames after a ramp of 4,800 began, and 436 after a step.
+<<<
+RATIONALE: >>>
+The stage reports its design's numbers and does not know a ramp's length before one starts. A host
+adds ``ramp_frames`` where it needs it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-031
+TITLE: Between two unlike bands
+KIND: Limit
+WHEN: >>>
+A ramp runs between two designs whose bands differ in centre and in damping, at two sections or
+more.
+<<<
+THEN: >>>
+The words between are no design's and pass a tone far louder than either end, and a longer ramp does
+not help. Of bands from 20 Hz to 20 kHz at 48 kHz of a Q from 0.35 to 20 a search found +14.49,
++21.14 and +34.49 dB at two, three and four sections by the centre, and +21.80, +24.21 and +46.30 by
+the edges; of every band ``float`` makes of a Q to 100, +42.21, +48.26 and +90.43, and +62.00,
++48.13 and +125.48. At one section the words between are never loud.
+<<<
+RATIONALE: >>>
+The sections of a band compensate one another, one corner under the centre and one over it, and half
+way between two designs they do not. A straight line of the words is what a state-variable section
+holds at low corners in ``float``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-032
+TITLE: The designs a host puts between
+KIND: Limit
+WHEN: A host moves a bank far, or a band whose Q or centre falls, under a signal.
+THEN: >>>
+It is quieter through designs between, even in the logarithms of the centre and of Q, one for each
+third of an octave of the larger change, each over 480 frames or more, all of them over at least the
+sharper Q over the lower centre in frames where either falls, and over 4,800 from a centre above 20
+kHz. It is not quiet where the Q falls: by all of this a search over bands from 20 Hz to 20 kHz at
+48 kHz of a Q from 0.35 to 20 came to +4.96, +7.50, +10.32 and +12.59 dB over the band's own 0 at
+one to four sections, each a Q of 20 taken to 0.35 at a low centre, and four times as slowly the
+last is still +6.08. With less a move is louder: a band at 20 Hz whose Q rises from 0.35 comes to
++7.30, +9.13 and +10.58 dB at two, three and four sections through designs of 64 frames, and under
+2.6, 3.9 and 4.8 through designs of 480; and a third-octave at 8 kHz taken to an octave at 125 Hz at
+two sections is +4.79 dB by one ramp of 7,680 frames, +1.49 through sixteen of 480 and +7.97 by a
+step.
+<<<
+RATIONALE: >>>
+The bank makes no design between by itself: it would need the maths library on the audio path. A
+sharp band holds many times what a wide one passes, for about Q over the centre in frames, and as
+the Q falls the words let more of it out than has yet decayed. These are the most that was met, and
+are no bound.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-033
+TITLE: No bound while the words move
+KIND: Limit
+WHEN: The words move while the input goes on, or while more than one section rings in silence.
+THEN: >>>
+No bound of the output is stated. The gain of the words at rest is none: one section's are never
+above 0 dB, and a step gives a tone +43 dB. In silence a band of two sections or more comes to rest,
+and its energy can rise on the way: at 1 kHz, a third of an octave and three sections, by 1.06e-02
+of itself in a frame, at one design.
+<<<
+RATIONALE: >>>
+A later section takes what the one ahead of it lets go. The figures of these limits are the most met
+in searches.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-034
+TITLE: A zero's sign, and contraction
+KIND: Limit
+WHEN: A band's output is compared bit for bit with ``svf``'s, or with another build's.
+THEN: >>>
+Where a band in silence has rung down to zero the bank may write a negative zero where ``svf``
+writes a positive one: equal values, and unlike bits. And where a compiler is let to fuse a multiply
+and an add, the output differs from the pinned bits by rounding: with the last product of each sum
+unrounded, most values of 31 third-octave bands of two sections under noise within 0.5 differ, by
+1.8e-07 at most in ``float`` and 3.4e-16 in ``double``. The two forms are two functions, which a
+compiler may fuse in two ways, and need not then agree.
+<<<
+RATIONALE: >>>
+``svf`` adds the products of its two mixes that are zero, which makes a zero positive, and the bank
+has no such products. The library's own build has contraction off, and a caller's flags are the
+caller's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-035
+TITLE: A non-finite input
+KIND: Limit
+WHEN: An input value is not finite.
+THEN: >>>
+Every band of its channel is not finite from that frame on, in either form, until the state is
+reset: neither a new design nor a ramp to one clears it. The other channels never see it.
+<<<
+RATIONALE: >>>
+The memory is recursive and holds what it was given. ``sanitize`` ahead of the bank is the remedy.
+<<<

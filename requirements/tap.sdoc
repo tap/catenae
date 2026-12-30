@@ -106,3 +106,17 @@ from a temporary, it takes its own size of stack again where Clang does not opti
 is compiled that way there, a large frame an error; an optimized build writes it in place either
 way.
 <<<
+
+[REQUIREMENT]
+UID: CAT-TAP-008
+TITLE: A tap holds a view where its analyzer does
+KIND: Promise
+WHEN: ``holds_view`` is read of a ``tap``.
+THEN: >>>
+It is its analyzer's: true for a tap of an analyzer that says it holds a view, as a band meter whose
+bank's table is past 512 bytes does, and false for any other.
+<<<
+RATIONALE: >>>
+A tap holds its analyzer by value, so a copy of one refers to what its analyzer's copy refers to, and
+a mailbox is to refuse both.
+<<<

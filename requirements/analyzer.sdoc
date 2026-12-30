@@ -63,10 +63,10 @@ rests by the reset that takes its backing, or its ``analyze`` takes a control's 
 that message is printed alone.
 <<<
 RATIONALE: >>>
-``tap`` binds no backing and passes no view, so what such a member declares would be left unused
-without a word. An analyzer's parameters are its design's, set between calls. The four names are
-reserved in an analyzer, so one of the author's own for something else is refused too; a private
-declaration cannot be seen and is let through, as is a member that is not a type.
+``tap`` binds no backing and passes no control and no key, so what such a member declares would be
+left unused without a word. An analyzer's parameters are its design's, set between calls. The four
+names are reserved in an analyzer, so one of the author's own for something else is refused too; a
+private declaration cannot be seen and is let through, as is a member that is not a type.
 <<<
 
 [REQUIREMENT]

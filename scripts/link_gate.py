@@ -3,7 +3,7 @@
 """The link-stage gates: no software double in a float image (D36, PLAN.md section 7.3), and no
 allocator in the library's objects or a probe's (D22).
 
-    scripts/link_gate.py [--nm TOOL] [--expect-refusal] [--refuse REGEX]... IMAGE...
+    scripts/link_gate.py [--nm TOOL] [--expect-refusal] [--maths] [--refuse REGEX]... IMAGE...
     scripts/link_gate.py --allocators [--nm TOOL | --dumpbin LINKER] [--expect-refusal] OBJECT...
 
 -Wdouble-promotion catches a stray double at compile time but cannot see an explicit cast;
@@ -25,6 +25,11 @@ image must not link. The FFT's transform at the lengths with a factor 3 or 5 is 
 an image transforming only by constant plans at powers of two leaves out (CAT-FFT-012); run with
 --expect-refusal on an image that makes a plan at run time, the same pattern is shown to find the
 path where it is.
+
+--maths asks another question of an image, whether it calls the maths library, in either precision:
+the double functions below, their float forms and newlib's internals of both are refused, and software
+double is not, which a double path must link where the unit has none. The double filter bank's and band
+meter's audio path is the first image it reads.
 
 --allocators is the second gate, the library's "no heap": it reads the symbols that each object or
 archive given leaves undefined, never a linked image's, so a C library's own start-up does not
@@ -76,7 +81,10 @@ PLACEMENT = re.compile(r"^_?_Zn[wa][jmy]Pv$|^_?_Zd[la]PvS_$|^\?\?(2|_U)@YAP[AE]*
                        r"^\?\?(3|_V)@YAXP[AE]*AX0@Z$")
 
 
-def refused(name: str, extra: list[re.Pattern[str]]) -> bool:
+def refused(name: str, extra: list[re.Pattern[str]], maths: bool) -> bool:
+    if maths:
+        return (name in LIBM or (name.endswith("f") and name[:-1] in LIBM) or bool(INTERNAL.match(name))
+                or any(p.search(name) for p in extra))
     if name in AEABI or name in LIBGCC or name in LIBM:
         return True
     if any(p.search(name) for p in extra):
@@ -122,6 +130,8 @@ def main() -> int:
     ap.add_argument("--expect-refusal", action="store_true", help="pass only if every image is refused")
     ap.add_argument("--refuse", action="append", default=[], metavar="REGEX",
                     help="refuse too the symbols this regular expression finds (repeatable)")
+    ap.add_argument("--maths", action="store_true",
+                    help="refuse the maths library's functions in either precision, and no software double")
     ap.add_argument("--allocators", action="store_true",
                     help="the second gate: refuse an allocator that an object or archive leaves undefined")
     ap.add_argument("--dumpbin", metavar="LINKER", help="with --allocators, read with MSVC's `LINKER /dump`")
@@ -132,8 +142,8 @@ def main() -> int:
     nm = find_nm(args.nm)
     verdicts = []
     for image in args.images:
-        found = sorted(s for s in symbols(nm, image) if refused(s, extra))
-        what = "software-double or double-libm" + (" or refused" if extra else "")
+        found = sorted(s for s in symbols(nm, image) if refused(s, extra, args.maths))
+        what = ("maths-library" if args.maths else "software-double or double-libm") + (" or refused" if extra else "")
         if found:
             print(f"{image}: REFUSED, {len(found)} {what} symbol(s): {', '.join(found)}")
         else:

@@ -6,8 +6,11 @@
 /// one in the middle through one atomic word, so a value is never read while it is written and
 /// neither side waits. It assumes one thread on each side, an interrupt handler counting as one,
 /// and a posted value that owns everything it refers to. A `T` that says it holds a view
-/// (`holds_view<T>`, a table design) does not compile: a table design is replaced through an
-/// acknowledgement instead, its generation posted back through a second mailbox.
+/// (`holds_view<T>`, a table design) does not compile. A table design is replaced in one of two ways:
+/// a type that owns the table's words crosses here whole, and the taker copies it into storage of its
+/// own that its design views, which it writes between calls; or the poster writes the table where it
+/// stands and waits for an acknowledgement, its generation posted back through a second mailbox,
+/// before it writes there again.
 ///
 /// | Contract |                                                                              |
 /// |----------|------------------------------------------------------------------------------|
@@ -45,7 +48,8 @@ class mailbox {
                   "catenae: a mailbox carries a trivially copyable, trivially destructible value");
     static_assert(!holds_view<T>::value,
                   "catenae: a mailbox carries a value that owns what it refers to, not one that holds a "
-                  "view; a table design is replaced through an acknowledgement (PLAN.md 6.3)");
+                  "view; post the table's own words, for the taker to copy into the storage its design views, or "
+                  "replace the table through an acknowledgement (docs/contracts/mailbox.md)");
     static_assert(std::atomic<std::uint32_t>::is_always_lock_free,
                   "catenae: a mailbox needs lock-free 32-bit atomic operations (PLAN.md section 6.1)");
 

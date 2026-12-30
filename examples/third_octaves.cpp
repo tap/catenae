@@ -143,9 +143,10 @@ int main() {
     s_weighting.post(example::slow_48k);
 
     // ANCHOR: learnt
-    // The device opens at 44.1 kHz. While no callback runs, the analyzer is made at that rate, and the
-    // mailboxes are emptied of the old rate's levels and weighting. Where none is made, the stream
-    // starts without one: the old analyzer's bands are another rate's.
+    // The device opens at 44.1 kHz. While neither the callback nor the display's thread runs, the
+    // analyzer is made at that rate, and the mailboxes are emptied of the old rate's levels and
+    // weighting. Where none is made, the stream starts without one: the old analyzer's bands are
+    // another rate's.
     const auto made = example::analyzer_at(44100.0f, s_words);
     if (made) {
         s_analyzer = *made;

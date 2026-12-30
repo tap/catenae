@@ -1526,7 +1526,7 @@ their baselines and ceilings to be copied from the first Bench run that measures
 `double` for the maths library alone, by `scripts/link_gate.py --maths`.
 `examples/third_octaves.h` and `.cpp` are the stereo analyzer of the 31 third-octaves, a constant over
 `third_octaves_tables.h` with F and S at 48 kHz as constants, or made at a rate learnt at run time into its
-host's table (`analyzer_at`; in `float` from 44.1 to 176.4 kHz, a status outside), its levels posted
+host's table (`analyzer_at`; in `float` at the usual rates from 44.1 to 176.4 kHz, a status at 32 and at 192), its levels posted
 through one mailbox and a weighting taken through another, both emptied when the rate changes. The C
 ABI's section is `capi/third_octaves.cpp`, four rows: the analyzer and the bank it runs, each at three
 sections a band and at one (`third_octaves`, `third_octaves_one_section`, `third_octave_bank`,

@@ -194,8 +194,8 @@ about 1, 0.2 and 0.04.
 ```
 
 `at_rate()` takes the centres from hertz to cycles per sample, and the meter's
-`from_spec()` designs the 93 sections into words the host keeps, in `float`, while no
-callback runs. It returns the meter or a status.
+`from_spec()` designs the 93 sections into words the host keeps, in `float`, while neither
+the callback nor the display runs. It returns the meter or a status.
 
 ```cpp
 {{#include ../../examples/third_octaves.cpp:learnt}}
@@ -207,8 +207,8 @@ in F, and a display that shows S posts the new rate's.
 
 In `float` the list is made from 44.1 to 176.4 kHz. At 32 kHz `at_rate()` refuses it, for
 the centre past Nyquist. At 192 kHz the designer does: the 20 Hz band's lower edge is
-under the lowest corner `float` holds (CAT-FILTER-BANK-DESIGN-027). There a host runs its
-path without the analyzer, or with the meter in `double` between two converts.
+under the lowest corner `float` holds (CAT-FILTER-BANK-DESIGN-027). A host refused runs
+without the analyzer or, at 192 kHz, with the meter in `double` between two converts.
 
 ### What it costs
 
@@ -230,9 +230,9 @@ what its lost width held: pink noise 0.71 dB, white 0.79. A tone at 20 kHz still
 
 **A low band answers late.** A level follows its band's output, and a narrow band is
 slow. At 48 kHz the 20 Hz band's delay at its centre is 6,637 frames, and a tone there
-reads as one that started 7,697 frames later (CAT-BAND-METER-014). A quarter of a second after a tone stops, F has fallen 8.6 dB at
-1 kHz and 4.4 at 20 Hz. A display that is to move its bands together delays the high
-ones.
+reads as one that started 7,697 frames later (CAT-BAND-METER-014). A quarter of a second
+after a tone stops, F has fallen 8.6 dB at 1 kHz and 4.4 at 20 Hz. A display that is to
+move its bands together delays the high ones.
 
 **A low band's reading moves.** The 20 Hz band is 4.6 Hz wide, and an eighth of a second
 holds little of what is in it. Under F a steady tone of 20 Hz swings by 0.26 dB, and

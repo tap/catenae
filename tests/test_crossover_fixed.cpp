@@ -876,10 +876,10 @@ namespace {
     }
 
     /// One move over `ramp_frames` on the input within 1.0 that is worst for `what` in frame `at` of that
-    /// ramp, or after it: every frame's words are a design of their own.
+    /// ramp, or after it: every frame's words are a design of their own. Hosted alone.
     template <std::size_t Bands, std::size_t Order>
-    played ramped_on_its_worst(const moves& move, watched what, std::size_t at, std::uint32_t ramp_frames,
-                               std::size_t after) {
+    [[maybe_unused]] played ramped_on_its_worst(const moves& move, watched what, std::size_t at,
+                                                std::uint32_t ramp_frames, std::size_t after) {
         moves                         each = {Order, {move.g[0]}, {move.frames[0]}};
         crossover_fixed_support::ramp law(move.g[0]);
         for (std::uint32_t f = 0; f < ramp_frames; ++f) {
@@ -907,7 +907,7 @@ namespace {
         return g;
     }
 
-    wide_gs crowded_at_the_bottom(std::size_t splits, std::int64_t last) {
+    [[maybe_unused]] wide_gs crowded_at_the_bottom(std::size_t splits, std::int64_t last) {
         wide_gs g(splits);
         for (std::size_t s = 0; s < splits; ++s) {
             g[s] = g_low + static_cast<std::int64_t>(s);

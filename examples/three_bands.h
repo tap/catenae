@@ -1,13 +1,15 @@
 /// @file three_bands.h
 /// @brief A stereo bus in three bands, a level a band and a dry gain beside each inside the band, its
-/// crossovers moved by a host between calls (guide: Splitting into bands).
+/// crossovers moved by a host between calls; and the bus of a q31 programme, its bands in Q4.27
+/// (guide: Splitting into bands).
 //
 // Copyright 2026 Timothy Place
 //
 // The stage in each band is a gain, so that what comes out can be worked out by hand. Any stereo
 // stage in `float` stands in its place that gives one frame out for each in, takes no key and no
 // control, and has a latency that is exact and a whole count of frames. The crossover starts from a
-// table in ROM (three_bands_tables.h), so the bus is a constant.
+// table in ROM (three_bands_tables.h), so the bus is a constant. In fixed point the bands are in Q4.27,
+// between two converts, and the table is in that format's words.
 
 #ifndef CATENAE_EXAMPLES_THREE_BANDS_H
 #define CATENAE_EXAMPLES_THREE_BANDS_H
@@ -15,13 +17,17 @@
 #include <cstdint>
 #include <type_traits>
 
+#include "catenae/chain.h"
+#include "catenae/convert.h"
 #include "catenae/crossover.h"
 #include "catenae/frequency.h"
 #include "catenae/gain.h"
+#include "catenae/log_domain.h"
 #include "catenae/mix.h"
 #include "catenae/multiband.h"
 #include "catenae/named.h"
 #include "catenae/parallel.h"
+#include "catenae/sample_format.h"
 #include "three_bands_tables.h"
 
 namespace example {
@@ -102,6 +108,43 @@ namespace example {
         of.stage<band_blend_t>().set_design(band_blend(dry));
     }
     // ANCHOR_END: host
+
+    // ANCHOR: fixed
+    using split_q4_27_t = catenae::crossover<catenae::q4_27, 2, 3>;
+    using level_q4_27_t = catenae::gain<catenae::q4_27, 2>;
+
+    /// The bus of a q31 programme, with no dry signal: converted to Q4.27, whose 16 full scales hold
+    /// what a band and the bands' sum rise to, and back after the sum, where what is past full scale
+    /// clips once. The same corners and the same levels, every word an integer from end to end.
+    inline constexpr auto three_bands_q31 =
+        catenae::convert<catenae::q31, catenae::q4_27, 2>{}
+        | catenae::multiband_of(catenae::name<split>(split_q4_27_t{three_bands_ramped_q4_27}),
+                                catenae::name<low>(level_q4_27_t{catenae::one_q4_27 / 2, band_ramp_frames}),
+                                catenae::name<mid>(level_q4_27_t{catenae::one_q4_27, band_ramp_frames}),
+                                catenae::name<high>(level_q4_27_t{2 * catenae::one_q4_27, band_ramp_frames}))
+        | catenae::convert<catenae::q4_27, catenae::q31, 2>{};
+
+    using three_bands_q31_t = std::remove_const_t<decltype(three_bands_q31)>;
+
+    /// The crossovers moved as the float bus's are: the spec's frequencies are in float in either format,
+    /// and the design holds their words.
+    inline bool set_crossovers(three_bands_q31_t& bus, float lower_hz, float upper_hz,
+                               std::uint32_t ramp_frames = band_ramp_frames) noexcept {
+        const auto design = split_q4_27_t::design_type::from_spec(
+            {{catenae::cycles_per_sample(lower_hz, 48000), catenae::cycles_per_sample(upper_hz, 48000)}}, ramp_frames);
+        if (design) {
+            catenae::apply_design<split>(bus, *design);
+        }
+        return design.has_value();
+    }
+
+    /// A band's level in Q4.27, 2^27 being 1. The holder of the bands is the chain's stage 2 here, the
+    /// convert before the crossover its first.
+    template <typename Band>
+    void set_level(three_bands_q31_t& bus, std::int32_t level) noexcept {
+        catenae::stage<Band>(catenae::stage<2>(bus)).set_design({level, band_ramp_frames});
+    }
+    // ANCHOR_END: fixed
 
 } // namespace example
 

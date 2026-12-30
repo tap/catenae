@@ -105,6 +105,11 @@ constexpr S time_weighting_slow(Rate rate) noexcept {
 
 namespace detail {
 
+    /// The format a band meter's bank is in: a stand-in for one `band_meter_checks` refuses, so that
+    /// refusal prints alone. Apart from the refusals, since Clang finds no member of a class that has one.
+    template <typename S>
+    using band_meter_real_t = std::conditional_t<std::is_same<S, double>::value, double, float>;
+
     /// What no band meter compiles without; its bank refuses its counts of bands and sections.
     template <typename S>
     struct band_meter_checks {
@@ -113,8 +118,7 @@ namespace detail {
                       "catenae: a band meter is float's or double's: in a fixed-point chain, convert to float or "
                       "double before its tap and back after it");
 
-        /// The format its bank is in: a stand-in for one refused above, so that refusal prints alone.
-        using real = std::conditional_t<std::is_same<S, double>::value, double, float>;
+        static constexpr bool k_made = true; ///< read where each is asked
     };
 
     // The compiled coefficient (src/filter_bank_design.cpp): `1 - exp(-1 / frames)`, in the type it is
@@ -146,8 +150,10 @@ namespace detail {
 /// `band_meter_spec<S, Bands>{}` is the default bank's bands read with the time weighting F at 48 kHz.
 template <typename S, std::size_t Bands>
 struct band_meter_spec {
-    using real      = typename detail::band_meter_checks<S>::real; ///< the type its numbers are in
-    using bank_spec = filter_bank_spec<real, Bands>;               ///< the bank's
+    static_assert(detail::band_meter_checks<S>::k_made, "catenae: a band meter's spec");
+
+    using real      = detail::band_meter_real_t<S>;  ///< the type its numbers are in
+    using bank_spec = filter_bank_spec<real, Bands>; ///< the bank's
 
     bank_spec bank;                              ///< its bands and how each is read
     real      time_constant_frames = real{6000}; ///< the weighting's T
@@ -168,11 +174,13 @@ struct band_meter_spec {
 /// `from_spec()` and `from_table()` produce one.
 template <typename S, std::size_t Bands, std::size_t Sections = 1>
 class band_meter_design {
+    static_assert(detail::band_meter_checks<S>::k_made, "catenae: a band meter's design");
+
   public:
-    using real         = typename detail::band_meter_checks<S>::real; ///< what its designer works in
-    using bank_type    = filter_bank_design<real, Bands, Sections>;   ///< the bank's design
-    using section_type = band_section<real>;                          ///< one section's words
-    using spec_type    = band_meter_spec<S, Bands>;                   ///< what it is made from
+    using real         = detail::band_meter_real_t<S>;              ///< what its designer works in
+    using bank_type    = filter_bank_design<real, Bands, Sections>; ///< the bank's design
+    using section_type = band_section<real>;                        ///< one section's words
+    using spec_type    = band_meter_spec<S, Bands>;                 ///< what it is made from
 
     /// Whether the bank's sections are held, and not viewed.
     static constexpr bool holds_by_value = bank_type::holds_by_value;
@@ -255,7 +263,8 @@ class band_meter_design {
 template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Sections = 1, std::size_t Hop = 480,
           meter_channels Channels = meter_channels::each>
 class band_meter {
-    using real = typename detail::band_meter_checks<S>::real;
+    static_assert(detail::band_meter_checks<S>::k_made, "catenae: a band meter");
+    using real = detail::band_meter_real_t<S>;
     static_assert(Ch >= 1, "catenae: a band meter has a channel or more");
     static_assert(Hop >= 1 && Hop <= std::size_t{1} << 31u, "catenae: a meter's hop is 1 to 2^31 frames");
 

@@ -1171,15 +1171,16 @@ namespace {
       public:
         bands_rig(const bands_row& row, const Chain& chain)
         : m_row(row)
-        , m(row.layout)
+        , m_entry(row.layout)
         , m_chain(chain)
         , m_mem(std::make_unique<catenae::memory_of<Chain>>()) {
             catenae_c_design_layout d{};
             row.table_layout(&d);
             m_table      = std::make_unique<storage>(d.table_size, d.table_align);
             m_table_size = d.table_size;
-            EXPECT_EQ(row.copy(m.configuration->get(), m.l.configuration_size), CATENAE_C_OK);
-            EXPECT_EQ(row.init(m.configuration->get(), m.l.configuration_size, m.state->get(), m.l.state_size),
+            EXPECT_EQ(row.copy(m_entry.configuration->get(), m_entry.l.configuration_size), CATENAE_C_OK);
+            EXPECT_EQ(row.init(m_entry.configuration->get(), m_entry.l.configuration_size, m_entry.state->get(),
+                               m_entry.l.state_size),
                       CATENAE_C_OK);
             m_chain.reset(m_mem->state);
         }
@@ -1189,11 +1190,11 @@ namespace {
         }
 
         void* configuration() {
-            return m.configuration->get();
+            return m_entry.configuration->get();
         }
 
         std::size_t size() const {
-            return m.l.configuration_size;
+            return m_entry.l.configuration_size;
         }
 
         void* table() {
@@ -1215,14 +1216,15 @@ namespace {
                 std::vector<float>       got(want.size());
                 std::size_t              written = 0;
                 ASSERT_EQ(m_chain.process(*m_mem, in, want), 48u);
-                ASSERT_EQ(m_row.process(configuration(), size(), m.state->get(), m.l.state_size, m.workspace->get(),
-                                        m.l.workspace_size, in.data(), in.size(), got.data(), got.size(), &written),
+                ASSERT_EQ(m_row.process(configuration(), size(), m_entry.state->get(), m_entry.l.state_size,
+                                        m_entry.workspace->get(), m_entry.l.workspace_size, in.data(), in.size(),
+                                        got.data(), got.size(), &written),
                           CATENAE_C_OK);
                 ASSERT_EQ(written, got.size());
                 ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(float)), 0) << call;
                 if (m_row.mean_squares != nullptr) {
-                    ASSERT_EQ(m_row.mean_squares(configuration(), size(), m.state->get(), m.l.state_size, levels.data(),
-                                                 levels.size()),
+                    ASSERT_EQ(m_row.mean_squares(configuration(), size(), m_entry.state->get(), m_entry.l.state_size,
+                                                 levels.data(), levels.size()),
                               CATENAE_C_OK);
                 }
             }
@@ -1233,18 +1235,18 @@ namespace {
         }
 
         const void* c_state() const {
-            return m.state->get();
+            return m_entry.state->get();
         }
 
         std::size_t state_size() const {
-            return m.l.state_size;
+            return m_entry.l.state_size;
         }
 
         std::array<float, 62> levels{}; ///< the row's mean squares after the last call
 
       private:
         bands_row                                  m_row;
-        entry_memory                               m;
+        entry_memory                               m_entry;
         Chain                                      m_chain;
         std::unique_ptr<catenae::memory_of<Chain>> m_mem;
         std::unique_ptr<storage>                   m_table;

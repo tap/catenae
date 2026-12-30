@@ -3,9 +3,7 @@
 // A band meter in Q4.27, a strip's format: it reads float or double, between two converts.
 // @relation(CAT-BAND-METER-001, scope=line)
 // Expect: catenae: a band meter is float's or double's: in a fixed-point chain, convert to float or double
-// Never: catenae: a band meter's samples are float or double
-// Never: catenae: a filter bank is float's or double's
-// Never: catenae: a filter bank's samples are float or double
+// Never: catenae: (a band meter's samples are|a filter bank( is|'s samples are))
 
 #include "catenae/band_meter.h"
 

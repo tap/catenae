@@ -65,11 +65,11 @@ namespace {
 
     using wide_gs = std::vector<std::int64_t>;
 
-    constexpr std::int32_t least  = std::numeric_limits<std::int32_t>::min();
-    constexpr std::int32_t most   = std::numeric_limits<std::int32_t>::max();
-    constexpr std::int32_t one    = std::int32_t{1} << 27U; ///< 1.0 in Q4.27
-    constexpr std::int32_t g_low  = 21083;                  ///< the lowest corner's `g`, in Q5.26
-    constexpr std::int32_t g_high = 2135440768;             ///< the highest corner's
+    constexpr std::int32_t format_least = std::numeric_limits<std::int32_t>::min();
+    constexpr std::int32_t format_most  = std::numeric_limits<std::int32_t>::max();
+    constexpr std::int32_t peak_one     = std::int32_t{1} << 27U; ///< 1.0 in Q4.27
+    constexpr std::int32_t g_low        = 21083;                  ///< the lowest corner's `g`, in Q5.26
+    constexpr std::int32_t g_high       = 2135440768;             ///< the highest corner's
 
     /// A count as newlib's printf takes it, which reads no %zu.
     unsigned long count(std::size_t n) {
@@ -128,7 +128,7 @@ namespace {
     std::vector<std::int32_t> input_of(noise& source, std::size_t values) {
         std::vector<std::int32_t> in(values);
         const double              kind = source.next();
-        const std::int32_t        held = source.next() < 0.0 ? least : most;
+        const std::int32_t        held = source.next() < 0.0 ? format_least : format_most;
         std::size_t               i    = 0;
         for (std::int32_t& v : in) {
             const double u = source.next();
@@ -136,10 +136,10 @@ namespace {
                 v = static_cast<std::int32_t>(u * 2147483647.0);
             }
             else if (kind < 0.0) {
-                v = u < 0.0 ? least : most;
+                v = u < 0.0 ? format_least : format_most;
             }
             else if (kind < 0.4) {
-                v = i / 2 % 2 == 0 ? least : most; // the memory of a corner near Nyquist grows with it
+                v = i / 2 % 2 == 0 ? format_least : format_most; // the memory of a corner near Nyquist grows with it
             }
             else {
                 v = kind < 0.7 ? held : 0;
@@ -341,13 +341,13 @@ namespace {
                 std::array<std::int32_t, 2>    got{};
                 std::array<std::int32_t, 2>    want{};
                 mine.set(table_of<4>(to), length);
-                mine.run(&one, 1, got.data());
-                model.frame(words_of(4, law.next(wide_of(to), length)), one, want.data());
+                mine.run(&peak_one, 1, got.data());
+                model.frame(words_of(4, law.next(wide_of(to), length)), peak_one, want.data());
                 law.left             = frames - std::max(frame, std::uint32_t{1});
                 mine.st.remaining    = law.left;
                 const std::int64_t g = law.next(wide_of(to), length)[0];
-                mine.run(&one, 1, got.data());
-                model.frame(words_of(4, wide_gs{g}), one, want.data());
+                mine.run(&peak_one, 1, got.data());
+                model.frame(words_of(4, wide_gs{g}), peak_one, want.data());
                 wrong += differing(got.data(), want.data(), 2) + differing_memory(mine.st.ic[0], model);
                 outside += g < std::min(from[0], to[0]) || g > std::max(from[0], to[0]) ? 1U : 0U;
                 const long double left = static_cast<long double>(law.left) / static_cast<long double>(frames);
@@ -495,10 +495,10 @@ namespace {
         for (const table::gs_type g : {table::gs_type{floor - 1, 1000000},
                                        {0, 1000000},
                                        {-1000000, 1000000},
-                                       {least, 1000000},
+                                       {format_least, 1000000},
                                        {1000000, 1000000},
                                        {1000001, 1000000},
-                                       {1000000, most},
+                                       {1000000, format_most},
                                        {1000000, 2135443841}}) {
             SCOPED_TRACE(::testing::Message() << g[0] << ", " << g[1]);
             CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(table::from_table(g, fine)));
@@ -567,7 +567,7 @@ namespace {
         const auto                                              design = filter_of<q4_27, Bands, Order>(which);
         rig<crossover<q4_27, 1, Bands, Order, redesign::steps>> mine(design);
         std::array<std::int32_t, Bands>                         first{};
-        mine.run(&most, 1, first.data());
+        mine.run(&format_most, 1, first.data());
         std::int64_t peak = 0;
         std::int64_t left = 0;
         for (const std::int32_t v : first) {
@@ -776,16 +776,19 @@ namespace {
                                                   1U);
             return out;
         };
-        EXPECT_EQ(of({most, most, most, least, least, least}), -3);
-        EXPECT_EQ(of({least, least, least, most, most, most}), -3);
-        EXPECT_EQ(of({most, 1}), most);
-        EXPECT_EQ(of({most, 1, -2}), most - 1);
-        EXPECT_EQ(of({least, -1, 2}), least + 1);
-        EXPECT_EQ(of({most, most, most, most, most, most, most, most, most, most, most, most, most, most, most, most}),
-                  most);
-        EXPECT_EQ(of({least, least, least, least, least, least, least, least, least, least, least, least, least, least,
-                      least, least}),
-                  least);
+        EXPECT_EQ(of({format_most, format_most, format_most, format_least, format_least, format_least}), -3);
+        EXPECT_EQ(of({format_least, format_least, format_least, format_most, format_most, format_most}), -3);
+        EXPECT_EQ(of({format_most, 1}), format_most);
+        EXPECT_EQ(of({format_most, 1, -2}), format_most - 1);
+        EXPECT_EQ(of({format_least, -1, 2}), format_least + 1);
+        EXPECT_EQ(of({format_most, format_most, format_most, format_most, format_most, format_most, format_most,
+                      format_most, format_most, format_most, format_most, format_most, format_most, format_most,
+                      format_most, format_most}),
+                  format_most);
+        EXPECT_EQ(of({format_least, format_least, format_least, format_least, format_least, format_least, format_least,
+                      format_least, format_least, format_least, format_least, format_least, format_least, format_least,
+                      format_least, format_least}),
+                  format_least);
         noise source(73);
         for (int i = 0; i < 2000; ++i) {
             std::array<std::int32_t, 16> bands{};
@@ -794,7 +797,7 @@ namespace {
                 v = static_cast<std::int32_t>(source.next() * 2147483647.0);
                 exact += v;
             }
-            const std::int64_t held = std::min(std::max(exact, std::int64_t{least}), std::int64_t{most});
+            const std::int64_t held = std::min(std::max(exact, std::int64_t{format_least}), std::int64_t{format_most});
             ASSERT_EQ(of(bands), held);
             std::reverse(bands.begin(), bands.end());
             ASSERT_EQ(of(bands), held);
@@ -886,8 +889,8 @@ namespace {
             each.g.push_back(law.next(move.g[1], ramp_frames));
             each.frames.push_back(1);
         }
-        return play_on<Bands, Order, redesign::ramps>(weights_of(each, what, move.frames[0] + at), move, one, after,
-                                                      ramp_frames);
+        return play_on<Bands, Order, redesign::ramps>(weights_of(each, what, move.frames[0] + at), move, peak_one,
+                                                      after, ramp_frames);
     }
 
     void say(const char* what, const played& p) {
@@ -916,7 +919,7 @@ namespace {
         return g;
     }
 
-    constexpr std::int32_t full = most; ///< an input that fills the format, 16.0 less its last bit
+    constexpr std::int32_t peak_full = format_most; ///< an input that fills the format, 16.0 less its last bit
 
     // One design set in one step after a rest at the top, on the worst input for one node. Within 1.0 the
     // kernel of two bands holds nothing back, and their ports do, for more than a thousand frames; the
@@ -927,30 +930,30 @@ namespace {
     // @relation(CAT-CROSSOVER-051, CAT-CROSSOVER-053, CAT-CROSSOVER-054, scope=function)
     TEST(crossover_fixed_limits, AStepFromTheTopPassesTheKernelsLimits) {
         const moves  two   = {4, {crowded_at_the_top(1), {g_low}}, {600}};
-        const played small = play<2, 4, redesign::steps>(two, {part::node, 3}, 600, one, 2000);
+        const played small = play<2, 4, redesign::steps>(two, {part::node, 3}, 600, peak_one, 2000);
         say("order 4, 2 bands, a step within 1.0", small);
         EXPECT_NEAR(small.worst, 101.0, 0.1);
         EXPECT_NEAR(small.met.most_joint, 101.0, 0.1);
         EXPECT_NEAR(static_cast<double>(small.met.bands), 1335.0, 3.0);
         EXPECT_EQ(small.met.joints + small.met.states + small.off + small.wrong, 0U);
 
-        const played filled = play<2, 4, redesign::steps>(two, {part::node, 3}, 600, full, 6000);
+        const played filled = play<2, 4, redesign::steps>(two, {part::node, 3}, 600, peak_full, 6000);
         say("order 4, 2 bands, a step at 16.0", filled);
         EXPECT_GT(filled.met.joints, 0U);
         EXPECT_NEAR(filled.met.most_joint, 16.0 * 101.0, 2.0);
         EXPECT_EQ(filled.wrong + filled.turned, 0U);
 
         // The moving form at a length of 0 is the same step, and over 480 frames there is none to hold.
-        const played jumped = play<2, 4, redesign::ramps>(two, {part::node, 3}, 600, full, 6000);
+        const played jumped = play<2, 4, redesign::ramps>(two, {part::node, 3}, 600, peak_full, 6000);
         EXPECT_EQ(jumped.met.joints, filled.met.joints);
         EXPECT_EQ(jumped.off, filled.off);
         EXPECT_EQ(jumped.wrong, 0U);
-        const played eased = play<2, 4, redesign::ramps>(two, {part::node, 3}, 600, full, 6000, 480);
+        const played eased = play<2, 4, redesign::ramps>(two, {part::node, 3}, 600, peak_full, 6000, 480);
         say("order 4, 2 bands, 480 frames of ramp at 16.0", eased);
         EXPECT_EQ(eased.met.joints + eased.met.states + eased.off + eased.wrong, 0U);
 
         const moves  eight = {8, {crowded_at_the_top(1), {g_low}}, {600}};
-        const played sharp = play<2, 8, redesign::steps>(eight, {part::node, 7}, 600, one, 4000);
+        const played sharp = play<2, 8, redesign::steps>(eight, {part::node, 7}, 600, peak_one, 4000);
         say("order 8, 2 bands, a step within 1.0", sharp);
         EXPECT_NEAR(sharp.worst, 189.9, 0.1);
         EXPECT_NEAR(static_cast<double>(sharp.met.bands), 2410.0, 5.0);
@@ -968,18 +971,18 @@ namespace {
             EXPECT_EQ(round.met.bands + round.met.joints + round.met.states + round.off + round.wrong, 0U);
 
             const moves  wide = {4, {crowded_at_the_top(11), crowded_at_the_bottom(11, 403308576)}, {1200}};
-            const played past = play<12, 4, redesign::steps>(wide, {part::node, 64}, 1201, one, 4000);
+            const played past = play<12, 4, redesign::steps>(wide, {part::node, 64}, 1201, peak_one, 4000);
             say("order 4, 12 bands, a step within 1.0", past);
             EXPECT_NEAR(past.worst, 1133.5, 0.5);
             EXPECT_GT(past.met.joints, 0U);
             EXPECT_GT(past.met.bands, 0U);
             EXPECT_EQ(past.off + past.wrong + past.turned, 0U); // the bands were at their ports as it was lost
-            const played ramped = play<12, 4, redesign::ramps>(wide, {part::node, 64}, 1201, one, 4000, 480);
+            const played ramped = play<12, 4, redesign::ramps>(wide, {part::node, 64}, 1201, peak_one, 4000, 480);
             say("order 4, 12 bands, 480 frames of ramp within 1.0", ramped);
             EXPECT_EQ(ramped.met.bands + ramped.met.joints + ramped.met.states + ramped.off + ramped.wrong, 0U);
 
             const moves  seven = {8, {crowded_at_the_top(6), crowded_at_the_bottom(6, 118297328)}, {1200}};
-            const played steep = play<7, 8, redesign::steps>(seven, {part::node, 60}, 1203, one, 4000);
+            const played steep = play<7, 8, redesign::steps>(seven, {part::node, 60}, 1203, peak_one, 4000);
             say("order 8, 7 bands, a step within 1.0", steep);
             EXPECT_NEAR(steep.worst, 1093.9, 0.5);
             EXPECT_GT(steep.met.joints, 0U);
@@ -1007,7 +1010,7 @@ namespace {
         const wide_gs     top    = {2135427840, 2135434112, 2135440768};
         const std::size_t settle = 800;
         const moves       alone  = {8, {top, {g_low, g_low + 1, g_low + 2}}, {settle}};
-        const played      once   = play<4, 8, redesign::steps>(alone, {part::node, 27}, settle, one, 0);
+        const played      once   = play<4, 8, redesign::steps>(alone, {part::node, 27}, settle, peak_one, 0);
         say("order 8, 4 bands, one step", once);
         EXPECT_NEAR(once.worst, 543.6, 1.0);
         EXPECT_EQ(once.met.joints + once.wrong, 0U);
@@ -1020,7 +1023,7 @@ namespace {
                                {21083, 21084, 2135440768},
                                {58540, 67712, 415439}},
                               {settle + 3, 1, 17, 1, 1, 1, 1}};
-        const played added = play<4, 8, redesign::steps>(often, {part::node, 24}, settle + 26, one, 4000);
+        const played added = play<4, 8, redesign::steps>(often, {part::node, 24}, settle + 26, peak_one, 4000);
         say("order 8, 4 bands, six designs in 22 frames", added);
         EXPECT_NEAR(added.worst, 1299.6, 0.5);
         EXPECT_NEAR(static_cast<double>(added.met.joints), 257.0, 3.0);
@@ -1054,10 +1057,10 @@ namespace {
         EXPECT_NEAR(band, 2.63, 0.01);
         EXPECT_NEAR(sum, 3.36, 0.01);
         EXPECT_NEAR(at_rest(8, two.g[0], {part::sum, 0}, frames), 4.26, 0.01);
-        const played within = play<2, 4, redesign::steps>(two, {part::band, 1}, frames, one, 100);
+        const played within = play<2, 4, redesign::steps>(two, {part::band, 1}, frames, peak_one, 100);
         EXPECT_NEAR(within.met.most_band, band, 1e-3);
         EXPECT_EQ(within.met.bands + within.met.joints + within.met.states, 0U);
-        const played filled = play<2, 4, redesign::steps>(two, {part::band, 1}, frames, full, 100);
+        const played filled = play<2, 4, redesign::steps>(two, {part::band, 1}, frames, peak_full, 100);
         EXPECT_GT(filled.met.bands, 0U);
         EXPECT_EQ(filled.met.joints + filled.met.states + filled.off + filled.wrong, 0U);
         if constexpr (!emulated) {
@@ -1072,7 +1075,7 @@ namespace {
             std::vector<std::int32_t>                        in(weights.size());
             double                                           total = 0.0;
             for (std::size_t n = 0; n < in.size(); ++n) {
-                in[n] = weights[n] < 0.0 ? -one : one;
+                in[n] = weights[n] < 0.0 ? -peak_one : peak_one;
                 total += std::fabs(weights[n]);
             }
             const std::vector<std::int32_t> out     = mine.run(in);
@@ -1087,9 +1090,9 @@ namespace {
                         "band then %.2f\n",
                         total, static_cast<double>(exact) / 134217728.0, static_cast<double>(loudest) / 134217728.0);
             EXPECT_NEAR(total, 16.63, 0.05);
-            EXPECT_GT(exact, std::int64_t{most});
+            EXPECT_GT(exact, std::int64_t{format_most});
             EXPECT_LT(static_cast<double>(loudest) / 134217728.0, 2.9);
-            EXPECT_EQ((crossover_support::sum_of<10>(out.data() + (in.size() - 1) * 10)), most);
+            EXPECT_EQ((crossover_support::sum_of<10>(out.data() + (in.size() - 1) * 10)), format_most);
         }
     }
 
@@ -1295,8 +1298,8 @@ namespace {
             std::array<std::int32_t, 4> bands{};
             mine.run(&x, 1, bands.data());
             if (n >= settle) {
-                const double y = static_cast<double>(crossover_support::sum_of<4>(bands.data()) - one / 2);
-                const double v = static_cast<double>(x - one / 2);
+                const double y = static_cast<double>(crossover_support::sum_of<4>(bands.data()) - peak_one / 2);
+                const double v = static_cast<double>(x - peak_one / 2);
                 xs += v * std::sin(turn);
                 xc += v * std::cos(turn);
                 ys += y * std::sin(turn);

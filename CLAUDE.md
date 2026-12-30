@@ -7,7 +7,8 @@ Guidance for Claude Code when working in this repository.
 **catenae**: Chainable Audio Transforms for Embedded, Native & Accelerated Environments. A
 C++17 library of audio processing *stages*, the *chain* that composes them, the *junctions*
 that join chains across threads and clocks, the *mailboxes* that carry a value between
-threads, and the *queues* that carry every item.
+threads, the *exchanges* that carry a design that views a table and say when an earlier table is
+free, and the *queues* that carry every item.
 
 `PLAN.md` is the specification. Its milestones (section 10) are done in order, C0a, C0b, C1,
 CF, then C2 to C9. **C0a** (the builds, CI, the warning sets, the scripts and the harness) and
@@ -1312,23 +1313,29 @@ entry's event sent to its state between calls (CAT-CAPI-012, `send()` in the bri
 cancellers' feedback notebook drives as a host does; catenae's own manifest has none, and the
 consumer's project's `delayed` pins it from C, from Python and against its chain
 (`tests/consumer/tests/test_capi.cpp`). Every manifest's sections take one more argument, `E`, after the MIDI queue's `Q`.
-**Pitch** (D73, the maintainer's choice of 2026-12-23 on issue 132, numbered when it lands): a pitch
-detector is catenae's, an analyzer beside `autocorrelation` by a design of its own, YIN the first
-(D75, below); a pitch shifter (TD-PSOLA, a phase vocoder with its LPC envelope) is a
-library's, written on the public surface, as the charter had a process with its own framing.
+**Pitch** (D73, the maintainer's choices of 2026-12-23 and 2026-12-30 on issue 132, numbered when it
+lands): a pitch shifter (TD-PSOLA, a phase vocoder with its LPC envelope) is a library's, written on
+the public surface, as the charter had a process with its own framing, and a pitch detector is that
+library's too, the choice of 2026-12-30, which replaces the earlier one that it was catenae's:
+`tap/catinuum`, a library for pitch and time, on catenae as catedyn and cat-af are, its repository
+made that day and its work not begun, its first pull request YIN by D75's design (below).
 `PLAN.md` section 13 has what a reading of DspTap's three found such a library to meet (no unit
 for a transposition, issue 133; no control at or after a segmented stage; an LPC that reads the
 segment in time).
-**CP**, the detector (D75, numbered when it lands), comes before C9: `yin<S, Ch, Longest, Hop,
+**The detector** (D75) is designed and is not catenae's to build: `yin<S, Ch, Longest, Hop,
 Window>`, steps 1 to 5 of de Cheveigné and Kawahara with the period read by a 16-lag sinc, behind a
 chain of the caller's that brings any rate near 12 kHz. Its design is `docs/design/yin.md` (the
-maintainer's Y1 to Y12 of 2026-12-26 and 2026-12-27), over a throwaway sketch
-(`docs/sketches/yin/`), read twice (`docs/audits/2026-12-26-yin-design.md`) and revised by what was
-found, and the maintainer decided it on 2026-12-27. **No code of it is written until the maintainer
-says that a reading by someone qualified is done**, which includes looking up FR 2825505 at its
-register. Its four pull requests are in CP's row.
-Its first part is written, and did not wait: the analyzer contract's mend, the maintainer's choice
-of 2026-12-26: an analyzer that declares a public type named as a stage's backing, `controls` or
+maintainer's Y1 to Y12 of 2026-12-26 and 2026-12-27, and Y13 and Y14 of 2026-12-30, the move and
+the detector cleared), over a
+throwaway sketch (`docs/sketches/yin/`), read twice (`docs/audits/2026-12-26-yin-design.md`) and
+revised by what was found, and the maintainer decided it on 2026-12-27. The design, its sketch and its audit stay here
+as the record until catinuum's first pull request takes them, and C9 does not wait for the
+detector. No code of it was to be written, here or in catinuum, until the
+maintainer said that a reading by someone qualified was done, which included looking up FR 2825505
+at its register; **on 2026-12-30 he said that the detector is cleared, and its code may be written,
+in catinuum.** The partitioned FIR's hold (CV, below) is its own and is not changed by it.
+**CP** is what of it was catenae's, and is done: the analyzer contract's mend, the maintainer's
+choice of 2026-12-26: an analyzer that declares a public type named as a stage's backing, `controls` or
 `key_port`, or a `hop_frames` of 0, does not compile, each with its own message, and its hop and
 window are constants (CAT-ANALYZER-004 and 005); its results are the same bits under any split and
 over whatever its storage held (CAT-ANALYZER-006 and 007); a tap over an analyzer that rests at zero
@@ -1349,10 +1356,10 @@ sketches (`docs/sketches/partitioned_fir/`); it was audited on 2026-12-23
 (`docs/audits/2026-12-23-partitioned-fir-design.md`, 3 major findings among 66), the design and its
 sketch are revised by the answers and by every finding
 (`docs/audits/2026-12-23-partitioned-fir-design-response.md`), and the maintainer decided it on
-2026-12-25. **No code of it is written until the maintainer says that a reading by someone qualified
-is done**: none of the stage, of the exchange or of `settled(state)`, which `fft_fir` gains and
-`steady` passes on with the exchange (V23). Its six pull requests are in CV's row, the change to
-`steady` first, which does not wait.
+2026-12-25. **No code of the stage is written until the maintainer says that a reading by someone
+qualified is done.** On 2026-12-30 the maintainer had the exchange built ahead of it, with the
+`settled(state)` that `fft_fir` gains and `steady` passes on (V23). Its six pull requests are in CV's
+row, the change to `steady` first, which did not wait.
 Its first part is written: `steady` and a holder's name, by a note of its own,
 `docs/design/steady.md` (R4 to R6, its W1 to W13 and its Q1 to Q4), over a throwaway sketch
 (`docs/sketches/steady/`). `steady` is in place only where its configuration's two ports are one
@@ -1370,6 +1377,23 @@ it had let through, since `holds_view` is now true of a `fir_design` that views 
 and of `fft_plan<S>`, whose length is known when it runs, on every engine (CAT-FFT-014), and an
 `expected`, a `map`, an `emit` and an `overlay` say what they hold says (CAT-EXPECTED-008,
 CAT-MAP-002, CAT-EMIT-007, CAT-OVERLAY-007); a `tap`'s is CQ's (MB69).
+Its third part is written, ahead of its second: the exchange. `catenae/exchange.h` has `exchange<T>`,
+two of the mailbox's triple buffers (`catenae/detail/triple_buffer.h`, factored out of `mailbox.h`
+with no instruction of the mailbox moving), a design with its 64-bit generation one way and a
+generation back, and `exchange_slots<N>`, the control thread's record of its N tables. The audio
+thread makes one call before a run, `take_into(stage, states...)`, which names every state that runs
+through the stage; a table may be written again once a design posted after the one that views it was
+taken and every state named answers `settled(state)`, which `fft_fir` gives as always true
+(CAT-FFT-FIR-008), `steady` passes on (CAT-STEADY-009) and no stage is asked for by its contract.
+Its requirements are `requirements/exchange.sdoc` (CAT-EXCHANGE-001 to 013, its limits from 011: the
+rate a fading stage takes designs at, the exchange's own reset beside slots, what it cannot see),
+its page `docs/contracts/exchange.md`, its assumptions AOU-028 to 032, and code 14 a slot's number
+that is none. Its battery is an image of its own, `catenae_tests_exchange`
+(`tests/test_exchange_model.cpp`, every interleaving of the two sides over the code itself;
+`test_exchange.cpp`; `test_exchange_threads.cpp`, whose race under the thread sanitizer is
+`exchange_state_elsewhere.cpp`), over the fixture `table_reader.h`, with a timer interrupt as the
+audio side on the bare-metal legs and nine compile-fail cases (`exchange_*`); its ratchet rows are
+`bench/icount/exchange_main.cpp`'s, their baselines Bench run 52761743734's.
 **CQ**, bands (D76, the maintainer's choices of 2026-12-23 to 2026-12-28, numbered when it lands),
 comes before C9, which waits for all of it and for catedyn's first pull request on the holder: lists
 of band centres; `crossover<S, Ch, Bands, Order, Redesign>`, whose bands stand side by side as
@@ -1589,8 +1613,8 @@ their formula, tones, white and pink noise and how far a reading wanders, F and 
   `output_quantum`); nothing is inferred from a missing member (D35, D10).
 - Run-time checks exist only where a caller's buffers enter (the *boundary* level, always
   on); the library's own promises are checked at the *audit* level, a build option (D27).
-- Two threads meet only through a junction, a mailbox, or a queue and its frame clock, one thread per
-  side, the clock's producers any number (D19, D44, D69).
+- Two threads meet only through a junction, a mailbox, an exchange, or a queue and its frame clock,
+  one thread per side, the clock's producers any number (D19, D44, D69, D74).
 - `float` is the default profile and accumulates in `float`; `double` is the golden model;
   fixed point is a tag over raw integers. A stage is `<name><S, ...>`, the sample type first
   and always written; no name stands for a format (D24, D36, D29).
@@ -1789,7 +1813,7 @@ the run-time graph the guide measures the chain against, a block stage bare and 
 CTest check failing when the committed figure is not what they draw, and a mailbox and a
 `handoff` between threads; `racy_level.cpp`, the race they replace, is built and run only
 under the thread sanitizer, by a check that passes only on its report); `tests/bare_metal/`
-what only the Cortex-M legs build (a timer interrupt as the mailbox's poster and the
+what only the Cortex-M legs build (a timer interrupt as the mailbox's poster, the exchange's audio side and the
 junction's producer); `docs/fit.md` CF's findings (its skeletons, `fit/`, were removed on
 2026-12-03, C7 and C8 having replaced them) and `docs/trial.md` the trial's (`trial/`, removed
 with CD's first part); `bench/` the harness's workloads
@@ -1808,12 +1832,13 @@ both builds; `tools/tablegen/` the table generators, whose outputs
 asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreTheGeneratorsOutput`);
 `tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source (`guide/print/` its two print editions, the guide's and Getting started's) and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
-junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
+junction, mailbox, exchange and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
 `oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `midi.md`, the MIDI queue's, D69's;
 `breakout.md`, CB's plan; `caller_storage.md`, D67's; `feedback_delay.md`, D68's; `taps.md`, D72's;
-`partitioned_fir.md`, D74's, and `steady.md`, the change to `steady` ahead of it; `yin.md`, D75's;
+`partitioned_fir.md`, D74's, and `steady.md`, the change to `steady` ahead of it; `yin.md`, D75's,
+which catinuum takes;
 `multiband.md`, D76's),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).

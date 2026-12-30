@@ -316,6 +316,37 @@ if(Threads_FOUND)
     target_compile_definitions(catenae_tests_midi PRIVATE CATENAE_TEST_THREADS)
     target_link_libraries(catenae_tests_midi PRIVATE Threads::Threads)
 endif()
+# The exchange (CV): one thread's contract, its slots and its limits, an FFT FIR and a steady served;
+# every interleaving of its two sides, over the code itself; and two threads, which the thread
+# sanitizer's leg and the arm64 leg run. An image of its own. Each hosted test has 600 s: a side that
+# is given no table fails in its own words after 240 (test_exchange_threads.cpp).
+catenae_add_test_image(catenae_tests_exchange
+    TIMEOUT 600
+    SOURCES
+        test_exchange.cpp
+        test_exchange_model.cpp
+        test_exchange_threads.cpp)
+target_include_directories(catenae_tests_exchange PRIVATE support fixtures)
+if(Threads_FOUND)
+    target_compile_definitions(catenae_tests_exchange PRIVATE CATENAE_TEST_THREADS)
+    target_link_libraries(catenae_tests_exchange PRIVATE Threads::Threads)
+    # A state that runs on another thread than the one that names it, built only under the thread
+    # sanitizer, where it passes when the sanitizer reports its data race.
+    if(CMAKE_CXX_FLAGS MATCHES "-fsanitize=thread")
+        add_executable(catenae_exchange_state_elsewhere exchange_state_elsewhere.cpp)
+        target_include_directories(catenae_exchange_state_elsewhere PRIVATE fixtures)
+        target_link_libraries(catenae_exchange_state_elsewhere PRIVATE catenae::catenae catenae::trap_handler
+                                                                       catenae_test_warnings Threads::Threads)
+        add_test(NAME exchange.a_state_that_runs_elsewhere_is_a_data_race COMMAND catenae_exchange_state_elsewhere)
+        set_tests_properties(exchange.a_state_that_runs_elsewhere_is_a_data_race PROPERTIES
+                             PASS_REGULAR_EXPRESSION "WARNING: ThreadSanitizer: data race" TIMEOUT 120)
+    endif()
+endif()
+# On a bare-metal leg a timer interrupt is the exchange's audio side (PLAN.md 7.3).
+if(CATENAE_BARE_METAL)
+    target_sources(catenae_tests_exchange PRIVATE bare_metal/interrupt_exchange.cpp)
+endif()
+
 # On a bare-metal leg the board's first UART's receive interrupt is the MIDI queue's producer
 # (PLAN.md 7.3): it parses, translates, stamps and pushes each byte QEMU feeds it through a
 # character device, the frame clock's counter SysTick, and the main loop is the audio side. Two

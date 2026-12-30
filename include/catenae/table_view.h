@@ -12,7 +12,8 @@
 /// is false unless specialised, what holds stages composes it from theirs, and a mailbox, whose
 /// posted value owns what it refers to, refuses it. A table design is replaced by its table's own
 /// words, posted whole and copied by the taker into the storage its design views, or through an
-/// acknowledgement.
+/// `exchange` (`catenae/exchange.h`), which carries such a design, for a stage that
+/// answers `settled(state)`, and says when its table is free.
 ///
 /// | Contract  |                                                                                                  |
 /// |-----------|--------------------------------------------------------------------------------------------------|
@@ -43,8 +44,8 @@ CATENAE_BEGIN_NAMESPACE
 
 /// Whether a copy of a T refers to storage it does not own: false unless its author
 /// specialises it. A mailbox refuses such a value, since a posted value owns what it refers
-/// to; a table design is replaced by its table's own words, posted whole, or through an
-/// acknowledgement.
+/// to; a table design is replaced by its table's own words, posted whole, or, for a
+/// stage that answers `settled(state)`, through an `exchange`.
 template <typename T>
 struct holds_view : std::false_type {};
 

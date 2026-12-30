@@ -15,7 +15,9 @@
 /// Cortex-M33 (Bench run 46028066821), 255 taps in hops of 256, stereo, in `steady<>` in
 /// callbacks of 64, take 195 instructions an output and 89,817 in the worst callback, where the
 /// direct form takes 1,050 an output. `fft_fir_any` runs any FIR, its latency its design's. The
-/// stage views its design's spectrum, so a spectrum made into a caller's storage must outlive it.
+/// stage views its design's spectrum, so a spectrum made into a caller's storage must outlive it. A
+/// control thread replaces that design while the stage runs through an `exchange`
+/// (`catenae/exchange.h`), which says when the spectrum before may be written again.
 ///
 /// | Contract    |                                                                                                  |
 /// |-------------|--------------------------------------------------------------------------------------------------|
@@ -31,7 +33,7 @@
 /// | Cost        | all of a hop's work on the call that completes it; the other calls only copy                     |
 /// | Limits      | a non-finite input spoils its channel's output in the two hops whose segments hold it            |
 ///
-/// Its requirements, @reqref{CAT-FFT-FIR-001} to @reqref{CAT-FFT-FIR-007}, are in
+/// Its requirements, @reqref{CAT-FFT-FIR-001} to @reqref{CAT-FFT-FIR-008}, are in
 /// `requirements/fft_fir.sdoc`, its limit @reqref{CAT-FFT-FIR-007}.
 //
 // Copyright 2026 Timothy Place
@@ -143,6 +145,12 @@ class fft_fir {
     /// calls only; it cannot fail.
     constexpr void set_design(const design_type& design) noexcept {
         m_design = design;
+    }
+
+    /// Always: no state holds a design, so once another is set the one before is read no more. What
+    /// an `exchange` asks before it gives a design's table back.
+    static constexpr bool settled(const state&) noexcept {
+        return true;
     }
 
     /// The frames into the hop; each hop, when its last frame arrives, out whole.

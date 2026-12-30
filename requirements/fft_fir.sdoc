@@ -112,3 +112,18 @@ RATIONALE: >>>
 A transform spreads each sample over every bin, and the inverse each bin over every sample, so a
 sample that is not finite reaches every output of each segment that holds it.
 <<<
+
+[REQUIREMENT]
+UID: CAT-FFT-FIR-008
+TITLE: No state holds a design
+KIND: Promise
+WHEN: A design is set between calls while the stage runs.
+THEN: >>>
+``settled(state)`` is true of every state, always: from ``set_design()`` on, no call reads the
+spectrum the design before viewed. So an ``exchange`` serves the stage, and gives the table before
+back in the call that sets the next.
+<<<
+RATIONALE: >>>
+The product of a hop reads the design the stage holds when the hop completes, and a state holds
+frames of the input alone.
+<<<

@@ -5,7 +5,7 @@
 The one glossary (PLAN.md section 11.2, rule 6). Every page uses these words in these senses,
 and the guide prints the same rows. The contracts the words belong to are @ref stage_contract,
 @ref chain_contract, @ref control_contract, @ref generator_contract, @ref analyzer_contract,
-@ref junction_contract, @ref mailbox_contract and @ref queue_contract.
+@ref junction_contract, @ref mailbox_contract, @ref exchange_contract and @ref queue_contract.
 
 <!-- ANCHOR: words -->
 ## A signal
@@ -105,6 +105,11 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 | **holder** | A stage that holds other stages and runs them: a chain, `steady`, `parallel`, `each_band`, `planar_section`, `oversample`, `named`, `emit` and `overlay` of a generator, a `tap` of an analyzer, a feedback delay of its loop stage. A holder that *carries* a control, a key or a backing publishes those of what it holds; one that does not refuses a stage with one. An `emit`, an `overlay`, a `steady` or a `tap` with no name is *found by what it holds*: the type of its generator, configuration or analyzer finds it, and a `steady` by the name of the stage it holds. Where a member of the chain has that type or name, a lookup by it is refused; where a call's control of it reaches a stage inside another member, all but `latency_before` are, and where a reset's backing of it does, `latency_before` is too, unless a control or a key of it is found. |
 | **junction** | Where two call sites meet, one thread each side, their clocks shared or independent. |
 | **mailbox** | A value carried from one thread to another, the latest replacing the last (D44). |
+| **exchange** | The type through which a design that views a table is handed from a control thread to the audio thread, and the table given back: `exchange<T>`, with `exchange_slots<N>`, the control thread's record of its tables (D74). The atomic operation by which a mailbox's two sides trade slots is a *swap*, never an exchange. |
+| **generation** | The number of a design's post through an exchange, 64 bits, the first 1; the design a stage was made with is generation 0. |
+| **slot** | One place of several that are used in turn. Of an `exchange_slots`, one of the N tables a control thread makes its designs in. Apart from this sense, a mailbox's *slots* are the three places of its value, a queue's those of its ring, and a frame clock's the two it publishes buffers in. |
+| **settled** | Of a state, that it will read no design but the one its stage holds: at once for a stage that steps, and once the fade is out for one that fades. The stage says so, by `settled(state)`. |
+| **retired** | Of a generation, that no state will read its design's table by that design again, so the table may be written unless a later design views it too: once a design posted after it was taken and every state named has settled on that one. |
 | **queue** | Every item carried, in order, from one thread to another, an item that arrives when it is full dropped and counted (D69). |
 | **frame clock** | The queue's companion: the audio side publishes each buffer's first frame and a counter's reading when it began, and any number of producers turn a reading into its frame (D69). |
 | **stamp** | The frame an item arrived in, as the frame clock gives it from the counter's reading: a `std::uint32_t`, which wraps with the count of frames. |

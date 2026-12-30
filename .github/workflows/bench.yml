@@ -67,10 +67,11 @@ jobs:
     # straddle an image rollout unnoticed; the versions step records them.
     runs-on: ubuntu-24.04
     # Two keys take longer. Hexagon builds its workloads at three standards with a slower compiler:
-    # 18 to 23 minutes as a rule and 34 on a slow runner (run 52058884907), which 45 minutes cut off.
-    # The soft-float M4 runs the most instructions: 22 to 29 minutes as a rule, 42 on a slow runner
-    # (run 51957994531), and 45 cut it off on another (run 52278991561).
-    timeout-minutes: ${{ (matrix.key == 'hexagon' || matrix.key == 'm4-softfp') && 60 || 45 }}
+    # 29 to 41 minutes as a rule and 59 on a slow runner (run 52688264494), and 60 cut it off on another
+    # while it built the probes (run 52747066213). The soft-float M4 runs the most instructions: 22 to 29
+    # minutes as a rule, 42 on a slow runner (run 51957994531), and 45 cut it off on another (run
+    # 52278991561).
+    timeout-minutes: ${{ (matrix.key == 'hexagon' && 90) || (matrix.key == 'm4-softfp' && 60) || 45 }}
     strategy:
       fail-fast: false
       matrix:

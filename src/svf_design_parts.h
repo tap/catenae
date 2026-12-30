@@ -1,7 +1,8 @@
 /// @file svf_design_parts.h
 /// @brief What the designers of state-variable sections share: the tangent that makes a section's
-/// `g`, the Butterworth Qs of an order, and the constants and the three small functions their tails
-/// are made with (a private header of the compiled core).
+/// `g`, the Butterworth Qs of an order, the constants and the three small functions their tails are
+/// made with, and what a fixed-point design takes of its words (a private header of the compiled
+/// core).
 //
 // Copyright 2026 Timothy Place
 //
@@ -16,9 +17,11 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 
 #include "catenae/detail/band_nodes.h"
+#include "catenae/detail/svf_kernel.h"
 #include "catenae/namespace.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -94,6 +97,41 @@ namespace detail {
     template <typename R>
     constexpr R larger(R a, R b) noexcept {
         return a < b ? b : a;
+    }
+
+    // --- A fixed-point design's words, in float --------------------------------------------------
+
+    /// 2^-26 and 2^-30: what a row's word and a1's are worth.
+    inline constexpr float k_row_lsb  = 1.490116119384765625e-8f;
+    inline constexpr float k_pair_lsb = 9.31322574615478515625e-10f;
+
+    /// ln 180, of the states' limit in the format's full scales.
+    inline constexpr float k_ln_180 = 5.19295685f;
+
+    /// x rounded to the nearest integer, a tie to the even one, for x of magnitude below 2^31:
+    /// the truncation and what it left, each exact. In 32 bits it links no software double where the
+    /// FPU is single: the C library's conversion of a float to 64 bits is written in double there.
+    template <typename I>
+    inline I nearest(float x) noexcept {
+        const auto  whole = static_cast<I>(x);
+        const float rest  = x - static_cast<float>(whole);
+        const bool  odd   = whole % 2 != 0;
+        // Past a half, away; at a half exactly, the one of the two that is even.
+        if (rest > 0.5f || (!(rest < 0.5f) && odd)) {
+            return whole + 1;
+        }
+        if (rest < -0.5f || (!(rest > -0.5f) && odd)) {
+            return whole - 1;
+        }
+        return whole;
+    }
+
+    /// `1 - a1 - g a2` of a fixed section's words, from the integers exactly in 56 fraction bits and
+    /// then rounded once to a float.
+    inline float half_damping_of(std::int32_t g, std::int32_t a1, std::int32_t a2) noexcept {
+        const std::int64_t half =
+            (std::int64_t{k_svf_pair_one} - a1) * std::int64_t{k_svf_row_one} - static_cast<std::int64_t>(g) * a2;
+        return static_cast<float>(half) * (k_row_lsb * k_pair_lsb);
     }
 
 } // namespace detail

@@ -5,7 +5,8 @@
 **Status: decided on 2026-12-28.** Drafted on 2026-12-24 over the maintainer's answers and a throwaway
 sketch, audited on 2026-12-25 (`docs/audits/2026-12-25-multiband-design.md`, 2 major findings among 48),
 revised by his answers of 2026-12-26 and by every finding, and accepted with three more answers (section
-1.4). It is one decision, *Bands* (MB16), numbered when it lands (D76 is the next free number today),
+1.4). On 2026-12-30 he read the model of its fixed point and answered its six choices (section 1.5), and
+section 11 is written again by them. It is one decision, *Bands* (MB16), numbered when it lands (D76 is the next free number today),
 its work the milestone CQ (MB18), before C9 (MB17).
 
 Section 1 is what the maintainer settled. Section 2 is the scope, the sources and what the work
@@ -155,6 +156,20 @@ He accepted the design as revised, section 14's readings with it, and three thin
 | MB77 | **The design is accepted.** |
 | MB78 | **A crossover of more than two bands ramps over 480 frames from any corner above 0.2083 of the rate**, 10 kHz at 48 kHz, and over 64 from lower. It takes the place, at more than two bands, of the 64 frames up to 20 kHz he was told under MB74 (section 10.1). |
 | MB79 | **A bank's band has a Q of at least 1/16 at every count of sections**, and a lower one is refused at two and four as it is at one and three (sections 8.5 and 10.3). The sketch takes them still; the refusal and its test are the seventh pull request's. |
+
+### 1.5 On 2026-12-30
+
+He read the model of the crossover in Q4.27 (`docs/sketches/crossover_fixed/reading.md`), which the fifth pull
+request waited for, and answered its six choices, each as it recommended.
+
+| Row | What was settled |
+|---|---|
+| MB80 | **A move that passes the fixed kernel's limits is held by the kernel**, as `svf` holds one, and nothing is refused for it. The page says to ramp over 480 frames. A Limit gives one step's figures, the largest met, and says that steps closer than 128 frames add up, with no count of bands named and nothing promised of them. The static form, which has no ramp, has that Limit alone. This answers section 16's stop. |
+| MB81 | **A ramp's `a1` in fixed point is the static form's quotient, every frame**, in place of two Newton steps from the frame before's. So section 5.4's promise, a ramping frame the static form of its words, holds in every format. |
+| MB82 | The residue in fixed point is the closed form's bound: 0 in every layout run from 100 Hz up, and more than any run met at the lowest corners. |
+| MB83 | q15 and q31 are not built: a crossover, its spec, its design and a band sum in either do not compile, and the message says to convert to Q4.27. This closes MB66's second half. |
+| MB84 | A fixed-point Limit speaks of an input of peak 1.0, with the figures for one that fills Q4.27, 16.0, beside it. |
+| MB85 | Orders 12 and 16 in Q4.27 come with the sixth pull request in every shape, a Limit giving the input's peak each holds at rest. |
 
 ## 2. Scope, sources, and what the work changes
 
@@ -583,8 +598,8 @@ section 5.4; a ramped design or a length given to the static form; one band; sev
 or 17; no channel; a design past 512 bytes; and a format the stage does not have (MB66).
 
 From the second pull request that last message says of each fixed format to convert to `float` or `double` and
-back after. From the fifth Q4.27 compiles at LR4 and LR8, and in q15 and q31 it says to convert to Q4.27. Q4.27
-at another order does not compile until a pull request brings it, with a message that names the two that do
+back after. From the fifth Q4.27 compiles at LR4 and LR8, and in q15 and q31 it says to convert to Q4.27
+(MB83). Q4.27 at another order does not compile until a pull request brings it, with a message that names the two that do
 (section 15).
 
 `from_table()` is a constant expression that derives the other words and checks what `from_spec()` checks of
@@ -1339,7 +1354,7 @@ writes the test.
 |---|---|---|
 | A running ramp is in no tail (MB8) | From 40 Hz toward 8 kHz over 48,000 frames the design's practical tail is 32 frames, and after them the output is 27.6 dB below its peak. Waiting the ramp and then the tail was enough in each of 8 ramps: measured, not proven. | `CrossoverNumbers.ARunningRampIsNotInTheTail`, `.TheRampsFramesAndThenTheTailWereEnough` |
 | A new design clicks in the static form (MB6) | LR4, 500 to 2,000 Hz under a 1 kHz sine of peak 1, by the sine's phase at the move: the largest step between two frames is 0.1308 at rest, and 0.1891 to 0.4602 at the new design; over ramps of 64, 480 and 4,800 frames at most 0.1593, 0.1359 and 0.1313 (`loud.txt`, E) | `CrossoverNumbers.ANewDesignIsAStepInTheStaticFormAndSmallerOverARamp`, at one phase |
-| A move down from high up is loud (MB74) | The tables below. At two bands of LR4 and 48 kHz a step from 20 kHz reaches 12.65 times the input's peak and one from the highest corner 99.1; with more bands a step is louder, up to 594.8 at ten of LR4 and 1,081.7 at ten of LR8. A move of two bands up is no louder than the louder of its two rests. | `CrossoverLimits.AStepFromTheTopIsLoudAndARampBringsItDown`, `.TheTwoLengthsAreOfTheCornersFractionOfTheRate` |
+| A move down from high up is loud (MB74) | The tables below. At two bands of LR4 and 48 kHz a step from 20 kHz reaches 12.65 times the input's peak and one from the highest corner 99.1; with more bands a step is louder, up to 594.8 at ten of LR4 and 1,081.7 at ten of LR8 from corners evenly spaced, and up to 1,035.9 and 1,935.9 from corners crowded at 0.49 (`docs/sketches/crossover_fixed/out/step-lr4.txt`, `step-lr8.txt`). A move of two bands up is no louder than the louder of its two rests. | `CrossoverLimits.AStepFromTheTopIsLoudAndARampBringsItDown`, `.TheTwoLengthsAreOfTheCornersFractionOfTheRate` |
 | A ramp is not always the gentler | From 8,000 to 200 Hz under 1 kHz the sum reaches 2.34 after a step and 1.97 over 480 frames at LR4, 2.25 and 2.61 at LR8 (`loud.txt`, E) | Owed, 2 |
 | Of a move with an input no bound is claimed | In silence the energy of each crossover's first section never rises, however the corners move, and the rest come to rest after it; under an input the figures here are the most met | `CrossoverSilence.NothingRisesHoweverTheCornersMove` |
 | One count of frames serves every crossover | A design that moves one crossover starts the others' ramps again: an upper one sent at frame 0 over 4,800 frames, the lower sent at 2,400, lands at 7,200. Under a design every 64 frames, a knob from 200 to 4,000 Hz in a second, the crossover runs behind by up to 0.037 octaves with 480 frames and 0.373 with 4,800. (`motion.txt`, D and E) | Owed, 2 |
@@ -1531,76 +1546,92 @@ centre above 20 kHz it takes 4,800 frames.
 
 ## 11. Fixed point
 
-Nothing of the sketch is in fixed point but the holder, which moves samples and passes in every
-format. What is here is what the first look found and the order the work takes. As `delay_line`'s,
-`feedback_delay`'s and `svf`'s were, each part is written after a model of its own, whose numbers the
-maintainer reads first.
+Q4.27 comes first, for the crossover and the band sum. As `delay_line`'s, `feedback_delay`'s and `svf`'s were,
+each part is written after a model of its own, whose numbers the maintainer reads first. The crossover's is
+`docs/sketches/crossover_fixed/`, read and answered on 2026-12-30 (section 1.5). It runs the tree in exact integers over the
+library's own fixed kernel, bit for bit the same (`agree.txt`); a record named in this section without a directory
+is of its `out/`, and `./measure.sh BIN NAME` there writes it. Every peak below is for an input of peak 1.0
+(MB84), the worst of every input for one design or one move, and over the designs and moves the largest a search
+met, which is no bound.
 
-The headroom, first, of a design at rest: the most a node reaches under any input within full scale,
-in full scales, the largest over the layouts run (`model/out/q8_headroom.txt`):
+The headroom, first, of a design at rest (`rest-lr4.txt`, `rest-lr8.txt`):
 
 | | LR4 | LR8 |
 |---|---|---|
-| A band's port, 2 to 10 bands, crossovers an octave apart | 3.58 | 4.86 |
-| The same, a third of an octave apart from 22.4 Hz | 4.93 | 7.00 |
-| A sixth of an octave apart | 5.63 | 8.25 |
-| The bands' sum, ten bands | 10.01 | 13.93 |
-| A state of a two-way split, a corner of 10 kHz or under | 1.325 | 1.905 |
-| A state of a two-way split, a corner of 23 kHz | 17.301 | 21.878 |
-| The largest state of a tree, three bands between 40 Hz and 12 kHz | 3.28 | 4.77 |
+| A band's port, 2 to 16 bands | 9.4 | 14.1 |
+| A state, 2 to 16 bands | 65.9 | 146.3 |
+| What one section hands the next | 9.5 | 14.1 |
+| The bands' sum, 4 bands | 7.5 | 9.7 |
+| The bands' sum, 10 bands | 12.2 | 16.6 |
+| The bands' sum, 16 bands | 15.4 | 21.6 |
 
-None is a bound over every layout. Over corners from 5 Hz to 23.5 kHz the sum of ten bands of LR8 comes to
-16.08 and of twelve to 17.40. With a corner at the highest a state comes to 36.1 full scales at two bands of
-LR4 and 45.6 at LR8; and with the corners crowded there to 118.6 at ten bands and 132.5 at thirteen, a band
-alone to 9.94 (`crossover/out/still.txt`, D). `svf`'s fixed kernel saturates its states at 180 full
-scales in q31 and 45 in q15, and its joints at 64 and 16. So q31's states hold every shape tried, by a third
-at the least, and q15's do not hold a corner at the top.
+`svf`'s fixed kernel saturates its states at 180 of the format's full scales in q31 and Q4.27 and at 45 in q15, and
+what one section hands the next at 64 and 16. In Q4.27 a signal within 1.0 has sixteen times those, 2,880 and
+1,024. So at rest nothing passes the kernel's limits, whether the signal stays within 1.0 or fills Q4.27.
 
-A design that moves passes these. The most met under any input within full scale when one design takes
-another's place, the largest over the moves of each row (`model/out/q8_headroom.txt`, E):
+As a design is set, nodes do pass them (`step-lr4.txt`, `step-lr8.txt`, `ramp-lr4.txt`, `ramp-lr8.txt`, `turn-lr4.txt`,
+`turn-lr8.txt`, `witness.txt`):
 
-| What moves | A band's port: a step | Over 64 frames or 480 | The bands' sum: a step | Over 64 or 480 | At rest |
-|---|---|---|---|---|---|
-| 4 bands LR4, two octaves | 3.29 | 2.53 | 6.95 | 6.21 | 2.51, 6.18 |
-| 4 bands LR8, two octaves | 4.81 | 3.33 | 9.40 | 8.15 | 3.28, 8.08 |
-| 4 bands LR4, from 2,000 to 20,000 Hz down to 30 to 300 | 13.97 | 3.26 | 14.60 | 6.98 | 3.25, 6.44 |
-| 4 bands LR8, the same | 24.99 | 4.54 | 26.54 | 9.40 | 4.37, 8.64 |
-| 10 bands LR4, the same | 23.31 | 4.52 | 26.25 | 11.17 | 4.52, 9.98 |
-| 10 bands LR8, the same | 40.49 | 6.32 | 45.25 | 15.73 | 6.32, 13.49 |
+| A move from corners crowded at 0.49 of the rate to the lowest | LR4 | LR8 |
+|---|---|---|
+| One step: a joint passes for a signal within 1.0 | from 12 bands, 11 within 0.2 % of it | from 7 |
+| One step: the largest joint, 16 bands | 1,576 | 2,932 |
+| One step: a joint passes for a signal that fills Q4.27 | from 2 bands | from 2 |
+| Steps no closer than 16 frames: a joint passes within 1.0 | from 7 bands or fewer | from 5 or fewer |
+| A step every frame | from 6 or fewer | from 4 or fewer |
+| Over 64 frames: the largest joint, 16 bands | 1,030, past it | 2,384, past it |
+| Over 480 frames, once or again at 16 frames or more: the largest joint | 23 | 142 |
 
-A joint reaches 35.70 in the last of these. Their lowest corners start at 2 kHz and their highest at 20 kHz
-at 48 kHz; with every corner near the top, or from higher up, a step is louder still, 96.5 and 175.1 for the
-sum of ten bands from 20 kHz (section 10.1's second table), and 64 frames are not enough. So a step between
-distant designs can saturate a Q4.27 port and a q15 joint, and the page says to ramp there, by MB74's
-lengths, the default forms staying what they are in every format (MC38). With many bands the ramp can do it
-too: over 480 frames climbs brought the sum to 16.92 to 19.05 full scales at ten bands of LR4 and to 23.80,
-24.62 and 46.14 at ten of LR8, where one band alone stood at 30.55. Both are Limits of the fifth pull
-request, and what was met is no bound.
+A designer sees one design and not the one before it, so it has nothing to refuse, and the kernel holds what
+passes (MB80), as it does in `svf`: the output is then wrong until the memory has died away, and never wraps. A band's
+port, which ends at 16.0, is passed sooner: from two bands at either order for a signal within 1.0, the band held there
+for 1,335 frames in a move played at LR4 and 2,410 at LR8, where every joint and state is whole
+(`crossover_fixed_limits.AStepFromTheTopPassesTheKernelsLimits`). The page says to ramp over 480 frames, which holds
+nothing in the kernel; a port it can still pass with more bands, 19.8 at seven of LR8 (the same tests). The Limit gives one step's figures, says that steps closer than 128 frames add up, and
+names no count of bands as safe. From 20 kHz at 48 kHz or lower one step was not met passing for a signal
+within 1.0 (`caps-lr4.txt`, `caps-lr8.txt`).
 
-What follows from it, by format:
+By format:
 
-- Q4.27 has 16 full scales at a port for a signal within 1.0, which hold at rest every port measured,
-  the largest 9.94, and the sums of the table. This is what catedyn asks (MB24). A design set under a
-  signal is another matter, as above.
-- q15 and q31 have one full scale at a port. The largest band's port at unity passes it in every layout
-  run, 1.42 times at the least, so on the worst input a band saturates with every stage at unity. So they do
-  not compile, and from the fifth pull request the message says to convert to Q4.27 (section 5.5);
-  whether they are built, and with what, is decided once the Q4.27 model is measured (MB66).
-- From 10 bands of LR8 the sum of idle bands can pass 16 full scales in Q4.27, 16.08 there, on the worst
-  input. Such a shape is made, with a Limit (MC39, in catedyn's design).
+- **Q4.27** has 16 full scales at a port for a signal within 1.0, which hold at rest every band measured. This is
+  what catedyn asks (MB24). The sum of LR8 can pass them on the worst input from 10 bands, 16.6 there, and
+  LR8's at 9 bands, 15.75, and LR4's at 16, 15.4, are too near to promise. Such a shape is made, with a Limit (MC39,
+  in catedyn's design).
+- **q15 and q31** have one full scale at a port, and a band passes it in every layout run, up to 14 times. So they
+  are not built (MB83): a crossover, its spec, its design and a band sum in either do not compile, and the message
+  says to convert to Q4.27.
 
-Q4.27 comes first, and in it the static form: the crossover's sections on `svf`'s fixed kernel, its designer
-in `float`, and `band_sum` exact and saturating once. The designer does not count the sums of magnitudes and
-refuse, as `svf`'s does: over a tree's nodes that took 25 million instructions at four bands of LR4 and
-12,358 million at ten of LR8 (the audit's `rest`, I). The model says instead what stands in its place, a
-largest state measured over the range and a residue in closed form. Then the ramp, `g` moved in integers by
-the law of `docs/design/svf.md` 10.7, after a model of its own. There `a1` by two Newton steps from the
-frame before's is not the static form's quotient bit for bit, so section 5.4's promise, and section 16's
-stop on it, take CAT-SVF-028's wording: a frame is the kernel's over its words with the frame's own `a1`.
-LR4 and LR8 alone, in the fifth pull request. Orders 12 and 16 need no one-pole either, and come in Q4.27
-with the sixth once the model is run over them; 2, 6, 10 and 14, whose all-pass has a one-pole, and the odd
-orders need the one-pole in fixed point, which has no kernel, and stay in `float` and `double` until a pull
-request that has a model of it. The bank and the meter are the last pull request, after theirs (MB67).
+What the fifth pull request builds, at LR4 and LR8 alone:
+
+- The tree of section 5.3 over `svf`'s fixed kernel with int64 states, 24 bits below the sample's last. A
+  node is formed exactly, rounded once and held at what one section may hand the next; a band is rounded half up
+  and saturated once, at the port.
+  A side that still splits at three crossovers or more is a function of its own there, so from 7 bands: forced
+  into one, 16 bands of LR8 took Clang 476 s and 6.4 GB under the address sanitizer, and take 21 s and 0.5 GB so. Up
+  to 6 bands the code is the model's, and at 8 it counts from 6.2 % fewer instructions to 1.5 % more.
+- The designer works in `float`, rounds each `g` to Q5.26 and derives `a1` and `a2` from the word in integers. It does not
+  count the sums of magnitudes and refuse, as `svf`'s does: over a tree's nodes that took 25 million
+  instructions at four bands of LR4 and 12,358 million at ten of LR8 (the audit's `rest`, I). Its exact tail is from
+  the states' limit to a 1,024th of the sample's last bit, as `svf`'s fixed designer has it.
+- The residue is a bound in closed form (MB82), of what each section's roundings can hold its node at, taken through the rest
+  of its band's path: 0 where that is under half the sample's last bit. It is 0 in the layouts run from 100 Hz up, and
+  at the lowest corners up to 9 of the sample's last bits at LR4 and 212 at LR8, -116 dB, where every run came to 0
+  (`tails.txt`, `settle.txt`).
+- `band_sum` is exact and saturates once.
+- The ramp moves `g` in integers by the law of `docs/design/svf.md` 10.7, the goal less the step times the frames left, and
+  derives the other words each frame by the static form's own quotient (MB81): closer than two Newton steps from the
+  frame before's, 1.001 of `a1`'s last bits against 1.177 (`reciprocal.txt`), at most 3.4 % dearer on a Cortex-M key
+  (`cost.txt`). So a ramping frame is the static form of its words, as in `float`.
+
+What it gives (`error.txt`, `flat.txt`, `quiet.txt`, `cost.txt`): the integers lose a band's own rounding and no more, 0.5
+of the last bit; the bands sum flat within 0.0007 dB, where `float`'s do within 0.020; a tone of 20 Hz at -120 dB on a constant of
+0.5 passes within 0.02 dB, where `float` loses 7 dB or all of it; and silence reaches 0. It is dear: four stereo bands of LR4 at rest
+take 4,177 instructions a frame on the M4F, 16.8 times `float`'s. An M4 with no FPU takes a third of `float`'s.
+
+Orders 12 and 16 need no one-pole either, and come in Q4.27 with the sixth in every shape, a Limit giving the
+input's peak each holds at rest (MB85); 2, 6, 10 and 14, whose all-pass has a one-pole, and the odd orders need the
+one-pole in fixed point, which has no kernel, and stay in `float` and `double` until a pull request that has a model of
+it. The bank and the meter are the last pull request, after theirs (MB67).
 
 ## 12. The harness, the C ABI and the pages
 
@@ -1771,11 +1802,11 @@ The first run, the crossover and the holder:
    (MB23).
 4. **The pages.** The example, the C ABI's section, the notebook and the guide's page.
 5. **Fixed point**, after its model and the maintainer's reading of it: Q4.27 at LR4 and LR8, the static
-   form and then the ramp; from here q15's and q31's message says to convert to Q4.27. They are decided on
-   the same reading (MB66).
+   form and then the ramp; from here q15's and q31's message says to convert to Q4.27, and they are not
+   built (MB83).
 6. **The remaining orders**, with the one-pole section: orders 1 to 16 in `float` and `double`, their
-   Limits, and the page's paragraph on them, and orders 12 and 16 in Q4.27, which need no one-pole, once the
-   fifth's model is run over them. catedyn's even orders but 4 and 8 come from here. It means its Q4.27 for
+   Limits, and the page's paragraph on them, and orders 12 and 16 in Q4.27, which need no one-pole, in every
+   shape (MB85). catedyn's even orders but 4 and 8 come from here. It means its Q4.27 for
    every even order it offers (MC3, MC14), so 2, 6, 10 and 14 there wait for the one-pole in fixed point, a
    pull request after this milestone's nine with a model of its own, and until it lands catedyn refuses them
    in Q4.27, in its own words.
@@ -1800,12 +1831,15 @@ equaliser's.
   since the way left is the advance copied beside `svf_frame` and `svf` as it is.
 - The nominal labels found to differ from the standard's when it is read: the list changes before it lands.
 - A moving form at rest not its static form bit for bit, or a ramp's frame not the static form of its words,
-  on any leg, all of which build with contraction off, in `float` and `double`. The two forms are then two
-  filters, and the static one is no oracle. In fixed point a ramp's frame is held to the kernel's over its
-  words with the frame's own `a1` (section 11).
+  on any leg, all of which build with contraction off, in `float`, `double` and Q4.27 (MB81). The two forms
+  are then two filters, and the static one is no oracle.
 - A moving form at rest costing more than 3 % over the static form at 64 frames in a chain on any key.
   As counted, the sketch's most is 2.33 % for the crossover, in a multiband on
-  the M33, and 2.43 % for the bank, on the M55.
+  the M33, and 2.43 % for the bank, on the M55. In Q4.27 the model counts the stage called bare, at most 0.3 %
+  over on every Cortex-M key and on the host 7.7 % in mono and 5.7 % in stereo at two bands, or 0.2 % where GCC
+  may not clone a call (`docs/sketches/crossover_fixed/out/cost.txt`, `cost-ipa.txt`). In a chain, as the stop is
+  worded, the ratchet's rows stand at most 0.19 % over, on the six keys (Bench run 52806836737, `scripts/icount.py` over
+  `crossover_rest_*_q4_27` and `crossover_steps_*_q4_27`).
 - A crossover's ramp above 2.44 times its rest in stereo or 2.25 in mono, in a chain, at a shape that has a
   row, on Hexagon or on a compiler not counted here, by the same count: a call of 64 frames with the ramp's last
   at rest, the harness counted. The loop was left on the figures of section 5.7 (MB43),
@@ -1815,17 +1849,17 @@ equaliser's.
   MB15 and CAT-CONTROL-008: it goes to him, and the third pull request waits.
 - `each_band` not nested parallels bit for bit, as far as both flushes go (section 7.1).
 - The fixed-point model finding a layout whose nodes pass the kernel's limits in Q4.27, at rest or as
-  a design is set, which the designer would have to refuse: the numbers go to him first. A port that
-  saturates on a step or a ramp is section 11's, known.
+  a design is set, which the designer would have to refuse: the numbers go to him first. **Met, as a design is
+  set and not at rest, and answered** (MB80, section 11).
 - A claim in force found on what is built here. None is known, and no search was made.
 
 ## 17. What this design has not done
 
 - The revision has not been audited, and nothing was built or counted for Hexagon.
 - No standard and no paper was read against its text (section 2.2). No class is claimed.
-- Nothing of the crossover, the band sum, the bank or the meter is in fixed point. The headroom of
-  section 11 is `double` arithmetic over the layouts run; rounding, saturation and the ramp in
-  integers are not modelled.
+- Nothing of the bank or the meter is modelled in fixed point. The crossover and the band sum are, at orders 4, 8, 12
+  and 16 (`docs/sketches/crossover_fixed/`), its peaks the largest a search met and no bound but at the first
+  frame of a step.
 - The split of the library's own `svf_frame` was built by the audit's critic in `float` and not in the sketch;
   its two fixed overloads were not.
 - Costs are in `float`. `double` was counted at one shape of the crossover, on the host and the M4F

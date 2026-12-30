@@ -1,6 +1,7 @@
 /// @file crossover_design.cpp
-/// @brief The crossover's designer, in float and in double: the words of the crossovers at a spec's
-/// frequencies, and the latency, the tails and the residue of the bands they make.
+/// @brief The crossover's designer, in float and in double, and in float for Q4.27: the words of the
+/// crossovers at a spec's frequencies, and the latency, the tails and the residue of the bands they
+/// make.
 //
 // Copyright 2026 Timothy Place
 //
@@ -17,19 +18,30 @@
 //   - What a section's flushed values can be at the band's output goes through the rest of the path
 //     at once, by `gain_of`, and not a section at a time.
 //
-// Everything is in the type R the stage's words are in, each constant written in R, so the float
-// designer calls the maths library in single precision alone and links no software double.
+// Everything is in one type R, the words' own where they float and float for Q4.27, each constant
+// written in R, so the designers in float call the maths library in single precision alone and link no
+// software double.
+//
+// Q4.27's is the float one over words W of the fixed kernel, each read as a number where it is used:
+// a corner's tangent is rounded once to its word and everything after is of the words. Two things are
+// the kernel's and not a float stage's. The exact tail is from a state's limit, 180 full scales, to a
+// 1,024th of the sample's last bit. And where a float frame flushes, a fixed one rounds, so what holds
+// a section off 0 is a few of a state's last bits, and the residue is the integer they can make of a
+// band, 0 where that is under half of it.
 
 #include "catenae/crossover_design.h"
 
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
+#include <type_traits>
 
 #include "catenae/compiler.h"
 #include "catenae/detail/crossover_kernel.h"
 #include "catenae/detail/svf_kernel.h"
 #include "catenae/expected.h"
+#include "catenae/sample_format.h"
 #include "catenae/span.h"
 #include "svf_design_parts.h"
 
@@ -45,6 +57,54 @@ namespace detail {
         constexpr R k_step_down = static_cast<R>(9.094947017729282e-13);
         template <typename R>
         constexpr R k_step_nepers = static_cast<R>(27.725887222397812);
+
+        /// Whether the words W are the fixed kernel's.
+        template <typename W>
+        constexpr bool k_words_are_fixed = std::is_same<W, std::int32_t>::value;
+
+        /// A word of `g` or of `k` as a number, a word of `a1` or `a2` as one, and a section's `1 - a1 -
+        /// g a2`, exact but for its own rounding.
+        template <typename W>
+        auto row_number(W word) noexcept {
+            if constexpr (k_words_are_fixed<W>) {
+                return static_cast<float>(word) * k_row_lsb;
+            }
+            else {
+                return word;
+            }
+        }
+
+        template <typename W>
+        auto pair_number(W word) noexcept {
+            if constexpr (k_words_are_fixed<W>) {
+                return static_cast<float>(word) * k_pair_lsb;
+            }
+            else {
+                return word;
+            }
+        }
+
+        template <typename W>
+        auto half_of(W g, W a1, W a2) noexcept {
+            if constexpr (k_words_are_fixed<W>) {
+                return half_damping_of(g, a1, a2);
+            }
+            else {
+                return svf_half_damping(g, a1, a2);
+            }
+        }
+
+        /// A `g` below 32 as a word: itself where the words float, and the nearest Q5.26 where not, a tie
+        /// to the even one.
+        template <typename W, typename R>
+        W word_of(R g) noexcept {
+            if constexpr (k_words_are_fixed<W>) {
+                return nearest<W>(g * 67108864.0f);
+            }
+            else {
+                return g;
+            }
+        }
 
         /// What a node of a section is of its frame: of the input, of v1 and of v2.
         template <typename R>
@@ -62,9 +122,13 @@ namespace detail {
         /// derivatives in s at most 2 sqrt(1 + x^2) / u, the low's, and x times that, the high's,
         /// whose products with 1 and with x^2 are each at most 8 / k^2: so `slope` is (4 / k^2) (1 / g + g). The
         /// all-pass's is its delay, within 2 k (1 + x^2) / u, whose products are at most 8 / k: (4 / k) (1 / g + g).
-        template <typename R>
-        CATENAE_NOINLINE crossover_section<R> numbers_of(R g, R k, R a1, R a2, const node_mix<R>& mix) noexcept {
-            const R h    = svf_half_damping(g, a1, a2);
+        template <typename R, typename W>
+        CATENAE_NOINLINE crossover_section<R> numbers_of(W wg, W wk, W w1, W w2, const node_mix<R>& mix) noexcept {
+            const R g    = row_number(wg);
+            const R k    = row_number(wk);
+            const R a1   = pair_number(w1);
+            const R a2   = pair_number(w2);
+            const R h    = half_of(wg, w1, w2);
             const R ga2  = g * a2;
             const R disc = h * h - static_cast<R>(4) * a1 * ga2;
             R       away{};
@@ -116,6 +180,29 @@ namespace detail {
             const R v2    = state + g * v1 + R{2};
             least         = smaller(least, level);
             return magnitude(mix.m1) * v1 + magnitude(mix.m2) * v2 + static_cast<R>(5);
+        }
+
+        /// What a fixed section's node can be held at with no input, in a state's last bits: a frame rounds
+        /// `v1` and `g v1` by half of one each, so it moves the states by at most 1 and `g + 1`, summed as
+        /// above, and the node is rounded once more.
+        CATENAE_NOINLINE float fixed_held_of(float g, const crossover_section<float>& n,
+                                             const node_mix<float>& mix) noexcept {
+            const float total = smaller(n.kappa / n.away, (1.0f + n.skew / n.away) / n.away);
+            const float ic2   = g + 1.0f;
+            const float node  = magnitude(mix.m1) + magnitude(mix.m2) * ic2 + 1.0f;
+            return n.c * (total * std::sqrt(1.0f + ic2 * ic2)) + 0.5f * node;
+        }
+
+        /// What a fixed path's states can still give its output after the exact tail, in a state's last
+        /// bits: a 1,024th of the sample's last bit each, through each section's `c` and `d`.
+        float left_at_the_end(span<const crossover_section<float>> path) noexcept {
+            constexpr float root_two = 1.4142135623730951f;
+            constexpr float level    = static_cast<float>(std::uint32_t{1} << (k_svf_below<q4_27> - 10));
+            float           left     = 0.0f;
+            for (const crossover_section<float>& s : path) {
+                left = s.c * root_two * level + s.d * left;
+            }
+            return left;
         }
 
         /// The logarithm of the most the path's states can be, in units of the slowest section's decay
@@ -207,10 +294,11 @@ namespace detail {
         /// The group delay, in frames, of the all-pass of a crossover at `g`, at the frequency whose
         /// `tan(w / 2)` is `t`: with W = t / g, a section's is `k (1 + W^2) (1 + g^2 W^2) / (g ((1 -
         /// W^2)^2 + k^2 W^2))`, formed in 1 / W above 1.
-        template <typename R>
-        R allpass_delay(R g, R t, span<const R> ks) noexcept {
+        template <typename R, typename W>
+        R allpass_delay(R g, R t, span<const W> ks) noexcept {
             R delay = R{0};
-            for (const R k : ks) {
+            for (const W word : ks) {
+                const R k = row_number(word);
                 if (t <= g) {
                     const R w2  = (t / g) * (t / g);
                     const R gap = R{1} - w2;
@@ -225,11 +313,12 @@ namespace detail {
             return delay;
         }
 
-        /// The crossovers a design holds: `g` and the pairs' words, and the Butterworth's `k`.
-        template <typename R>
+        /// The crossovers a design holds: `g` and the pairs' words, and the Butterworth's `k`, in W, and
+        /// what is asked of them in R.
+        template <typename R, typename W>
         struct tree {
-            span<const R> words;
-            span<const R> ks;
+            span<const W> words;
+            span<const W> ks;
 
             /// How many crossovers.
             std::size_t splits() const noexcept {
@@ -243,7 +332,7 @@ namespace detail {
 
             /// Crossover `s`'s `g`.
             R g(std::size_t s) const noexcept {
-                return words[s * each()];
+                return row_number(words[s * each()]);
             }
 
             /// The group delay of the bands' sum, the product of every crossover's all-pass.
@@ -259,8 +348,8 @@ namespace detail {
             R delay_at_nyquist() const noexcept {
                 R sum = R{0};
                 for (std::size_t s = 0; s < splits(); ++s) {
-                    for (const R k : ks) {
-                        sum += k * g(s);
+                    for (const W k : ks) {
+                        sum += row_number(k) * g(s);
                     }
                 }
                 return sum;
@@ -268,41 +357,47 @@ namespace detail {
         };
 
         /// One band's path as it is met, section by section, into the caller's storage.
-        template <typename R>
+        template <typename R, typename W>
         struct path_of {
             span<crossover_section<R>> storage;
             std::size_t                count = 0;
             R                          least = std::numeric_limits<R>::max();
 
             /// Section of pair `i` of crossover `s`, whose node is `mix`.
-            void pass(const tree<R>& all, std::size_t s, std::size_t i, const node_mix<R>& mix) noexcept {
+            void pass(const tree<R, W>& all, std::size_t s, std::size_t i, const node_mix<R>& mix) noexcept {
                 const std::size_t     at   = s * all.each();
-                const R               g    = all.words[at];
-                const R               a1   = all.words[at + 1 + 2 * i];
-                const R               a2   = all.words[at + 2 + 2 * i];
+                const W               g    = all.words[at];
+                const W               a1   = all.words[at + 1 + 2 * i];
+                const W               a2   = all.words[at + 2 + 2 * i];
                 crossover_section<R>& here = storage[count];
                 here                       = numbers_of(g, all.ks[i], a1, a2, mix);
-                here.held                  = held_of(g, a1, a2, here, mix, least);
+                if constexpr (k_words_are_fixed<W>) {
+                    here.held = fixed_held_of(row_number(g), here, mix);
+                }
+                else {
+                    here.held = held_of(g, a1, a2, here, mix, least);
+                }
                 ++count;
             }
 
             /// Crossover `s` as a side of its split.
-            void side(const tree<R>& all, std::size_t s, bool high) noexcept {
+            void side(const tree<R, W>& all, std::size_t s, bool high) noexcept {
                 for (std::size_t j = 0; j < 2 * all.ks.size(); ++j) {
                     const std::size_t i = j % all.ks.size();
-                    pass(all, s, i, high ? node_mix<R>{R{1}, -all.ks[i], R{-1}} : node_mix<R>{R{0}, R{0}, R{1}});
+                    const R           k = row_number(all.ks[i]);
+                    pass(all, s, i, high ? node_mix<R>{R{1}, -k, R{-1}} : node_mix<R>{R{0}, R{0}, R{1}});
                 }
             }
 
             /// Crossover `s` as its all-pass.
-            void allpass(const tree<R>& all, std::size_t s) noexcept {
+            void allpass(const tree<R, W>& all, std::size_t s) noexcept {
                 for (std::size_t i = 0; i < all.ks.size(); ++i) {
-                    pass(all, s, i, node_mix<R>{R{1}, R{-2} * all.ks[i], R{0}});
+                    pass(all, s, i, node_mix<R>{R{1}, R{-2} * row_number(all.ks[i]), R{0}});
                 }
             }
 
             /// What band `band` passes, in crossover_kernel.h's order.
-            void walk(const tree<R>& all, std::size_t band) noexcept {
+            void walk(const tree<R, W>& all, std::size_t band) noexcept {
                 std::size_t lo = 0;
                 std::size_t hi = all.splits();
                 while (lo < hi) {
@@ -323,8 +418,8 @@ namespace detail {
         /// The latency: the sum's delay at DC, and its largest departure at Nyquist and at each corner
         /// times 2^(j / 4), j from -8 to 8. Out of line, as `tails_of` is: inlined into `designed` the two
         /// frames are one, past the library's limit on a function's stack on some targets.
-        template <typename R>
-        CATENAE_NOINLINE void latency_of(const tree<R>& all, svf_numbers& numbers) noexcept {
+        template <typename R, typename W>
+        CATENAE_NOINLINE void latency_of(const tree<R, W>& all, svf_numbers& numbers) noexcept {
             const R nominal = all.delay(R{0});
             R       worst   = magnitude(all.delay_at_nyquist() - nominal);
             for (std::size_t s = 0; s < all.splits(); ++s) {
@@ -338,35 +433,77 @@ namespace detail {
             numbers.latency_deviation = static_cast<float>(worst);
         }
 
+        /// The exact tail's span of a path in nepers: from the type's largest number to the least its
+        /// sections are held at; in fixed point from a state's limit to a 1,024th of the sample's last bit,
+        /// 180 times 2 to the bits of the sample and of its headroom and one more.
+        template <typename R, typename W>
+        R exact_nepers(const path_of<R, W>& walked) noexcept {
+            if constexpr (k_words_are_fixed<W>) {
+                constexpr auto doublings =
+                    static_cast<float>(k_svf_format<q4_27>.headroom + k_svf_format<q4_27>.storage + 1);
+                return k_ln_180 + doublings * (2.0f * k_half_ln_two<float>);
+            }
+            else {
+                return k_range_nepers<R> - std::log(walked.least);
+            }
+        }
+
+        /// What a path's band can be held at and what its states can still give it, in the units of its
+        /// words' residue.
+        template <typename R, typename W>
+        R left_of(span<const crossover_section<R>> path) noexcept {
+            if constexpr (k_words_are_fixed<W>) {
+                return held_at_the_end(path) + left_at_the_end(path);
+            }
+            else {
+                return held_at_the_end(path);
+            }
+        }
+
+        /// The residue a stage reports, of the most any band is left at: for a flushed value, that many
+        /// times the smallest normal one; for a rounded one the integer the band's sample can then be.
+        template <typename R, typename W>
+        float reported_residue(R held) noexcept {
+            if constexpr (k_words_are_fixed<W>) {
+                constexpr float below = 1.0f / static_cast<float>(std::uint32_t{1} << k_svf_below<q4_27>);
+                constexpr float unit =
+                    1.0f / static_cast<float>(std::uint32_t{1} << format_traits<q4_27>::fraction_bits);
+                return std::floor(held * below + 0.5f) * unit;
+            }
+            else {
+                const R level = held * std::numeric_limits<R>::min();
+                return level < static_cast<R>(std::numeric_limits<float>::min())
+                           ? std::numeric_limits<float>::denorm_min()
+                           : static_cast<float>(level);
+            }
+        }
+
         /// The tails and the residue: the longest band's of each. Whether every number is finite.
-        template <typename R>
-        CATENAE_NOINLINE bool tails_of(const tree<R>& all, span<crossover_section<R>> storage,
+        template <typename R, typename W>
+        CATENAE_NOINLINE bool tails_of(const tree<R, W>& all, span<crossover_section<R>> storage,
                                        svf_numbers& numbers) noexcept {
             R    held   = R{0};
             bool finite = true;
             for (std::size_t band = 0; band <= all.splits(); ++band) {
-                path_of<R> walked{storage};
+                path_of<R, W> walked{storage};
                 walked.walk(all, band);
                 const span<const crossover_section<R>> path(storage.data(), walked.count);
-                const std::size_t exact     = tail_for(path, k_range_nepers<R> - std::log(walked.least));
-                const std::size_t practical = tail_for(path, k_practical_nepers<R>);
-                numbers.tail_frames         = exact > numbers.tail_frames ? exact : numbers.tail_frames;
+                const std::size_t                      exact     = tail_for(path, exact_nepers(walked));
+                const std::size_t                      practical = tail_for(path, k_practical_nepers<R>);
+                numbers.tail_frames = exact > numbers.tail_frames ? exact : numbers.tail_frames;
                 numbers.practical_tail_frames =
                     practical > numbers.practical_tail_frames ? practical : numbers.practical_tail_frames;
-                const R mine = held_at_the_end(path);
+                const R mine = left_of<R, W>(path);
                 finite       = finite && svf_finite(mine);
                 held         = larger(held, mine);
             }
-            const R level         = held * std::numeric_limits<R>::min();
-            numbers.flush_residue = level < static_cast<R>(std::numeric_limits<float>::min())
-                                        ? std::numeric_limits<float>::denorm_min()
-                                        : static_cast<float>(level);
+            numbers.flush_residue = reported_residue<R, W>(held);
             return finite && svf_finite(numbers.flush_residue) && svf_finite(numbers.nominal_latency)
                    && svf_finite(numbers.latency_deviation);
         }
 
-        template <typename R>
-        expected<svf_numbers, status> designed(span<const R> frequency, span<const R> ks, span<R> words,
+        template <typename R, typename W>
+        expected<svf_numbers, status> designed(span<const R> frequency, span<const W> ks, span<W> words,
                                                span<crossover_section<R>> path) noexcept {
             for (std::size_t s = 0; s < frequency.size(); ++s) {
                 if (!svf_finite(frequency[s]) || (s > 0 && !(frequency[s - 1] < frequency[s]))) {
@@ -374,20 +511,21 @@ namespace detail {
                 }
             }
             const std::size_t each  = 1 + 2 * ks.size();
-            R                 below = R{0};
+            const W           low   = word_of<W>(k_svf_g_low<R>);
+            W                 below = W{0};
             for (std::size_t s = 0; s < frequency.size(); ++s) {
                 const R f = frequency[s];
                 if (f < svf_min_frequency<R> || f > crossover_max_frequency<R>) {
                     return unexpected(status::out_of_range);
                 }
-                const R g = g_of(f);
-                if (!crossover_accepted(g, below, k_svf_g_low<R>, ks.data(), ks.size(), words.data() + s * each)) {
+                const W g = word_of<W>(g_of(f));
+                if (!crossover_accepted(g, below, low, ks.data(), ks.size(), words.data() + s * each)) {
                     return unexpected(status::out_of_range);
                 }
                 below = g;
             }
-            const tree<R> all{span<const R>(words.data(), words.size()), ks};
-            svf_numbers   numbers{};
+            const tree<R, W> all{span<const W>(words.data(), words.size()), ks};
+            svf_numbers      numbers{};
             latency_of(all, numbers);
             if (!tails_of(all, path, numbers)) {
                 return unexpected(status::out_of_range);
@@ -405,6 +543,12 @@ namespace detail {
     expected<svf_numbers, status> crossover_designed(span<const double> frequency, span<const double> ks,
                                                      span<double>                    words,
                                                      span<crossover_section<double>> path) noexcept {
+        return designed(frequency, ks, words, path);
+    }
+
+    expected<svf_numbers, status> crossover_designed(span<const float> frequency, span<const std::int32_t> ks,
+                                                     span<std::int32_t>             words,
+                                                     span<crossover_section<float>> path) noexcept {
         return designed(frequency, ks, words, path);
     }
 

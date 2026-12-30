@@ -1,0 +1,25 @@
+LR8: the worst input of a step played through the integers, at a peak of 1.0 and of 16.0 (Q4.27's own), then
+silence, beside the same tree in 160 fraction bits with no limit but the sample's
+'late' is the last frame after the move at which a band's sample differs from the unlimited tree's by more than
+2 of its last bit, and 'zero' the last at which one of its own is not 0. The largest are in the input's peaks
+bands  for    peak    state    joint   frames a limit held    late    zero    the design's practical tail of 120 dB
+    2  joint   1.0     41.3    189.9            0               0    6000+        57457
+    2  joint  16.0     41.3    129.7          672            6000+   6000+        57457
+    2  state   1.0     51.0     62.2            0               0      72+           49
+    2  state  16.0     51.0     62.2            0               0      72+           49
+    4  joint   1.0     55.4    543.6            0               0    6000+        57457
+    4  joint  16.0     55.4    183.2          674            5240    6000+        57457
+    4  state   1.0    714.9    415.0            0               0    6000+        57457
+    4  state  16.0    138.2    180.4          642            3256    6000+        57457
+    7  joint   1.0   1148.6   1077.3            2               0    6003+        57457
+    7  joint  16.0     90.0    201.6          638            6003+   6003+        57457
+    7  state   1.0   1704.5   1000.3            0               0    6000+        57457
+    7  state  16.0    139.3    197.6          641            6000+   6000+        57457
+   11  joint   1.0   1286.8   1195.1           30            6003+   6003+        57457
+   11  joint  16.0     90.0    182.2          865            6003+   6003+        57457
+   11  state   1.0   1954.4   1140.7           31            6000+   6000+        57457
+   11  state  16.0    141.4    181.8          905            6000+   6000+        57457
+   16  joint   1.0   1238.9   1226.7           41            6002+   6002+        57457
+   16  joint  16.0     92.9    268.1         1419            5994    6002+        57457
+   16  state   1.0   1957.1   1217.8           41            6000+   6000+        57457
+   16  state  16.0    144.2    259.0         1326            6000+   6000+        57457

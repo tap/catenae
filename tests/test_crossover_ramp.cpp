@@ -29,6 +29,7 @@ namespace {
 
     using catenae::crossover;
     using catenae::crossover_design;
+    using catenae::q4_27;
     using catenae::redesign;
     using crossover_support::bits_of;
     using crossover_support::differing;
@@ -42,6 +43,7 @@ namespace {
     using crossover_support::shape;
     using crossover_support::sized;
     using crossover_support::spec_of;
+    using crossover_support::value_of;
 
     /// A ramp worked as the requirement words it, apart from the stage: from the `g` the last frame ran
     /// to those of `goal`, over `length` frames.
@@ -54,10 +56,21 @@ namespace {
         Filter        goal;
         std::uint32_t length;
 
-        /// Crossover `s`'s `g` in frame `i`, from 0, before it is held at the lesser of the ramp's ends.
+        /// Crossover `s`'s `g` in frame `i`, from 0, before it is held at the lesser of the ramp's ends. In
+        /// Q4.27 the step has 30 more bits than a word and is rounded toward zero, and what is left to go is
+        /// rounded down.
         value unheld(std::size_t s, std::uint32_t i) const {
-            const value step = (goal.g()[s] - from[s]) / static_cast<value>(length);
-            return goal.g()[s] - step * static_cast<value>(length - 1 - i);
+            if constexpr (std::is_integral<value>::value) {
+                constexpr std::int64_t one  = std::int64_t{1} << 30U;
+                const std::int64_t     step = (std::int64_t{goal.g()[s]} - from[s]) * one / std::int64_t{length};
+                const std::int64_t     left = step * std::int64_t{length - 1 - i};
+                const std::int64_t     down = left >= 0 ? left / one : -((one - 1 - left) / one);
+                return static_cast<value>(goal.g()[s] - down);
+            }
+            else {
+                const value step = (goal.g()[s] - from[s]) / static_cast<value>(length);
+                return goal.g()[s] - step * static_cast<value>(length - 1 - i);
+            }
         }
 
         /// The `g` frame `i` runs.
@@ -80,6 +93,7 @@ namespace {
     /// outputs and memories differ.
     template <typename Shape>
     struct side_by_side {
+        using format  = typename Shape::format;
         using sample  = typename Shape::sample;
         using filter  = typename Shape::filter;
         using ramp    = worked_ramp<filter>;
@@ -99,7 +113,7 @@ namespace {
             std::array<sample, Shape::ch * Shape::bands> x{};
             std::array<sample, Shape::ch * Shape::bands> y{};
             for (sample& v : in) {
-                v = static_cast<sample>(0.5 * source.next());
+                v = value_of<format>(0.5 * source.next());
             }
             still.set(now);
             moving.run(in.data(), 1, x.data());
@@ -135,8 +149,8 @@ namespace {
             hz = at;
             at *= apart;
         }
-        return filter_of<typename Shape::sample, Shape::bands, Shape::order>(
-            spec_of<typename Shape::sample, Shape::bands>(hertz));
+        return filter_of<typename Shape::format, Shape::bands, Shape::order>(
+            spec_of<typename Shape::format, Shape::bands>(hertz));
     }
 
     /// `design` with the corner of crossover `split` alone `times` what it was.
@@ -147,17 +161,37 @@ namespace {
         return Filter::from_table(g, design.numbers());
     }
 
+    /// The next word under a `g`.
+    template <typename W>
+    W next_below(W g) {
+        if constexpr (std::is_integral<W>::value) {
+            return g - 1;
+        }
+        else {
+            return std::nextafter(g, W{0});
+        }
+    }
+
     template <typename Shape>
     class crossover_ramp : public ::testing::Test {};
 
-    // Every order and format, a mono and a stereo stage; a board has code memory for three.
+    // Every order and format, a mono and a stereo stage; a board has code memory for fewer.
 #if defined(CATENAE_TEST_EMULATED)
-    using shapes = ::testing::Types<shape<float, 1, 2, 4>, shape<double, 1, 3, 4>, shape<float, 2, 4, 8>>;
+    using floating = ::testing::Types<shape<float, 1, 2, 4>, shape<double, 1, 3, 4>, shape<float, 2, 4, 8>>;
+    using shapes =
+        ::testing::Types<shape<float, 1, 2, 4>, shape<double, 1, 3, 4>, shape<float, 2, 4, 8>, shape<q4_27, 1, 3, 4>>;
 #else
-    using shapes = ::testing::Types<shape<float, 1, 2, 4>, shape<double, 1, 2, 4>, shape<float, 2, 3, 4>,
-                                    shape<double, 2, 8, 4>, shape<float, 2, 4, 8>, shape<double, 1, 5, 8>>;
+    using floating = ::testing::Types<shape<float, 1, 2, 4>, shape<double, 1, 2, 4>, shape<float, 2, 3, 4>,
+                                      shape<double, 2, 8, 4>, shape<float, 2, 4, 8>, shape<double, 1, 5, 8>>;
+    using shapes =
+        ::testing::Types<shape<float, 1, 2, 4>, shape<double, 1, 2, 4>, shape<float, 2, 3, 4>, shape<double, 2, 8, 4>,
+                         shape<float, 2, 4, 8>, shape<double, 1, 5, 8>, shape<q4_27, 1, 3, 4>, shape<q4_27, 2, 4, 8>>;
 #endif
     TYPED_TEST_SUITE(crossover_ramp, shapes, );
+
+    template <typename Shape>
+    class crossover_ramp_floating : public ::testing::Test {};
+    TYPED_TEST_SUITE(crossover_ramp_floating, floating, );
 
     template <typename S>
     class crossover_ramp_silence : public ::testing::Test {};
@@ -205,7 +239,7 @@ namespace {
             wrong += both.rest(moved, 10);
 
             auto g            = moved.g();
-            g[split]          = std::nextafter(g[split], typename tried::sample{0});
+            g[split]          = next_below(g[split]);
             const auto nudged = tried::filter::from_table(g, moved.numbers());
             both.moving.set(nudged, 9);
             wrong += both.run(ramp{moved.g(), nudged, 9}, 9);
@@ -220,7 +254,7 @@ namespace {
         const auto at   = corners<tried>(150.0, 1.9);
         const auto over = [](auto mine) {
             using stage = decltype(mine.stage);
-            mine.run(noise_of<typename tried::sample>(20 * tried::ch, 5));
+            mine.run(noise_of<typename tried::format>(20 * tried::ch, 5));
             const typename stage::state before = mine.st;
             catenae::no_workspace       ws{};
             EXPECT_EQ(mine.stage.run(mine.st, ws, {}, {}), 0U);
@@ -242,7 +276,7 @@ namespace {
         const auto to  = corners<tried>(400.0, 1.5);
         rig<stage> told(at);
         rig<stage> plain(at);
-        const auto in = noise_of<sample>(120 * tried::ch, 61);
+        const auto in = noise_of<typename tried::format>(120 * tried::ch, 61);
         const auto a  = told.run(in);
         const auto b  = plain.run(in);
         EXPECT_EQ(differing(a, b), 0U);
@@ -304,11 +338,10 @@ namespace {
     // @relation(CAT-CROSSOVER-020, scope=function)
     TYPED_TEST(crossover_ramp, ALengthAloneStartsNothing) {
         using tried    = TypeParam;
-        using sample   = typename tried::sample;
         using stage    = typename tried::ramps;
         const auto at  = corners<tried>(150.0, 1.9);
         const auto to  = corners<tried>(700.0, 1.5);
-        const auto in  = noise_of<sample>(60 * tried::ch, 67);
+        const auto in  = noise_of<typename tried::format>(60 * tried::ch, 67);
         const auto one = [&](std::uint32_t length) {
             rig<stage>  told(at);
             rig<stage>  plain(at);
@@ -355,7 +388,7 @@ namespace {
     // step, under a design that would ramp over 300 frames; a NaN or a minus infinity under a running ramp
     // is held at its floor, and ramped from there.
     // @relation(CAT-CROSSOVER-022, scope=function)
-    TYPED_TEST(crossover_ramp, AWordThatIsNotFiniteIsLeftByAJump) {
+    TYPED_TEST(crossover_ramp_floating, AWordThatIsNotFiniteIsLeftByAJump) {
         using tried          = TypeParam;
         using sample         = typename tried::sample;
         using ramp           = typename side_by_side<tried>::ramp;
@@ -500,7 +533,7 @@ namespace {
         constexpr std::uint32_t most = std::uint32_t{1} << 24U;
         const auto              at   = corners<tried>(150.0, 1.9);
         const auto              to   = corners<tried>(900.0, 1.4);
-        const auto              in   = noise_of<sample>(300 * tried::ch, 71);
+        const auto              in   = noise_of<typename tried::format>(300 * tried::ch, 71);
         const auto              over = [&](const ramped& design, std::vector<sample>& out) {
             rig<stage> mine(at);
             mine.stage.set_design(design);
@@ -544,7 +577,7 @@ namespace {
         std::size_t                                 wrong = 0;
         std::uint32_t                               seed  = 73;
         for (const part& now : parts) {
-            const auto          in = noise_of<sample>(now.frames * tried::ch, ++seed);
+            const auto          in = noise_of<typename tried::format>(now.frames * tried::ch, ++seed);
             std::vector<sample> whole;
             for (std::size_t i = 0; i < splits.size(); ++i) {
                 each[i].set(now.goal, now.length);

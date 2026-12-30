@@ -13,6 +13,12 @@
 /// gives a NaN. The all-pass composed of the three nodes, low - k band + high, is the same response
 /// rounded otherwise, and is not `svf`'s.
 ///
+/// In fixed point, over the 64-bit states of q31 and Q4.27, `two_pole_tick` gives the advance's own
+/// `v1` and `v2`, and each node is formed where it is read, since it costs a sum: `two_pole_low` is
+/// v2, and `two_pole_high` and `two_pole_allpass` are the sums above formed exactly and rounded once,
+/// half up. Each is held to what one section may hand the next, 64 of the format's full scales, as
+/// `svf` holds its joints. The `k` of a Butterworth's pair is then a Q5.26 word, rounded once.
+///
 /// The first-order section is Zavalishin's trapezoidal one ("The Art of VA Filter Design", rev.
 /// 2.1.2, 3.10): one word, G = g / (1 + g), and one value of memory a channel. It is the bilinear
 /// transform of 1 / (s + 1) as the second-order one is of 1 / (s^2 + k s + 1), so sections of both
@@ -34,11 +40,12 @@
 /// | One pole    | `v = G (x - s); low = v + s; s = low + v; high = x - low`; its all-pass low - high     |
 /// | Butterworth | pair i of order N has `k = 1 / Q`, `Q = 1 / (2 sin((2 j + 1) pi / 2 N))`, j = N/2-1-i  |
 /// | Lists       | each section's kind and `k`; every section of a list is at the split's one corner      |
-/// | Formats     | float and double                                                                       |
+/// | Formats     | float and double; the second-order section also over int64 states, q31's and Q4.27's   |
+/// | Fixed nodes | exact sums, rounded half up once and held to 64 of the format's full scales            |
 /// | Contraction | what is said of bits and of values holds with it off                                   |
 /// | Limits      | low + high run is the all-pass run to a rounding that grows as the corner falls        |
 ///
-/// Its requirements, @reqref{CAT-BAND-NODES-001} to @reqref{CAT-BAND-NODES-008}, are in
+/// Its requirements, @reqref{CAT-BAND-NODES-001} to @reqref{CAT-BAND-NODES-009}, are in
 /// `requirements/band_nodes.sdoc`, its limits @reqref{CAT-BAND-NODES-003},
 /// @reqref{CAT-BAND-NODES-007} and @reqref{CAT-BAND-NODES-008}.
 //
@@ -81,6 +88,18 @@ namespace detail {
         return {v.v2, v.v1, (x - k * v.v1) - v.v2};
     }
 
+    /// The low-pass and the high-pass of a frame, as what reads one node a section names them in every
+    /// format.
+    template <typename T>
+    CATENAE_ALWAYS_INLINE constexpr T two_pole_low(const two_pole_nodes<T>& nodes) noexcept {
+        return nodes.low;
+    }
+
+    template <typename T>
+    CATENAE_ALWAYS_INLINE constexpr T two_pole_high(T, T, const two_pole_nodes<T>& nodes) noexcept {
+        return nodes.high;
+    }
+
     /// The section's all-pass, from a frame's input and its nodes.
     template <typename T>
     CATENAE_ALWAYS_INLINE constexpr T two_pole_allpass(T k, T x, const two_pole_nodes<T>& nodes) noexcept {
@@ -91,6 +110,44 @@ namespace detail {
     template <typename T>
     CATENAE_ALWAYS_INLINE constexpr T two_pole_notch(T k, T x, const two_pole_nodes<T>& nodes) noexcept {
         return x - k * nodes.band;
+    }
+
+    // --- The second-order section in fixed point, over int64 states ------------------------------
+
+    /// One frame of one fixed second-order section, for an input within the joint's limit: the
+    /// advance's `v1` and `v2`, the states `ic` moved on. The nodes are the three functions below.
+    CATENAE_ALWAYS_INLINE svf_nodes<std::int64_t> two_pole_tick(std::int32_t                  g, std::int32_t,
+                                                                const svf_pair<std::int32_t>& derived,
+                                                                svf_pair<std::int64_t>& ic, std::int64_t x) noexcept {
+        return svf_advance(g, derived, ic, x);
+    }
+
+    /// The fixed section's low-pass, `v2` held to the joint's limit.
+    CATENAE_ALWAYS_INLINE constexpr std::int64_t two_pole_low(const svf_nodes<std::int64_t>& nodes) noexcept {
+        constexpr std::int64_t joint = k_svf_joint_limit<std::int64_t>;
+        return nodes.v2 > joint ? joint : (nodes.v2 < -joint ? -joint : nodes.v2);
+    }
+
+    /// The fixed section's high-pass, `x - k v1 - v2`, exact and rounded half up once, held to the
+    /// joint's limit.
+    CATENAE_ALWAYS_INLINE constexpr std::int64_t two_pole_high(std::int32_t k, std::int64_t x,
+                                                               const svf_nodes<std::int64_t>& nodes) noexcept {
+        constexpr std::int64_t joint = k_svf_joint_limit<std::int64_t>;
+        svf_sum                sum{0, 0};
+        sum.add(-k, nodes.v1);
+        sum.add_row_one(x);
+        sum.add_row_one(-nodes.v2);
+        return sum.rounded(26, -joint, joint);
+    }
+
+    /// The fixed section's all-pass, `x - 2 k v1`, the same way, for a `k` below 16.
+    CATENAE_ALWAYS_INLINE constexpr std::int64_t two_pole_allpass(std::int32_t k, std::int64_t x,
+                                                                  const svf_nodes<std::int64_t>& nodes) noexcept {
+        constexpr std::int64_t joint = k_svf_joint_limit<std::int64_t>;
+        svf_sum                sum{0, 0};
+        sum.add(-2 * k, nodes.v1);
+        sum.add_row_one(x);
+        return sum.rounded(26, -joint, joint);
     }
 
     // --- A first-order section -----------------------------------------------------------------
@@ -191,6 +248,12 @@ namespace detail {
     template <typename T>
     constexpr T butterworth_k(std::size_t order, std::size_t i) noexcept {
         return T{1} / butterworth_q<T>(order, i);
+    }
+
+    /// The same as a fixed section's word: 1 over the Q in double, rounded once to Q5.26. For constant
+    /// expressions, so that no image computes in double.
+    constexpr std::int32_t butterworth_k_word(std::size_t order, std::size_t i) noexcept {
+        return static_cast<std::int32_t>(butterworth_k<double>(order, i) * 67108864.0 + 0.5);
     }
 
     // --- A two-way split of order 1 to 16, and the all-pass its sides sum to --------------------

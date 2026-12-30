@@ -82,6 +82,8 @@ namespace catenae {
 namespace {
 
     using catenae::band_sum;
+    using catenae::q4_27;
+    using catenae::storage_t;
     using crossover_stage_test::halves;
     using crossover_stage_test::outer_name;
     using crossover_stage_test::split_name;
@@ -99,6 +101,7 @@ namespace {
     using crossover_support::meets_the_contract;
     using crossover_support::name_of;
     using crossover_support::noise_of;
+    using crossover_support::number_of;
     using crossover_support::over;
     using crossover_support::ramped_crossover_design;
     using crossover_support::redesign;
@@ -107,6 +110,7 @@ namespace {
     using crossover_support::spec_of;
     using crossover_support::stage_of;
     using crossover_support::sums_of;
+    using crossover_support::value_of;
 
     unsigned long count(std::size_t n) {
         return static_cast<unsigned long>(n);
@@ -114,12 +118,23 @@ namespace {
 
     template <typename S>
     class crossover_stage : public ::testing::Test {};
-    using formats = ::testing::Types<float, double>;
+    using formats = ::testing::Types<float, double, q4_27>;
     TYPED_TEST_SUITE(crossover_stage, formats, );
 
     template <typename S>
     class band_sum_stage : public ::testing::Test {};
     TYPED_TEST_SUITE(band_sum_stage, formats, );
+
+    // What is of floating point alone; Q4.27's own is test_crossover_fixed.cpp's.
+    using floating = ::testing::Types<float, double>;
+
+    template <typename S>
+    class crossover_stage_floating : public ::testing::Test {};
+    TYPED_TEST_SUITE(crossover_stage_floating, floating, );
+
+    template <typename S>
+    class band_sum_stage_floating : public ::testing::Test {};
+    TYPED_TEST_SUITE(band_sum_stage_floating, floating, );
 
     /// `f` of each count of bands the tests of the tree run at order 4, and at order 8: ranges of one
     /// crossover to seven, whose halves are even and uneven, and the most bands of either.
@@ -158,29 +173,30 @@ namespace {
     //
     // @relation(CAT-CROSSOVER-001, scope=function)
     TYPED_TEST(crossover_stage, WhereItsBandsLie) {
-        using sample = TypeParam;
-        publishes<crossover<sample, 2, 3, 4, redesign::steps>, sample, 3, 4>();
-        publishes<crossover<sample, 2, 3, 4, redesign::ramps>, sample, 3, 4>();
-        publishes<crossover<sample, 2, 5, 8, redesign::steps>, sample, 5, 8>();
-        publishes<crossover<sample, 2, 5, 8, redesign::ramps>, sample, 5, 8>();
-        static_assert(std::is_same<crossover<sample, 2, 3>, crossover<sample, 2, 3, 4, redesign::ramps>>::value,
+        using format = TypeParam;
+        using sample = storage_t<format>;
+        publishes<crossover<format, 2, 3, 4, redesign::steps>, format, 3, 4>();
+        publishes<crossover<format, 2, 3, 4, redesign::ramps>, format, 3, 4>();
+        publishes<crossover<format, 2, 5, 8, redesign::steps>, format, 5, 8>();
+        publishes<crossover<format, 2, 5, 8, redesign::ramps>, format, 5, 8>();
+        static_assert(std::is_same<crossover<format, 2, 3>, crossover<format, 2, 3, 4, redesign::ramps>>::value,
                       "the defaults");
         const auto check = [](auto& mine) {
             constexpr std::size_t bands = std::decay_t<decltype(mine)>::bands;
             std::vector<sample>   in(2 * 8000);
             for (std::size_t f = 0; f < in.size() / 2; ++f) {
-                in[2 * f]     = sample(0.5);
-                in[2 * f + 1] = f % 2 == 0 ? sample(0.25) : sample(-0.25);
+                in[2 * f]     = value_of<format>(0.5);
+                in[2 * f + 1] = f % 2 == 0 ? value_of<format>(0.25) : value_of<format>(-0.25);
             }
             const std::vector<sample> out  = mine.run(in);
             const sample* const       last = out.data() + out.size() - 2 * bands; // an odd frame's, at -0.25
             for (std::size_t b = 0; b < bands; ++b) {
-                EXPECT_NEAR(static_cast<double>(last[2 * b]), b == 0 ? 0.5 : 0.0, 1e-4) << "band " << b;
-                EXPECT_NEAR(static_cast<double>(last[2 * b + 1]), b == bands - 1 ? -0.25 : 0.0, 1e-4) << "band " << b;
+                EXPECT_NEAR(number_of<format>(last[2 * b]), b == 0 ? 0.5 : 0.0, 1e-4) << "band " << b;
+                EXPECT_NEAR(number_of<format>(last[2 * b + 1]), b == bands - 1 ? -0.25 : 0.0, 1e-4) << "band " << b;
             }
         };
-        rig<crossover<sample, 2, 3, 4, redesign::steps>> stepped(filter_of<sample, 3, 4>(crossover_spec<sample, 3>{}));
-        rig<crossover<sample, 2, 5, 8, redesign::ramps>> ramped(filter_of<sample, 5, 8>(crossover_spec<sample, 5>{}));
+        rig<crossover<format, 2, 3, 4, redesign::steps>> stepped(filter_of<format, 3, 4>(crossover_spec<format, 3>{}));
+        rig<crossover<format, 2, 5, 8, redesign::ramps>> ramped(filter_of<format, 5, 8>(crossover_spec<format, 5>{}));
         check(stepped);
         check(ramped);
     }
@@ -193,15 +209,18 @@ namespace {
     }
 
     /// Whether the states hold two values a section a channel and, in the moving form, each crossover's
-    /// goal, step and floor and a count, with no more than the padding the count takes.
+    /// goal and step, its floor where S floats, and a count, with no more than their padding.
     template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order>
     constexpr bool states_hold_that() {
         using form                   = shape<S, Ch, Bands, Order>;
-        constexpr std::size_t memory = 2 * sections_of<Bands, Order>() * Ch * sizeof(S);
-        constexpr std::size_t ramp   = 3 * (Bands - 1) * sizeof(S) + sizeof(std::uint32_t);
+        constexpr bool        fixed  = std::is_same<S, q4_27>::value;
+        constexpr std::size_t word   = fixed ? sizeof(std::int64_t) : sizeof(S); // a value of the memory
+        constexpr std::size_t memory = 2 * sections_of<Bands, Order>() * Ch * word;
+        constexpr std::size_t each   = fixed ? sizeof(std::int32_t) + sizeof(std::int64_t) : 3 * sizeof(S);
+        constexpr std::size_t ramp   = (Bands - 1) * each + sizeof(std::uint32_t);
         constexpr std::size_t moving = sizeof(typename form::ramps::state);
         return sizeof(typename form::steps::state) == memory && moving >= memory + ramp
-               && moving < memory + ramp + sizeof(S)
+               && moving < memory + ramp + 2 * sizeof(std::int64_t)
                && sizeof(form::ramps::state::ic) == sizeof(form::steps::state::ic);
     }
 
@@ -216,6 +235,10 @@ namespace {
                           && crossover_support::fits<float, 16, 8, steps>()
                           && crossover_support::fits<float, 16, 8, ramps>(),
                       "float, every count to 16");
+        static_assert(crossover_support::fits<q4_27, 16, 4, steps>() && crossover_support::fits<q4_27, 16, 4, ramps>()
+                          && crossover_support::fits<q4_27, 16, 8, steps>()
+                          && crossover_support::fits<q4_27, 16, 8, ramps>(),
+                      "Q4.27, every count to 16");
         static_assert(crossover_support::fits<double, 16, 4, steps>()
                           && crossover_support::fits<double, 16, 4, ramps>(),
                       "double at order 4, 16");
@@ -235,6 +258,9 @@ namespace {
         static_assert(states_hold_that<float, 1, 2, 4>() && states_hold_that<double, 1, 2, 4>(), "two bands");
         static_assert(states_hold_that<float, 2, 5, 8>() && states_hold_that<double, 2, 5, 8>(), "two channels");
         static_assert(states_hold_that<float, 3, 16, 4>() && states_hold_that<double, 3, 12, 8>(), "three");
+        static_assert(states_hold_that<q4_27, 1, 2, 4>() && states_hold_that<q4_27, 2, 5, 8>()
+                          && states_hold_that<q4_27, 3, 16, 4>(),
+                      "Q4.27, whose memory and steps are 64 bits");
     }
 
 
@@ -360,7 +386,7 @@ namespace {
     }
 
     // @relation(CAT-CROSSOVER-004, CAT-CROSSOVER-005, scope=function)
-    TYPED_TEST(crossover_stage, IsTheTreeWorkedByHand) {
+    TYPED_TEST(crossover_stage_floating, IsTheTreeWorkedByHand) {
         every_count<4>([](auto n) { is_the_tree_by_hand<TypeParam, decltype(n)::value, 4>(); });
         every_count<8>([](auto n) { is_the_tree_by_hand<TypeParam, decltype(n)::value, 8>(); });
     }
@@ -370,29 +396,30 @@ namespace {
     /// one.
     template <typename S, std::size_t Bands, std::size_t Order, redesign Form>
     void channels_are_their_own() {
-        constexpr std::size_t ch     = 3;
-        constexpr std::size_t frames = 600;
-        const auto            first  = filter_of<S, Bands, Order>(layout::wide);
-        const auto            second = filter_of<S, Bands, Order>(layout::third);
-        const std::vector<S>  in     = noise_of<S>(frames * ch, 67);
-        const auto            played = [&](auto& mine, const std::vector<S>& x) -> std::vector<S> {
-            const std::size_t half = x.size() / 2;
-            const auto        at   = x.begin() + static_cast<std::ptrdiff_t>(half);
-            std::vector<S>    out  = mine.run(std::vector<S>(x.begin(), at));
+        using sample                     = storage_t<S>;
+        constexpr std::size_t     ch     = 3;
+        constexpr std::size_t     frames = 600;
+        const auto                first  = filter_of<S, Bands, Order>(layout::wide);
+        const auto                second = filter_of<S, Bands, Order>(layout::third);
+        const std::vector<sample> in     = noise_of<S>(frames * ch, 67);
+        const auto                played = [&](auto& mine, const std::vector<sample>& x) -> std::vector<sample> {
+            const std::size_t   half = x.size() / 2;
+            const auto          at   = x.begin() + static_cast<std::ptrdiff_t>(half);
+            std::vector<sample> out  = mine.run(std::vector<sample>(x.begin(), at));
             mine.set(second, 100);
-            const std::vector<S> rest = mine.run(std::vector<S>(at, x.end()));
+            const std::vector<sample> rest = mine.run(std::vector<sample>(at, x.end()));
             out.insert(out.end(), rest.begin(), rest.end());
             return out;
         };
         rig<crossover<S, ch, Bands, Order, Form>> together(first);
-        const std::vector<S>                      out = played(together, in);
+        const std::vector<sample>                 out = played(together, in);
         for (std::size_t c = 0; c < ch; ++c) {
-            std::vector<S> mine(frames);
+            std::vector<sample> mine(frames);
             for (std::size_t f = 0; f < frames; ++f) {
                 mine[f] = in[f * ch + c];
             }
             rig<crossover<S, 1, Bands, Order, Form>> alone(first);
-            const std::vector<S>                     want = played(alone, mine);
+            const std::vector<sample>                want = played(alone, mine);
             std::size_t                              bad  = 0;
             for (std::size_t f = 0; f < frames; ++f) {
                 for (std::size_t b = 0; b < Bands; ++b) {
@@ -428,13 +455,19 @@ namespace {
     /// The pinned designs' `g`, as literals, so that no maths library is in a pin: B - 1 of a list, taken
     /// evenly. No corner is so low that a value of the runs is subnormal.
     template <typename S, std::size_t Bands>
-    std::array<S, Bands - 1> pinned_g(bool second) {
+    typename crossover_design<S, Bands>::gs_type pinned_g(bool second) {
         constexpr std::array<std::array<double, 15>, 2> lists = {
             {{{0.03, 0.043, 0.061, 0.087, 0.12, 0.18, 0.25, 0.36, 0.51, 0.73, 1.0, 1.5, 2.1, 3.0, 4.3}},
              {{0.05, 0.07, 0.1, 0.11, 0.2, 0.21, 0.3, 0.5, 0.52, 0.9, 1.4, 1.6, 2.9, 3.1, 6.5}}}};
-        std::array<S, Bands - 1> g{};
+        typename crossover_design<S, Bands>::gs_type g{};
         for (std::size_t s = 0; s < Bands - 1; ++s) {
-            g[s] = static_cast<S>(lists[second ? 1 : 0][Bands == 2 ? 7 : s * 14 / (Bands - 2)]);
+            const double one = lists[second ? 1 : 0][Bands == 2 ? 7 : s * 14 / (Bands - 2)];
+            if constexpr (std::is_same<S, q4_27>::value) {
+                g[s] = static_cast<std::int32_t>(one * 67108864.0 + 0.5); // Q5.26, rounded
+            }
+            else {
+                g[s] = static_cast<S>(one);
+            }
         }
         return g;
     }
@@ -445,8 +478,8 @@ namespace {
     std::uint64_t pinned() {
         using filter                                   = crossover_design<S, Bands, Order>;
         constexpr std::size_t                     head = 300 * Ch;
-        const std::vector<S>                      in   = noise_of<S>(1024 * Ch, 71);
-        std::vector<S>                            out(in.size() * Bands);
+        const std::vector<storage_t<S>>           in   = noise_of<S>(1024 * Ch, 71);
+        std::vector<storage_t<S>>                 out(in.size() * Bands);
         rig<crossover<S, Ch, Bands, Order, Form>> mine(filter::from_table(pinned_g<S, Bands>(false), {}));
         mine.run(in.data(), 300, out.data());
         mine.set(filter::from_table(pinned_g<S, Bands>(true), {}), 400);
@@ -454,20 +487,24 @@ namespace {
         return fingerprint(out);
     }
 
-    /// One shape in both forms and both formats, printed and held to its row.
+    /// One shape in both forms and every format, printed and held to its row.
     template <std::size_t Order, std::size_t Bands, std::size_t Ch>
     void holds_its_pins() {
         namespace pins = catenae_test::crossover_fingerprints;
         const std::string name =
             "lr" + std::to_string(Order) + "_" + std::to_string(Bands) + "_bands_" + std::to_string(Ch) + "_ch";
-        const std::uint64_t steps_f32 = pinned<float, Ch, Bands, Order, redesign::steps>();
-        const std::uint64_t steps_f64 = pinned<double, Ch, Bands, Order, redesign::steps>();
-        const std::uint64_t ramps_f32 = pinned<float, Ch, Bands, Order, redesign::ramps>();
-        const std::uint64_t ramps_f64 = pinned<double, Ch, Bands, Order, redesign::ramps>();
-        std::printf("[ pin crossover ] {\"%s\", 0x%016llxull, 0x%016llxull, 0x%016llxull, 0x%016llxull},\n",
+        const std::uint64_t steps_f32   = pinned<float, Ch, Bands, Order, redesign::steps>();
+        const std::uint64_t steps_f64   = pinned<double, Ch, Bands, Order, redesign::steps>();
+        const std::uint64_t ramps_f32   = pinned<float, Ch, Bands, Order, redesign::ramps>();
+        const std::uint64_t ramps_f64   = pinned<double, Ch, Bands, Order, redesign::ramps>();
+        const std::uint64_t steps_q4_27 = pinned<q4_27, Ch, Bands, Order, redesign::steps>();
+        const std::uint64_t ramps_q4_27 = pinned<q4_27, Ch, Bands, Order, redesign::ramps>();
+        std::printf("[ pin crossover ] {\"%s\", 0x%016llxull, 0x%016llxull, 0x%016llxull, 0x%016llxull, 0x%016llxull, "
+                    "0x%016llxull},\n",
                     name.c_str(), static_cast<unsigned long long>(steps_f32),
                     static_cast<unsigned long long>(steps_f64), static_cast<unsigned long long>(ramps_f32),
-                    static_cast<unsigned long long>(ramps_f64));
+                    static_cast<unsigned long long>(ramps_f64), static_cast<unsigned long long>(steps_q4_27),
+                    static_cast<unsigned long long>(ramps_q4_27));
         const pins::row* row = nullptr;
         for (const pins::row& r : pins::rows) {
             if (name == r.name) {
@@ -482,6 +519,8 @@ namespace {
         EXPECT_EQ(steps_f64, row->steps_f64) << name << ", steps in double";
         EXPECT_EQ(ramps_f32, row->ramps_f32) << name << ", ramps in float";
         EXPECT_EQ(ramps_f64, row->ramps_f64) << name << ", ramps in double";
+        EXPECT_EQ(steps_q4_27, row->steps_q4_27) << name << ", steps in Q4.27";
+        EXPECT_EQ(ramps_q4_27, row->ramps_q4_27) << name << ", ramps in Q4.27";
     }
 
     // @relation(CAT-CROSSOVER-011, scope=function)
@@ -505,16 +544,17 @@ namespace {
     //
     // @relation(CAT-CROSSOVER-012, scope=function)
     TYPED_TEST(crossover_stage, TheStaticFormRunsANewDesignOverItsMemory) {
-        using sample = TypeParam;
-        using form   = shape<sample, 2, 4, 8>;
+        using format = TypeParam;
+        using sample = storage_t<format>;
+        using form   = shape<format, 2, 4, 8>;
         using stage  = typename form::steps;
         using traits = catenae::stage_traits<stage>;
-        static_assert(std::is_same<typename stage::design_type, crossover_design<sample, 4, 8>>::value, "its design");
+        static_assert(std::is_same<typename stage::design_type, crossover_design<format, 4, 8>>::value, "its design");
         static_assert(traits::rests_at_zero, "it rests at zero");
         static_assert(sizeof(typename stage::state) == sizeof(stage::state::ic), "its memory alone");
-        const auto                first  = filter_of<sample, 4, 8>(layout::wide);
-        const auto                second = filter_of<sample, 4, 8>(layout::octave);
-        const std::vector<sample> in     = noise_of<sample>(2 * 400, 73);
+        const auto                first  = filter_of<format, 4, 8>(layout::wide);
+        const auto                second = filter_of<format, 4, 8>(layout::octave);
+        const std::vector<sample> in     = noise_of<format>(2 * 400, 73);
         rig<stage>                mine(first);
         static_cast<void>(mine.run(in));
         rig<stage> other(second);
@@ -536,19 +576,19 @@ namespace {
         using form = shape<S, Ch, Bands, Order>;
         SCOPED_TRACE(::testing::Message()
                      << name_of<S>() << ", " << Bands << " bands, order " << Order << ", " << length << " frames");
-        const auto                     first  = filter_of<S, Bands, Order>(layout::wide);
-        const auto                     second = filter_of<S, Bands, Order>(layout::low_third);
-        const std::vector<S>           in     = noise_of<S>(300 * Ch, 79);
-        const std::vector<std::size_t> split  = {1, 13, 0, 64, 2, 100};
-        rig<typename form::ramps>      moving(typename form::ramps(first, length));
-        rig<typename form::steps>      still(first);
+        const auto                      first  = filter_of<S, Bands, Order>(layout::wide);
+        const auto                      second = filter_of<S, Bands, Order>(layout::low_third);
+        const std::vector<storage_t<S>> in     = noise_of<S>(300 * Ch, 79);
+        const std::vector<std::size_t>  split  = {1, 13, 0, 64, 2, 100};
+        rig<typename form::ramps>       moving(typename form::ramps(first, length));
+        rig<typename form::steps>       still(first);
         EXPECT_EQ(differing(moving.run(in, split), still.run(in)), 0U) << "from reset";
         EXPECT_EQ(differing(moving.st.ic, still.st.ic), 0U) << "from reset, the memory";
         if (length > 1000) {
             return; // no test waits for the longest ramp's end
         }
         moving.set(second, length);
-        moving.hold(S(0.25), length + 1);
+        moving.hold(value_of<S>(0.25), length + 1);
         still.set(second);
         still.st.ic = moving.st.ic;
         EXPECT_EQ(differing(moving.run(in, split), still.run(in)), 0U) << "after a ramp";
@@ -557,12 +597,18 @@ namespace {
 
     // @relation(CAT-CROSSOVER-005, CAT-CROSSOVER-013, scope=function)
     TYPED_TEST(crossover_stage, TheMovingFormAtRestIsTheStaticForm) {
-        using sample = TypeParam;
-        every_count<4>([](auto n) { rests_as_the_static_form<sample, 1, decltype(n)::value, 4>(480); });
-        every_count<8>([](auto n) { rests_as_the_static_form<sample, 1, decltype(n)::value, 8>(64); });
+        using format = TypeParam;
+        if constexpr (std::is_same<format, q4_27>::value) { // the wider counts are test_crossover_fixed.cpp's
+            rests_as_the_static_form<format, 1, 4, 4>(480);
+            rests_as_the_static_form<format, 1, 3, 8>(64);
+        }
+        else {
+            every_count<4>([](auto n) { rests_as_the_static_form<format, 1, decltype(n)::value, 4>(480); });
+            every_count<8>([](auto n) { rests_as_the_static_form<format, 1, decltype(n)::value, 8>(64); });
+        }
         for (const std::uint32_t length : {std::uint32_t{0}, std::uint32_t{1}, std::uint32_t{480},
                                            std::uint32_t{1} << 24U, std::numeric_limits<std::uint32_t>::max()}) {
-            rests_as_the_static_form<sample, 2, 3, 4>(length);
+            rests_as_the_static_form<format, 2, 3, 4>(length);
         }
     }
 
@@ -572,18 +618,19 @@ namespace {
     //
     // @relation(CAT-CROSSOVER-014, scope=function)
     TYPED_TEST(crossover_stage, TheMovingFormsReset) {
-        using sample                     = TypeParam;
-        using stage                      = typename shape<sample, 2, 3, 4>::ramps;
-        const auto                first  = filter_of<sample, 3, 4>(layout::wide);
-        const auto                second = filter_of<sample, 3, 4>(layout::octave);
-        const auto                third  = filter_of<sample, 3, 4>(layout::third);
-        const std::vector<sample> in     = noise_of<sample>(2 * 200, 83);
-        const auto                at     = [](const rig<stage>& mine, const crossover_design<sample, 3, 4>& filter) {
+        using format                     = TypeParam;
+        using sample                     = storage_t<format>;
+        using stage                      = typename shape<format, 2, 3, 4>::ramps;
+        const auto                first  = filter_of<format, 3, 4>(layout::wide);
+        const auto                second = filter_of<format, 3, 4>(layout::octave);
+        const auto                third  = filter_of<format, 3, 4>(layout::third);
+        const std::vector<sample> in     = noise_of<format>(2 * 200, 83);
+        const auto                at     = [](const rig<stage>& mine, const crossover_design<format, 3, 4>& filter) {
             EXPECT_EQ(differing(mine.st.goal, filter.g()), 0U);
             EXPECT_EQ(mine.st.remaining, 0U);
             for (const auto& memory : mine.st.ic) {
-                for (const sample v : memory) {
-                    EXPECT_EQ(bits_of(v), bits_of(sample(0)));
+                for (const auto v : memory) {
+                    EXPECT_EQ(bits_of(v), std::uint64_t{0});
                 }
             }
         };
@@ -607,7 +654,7 @@ namespace {
         // Silence through a stage at rest moves nothing, so a ramp behind some of it starts where one
         // behind a reset does: at the first design, whatever was set between.
         rig<stage> ran(first);
-        ran.hold(sample(0), 100);
+        ran.hold(value_of<format>(0), 100);
         ran.set(second, 150);
         rig<stage> set(first);
         set.set(third, 7);
@@ -645,18 +692,18 @@ namespace {
     //
     // @relation(CAT-CROSSOVER-026, scope=function)
     TYPED_TEST(crossover_stage, ItIsConfiguredByItsDesign) {
-        using sample  = TypeParam;
-        using form    = shape<sample, 2, 4, 4>;
+        using format  = TypeParam;
+        using form    = shape<format, 2, 4, 4>;
         using stepped = typename form::steps;
         using moving  = typename form::ramps;
-        static_assert(std::is_same<typename stepped::design_type, crossover_design<sample, 4, 4>>::value, "the filter");
-        static_assert(std::is_same<typename moving::design_type, ramped_crossover_design<sample, 4, 4>>::value,
+        static_assert(std::is_same<typename stepped::design_type, crossover_design<format, 4, 4>>::value, "the filter");
+        static_assert(std::is_same<typename moving::design_type, ramped_crossover_design<format, 4, 4>>::value,
                       "a length");
-        static_assert(std::is_same<typename stepped::spec_type, crossover_spec<sample, 4>>::value, "its spec");
-        static_assert(std::is_same<typename moving::spec_type, crossover_spec<sample, 4>>::value, "its spec");
-        const auto spec   = spec_of<sample, 4>(layout::octave);
-        const auto filter = filter_of<sample, 4, 4>(spec);
-        const auto other  = filter_of<sample, 4, 4>(layout::third);
+        static_assert(std::is_same<typename stepped::spec_type, crossover_spec<format, 4>>::value, "its spec");
+        static_assert(std::is_same<typename moving::spec_type, crossover_spec<format, 4>>::value, "its spec");
+        const auto spec   = spec_of<format, 4>(layout::octave);
+        const auto filter = filter_of<format, 4, 4>(spec);
+        const auto other  = filter_of<format, 4, 4>(layout::third);
         {
             const auto made = stepped::from_spec(spec);
             ASSERT_TRUE(made.has_value());
@@ -683,9 +730,9 @@ namespace {
         }
         // The design's maker's status, whichever it is.
         const auto falling = spec.with_frequency(1, spec.frequency[0]);
-        const auto high    = spec.with_frequency(2, sample(0.4999));
+        const auto high    = spec.with_frequency(2, typename form::spec::real(0.4999));
         for (const auto& refused : {falling, high}) {
-            const auto why = crossover_design<sample, 4, 4>::from_spec(refused);
+            const auto why = crossover_design<format, 4, 4>::from_spec(refused);
             ASSERT_FALSE(why.has_value());
             const auto stage = stepped::from_spec(refused);
             ASSERT_FALSE(stage.has_value());
@@ -701,15 +748,15 @@ namespace {
 
 
     /// A chain with its memory, played `in` from its reset.
-    template <typename Chain, typename S>
+    template <typename Chain, typename V>
     struct played {
         const Chain&              chain;
         catenae::memory_of<Chain> memory{};
 
-        played(const Chain& c, const std::vector<S>& in, std::vector<S>& out)
+        played(const Chain& c, const std::vector<V>& in, std::vector<V>& out)
         : chain(c) {
             chain.reset(memory);
-            EXPECT_EQ(chain.process(memory, catenae::span<const S>(in), catenae::span<S>(out)), in.size() / 2);
+            EXPECT_EQ(chain.process(memory, catenae::span<const V>(in), catenae::span<V>(out)), in.size() / 2);
         }
     };
 
@@ -717,20 +764,21 @@ namespace {
     /// frames it wrote, and that the three wrote the same ones.
     template <typename S, typename A, typename B>
     std::size_t flushed_alike(const A& steps, const B& ramps, const B& slow, catenae::tail which) {
-        const std::vector<S> in = noise_of<S>(2 * 1000, 31);
-        std::vector<S>       x(in.size());
-        std::vector<S>       y(in.size());
-        std::vector<S>       z(in.size());
-        played<A, S>         a(steps, in, x);
-        played<B, S>         b(ramps, in, y);
-        played<B, S>         c(slow, in, z);
+        using sample                 = storage_t<S>;
+        const std::vector<sample> in = noise_of<S>(2 * 1000, 31);
+        std::vector<sample>       x(in.size());
+        std::vector<sample>       y(in.size());
+        std::vector<sample>       z(in.size());
+        played<A, sample>         a(steps, in, x);
+        played<B, sample>         b(ramps, in, y);
+        played<B, sample>         c(slow, in, z);
         EXPECT_EQ(differing(x, y) + differing(x, z), 0U);
         std::size_t frames = 0;
         std::size_t bad    = 0;
         while (steps.flush_remaining(a.memory.state, which) > 0) {
-            const std::size_t n = steps.flush(a.memory, catenae::span<S>(x), which);
-            EXPECT_EQ(ramps.flush(b.memory, catenae::span<S>(y), which), n);
-            EXPECT_EQ(slow.flush(c.memory, catenae::span<S>(z), which), n);
+            const std::size_t n = steps.flush(a.memory, catenae::span<sample>(x), which);
+            EXPECT_EQ(ramps.flush(b.memory, catenae::span<sample>(y), which), n);
+            EXPECT_EQ(slow.flush(c.memory, catenae::span<sample>(z), which), n);
             bad += differing(x.data(), y.data(), 2 * n) + differing(x.data(), z.data(), 2 * n);
             frames += n;
         }
@@ -745,9 +793,9 @@ namespace {
     //
     // @relation(CAT-CROSSOVER-027, scope=function)
     TYPED_TEST(crossover_stage, ItsNumbersAreItsDesignsAndAChainsFlushIsTheSame) {
-        using sample      = TypeParam;
-        using form        = shape<sample, 2, 4, 4>;
-        const auto filter = filter_of<sample, 4, 4>(layout::wide);
+        using format      = TypeParam;
+        using form        = shape<format, 2, 4, 4>;
+        const auto filter = filter_of<format, 4, 4>(layout::wide);
         const auto is_its = [&filter](const auto& stage) {
             EXPECT_TRUE(same_latency(stage.latency(), filter.latency()));
             EXPECT_EQ(stage.tail_frames(), filter.tail_frames());
@@ -758,20 +806,20 @@ namespace {
         for (const std::uint32_t length : {std::uint32_t{0}, std::uint32_t{48000}, std::uint32_t{1} << 24U}) {
             is_its(typename form::ramps(filter, length));
         }
-        const auto steps = catenae::chain(typename form::steps(filter)) | band_sum<sample, 2, 4>{};
-        const auto ramps = catenae::chain(typename form::ramps(filter, 0)) | band_sum<sample, 2, 4>{};
-        const auto slow  = catenae::chain(typename form::ramps(filter, 48000)) | band_sum<sample, 2, 4>{};
+        const auto steps = catenae::chain(typename form::steps(filter)) | band_sum<format, 2, 4>{};
+        const auto ramps = catenae::chain(typename form::ramps(filter, 0)) | band_sum<format, 2, 4>{};
+        const auto slow  = catenae::chain(typename form::ramps(filter, 48000)) | band_sum<format, 2, 4>{};
         const auto check = [&](catenae::tail which, std::size_t tail, double pinned) {
-            const std::size_t frames = flushed_alike<sample>(steps, ramps, slow, which);
+            const std::size_t frames = flushed_alike<format>(steps, ramps, slow, which);
             EXPECT_EQ(frames, tail);
             EXPECT_NEAR(static_cast<double>(frames), pinned, pinned * 1e-3);
             std::printf("[ crossover ] flush, %s, 4 bands, order 4, 40 Hz to 12 kHz, %s tail: %lu frames\n",
-                        name_of<sample>(), which == catenae::tail::exact ? "exact" : "practical", count(frames));
+                        name_of<format>(), which == catenae::tail::exact ? "exact" : "practical", count(frames));
         };
         check(catenae::tail::practical, filter.practical_tail_frames(), 7832.0);
-        constexpr bool   is_float = std::is_same<sample, float>::value;
-        constexpr double exact    = is_float ? 51639.0 : 388549.0;
-        if constexpr (emulated && !is_float) {
+        constexpr bool   is_double = std::is_same<format, double>::value;
+        constexpr double exact     = is_double ? 388549.0 : (std::is_same<format, float>::value ? 51639.0 : 13478.0);
+        if constexpr (emulated && is_double) {
             // A board in software double would run for a minute; the count is held all the same.
             EXPECT_NEAR(static_cast<double>(filter.tail_frames()), exact, exact * 1e-3);
         }
@@ -784,13 +832,25 @@ namespace {
     // --- In a chain ------------------------------------------------------------------------------
 
     /// What a chain gives of `in` from a reset, 2 channels in and `wide` out.
-    template <typename Chain, typename S>
-    std::vector<S> from_reset(const Chain& c, const std::vector<S>& in, std::size_t wide = 2) {
+    template <typename Chain, typename V>
+    std::vector<V> from_reset(const Chain& c, const std::vector<V>& in, std::size_t wide = 2) {
         catenae::memory_of<Chain> memory{};
         c.reset(memory);
-        std::vector<S> out(in.size() / 2 * wide);
-        EXPECT_EQ(c.process(memory, catenae::span<const S>(in), catenae::span<S>(out)), in.size() / 2);
+        std::vector<V> out(in.size() / 2 * wide);
+        EXPECT_EQ(c.process(memory, catenae::span<const V>(in), catenae::span<V>(out)), in.size() / 2);
         return out;
+    }
+
+    /// A gain of a half on two channels, its level in the type a gain of S takes.
+    template <typename S>
+    catenae::gain<S, 2> halving() {
+        using level = decltype(catenae::gain_design<S>::level);
+        if constexpr (std::is_integral<level>::value) {
+            return catenae::gain<S, 2>(value_of<S>(0.5), 0); // Q4.27's level is a Q4.27 word
+        }
+        else {
+            return catenae::gain<S, 2>(level(0.5), 0);
+        }
     }
 
     /// A chain that holds one of `first`, found by its type and by a name and given `second`, against the
@@ -799,12 +859,12 @@ namespace {
     void is_found_and_given_a_design(const typename Stage::design_type& first,
                                      const typename Stage::design_type& second) {
         constexpr std::size_t bands   = Stage::bands;
-        const std::vector<S>  in      = noise_of<S>(2 * 500, 37);
-        const auto            made    = catenae::gain<S, 2>(S(0.5), 0) | Stage(second) | band_sum<S, 2, bands>{};
+        const auto            in      = noise_of<S>(2 * 500, 37);
+        const auto            half    = halving<S>();
+        const auto            made    = half | Stage(second) | band_sum<S, 2, bands>{};
         const auto            want    = from_reset(made, in);
-        auto                  by_type = catenae::gain<S, 2>(S(0.5), 0) | Stage(first) | band_sum<S, 2, bands>{};
-        auto                  by_name =
-            catenae::gain<S, 2>(S(0.5), 0) | catenae::name<split_name>(Stage(first)) | band_sum<S, 2, bands>{};
+        auto                  by_type = half | Stage(first) | band_sum<S, 2, bands>{};
+        auto                  by_name = half | catenae::name<split_name>(Stage(first)) | band_sum<S, 2, bands>{};
         static_assert(std::is_same<decltype(catenae::stage<Stage>(by_type)), Stage&>::value, "the stage itself");
         EXPECT_EQ(static_cast<const void*>(&catenae::stage<Stage>(by_type)),
                   static_cast<const void*>(&catenae::stage<1>(by_type)));
@@ -822,21 +882,22 @@ namespace {
     //
     // @relation(CAT-CROSSOVER-028, scope=function)
     TYPED_TEST(crossover_stage, AChainFindsItAndGivesItADesign) {
-        using sample      = TypeParam;
-        using form        = shape<sample, 2, 3, 4>;
+        using format      = TypeParam;
+        using sample      = storage_t<format>;
+        using form        = shape<format, 2, 3, 4>;
         using moving      = typename form::ramps;
-        const auto first  = filter_of<sample, 3, 4>(layout::wide);
-        const auto second = filter_of<sample, 3, 4>(layout::third);
-        is_found_and_given_a_design<typename form::steps, sample>(first, second);
-        is_found_and_given_a_design<moving, sample>({first, 480}, {second, 480});
-        const std::vector<sample>           in    = noise_of<sample>(2 * 500, 41);
-        auto                                strip = moving(first, 480) | band_sum<sample, 2, 3>{};
+        const auto first  = filter_of<format, 3, 4>(layout::wide);
+        const auto second = filter_of<format, 3, 4>(layout::third);
+        is_found_and_given_a_design<typename form::steps, format>(first, second);
+        is_found_and_given_a_design<moving, format>({first, 480}, {second, 480});
+        const std::vector<sample>           in    = noise_of<format>(2 * 500, 41);
+        auto                                strip = moving(first, 480) | band_sum<format, 2, 3>{};
         catenae::memory_of<decltype(strip)> memory{};
         strip.reset(memory);
         catenae::apply_design<moving>(strip, typename moving::design_type(second, 0));
         std::vector<sample> out(in.size());
         EXPECT_EQ(strip.process(memory, catenae::span<const sample>(in), catenae::span<sample>(out)), in.size() / 2);
-        EXPECT_EQ(differing(out, from_reset(moving(second, 0) | band_sum<sample, 2, 3>{}, in)), 0U);
+        EXPECT_EQ(differing(out, from_reset(moving(second, 0) | band_sum<format, 2, 3>{}, in)), 0U);
     }
 
 
@@ -847,21 +908,27 @@ namespace {
     //
     // @relation(CAT-CROSSOVER-002, scope=function)
     TYPED_TEST(crossover_stage, MeetsTheStageContract) {
-        using sample = TypeParam;
+        using format = TypeParam;
 #if defined(CATENAE_TEST_EMULATED)
-        both_forms_meet_the_contract<sample, 4, 3>(); // a board's image holds the harness's code for each
-        both_forms_meet_the_contract<sample, 8, 2>();
+        both_forms_meet_the_contract<format, 4, 3>(); // a board's image holds the harness's code for each
+        both_forms_meet_the_contract<format, 8, 2>();
 #else
-        both_forms_meet_the_contract<sample, 4, 2, 3, 4, 5, 8, 16>();
-        both_forms_meet_the_contract<sample, 8, 2, 3, 6, 12>();
+        if constexpr (std::is_same<format, q4_27>::value) { // from 7 bands its subtrees are functions
+            both_forms_meet_the_contract<format, 4, 2, 3, 8>();
+            both_forms_meet_the_contract<format, 8, 2, 7>();
+        }
+        else {
+            both_forms_meet_the_contract<format, 4, 2, 3, 4, 5, 8, 16>();
+            both_forms_meet_the_contract<format, 8, 2, 3, 6, 12>();
+        }
 #endif
-        using moving      = crossover<sample, 2, 3>;
-        const auto ramped = catenae::chain(stage_of<moving>({}, 64)) | band_sum<sample, 2, 3>{};
+        using moving      = crossover<format, 2, 3>;
+        const auto ramped = catenae::chain(stage_of<moving>({}, 64)) | band_sum<format, 2, 3>{};
         static_assert(!catenae::stage_traits<decltype(ramped)>::has_exact_latency, "nor is the chain's exact");
         meets_the_contract(ramped, false);
 #if !defined(CATENAE_TEST_EMULATED)
         const auto stepped =
-            catenae::chain(stage_of<crossover<sample, 1, 5, 8, redesign::steps>>()) | band_sum<sample, 1, 5>{};
+            catenae::chain(stage_of<crossover<format, 1, 5, 8, redesign::steps>>()) | band_sum<format, 1, 5>{};
         meets_the_contract(stepped, false);
 #endif
     }
@@ -901,7 +968,7 @@ namespace {
     }
 
     // @relation(CAT-CROSSOVER-047, scope=function)
-    TYPED_TEST(crossover_stage, AValueThatIsNotFiniteStaysUntilAReset) {
+    TYPED_TEST(crossover_stage_floating, AValueThatIsNotFiniteStaysUntilAReset) {
         using sample = TypeParam;
         for (const sample bad : {std::numeric_limits<sample>::quiet_NaN(), std::numeric_limits<sample>::infinity(),
                                  -std::numeric_limits<sample>::infinity()}) {
@@ -920,14 +987,16 @@ namespace {
         using stage = crossover<S, 2, 3, 4, Form>;
         rig<stage> mine(filter_of<S, 3, 4>(layout::wide));
         mine.set(filter_of<S, 3, 4>(layout::third), 100);
-        const std::vector<S>        in(8 * 2, S(0.5));
+        using sample = storage_t<S>;
+        const std::vector<sample>   in(8 * 2, value_of<S>(0.5));
         [[maybe_unused]] const auto is_refused = [&](std::size_t values, catenae::check expected) {
-            std::vector<S>              out(8 * 2 * 3, S(7));
+            std::vector<sample>         out(8 * 2 * 3, value_of<S>(7));
             const typename stage::state before = mine.st;
             catenae::no_workspace       ws{};
-            CATENAE_EXPECT_CHECK(expected, static_cast<void>(mine.stage.run(mine.st, ws, catenae::span<const S>(in),
-                                                                            catenae::span<S>(out.data(), values))));
-            EXPECT_EQ(differing(out, std::vector<S>(out.size(), S(7))), 0U) << "a value was written";
+            CATENAE_EXPECT_CHECK(expected,
+                                 static_cast<void>(mine.stage.run(mine.st, ws, catenae::span<const sample>(in),
+                                                                  catenae::span<sample>(out.data(), values))));
+            EXPECT_EQ(differing(out, std::vector<sample>(out.size(), value_of<S>(7))), 0U) << "a value was written";
             EXPECT_EQ(differing_states<stage>(mine.st, before), 0U) << "the state moved";
         };
         if constexpr (catenae::detail::k_audit_level) {
@@ -943,6 +1012,10 @@ namespace {
                 static_cast<void>(mine.run(in)); // at the boundary level nothing is read
             }
         }
+        else {
+            const catenae_test::flush_to_zero_scope other(CATENAE_FLUSH_TO_ZERO == 0);
+            CATENAE_EXPECT_NO_CHECK(static_cast<void>(mine.run(in))); // integers do not ask
+        }
         CATENAE_EXPECT_NO_CHECK(static_cast<void>(mine.run(in))); // the battery's setting is the build's
     }
 
@@ -957,11 +1030,11 @@ namespace {
 
     // @relation(CAT-BAND-SUM-001, scope=function)
     TYPED_TEST(band_sum_stage, MeetsTheStageContract) {
-        using sample = TypeParam;
-        using stage  = band_sum<sample, 2, 3>;
+        using format = TypeParam;
+        using stage  = band_sum<format, 2, 3>;
         using traits = catenae::stage_traits<stage>;
-        static_assert(std::is_same<typename traits::input_port, catenae::port<sample, 6>>::value, "the bands in");
-        static_assert(std::is_same<typename traits::output_port, catenae::port<sample, 2>>::value, "one port out");
+        static_assert(std::is_same<typename traits::input_port, catenae::port<format, 6>>::value, "the bands in");
+        static_assert(std::is_same<typename traits::output_port, catenae::port<format, 2>>::value, "one port out");
         static_assert(std::is_same<typename stage::workspace, catenae::no_workspace>::value, "no workspace");
         static_assert(traits::rate_ratio == catenae::ratio{1, 1} && traits::input_group == 1, "a frame for a frame");
         static_assert(!traits::is_in_place && traits::rests_at_zero, "not in place, and at rest at zero");
@@ -972,17 +1045,17 @@ namespace {
         EXPECT_EQ(sum.practical_tail_frames(), 0U);
         EXPECT_EQ(bits_of(sum.flush_residue()), bits_of(0.0f));
         meets_the_contract(sum, true);
-        meets_the_contract(band_sum<sample, 1, 2>{}, true);
+        meets_the_contract(band_sum<format, 1, 2>{}, true);
     }
 
     /// One frame through a sum.
     template <typename S, std::size_t Ch, std::size_t Bands>
-    std::array<S, Ch> summed(const std::array<S, Bands * Ch>& bands) {
+    std::array<storage_t<S>, Ch> summed(const std::array<storage_t<S>, Bands * Ch>& bands) {
         const band_sum<S, Ch, Bands>           sum{};
         typename band_sum<S, Ch, Bands>::state st{};
         catenae::no_workspace                  ws{};
-        std::array<S, Ch>                      out{};
-        EXPECT_EQ(sum.run(st, ws, catenae::span<const S>(bands), catenae::span<S>(out)), 1U);
+        std::array<storage_t<S>, Ch>           out{};
+        EXPECT_EQ(sum.run(st, ws, catenae::span<const storage_t<S>>(bands), catenae::span<storage_t<S>>(out)), 1U);
         return out;
     }
 
@@ -990,7 +1063,7 @@ namespace {
     // order rounds otherwise.
     //
     // @relation(CAT-BAND-SUM-002, scope=function)
-    TYPED_TEST(band_sum_stage, IsEveryBandFromTheLowestUp) {
+    TYPED_TEST(band_sum_stage_floating, IsEveryBandFromTheLowestUp) {
         using sample                              = TypeParam;
         const std::vector<sample>              in = {sample(1), sample(100), sample(2),  sample(200),
                                                      sample(4), sample(400), sample(8),  sample(800), // two frames
@@ -1032,17 +1105,18 @@ namespace {
     /// against that crossover's own bands added here.
     template <typename Stage, typename S>
     void adds_the_crossovers_bands(const crossover_design<S, 4, 4>& first, const crossover_design<S, 4, 4>& second) {
-        const std::vector<S>               in = noise_of<S>(2 * 300, 97);
+        using sample                          = storage_t<S>;
+        const std::vector<sample>          in = noise_of<S>(2 * 300, 97);
         rig<Stage>                         alone(first);
         auto                               both = catenae::chain(alone.stage) | band_sum<S, 2, 4>{};
         catenae::memory_of<decltype(both)> memory{};
         both.reset(memory);
-        std::vector<S> out(in.size());
-        EXPECT_EQ(both.process(memory, catenae::span<const S>(in), catenae::span<S>(out)), 300U);
+        std::vector<sample> out(in.size());
+        EXPECT_EQ(both.process(memory, catenae::span<const sample>(in), catenae::span<sample>(out)), 300U);
         EXPECT_EQ(differing(out, sums_of<4, 2>(alone.run(in))), 0U);
         alone.set(second, 200);
         catenae::apply_design<Stage>(both, alone.stage.design());
-        EXPECT_EQ(both.process(memory, catenae::span<const S>(in), catenae::span<S>(out)), 300U);
+        EXPECT_EQ(both.process(memory, catenae::span<const sample>(in), catenae::span<sample>(out)), 300U);
         EXPECT_EQ(differing(out, sums_of<4, 2>(alone.run(in))), 0U) << "through a new design";
         EXPECT_TRUE(same_latency(both.latency(), alone.stage.latency()));
         EXPECT_EQ(both.tail_frames(), alone.stage.tail_frames());
@@ -1051,21 +1125,22 @@ namespace {
 
     // @relation(CAT-BAND-SUM-003, scope=function)
     TYPED_TEST(band_sum_stage, BehindACrossoverIsItsBandsAdded) {
-        using sample      = TypeParam;
-        using form        = shape<sample, 2, 4, 4>;
-        const auto first  = filter_of<sample, 4, 4>(layout::wide);
-        const auto second = filter_of<sample, 4, 4>(layout::third);
-        adds_the_crossovers_bands<typename form::steps, sample>(first, second);
-        adds_the_crossovers_bands<typename form::ramps, sample>(first, second);
+        using format      = TypeParam;
+        using form        = shape<format, 2, 4, 4>;
+        const auto first  = filter_of<format, 4, 4>(layout::wide);
+        const auto second = filter_of<format, 4, 4>(layout::third);
+        adds_the_crossovers_bands<typename form::steps, format>(first, second);
+        adds_the_crossovers_bands<typename form::ramps, format>(first, second);
     }
 
     // @relation(CAT-BAND-SUM-004, scope=function)
     TYPED_TEST(band_sum_stage, AnOutputTooShortIsCaughtAtAudit) {
-        using sample = TypeParam;
-        const std::vector<sample>              in(8 * 2 * 3, sample(0.5));
-        std::vector<sample>                    out(8 * 2, sample(7));
-        const band_sum<sample, 2, 3>           sum{};
-        typename band_sum<sample, 2, 3>::state st{};
+        using format = TypeParam;
+        using sample = storage_t<format>;
+        const std::vector<sample>              in(8 * 2 * 3, value_of<format>(0.5));
+        std::vector<sample>                    out(8 * 2, value_of<format>(7));
+        const band_sum<format, 2, 3>           sum{};
+        typename band_sum<format, 2, 3>::state st{};
         catenae::no_workspace                  ws{};
         if constexpr (catenae::detail::k_audit_level) {
             CATENAE_EXPECT_CHECK(catenae::check::index_out_of_range,
@@ -1074,7 +1149,7 @@ namespace {
         }
         CATENAE_EXPECT_NO_CHECK(
             static_cast<void>(sum.run(st, ws, catenae::span<const sample>(in), catenae::span<sample>(out))));
-        EXPECT_EQ(differing(out, std::vector<sample>(out.size(), sample(1.5))), 0U);
+        EXPECT_EQ(differing(out, std::vector<sample>(out.size(), value_of<format>(1.5))), 0U);
     }
 
     // Bands within full scale sum past it: each at 1 to their count, a crossover's of a square wave to
@@ -1082,35 +1157,37 @@ namespace {
     //
     // @relation(CAT-BAND-SUM-006, scope=function)
     TYPED_TEST(band_sum_stage, MakesNoHeadroom) {
-        using sample    = TypeParam;
-        const auto ones = summed<sample, 1, 6>({sample(1), sample(1), sample(1), sample(1), sample(1), sample(1)});
-        EXPECT_EQ(bits_of(ones[0]), bits_of(sample(6)));
+        using format      = TypeParam;
+        using sample      = storage_t<format>;
+        const sample one  = value_of<format>(1);
+        const auto   ones = summed<format, 1, 6>({one, one, one, one, one, one});
+        EXPECT_EQ(bits_of(ones[0]), bits_of(value_of<format>(6)));
         std::vector<sample> square(4000);
         for (std::size_t f = 0; f < square.size(); ++f) {
-            square[f] = f / 100 % 2 == 0 ? sample(1) : sample(-1);
+            square[f] = f / 100 % 2 == 0 ? value_of<format>(1) : value_of<format>(-1);
         }
-        rig<crossover<sample, 1, 3, 4, redesign::steps>> mine(filter_of<sample, 3, 4>(crossover_spec<sample, 3>{}));
+        rig<crossover<format, 1, 3, 4, redesign::steps>> mine(filter_of<format, 3, 4>(crossover_spec<format, 3>{}));
         std::vector<sample>                              bands = mine.run(square);
         const auto                                       peak  = [&bands] {
-            const band_sum<sample, 1, 3>           sum{};
-            typename band_sum<sample, 1, 3>::state st{};
+            const band_sum<format, 1, 3>           sum{};
+            typename band_sum<format, 1, 3>::state st{};
             catenae::no_workspace                  ws{};
             std::vector<sample>                    out(bands.size() / 3);
             EXPECT_EQ(sum.run(st, ws, catenae::span<const sample>(bands), catenae::span<sample>(out)), out.size());
             double most = 0.0;
             for (const sample v : out) {
-                most = std::max(most, std::fabs(static_cast<double>(v)));
+                most = std::max(most, std::fabs(number_of<format>(v)));
             }
             return most;
         };
         const double unity = peak();
         for (std::size_t i = 0; i < bands.size(); i += 3) {
-            bands[i] *= sample(2); // the lowest band 6 dB up
+            bands[i] = value_of<format>(2.0 * number_of<format>(bands[i])); // the lowest band 6 dB up
         }
         const double raised = peak();
         std::printf("[ crossover ] headroom, %s: a square wave of peak 1 through three bands sums to %.4f, and to %.4f "
                     "with the lowest doubled\n",
-                    name_of<sample>(), unity, raised);
+                    name_of<format>(), unity, raised);
         EXPECT_GT(unity, 1.2);
         EXPECT_GT(raised, unity + 0.5);
     }

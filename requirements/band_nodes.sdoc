@@ -8,11 +8,12 @@ IMPORT_FROM_FILE: catenae.sgra
 
 [TEXT]
 STATEMENT: >>>
-What the sections a split and a band are made of (``include/catenae/detail/band_nodes.h``)
-promise: a state-variable section's nodes, which are ``svf``'s outputs; a first-order section; and,
-for each order from 1 to 16, the constant lists of a two-way split's side and of the all-pass its
-two sides sum to. The numbers quoted are the ones the battery prints on the hosted Linux leg (GCC
-13, glibc), ``build/tests/catenae_tests_crossover --gtest_filter='band_nodes*'``.
+What the sections a split and a band are made of (``include/catenae/detail/band_nodes.h``) promise:
+a state-variable section's nodes, which are ``svf``'s outputs; a first-order section; and, for each
+order from 1 to 16, the constant lists of a two-way split's side and of the all-pass its two sides
+sum to. A promise is of ``float`` and ``double`` where it does not say fixed point. The numbers
+quoted are the ones the battery prints on the hosted Linux leg (GCC 13, glibc),
+``build/tests/catenae_tests_crossover --gtest_filter='band_nodes*'``.
 <<<
 
 [REQUIREMENT]
@@ -144,4 +145,25 @@ low-pass section's low node an infinity.
 RATIONALE: >>>
 ``svf`` multiplies every node by its mix, and an infinity by a mix of zero is a NaN; a node is taken
 with no mix. So ``svf`` is no oracle for a node past a non-finite input.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-NODES-009
+TITLE: A section in fixed point
+KIND: Promise
+WHEN: >>>
+A second-order section of Q5.26 words ``g`` and ``k`` and the Q1.30 ``a1`` and ``a2`` derived from
+them runs a frame of an integer input ``x`` of 64 bits, its two values of memory s1 and s2 within
+180 of the format's full scales, 2^55, and ``x`` within 64.
+<<<
+THEN: >>>
+``v1`` is ``a1 s1 + a2 (x - s2)`` and ``v2`` is ``s2 + g v1``, each summed exactly and rounded once,
+half up; the memory is ``2 v1 - s1`` and ``2 v2 - s2``, each held at 180 full scales; the low node
+is ``v2``, the high node ``x - k v1 - v2`` and the all-pass ``x - 2 k v1``, each summed exactly,
+rounded once, half up, and held at 64 full scales. No memory and no input within those limits takes
+``v2`` past 64 bits.
+<<<
+RATIONALE: >>>
+A value held keeps its sign, where one that wrapped would not, so what passes a limit is a limited
+signal and not a new one.
 <<<

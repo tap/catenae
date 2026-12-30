@@ -37,8 +37,7 @@ coefficients.
 
 ## What it costs on the target
 
-The example's program does what the class does: half the input added to the bus's
-output, and a jump to new crossovers.
+The example's program does what the class does.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -59,20 +58,25 @@ half inside, the bands at a half, a half and two:
   -2.4988 dB at 30 Hz, -2.4680 dB at 1000 Hz, +3.5193 dB at 16000 Hz
 a 1 kHz sine's largest step from a frame to the next: 0.1306 at rest, 0.1355 as the crossovers
   ramp from 250 Hz and 4 kHz to 1.5 and 8, 0.2722 as they jump there
+in fixed point, at half, one and twice their level:
+  -6.0188 dB at 30 Hz, +0.0140 dB at 1000 Hz, +6.0181 dB at 16000 Hz
+in fixed point, half a second of noise: checksum 8114258c1eaa1115, every target's
+  the last word that is not 0 comes 763 frames into the silence, of an exact tail of 1899
+in fixed point, every band at unity:
+  -0.0000 dB at 30 Hz, -0.0000 dB at 236 Hz, +0.0000 dB at 1000 Hz, +0.0000 dB at 4226 Hz, +0.0000 dB at 16000 Hz
 CATENAE_EXAMPLE_DONE ok=1
 ```
 
 - **The input beside the bands cancels.** With every band at unity the sum has the
-  input's level and not its phase: at 236 Hz and 4,226 Hz it is half a turn away, the
-  input inverted, and half the input beside half the bus is 72.4 and 77.2 dB down.
+  input's level and not its phase: at 236 Hz and 4,226 Hz it is half a turn away, and
+  half the input beside half the bus is 72.4 and 77.2 dB down.
 
   ![Half the input beside the bus cancels beside each crossover; half inside each band is flat.](figures/three_bands/dry.svg)
 
 - **New coefficients over old memory click.** A full-scale sine of 1 kHz changes by at
-  most 0.1308 from one frame to the next (0.1306 in the example, sampled elsewhere in
-  the period). The notebook moves the crossovers to 1,500 Hz and 8 kHz at each of 48
-  places in the period: by a step the largest change is 0.2345 to 0.3848, and the
-  example's jump, 0.2722, lies between.
+  most 0.1308 a frame, 0.1306 as the example samples it. The notebook moves the
+  crossovers to 1,500 Hz and 8 kHz at each of 48 places in the period: by a step the
+  largest change is 0.2345 to 0.3848, and the example's jump, 0.2722, lies between.
 
   ![A 1 kHz sine as the crossovers move: a step leaps, a ramp of 480 frames goes on as a sine.](figures/three_bands/move.svg)
 
@@ -106,18 +110,14 @@ through one all-pass. In `float` the example's is within 0.001 dB of flat from 2
 
 ![Three bands, each 6 dB down where it meets the next, their sum flat, the bus rising without a dip.](figures/three_bands/bands.svg)
 
-With a gain in each band the sum stays between the gains: the example's bus never falls
-as the frequency rises.
-
 ### A stage in each band
 
 `multiband_of(crossover, stages...)` makes a chain of three stages: the crossover,
 `each_band<Stages...>`, and `band_sum`.
 
 `each_band` runs its first stage on the first band's channels, its second on the next.
-It works a chunk at a time and in it a band at a time, through one buffer that the bands
-take in turn, which does not grow with the count of bands. Its workspace holds that and
-each band's own.
+It works a chunk at a time and in it a band at a time, through one buffer whatever the
+count of bands.
 
 It aligns the bands by their types, as [`parallel`](rate_and_latency.md) aligns its
 arms: a band ahead of the latest waits for the difference. So the bands run at one
@@ -127,8 +127,7 @@ filter among them: `multiband_of<align::by_caller>(...)` holds no band back, and
 caller places a `delay`.
 
 The maker holds each band to the crossover's channels, format and layout: a chain's
-joint compares two counts of channels, and would pass bands of 1, 2 and 3 channels for
-three stereo ones.
+joint, comparing totals, would pass bands of 1, 2 and 3 channels for three stereo ones.
 
 ### Finding a band again
 
@@ -142,9 +141,9 @@ A band is itself a chain: its level is its stage 1's second arm, and its dry sha
 last mix.
 
 `from_spec()` takes the crossovers in cycles per sample, ascending, each at most 0.49,
-and returns a design or a status. Here one thread does both. A control thread that moves
-the crossovers calls `from_spec()` itself and posts the design through a mailbox
-([Threads and clocks](threads_and_clocks.md)); the audio thread sets it between calls.
+and returns a design or a status. Here one thread does both; a control thread would call
+it and post the design through a mailbox ([Threads and clocks](threads_and_clocks.md)),
+the audio thread setting it between calls.
 
 ### The dry signal goes inside
 
@@ -166,10 +165,7 @@ outside the bus.
 
 Half dry at unity, the response is within 0.001 dB of flat. A band at a level of g with
 a dry share of d is the band at d + (1 − d) g: a half, a half and two, half dry, are
-0.75, 0.75 and 1.5, and the example reads -2.50, -2.47 and +3.52 dB; at 1 kHz the bands
-beside it add 0.03 dB.
-
-A dry signal may also be the bands' plain sum, and never the input.
+0.75, 0.75 and 1.5, and the example reads -2.50, -2.47 and +3.52 dB.
 
 ### Moving the crossovers
 
@@ -196,8 +192,7 @@ The largest change under the notebook's sine:
 The move from 20 kHz, 10.32 full scales by a step, comes to 5.00 over 64 frames and 4.78
 over 480, each under its own worst input. At rest at the new frequencies the most any
 input makes is 4.72. For loudness the card gives the lengths: with more than two bands,
-480 frames from any crossover above 10 kHz at 48 kHz, and 64 from lower. Against the
-click, the table shows what longer buys.
+480 frames from any crossover above 10 kHz at 48 kHz, and 64 from lower.
 
 At rest the moving form is the static form, `redesign::steps`, bit for bit with
 contraction off. The static form does not look for a new design in a call, and rests at
@@ -214,24 +209,52 @@ redesign::steps>`.
 {{#include ../../examples/three_bands.cpp:callback}}
 ```
 
-The design starts from a table in ROM, so `example::three_bands` is a constant. `s_bus`
-is its copy in RAM, which the host changes.
+`example::three_bands` is a constant, its design a table in ROM; `s_bus` is its copy in
+RAM, which the host changes.
+
+### In fixed point
+
+```cpp
+{{#include ../../examples/three_bands.h:fixed}}
+```
+
+The bus with no dry signal runs in Q4.27, which reaches 16 full scales. In q15 or q31 a crossover
+does not compile, since bands within full scale sum past it: a q31 chain converts before
+the crossover and back after the sum. The convert is stage 0, so the holder is stage 2.
+
+```cpp
+{{#include ../../examples/three_bands.cpp:fixed_memory}}
+```
+
+```cpp
+{{#include ../../examples/three_bands.cpp:fixed_callback}}
+```
+
+A section's memory is 64-bit integers: a 20 Hz tone at -100 dBFS on a constant of 0.5
+comes through `float`'s bands 3.04 dB low and Q4.27's within 0.005 dB.
+
+![A quiet tone on a constant: whole in Q4.27, fading in float.](figures/three_bands/quiet.svg)
+
+A move is ramped over 480 frames: a step from 23,520 Hz, the highest a designer
+takes, can hold a band at 16 for 5 frames; the ramp, none.
 
 ### What it costs
 
 The ratchet runs four stereo bands of order 4 in buffers of 64. On the Cortex-M33 a
 frame costs 253.2 instructions in the static form, 253.7 in the moving form at rest and
-362.3 while it ramps. The band sum behind the static form makes it 273.2. Over a
-crossover of five bands, the holder, five gains and the sum add 138.8 instructions a
-frame. The designer's largest of twelve designs, of two to five bands, is 45,256
-instructions; more bands cost more.
+362.3 while it ramps. Over a crossover of five bands, the holder, five gains and the sum
+add 138.8.
+
+In Q4.27 the four bands cost 4,189.0 at rest, 16.5 times `float`'s, and 4,621.5
+ramping; on the Cortex-M4 with no floating-point unit, 4,098.0 at rest, a third of
+`float`'s.
 
 The size probe holds a static multiband of three stereo bands with a gain in each. On
 the M33 its configuration is 72 bytes, its state 176 and its workspace 2,572. A call is
-1,316 bytes of code and takes 108 bytes of stack. The example's bus, with its moving
-crossover and its mixes, is larger. The crossover's numbers are [bench run
-52453364036](https://github.com/tap/catenae/actions/runs/52453364036)'s and the holder's
-[bench run 52512098913](https://github.com/tap/catenae/actions/runs/52512098913)'s
+1,316 bytes of code and 108 of stack. The numbers are bench runs
+[52453364036](https://github.com/tap/catenae/actions/runs/52453364036)'s in `float`,
+[52806836737](https://github.com/tap/catenae/actions/runs/52806836737)'s in Q4.27 and
+[52512098913](https://github.com/tap/catenae/actions/runs/52512098913)'s for the holder
 (`bench/README.md`).
 
 ### What was given up
@@ -244,22 +267,21 @@ not exact, so `parallel` will not line the bus up with another path by its type.
 ![The bands at order 8 fall twice as steeply as at order 4, and the sum's delay is longer.](figures/three_bands/orders.svg)
 
 **Peaks rise.** An all-pass moves a waveform's parts apart in time: hence the example's
-4.72 full scales at rest. A converter that follows needs the headroom.
+4.72 full scales at rest. The convert back to q31 clips them: at unity, a full-scale
+square wave of 100 Hz in 60.4 % of its frames.
 
-**A ramp is not always the gentler.** It passes every frequency between the old
-crossover and the new. Two bands of order 8 swept from 8 kHz to 200 Hz past a 1 kHz
-sine: the sum comes to 2.25 full scales after a step and 2.61 over 480 frames. At order
-4 the ramp is the gentler (CAT-CROSSOVER-038).
+**A ramp is not always the gentler.** It passes every frequency between. Two bands of
+order 8 moved from 8 kHz to 200 Hz past a 1 kHz sine sum to 2.25 full scales after a
+step and 2.61 over 480 frames (CAT-CROSSOVER-038).
 
-**No bound is claimed of a move.** The figures in `requirements/crossover.sdoc` are the
-most a search met. With more bands a step is louder: at ten of order 4, from 0.49, 594.8
-full scales (CAT-CROSSOVER-037).
+**No bound is claimed of a move.** The requirements' figures are the most a search met:
+ten bands of order 4 stepped from 0.49 reach 594.8 full scales (CAT-CROSSOVER-037).
 
 **One count of frames serves every crossover.** Moving one starts the others' ramps
 again.
 
-**`float` and `double` alone.** Orders 4 and 8, and 2 to 16 bands, in a design of at
-most 512 bytes.
+**`float`, `double` and Q4.27 alone.** Orders 4 and 8, and 2 to 16 bands, in a design
+of at most 512 bytes.
 
 The cards are on the pages of [`crossover.h`](api/crossover_8h.html),
 [`each_band.h`](api/each__band_8h.html) and [`multiband.h`](api/multiband_8h.html), the

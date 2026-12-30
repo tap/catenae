@@ -1,0 +1,25 @@
+The closed forms in float over layouts drawn log-evenly: the most the roundings can hold a band at and the most the memory leaves it, in the
+sample's last bit; how many designs pass half of it; the longest exact tail; how far float's is from double's
+order bands   made    roundings       left     past   longest tail      apart
+LR12      2   3006          4.47     0.0139      304         321142    2.4e-05   lowest 0.0001, highest 0.0001
+LR12      4   3005          46.6     0.0383     1025         547125    1.5e-04   lowest 0.0001, highest 0.0001
+LR12     10    505      2.12e+03      0.108      412        1206957    2.5e-04   lowest 0.0001, highest 0.0001
+LR12     16    504      3.61e+03       0.17      424        1745127    1.2e-04   lowest 0.0001, highest 0.0001
+the memory put at random within its limit and then silence: frames until every band is 0 for good
+order bands  corners                    the exact tail     the last not 0   the largest after the tail
+LR12      2  100 Hz                             15417               9397              0
+LR12      2  4.8 Hz                            321142             195184              0
+LR12      2  20 Hz                              77076              47262              0
+LR12      2  1 kHz                               1547                954              0
+LR12      2  10 kHz                               203                125              0
+LR12      2  23.52 kHz                           3214               1754              0
+LR12      4  100 Hz to 10 kHz                   22227               9397              0
+LR12      4  4.8 Hz up, thirds                 490372             213349              0
+LR12      4  4.8 Hz to 23.52 kHz               487093             196635              0
+LR12      4  crowded at 4.8 Hz                 547125             265037              0
+LR12      4  20 to 23.52 kHz                     4946               1786              0
+LR12     10  100 Hz to 10 kHz                   40519               9731              0
+LR12     10  4.8 Hz up, thirds                 914366             232803              0
+LR12     10  4.8 Hz to 23.52 kHz               867120             195755              0
+LR12     10  crowded at 4.8 Hz                1206957             424022              0
+LR12     10  20 to 23.52 kHz                     9451               1981              0

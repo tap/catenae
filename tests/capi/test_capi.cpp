@@ -35,9 +35,11 @@
 #include "catenae/frame_clock.h"
 #include "catenae/midi.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 #include "catenae/play.h"
 #include "catenae/queue.h"
 #include "catenae/redesign.h"
+#include "catenae/sample_format.h"
 #include "catenae/svf.h"
 #include "catenae/svf_design.h"
 #include "catenae/tap.h"
@@ -1069,6 +1071,76 @@ namespace {
         }
     }
 
+    // The bus of a q31 programme is the example's, bit for bit, where a host moves its crossovers and its
+    // levels between calls and the state runs on; and what its designer refuses, a level that is not
+    // finite and one that Q4.27 does not hold change nothing.
+    //
+    // @relation(CAT-CAPI-006, scope=function)
+    TEST(capi, TheThreeBandsOfAQ31ProgrammeAreTheirChainBitForBit) {
+        const flushing_as_built flushing;
+        entry_memory            bus(catenae_c_three_bands_q31_layout);
+        const auto&             l = bus.l;
+        // The crossovers and the levels.
+        using numbers   = std::array<double, 5>;
+        const auto make = [&bus, &l](const numbers& n) {
+            return catenae_c_three_bands_q31_make(bus.configuration->get(), l.configuration_size, n[0], n[1], n[2],
+                                                  n[3], n[4], 64u);
+        };
+        ASSERT_EQ(catenae_c_three_bands_q31_configuration_copy(bus.configuration->get(), l.configuration_size),
+                  CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_three_bands_q31_init(bus.configuration->get(), l.configuration_size, bus.state->get(),
+                                                 l.state_size),
+                  CATENAE_C_OK);
+        auto chain = example::three_bands_q31;
+        auto mem   = std::make_unique<catenae::memory_of<decltype(chain)>>();
+        chain.reset(mem->state);
+        std::uint32_t seed = 71;
+        for (int call = 0; call < 100; ++call) {
+            if (call == 20) {
+                ASSERT_TRUE(example::set_crossovers(chain, 200.0f, 3000.0f, 64));
+                example::set_level<example::low>(chain, 67108864);   // 0.5, 2^27 being 1
+                example::set_level<example::mid>(chain, 100663296);  // 0.75
+                example::set_level<example::high>(chain, 167772160); // 1.25
+                // The corners as the example divides them, in float.
+                ASSERT_EQ(make({{static_cast<double>(200.0f / 48000.0f), static_cast<double>(3000.0f / 48000.0f), 0.5,
+                                 0.75, 1.25}}),
+                          CATENAE_C_OK);
+            }
+            if (call == 60) {
+                EXPECT_EQ(make({{0.1, 0.05, 1.0, 1.0, 1.0}}), CATENAE_C_INVALID_ARGUMENT);
+                EXPECT_EQ(make({{0.1, 0.495, 1.0, 1.0, 1.0}}), CATENAE_C_OUT_OF_RANGE);
+                constexpr double infinity = std::numeric_limits<double>::infinity();
+                for (std::size_t place = 2; place < 5; ++place) {
+                    numbers n = {{0.1, 0.2, 1.0, 1.0, 1.0}};
+                    for (const double v : {std::numeric_limits<double>::quiet_NaN(), infinity, -infinity}) {
+                        n[place] = v;
+                        EXPECT_EQ(make(n), CATENAE_C_INVALID_ARGUMENT) << v << " in place " << place;
+                    }
+                    for (const double v : {16.0, -16.0, 1e39}) {
+                        n[place] = v;
+                        EXPECT_EQ(make(n), CATENAE_C_OUT_OF_RANGE) << v << " in place " << place;
+                    }
+                }
+            }
+            const std::vector<float>  samples = noise(2 * 64, seed);
+            std::vector<std::int32_t> in(samples.size());
+            std::transform(samples.begin(), samples.end(), in.begin(), [](float v) {
+                return catenae::round_sat<std::int32_t>(static_cast<double>(v) * 2147483648.0); // q31's
+            });
+            std::vector<std::int32_t> want(in.size());
+            std::vector<std::int32_t> got(in.size());
+            std::size_t               written = 0;
+            ASSERT_EQ(chain.process(*mem, in, want), 64u);
+            ASSERT_EQ(catenae_c_three_bands_q31_process(bus.configuration->get(), l.configuration_size,
+                                                        bus.state->get(), l.state_size, bus.workspace->get(),
+                                                        l.workspace_size, in.data(), in.size(), got.data(), got.size(),
+                                                        &written),
+                      CATENAE_C_OK);
+            ASSERT_EQ(written, got.size());
+            ASSERT_EQ(got, want) << call;
+        }
+    }
+
     /// The functions of a row that is a crossover alone, its input and output of type V.
     template <typename V>
     struct split_row {
@@ -1078,6 +1150,17 @@ namespace {
         catenae_c_status (*process)(const void*, std::size_t, void*, std::size_t, void*, std::size_t, const V*,
                                     std::size_t, V*, std::size_t, std::size_t*);
     };
+
+    /// A float sample as V's: itself, or in Q4.27 its nearest word.
+    template <typename V>
+    V sample_as(float v) {
+        if constexpr (std::is_same<V, std::int32_t>::value) {
+            return catenae::round_sat<std::int32_t>(static_cast<double>(v) * 134217728.0); // 2^27 is 1
+        }
+        else {
+            return static_cast<V>(v);
+        }
+    }
 
     /// Runs a row beside the chain that is `first`, the crossover the row ships, in calls of 37
     /// frames, and gives both a new design between two of them: `next` the chain, `make` the row.
@@ -1099,10 +1182,11 @@ namespace {
                 EXPECT_EQ(make(m.configuration->get(), l.configuration_size, 0.1, 0.05), CATENAE_C_INVALID_ARGUMENT);
             }
             const std::vector<float> samples = noise(frames, seed);
-            const std::vector<V>     in(samples.begin(), samples.end());
-            std::vector<V>           want(3 * frames);
-            std::vector<V>           got(3 * frames);
-            std::size_t              written = 0;
+            std::vector<V>           in(frames);
+            std::transform(samples.begin(), samples.end(), in.begin(), sample_as<V>);
+            std::vector<V> want(3 * frames);
+            std::vector<V> got(3 * frames);
+            std::size_t    written = 0;
             ASSERT_EQ(chain.process(mem, in, want), frames);
             ASSERT_EQ(row.process(m.configuration->get(), l.configuration_size, m.state->get(), l.state_size,
                                   m.workspace->get(), l.workspace_size, in.data(), in.size(), got.data(), got.size(),
@@ -1153,6 +1237,24 @@ namespace {
                                            [](void* c, std::size_t size, double lo, double hi) {
                                                return catenae_c_split_steps_make(c, size, lo, hi);
                                            });
+        using lr4_q4_27   = catenae::crossover<catenae::q4_27, 1, 3, 4>;
+        using steps_q4_27 = catenae::crossover<catenae::q4_27, 1, 3, 4, catenae::redesign::steps>;
+        constexpr catenae::crossover_spec<catenae::q4_27, 3> first_fixed{first.frequency};
+        constexpr catenae::crossover_spec<catenae::q4_27, 3> next_fixed{next.frequency};
+        expect_its_crossover<lr4_q4_27, std::int32_t>(
+            {catenae_c_split_lr4_q4_27_layout, catenae_c_split_lr4_q4_27_configuration_copy,
+             catenae_c_split_lr4_q4_27_init, catenae_c_split_lr4_q4_27_process},
+            *lr4_q4_27::from_spec(first_fixed, 480), *lr4_q4_27::from_spec(next_fixed, 100),
+            [](void* c, std::size_t size, double lo, double hi) {
+                return catenae_c_split_lr4_q4_27_make(c, size, lo, hi, 100u);
+            });
+        expect_its_crossover<steps_q4_27, std::int32_t>(
+            {catenae_c_split_steps_q4_27_layout, catenae_c_split_steps_q4_27_configuration_copy,
+             catenae_c_split_steps_q4_27_init, catenae_c_split_steps_q4_27_process},
+            *steps_q4_27::from_spec(first_fixed), *steps_q4_27::from_spec(next_fixed),
+            [](void* c, std::size_t size, double lo, double hi) {
+                return catenae_c_split_steps_q4_27_make(c, size, lo, hi);
+            });
     }
 
     /// An analyzer's or a bank's row: its functions, `Values` floats a frame out.

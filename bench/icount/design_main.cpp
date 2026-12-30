@@ -50,6 +50,8 @@
 //                                                 4 and of three of order 8, the lowest crossover
 //                                                 at 0.001, 0.05 and 0.2 and each other 4, 2 and
 //                                                 1.25 times the one below it
+//   catenae_icount_callmax_design_crossover_q4_27 the same in Q4.27, whose designer works in float
+//                                                 and derives a1 and a2 in integers
 //   catenae_icount_callmax_design_filter_bank     CATENAE_DESIGN_FILTER_BANK=1: filter_bank_design's
 //                                                 from_spec() of the standard's ten octave bands and
 //                                                 of its 31 third-octaves at 48 kHz, by their edges,
@@ -233,8 +235,11 @@ namespace {
             s_ok = false;
             return hash;
         }
-        const double first = static_cast<double>(made->g()[0]);
-        s_ok               = s_ok && first > g * (1.0 - 1e-5) && first < g * (1.0 + 1e-5);
+        double first = static_cast<double>(made->g()[0]);
+        if constexpr (catenae::format_traits<design_format>::is_fixed_point) {
+            first /= 67108864.0; // Q5.26
+        }
+        s_ok = s_ok && first > g * (1.0 - 1e-5) && first < g * (1.0 + 1e-5);
         return fold(hash, *made);
     }
 #elif CATENAE_DESIGN_FILTER_BANK

@@ -20,6 +20,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -39,6 +40,7 @@ namespace crossover_support {
     using catenae::crossover_spec;
     using catenae::ramped_crossover_design;
     using catenae::redesign;
+    using catenae::storage_t;
 
     // --- Where a test runs, and what it prints ---------------------------------------------------
 
@@ -61,7 +63,7 @@ namespace crossover_support {
 
     template <typename S>
     const char* name_of() {
-        return std::is_same<S, float>::value ? "float" : "double";
+        return std::is_same<S, float>::value ? "float" : (std::is_same<S, double>::value ? "double" : "q4_27");
     }
 
     inline const char* name_of(redesign form) {
@@ -82,12 +84,41 @@ namespace crossover_support {
         return static_cast<double>(residue);
     }
 
+    // --- A format's values -----------------------------------------------------------------------
+
+    /// `x` as a sample of S: a cast, or in Q4.27 the integer nearest it, held to the format.
+    template <typename S>
+    storage_t<S> value_of(double x) {
+        if constexpr (catenae::format_traits<S>::is_fixed_point) {
+            const double raw = std::floor(x * 134217728.0 + 0.5);
+            return static_cast<storage_t<S>>(std::min(std::max(raw, -2147483648.0), 2147483647.0));
+        }
+        else {
+            return static_cast<S>(x);
+        }
+    }
+
+    /// What a sample of S stands for, exactly.
+    template <typename S>
+    double number_of(storage_t<S> v) {
+        return catenae::format_traits<S>::is_fixed_point ? static_cast<double>(v) / 134217728.0
+                                                         : static_cast<double>(v);
+    }
+
+    /// What a word of a design in S stands for, a `g`: itself, or a Q5.26 integer's number.
+    template <typename S, typename W>
+    long double word_of(W word) {
+        return catenae::format_traits<S>::is_fixed_point ? static_cast<long double>(word) / 67108864.0L
+                                                         : static_cast<long double>(word);
+    }
+
     // --- Shapes and layouts ----------------------------------------------------------------------
 
     /// One shape of crossover, for a typed test: its two stages and their designs.
     template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order>
     struct shape {
-        using sample = S;                                               ///< the sample type
+        using format = S;                                               ///< the format
+        using sample = storage_t<S>;                                    ///< its values
         using filter = crossover_design<S, Bands, Order>;               ///< the static form's design
         using ramped = ramped_crossover_design<S, Bands, Order>;        ///< the moving form's
         using steps  = crossover<S, Ch, Bands, Order, redesign::steps>; ///< the static form
@@ -163,13 +194,13 @@ namespace crossover_support {
         return out;
     }
 
-    /// The spec whose corners are these, in hertz at 48 kHz, each rounded to S.
+    /// The spec whose corners are these, in hertz at 48 kHz, each rounded to the type a spec of S is in.
     template <typename S, std::size_t Bands>
     crossover_spec<S, Bands> spec_of(const std::vector<double>& hertz) {
         crossover_spec<S, Bands> spec{};
         EXPECT_EQ(hertz.size(), Bands - 1);
         for (std::size_t i = 0; i < Bands - 1 && i < hertz.size(); ++i) {
-            spec.frequency[i] = static_cast<S>(hertz[i] / rate);
+            spec.frequency[i] = static_cast<typename crossover_spec<S, Bands>::real>(hertz[i] / rate);
         }
         return spec;
     }
@@ -281,7 +312,10 @@ namespace crossover_support {
     std::size_t differing_states(const typename Stage::state& a, const typename Stage::state& b) {
         std::size_t out = differing(a.ic, b.ic);
         if constexpr (shape_of<Stage>::form == redesign::ramps) {
-            out += differing(a.goal, b.goal) + differing(a.step, b.step) + differing(a.floor, b.floor);
+            out += differing(a.goal, b.goal) + differing(a.step, b.step);
+            if constexpr (!catenae::format_traits<typename shape_of<Stage>::format>::is_fixed_point) {
+                out += differing(a.floor, b.floor); // a fixed ramp stays between its ends, and holds none
+            }
             out += a.remaining != b.remaining ? std::size_t{1} : std::size_t{0};
         }
         return out;
@@ -309,11 +343,11 @@ namespace crossover_support {
 
     /// `values` values of `noise` within `peak`: a value for each channel of a frame.
     template <typename S>
-    std::vector<S> noise_of(std::size_t values, std::uint32_t seed, double peak = 0.5) {
-        noise          source(seed);
-        std::vector<S> out(values);
-        for (S& v : out) {
-            v = static_cast<S>(peak * source.next());
+    std::vector<storage_t<S>> noise_of(std::size_t values, std::uint32_t seed, double peak = 0.5) {
+        noise                     source(seed);
+        std::vector<storage_t<S>> out(values);
+        for (storage_t<S>& v : out) {
+            v = value_of<S>(peak * source.next());
         }
         return out;
     }
@@ -323,6 +357,7 @@ namespace crossover_support {
     /// A crossover of either form with its state, reset at construction.
     template <typename Stage>
     struct rig {
+        using format = typename shape_of<Stage>::format;
         using sample = typename shape_of<Stage>::sample;
         using filter = typename shape_of<Stage>::filter;
 
@@ -395,21 +430,30 @@ namespace crossover_support {
         /// What an impulse of 1 on every channel gives from here, `frames` frames of the output.
         std::vector<sample> impulse(std::size_t frames) {
             std::vector<sample> in(frames * ch, sample{0});
-            std::fill(in.begin(), in.begin() + static_cast<std::ptrdiff_t>(frames == 0 ? 0 : ch), sample{1});
+            std::fill(in.begin(), in.begin() + static_cast<std::ptrdiff_t>(frames == 0 ? 0 : ch),
+                      value_of<format>(1.0));
             return run(in);
         }
     };
 
 
     /// Channel `c` of the bands' plain sum of one frame of a crossover's output, added from band 0 up as
-    /// `band_sum` adds them.
+    /// `band_sum` adds them: in Q4.27 exactly, and held to the format once.
     template <std::size_t Bands, std::size_t Ch = 1, typename S>
     S sum_of(const S* frame, std::size_t c = 0) {
-        S sum = frame[c];
+        using wide = std::conditional_t<std::is_integral<S>::value, std::int64_t, S>;
+        wide sum   = frame[c];
         for (std::size_t b = 1; b < Bands; ++b) {
             sum += frame[b * Ch + c];
         }
-        return sum;
+        if constexpr (std::is_integral<S>::value) {
+            const std::int64_t least = std::numeric_limits<S>::min();
+            const std::int64_t most  = std::numeric_limits<S>::max();
+            return static_cast<S>(std::min(std::max(sum, least), most));
+        }
+        else {
+            return sum;
+        }
     }
 
     /// Every frame's sum, channel by channel.
@@ -443,8 +487,8 @@ namespace crossover_support {
         template <typename S, std::size_t Bands, std::size_t Order>
         explicit closed_form(const crossover_design<S, Bands, Order>& design)
         : m_order(Order) {
-            for (const S g : design.g()) {
-                m_g.push_back(static_cast<long double>(g));
+            for (const auto g : design.g()) {
+                m_g.push_back(word_of<S>(g));
             }
         }
 
@@ -544,8 +588,8 @@ namespace crossover_support {
                                                            std::size_t settle, std::size_t measure) {
         constexpr std::size_t                               buffer = 512;
         rig<crossover<S, 1, Bands, Order, redesign::steps>> mine(design);
-        std::vector<S>                                      in(buffer);
-        std::vector<S>                                      out(buffer * Bands);
+        std::vector<storage_t<S>>                           in(buffer);
+        std::vector<storage_t<S>>                           out(buffer * Bands);
         std::vector<double>                                 sine(buffer);
         std::vector<double>                                 cosine(buffer);
         std::array<double, Bands + 2>                       ys{}; // each band, the sum and the input by the sine
@@ -561,14 +605,14 @@ namespace crossover_support {
                 const double phase = 2.0 * pi * (turns - std::floor(turns));
                 sine[i]            = std::sin(phase);
                 cosine[i]          = std::cos(phase);
-                in[i]              = static_cast<S>(0.5 * sine[i]);
+                in[i]              = value_of<S>(0.5 * sine[i]);
             }
             mine.run(in.data(), n, out.data());
             for (std::size_t i = at < settle ? std::min(settle - at, n) : 0; i < n; ++i) {
-                const S* const frame = out.data() + i * Bands;
-                const auto     take  = [&](std::size_t j, S value) {
-                    ys[j] += static_cast<double>(value) * sine[i];
-                    yc[j] += static_cast<double>(value) * cosine[i];
+                const storage_t<S>* const frame = out.data() + i * Bands;
+                const auto                take  = [&](std::size_t j, storage_t<S> value) {
+                    ys[j] += number_of<S>(value) * sine[i];
+                    yc[j] += number_of<S>(value) * cosine[i];
                 };
                 for (std::size_t b = 0; b < Bands; ++b) {
                     take(b, frame[b]);
@@ -703,7 +747,7 @@ namespace crossover_support {
     void crossover_meets_the_contract() {
         using form = shape_of<Stage>;
         SCOPED_TRACE(::testing::Message()
-                     << name_of<typename form::sample>() << ", " << name_of(form::form) << ", " << form::ch
+                     << name_of<typename form::format>() << ", " << name_of(form::form) << ", " << form::ch
                      << " channels, " << form::bands << " bands, order " << form::order);
         meets_the_contract(stage_of<Stage>(), false);
     }

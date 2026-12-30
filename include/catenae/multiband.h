@@ -30,7 +30,7 @@
 /// | First part | a stage of `splits_into_bands<T>` bands: a `crossover`, one with a name, or an outside one |
 /// | Bands      | one stage each, from the lowest up, each of the crossover's channels, format and layout |
 /// | Is         | a chain: its calls, state, workspace, latency and tails are the chain's                 |
-/// | Formats    | float and double, as `crossover` and `band_sum` have                                    |
+/// | Formats    | float, double and q4_27, as `crossover` and `band_sum` have                             |
 /// | Limits     | the input beside it nulls; bands not aligned sum as they arrive; the chain written out  |
 /// |            | checks the total of the channels alone                                                  |
 ///
@@ -57,7 +57,7 @@ namespace detail {
 
     /// Whether `T` may be a multiband's first part: a stage that says it writes two bands or more of
     /// its input's channels side by side, whose widths agree with it, and whose bands `band_sum`
-    /// takes: interleaved, in its input's format, `float` or `double`. A stage that says nothing has
+    /// takes: interleaved, in its input's format, one `band_sum` has. A stage that says nothing has
     /// 0 bands.
     template <typename T>
     constexpr bool is_split() noexcept {
@@ -69,12 +69,30 @@ namespace detail {
                           == splits_into_bands<T>::value * k_audio_channels<typename T::input_port>
                    && out::k_arrangement == layout::interleaved
                    && std::is_same<typename in::format, typename out::format>::value
-                   && std::is_floating_point<typename out::format>::value;
+                   && band_sum_has_format<typename out::format>();
         }
         else {
             return false;
         }
     }
+
+    /// Whether `T` is a crossover of the library's that its own assertions refuse, for its format, its
+    /// channels or its bands. Reading it completes `T`, so they are printed, and a multiband adds nothing.
+    template <typename T>
+    struct is_refused_crossover : std::false_type {};
+
+    template <typename T>
+    struct is_refused_crossover<const T> : is_refused_crossover<T> {};
+
+    template <typename Name, typename Stage>
+    struct is_refused_crossover<named<Name, Stage>> : is_refused_crossover<Stage> {};
+
+    template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order, redesign Redesign>
+    struct is_refused_crossover<crossover<S, Ch, Bands, Order, Redesign>>
+    : std::bool_constant<(!crossover_has_format<S>() || Ch == 0 || Bands < k_crossover_min_bands
+                          || k_crossover_max_bands < Bands)> {
+        static_assert(sizeof(crossover<S, Ch, Bands, Order, Redesign>) >= 1, "catenae: the crossover is complete");
+    };
 
     /// Whether a band reads and writes what the crossover does: its sample format, and its layout.
     template <typename Crossover, typename Stage>
@@ -95,6 +113,7 @@ namespace detail {
     /// Why a multiband is refused, in the order it is asked.
     enum class multiband_refusal : std::uint8_t {
         none,
+        said, // by the crossover itself
         crossover,
         count,
         stage,
@@ -112,7 +131,10 @@ namespace detail {
 
     template <align Align, typename Crossover, typename... Stages>
     constexpr multiband_refusal refusal_of() noexcept {
-        if constexpr (!is_split<Crossover>()) {
+        if constexpr (is_refused_crossover<Crossover>::value) {
+            return multiband_refusal::said;
+        }
+        else if constexpr (!is_split<Crossover>()) {
             return multiband_refusal::crossover;
         }
         else if constexpr (sizeof...(Stages) != splits_into_bands<Crossover>::value) {
@@ -203,7 +225,7 @@ namespace detail {
         static_assert(k_why != multiband_refusal::crossover,
                       "catenae: a multiband's first part is a crossover, or another stage whose splits_into_bands<> "
                       "says it writes two bands or more of its input's channels side by side, interleaved, in its "
-                      "input's format, float or double; a chain that ends in one is "
+                      "input's format, float, double or q4_27; a chain that ends in one is "
                       "written `chain | each_band{...} | band_sum<...>{}`");
         static_assert(k_why != multiband_refusal::count,
                       "catenae: a multiband has one stage for each of its crossover's bands");

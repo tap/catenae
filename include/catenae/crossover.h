@@ -30,10 +30,23 @@
 /// 64 frames from a corner at or under 0.4535 of the rate, 20 kHz at 44.1 kHz, and 480 from above it;
 /// with more, over 480 from any corner above 0.2083, 10 kHz at 48 kHz, and 64 from lower.
 ///
+/// In Q4.27 the tree is the same over `svf`'s fixed kernel: 64-bit states, 24 bits below the
+/// sample's last, each node summed exactly and rounded once, each band rounded once at its port,
+/// which ends at 16.0. A step from the top to low corners passes the port first, from 2 bands at
+/// either order for an input within 1.0: a band is held there with its sign, 1,335 frames in a move
+/// played at order 4 and 2,410 at 8. The kernel holds a state at 180 full scales of 16.0 and what a
+/// section hands the next at 64, which no design measured passes at rest. A step can, from 12 bands
+/// at order 4 and 7 at 8 within 1.0 and from 2 for an input that fills the format, and steps under
+/// 128 frames apart add up; what is lost there can leave the bands wrong, not wrapped, until the
+/// memory has died away. Over 480 frames of ramp no move measured within 1.0 passes what the kernel
+/// holds, nor, with at most 12 bands at order 4 and 6 at 8, the port. At rest order 8's bands can
+/// sum past 16.0, from 10 of them within 1.0; for an input that fills the format a band can pass
+/// its port, and the sum 16.0, from 2 bands at either order.
+///
 /// It assumes that `in` and `out` do not overlap, that `set_design()` is called between calls of
-/// `run`, and that the host's flush-to-zero setting is the one the build states, which the audit level
-/// checks on each call. A frame inside a ramp is the static form of its words with contraction off
-/// alone.
+/// `run`, and, in `float` and `double`, that the host's flush-to-zero setting is the one the build
+/// states, which the audit level checks on each call. A frame inside a ramp is the static form of its
+/// words, in floating point with contraction off alone.
 ///
 /// | Contract   |                                                                                                    |
 /// |------------|----------------------------------------------------------------------------------------------------|
@@ -42,7 +55,8 @@
 /// | Bands      | 2 to 16, in a design of at most 512 bytes: in double at order 8, 13, and 12 if ramping at 64 bits |
 /// | Orders     | 4 and 8                                                                                            |
 /// | Configured | `steps`: a `crossover_design`; `ramps`: a `ramped_crossover_design`; `set_design()` between calls  |
-/// | State      | two values a section a channel; `ramps` adds each crossover's goal, step and floor, and a count    |
+/// | State      | two values a section a channel; `ramps` adds each crossover's goal, step and, in floating point,   |
+/// |            | floor, and a count                                                                                 |
 /// | Rest       | `steps`: at zero; `ramps`: at its design with no ramp running, by `reset`                          |
 /// | Workspace  | none                                                                                               |
 /// | Sum        | the bands added from band 0 up are the input through one all-pass                                  |
@@ -50,13 +64,14 @@
 /// | Latency    | not exact: the sum's delay at DC, and its largest departure, the design's                          |
 /// | Tail       | the design's, in either form; a running ramp is in neither                                         |
 /// | Cost       | a call of 64 frames, all but its last ramping, is at most 2.44 times one at rest in stereo and     |
-/// |            | 2.25 in mono, in a chain with the harness counted; the vectoriser's                                |
-/// | Formats    | float and double                                                                                   |
-/// | Limits     | steps, a ramp's tail and level, low corners, quiet tones on a constant, peaks, not finite, dry path |
+/// |            | 2.25 in mono, in a chain with the harness counted; the vectoriser's; float's                       |
+/// | Formats    | float, double and q4_27; a q15 or q31 chain converts to q4_27 and back                             |
+/// | Limits     | steps, in Q4.27 past the port and the kernel, a ramp's tail and level, low corners, quiet tones on |
+/// |            | a constant, peaks, not finite, dry path                                                            |
 ///
-/// Its requirements, @reqref{CAT-CROSSOVER-001} to @reqref{CAT-CROSSOVER-047}, are in
+/// Its requirements, @reqref{CAT-CROSSOVER-001} to @reqref{CAT-CROSSOVER-056}, are in
 /// `requirements/crossover.sdoc`, its limits @reqref{CAT-CROSSOVER-033} to
-/// @reqref{CAT-CROSSOVER-047}.
+/// @reqref{CAT-CROSSOVER-047} and from @reqref{CAT-CROSSOVER-051}.
 //
 // Copyright 2026 Timothy Place
 
@@ -93,16 +108,38 @@ namespace detail {
 
     /// The audit level's checks of a call.
     template <typename S, std::size_t Ch, std::size_t Bands>
-    inline void crossover_call(span<const S> in, span<S> out) noexcept {
+    inline void crossover_call(span<const storage_t<S>> in, span<storage_t<S>> out) noexcept {
         if constexpr (k_audit_level) {
             check_audit(out.size() >= in.size() * Bands, check::index_out_of_range);
-            check_audit(flush_to_zero_as_stated<S>(), check::flush_to_zero);
+            if constexpr (!format_traits<S>::is_fixed_point) {
+                check_audit(flush_to_zero_as_stated<S>(), check::flush_to_zero);
+            }
         }
         else {
             static_cast<void>(in);
             static_cast<void>(out);
         }
     }
+
+    /// The moving form's state: where each `g` is going, how far it has to go, and each channel's
+    /// memory.
+    template <typename Kernel, std::size_t Ch, bool Fixed = Kernel::k_fixed>
+    struct crossover_ramp_state {
+        typename Kernel::gs_type                     goal;      ///< each crossover's `g`, at or going to
+        typename Kernel::gs_type                     step;      ///< a frame's change of it
+        typename Kernel::gs_type                     floor;     ///< the lower of the ramp's two ends
+        std::uint32_t                                remaining; ///< frames of ramp left
+        std::array<typename Kernel::memory_type, Ch> ic;        ///< two values a section, in the tree's order
+    };
+
+    /// In fixed point a word of the ramp never leaves its two ends, so no lower one is held.
+    template <typename Kernel, std::size_t Ch>
+    struct crossover_ramp_state<Kernel, Ch, true> {
+        typename Kernel::gs_type                     goal;      ///< each crossover's `g`, at or going to
+        std::array<std::int64_t, Kernel::k_splits>   step;      ///< a frame's change, 30 fraction bits
+        std::uint32_t                                remaining; ///< frames of ramp left
+        std::array<typename Kernel::memory_type, Ch> ic;        ///< two values a section, in the tree's order
+    };
 
 } // namespace detail
 
@@ -116,7 +153,8 @@ class crossover;
 /// The static form: a design set between calls runs from the next frame, over the memory left.
 template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order>
 class crossover<S, Ch, Bands, Order, redesign::steps> : public detail::crossover_base<S, Ch, Bands, Order> {
-    using kernel_type = detail::crossover_kernel<S, Bands, Order>;
+    using kernel_type = detail::crossover_kernel_for<S, Bands, Order>;
+    using value_type  = typename kernel_type::sample_type;
 
   public:
     using design_type = crossover_design<S, Bands, Order>; ///< what it runs
@@ -181,7 +219,7 @@ class crossover<S, Ch, Bands, Order, redesign::steps> : public detail::crossover
     }
 
     /// Every frame's bands.
-    std::size_t run(state& st, workspace&, span<const S> in, span<S> out) const noexcept {
+    std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
         detail::crossover_call<S, Ch, Bands>(in, out);
         const std::size_t frames = in.size() / Ch;
         if (frames == 0) {
@@ -219,8 +257,10 @@ class crossover<S, Ch, Bands, Order, redesign::steps> : public detail::crossover
 /// The moving form: at rest the static form, and a design whose `g` are new is ramped to.
 template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order>
 class crossover<S, Ch, Bands, Order, redesign::ramps> : public detail::crossover_base<S, Ch, Bands, Order> {
-    using kernel_type = detail::crossover_kernel<S, Bands, Order>;
+    using kernel_type = detail::crossover_kernel_for<S, Bands, Order>;
+    using value_type  = typename kernel_type::sample_type;
     using gs_type     = typename kernel_type::gs_type;
+    using word_type   = typename kernel_type::word_type;
 
   public:
     using design_type = ramped_crossover_design<S, Bands, Order>; ///< the filter and its ramp's length
@@ -232,13 +272,7 @@ class crossover<S, Ch, Bands, Order, redesign::ramps> : public detail::crossover
     static constexpr std::size_t order = Order; ///< each crossover's
 
     /// Where each `g` is going, how far it has to go, and each channel's memory.
-    struct state {
-        gs_type                                           goal;      ///< each crossover's `g`, at or going to
-        gs_type                                           step;      ///< a frame's change of it
-        gs_type                                           floor;     ///< the lower of the ramp's two ends
-        std::uint32_t                                     remaining; ///< frames of ramp left
-        std::array<typename kernel_type::memory_type, Ch> ic;        ///< two values a section, in the tree's order
-    };
+    using state = detail::crossover_ramp_state<kernel_type, Ch>;
 
     static_assert(sizeof(design_type) <= max_configuration_bytes,
                   "catenae: a crossover's design is at most 512 bytes: fewer bands, a lower order, or float");
@@ -279,15 +313,17 @@ class crossover<S, Ch, Bands, Order, redesign::ramps> : public detail::crossover
 
     /// At the design, with no ramp running and nothing in the filters.
     void reset(state& st) const noexcept {
-        st.goal      = m_design.filter.g();
-        st.step      = {};
-        st.floor     = st.goal;
+        st.goal = m_design.filter.g();
+        st.step = {};
+        if constexpr (!kernel_type::k_fixed) {
+            st.floor = st.goal;
+        }
         st.remaining = 0;
         st.ic        = {};
     }
 
     /// Every frame's bands, ramping when the design's `g` have changed.
-    std::size_t run(state& st, workspace&, span<const S> in, span<S> out) const noexcept {
+    std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
         detail::crossover_call<S, Ch, Bands>(in, out);
         const std::size_t frames = in.size() / Ch;
         if (frames == 0) {
@@ -298,9 +334,9 @@ class crossover<S, Ch, Bands, Order, redesign::ramps> : public detail::crossover
         if (!detail::same_words(st.goal, m_design.filter.g())) {
             start(st);
         }
-        const S* const from  = in.data();
-        S* const       to    = out.data();
-        std::size_t    frame = 0;
+        const value_type* const from  = in.data();
+        value_type* const       to    = out.data();
+        std::size_t             frame = 0;
         for (; frame < frames && st.remaining > 1; ++frame) {
             --st.remaining;
             typename kernel_type::words_type words{};
@@ -341,14 +377,21 @@ class crossover<S, Ch, Bands, Order, redesign::ramps> : public detail::crossover
     }
 
   private:
-    /// Crossover `s`'s `g` with the state's frames of ramp left, not below the lower of its ends.
-    static S g_at(const state& st, std::size_t s) noexcept {
-        if (st.remaining == 0) {
-            return st.goal[s];
+    /// Crossover `s`'s `g` with the state's frames of ramp left, not below the lower of its ends: in
+    /// fixed point the change left floored, which leaves neither end, and the goal where none is left.
+    static word_type g_at(const state& st, std::size_t s) noexcept {
+        if constexpr (kernel_type::k_fixed) {
+            return static_cast<word_type>(st.goal[s]
+                                          - shift_right(st.step[s] * static_cast<std::int64_t>(st.remaining), 30));
         }
-        // The comparison is false of a NaN, which the floor holds then as it does a word below it.
-        const S g = st.goal[s] - st.step[s] * static_cast<S>(st.remaining);
-        return g >= st.floor[s] ? g : st.floor[s];
+        else {
+            if (st.remaining == 0) {
+                return st.goal[s];
+            }
+            // The comparison is false of a NaN, which the floor holds then as it does a word below it.
+            const S g = st.goal[s] - st.step[s] * static_cast<S>(st.remaining);
+            return g >= st.floor[s] ? g : st.floor[s];
+        }
     }
 
     /// A ramp to the design from the `g` the last frame ran, or a jump: where the design's ramp is 0
@@ -363,8 +406,13 @@ class crossover<S, Ch, Bands, Order, redesign::ramps> : public detail::crossover
         }
         const gs_type goal = m_design.filter.g();
         for (std::size_t s = 0; s < Bands - 1; ++s) {
-            st.step[s]  = ramp == 0 ? S{0} : (goal[s] - now[s]) / static_cast<S>(ramp);
-            st.floor[s] = ramp != 0 && now[s] < goal[s] ? now[s] : goal[s];
+            if constexpr (kernel_type::k_fixed) {
+                st.step[s] = ramp == 0 ? 0 : detail::svf_ramp_step(now[s], goal[s], ramp);
+            }
+            else {
+                st.step[s]  = ramp == 0 ? S{0} : (goal[s] - now[s]) / static_cast<S>(ramp);
+                st.floor[s] = ramp != 0 && now[s] < goal[s] ? now[s] : goal[s];
+            }
         }
         st.goal      = goal;
         st.remaining = ramp;

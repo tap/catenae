@@ -11,12 +11,15 @@ STATEMENT: >>>
 What ``crossover`` (``include/catenae/crossover.h``) promises: where its bands lie, that they sum to
 its input through one all-pass, each band against its closed form, its static form and its moving
 one, how a ramp runs, starts and lands, and what a listener or a host meets at its limits. The
-library builds orders 4 and 8, in ``float`` and ``double``, and a promise that names neither is of
-both, and of both forms where it names no form. A frequency in hertz is at a rate of 48 kHz, and
-bands "at unity" are bands left as the crossover writes them. The numbers quoted are the ones the
-battery prints on the hosted Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_crossover``, but
-where a sentence says that a search found one: that search is the design's
-(``docs/design/multiband.md``, 10.1).
+library builds orders 4 and 8, in ``float``, ``double`` and Q4.27, and a promise that names neither
+an order nor a format is of each, and of both forms where it names no form. In Q4.27 a "last bit" is
+the sample's, and 1.0 is a sixteenth of what the format holds. A frequency in hertz is at a rate of
+48 kHz, and bands "at unity" are bands left as the crossover writes them. The numbers quoted are the
+ones the battery prints on the hosted Linux leg (GCC 13, glibc),
+``build/tests/catenae_tests_crossover`` and, in Q4.27,
+``build/tests/catenae_tests_crossover_fixed``, but where a sentence says that a search found one:
+that search is the design's (``docs/design/multiband.md``, 10.1, and in Q4.27
+``docs/sketches/crossover_fixed/reading.md``).
 <<<
 
 [REQUIREMENT]
@@ -51,11 +54,12 @@ TITLE: What a design and a state hold
 KIND: Promise
 WHEN: A crossover's design and its state are formed.
 THEN: >>>
-The design is at most 512 bytes: every count of bands to 16 in ``float``, and in ``double`` 16 at
-order 4 and, at order 8 where ``std::size_t`` is 64 bits, 13 in the static form and 12 in the moving
-one. The state holds two values a section a channel, a channel's sections numbering 3, 7, 11, 16,
-21, 26, 31, 37 and 43 at 2 to 10 bands of order 4 and 7, 16, 25, 36, 47, 58, 69, 82 and 95 at order
-8; the moving form's holds besides each crossover's goal, step and floor, and a count of frames.
+The design is at most 512 bytes: every count of bands to 16 in ``float`` and Q4.27, and in
+``double`` 16 at order 4 and, at order 8 where ``std::size_t`` is 64 bits, 13 in the static form and
+12 in the moving one. The state holds two values a section a channel, a channel's sections numbering
+3, 7, 11, 16, 21, 26, 31, 37 and 43 at 2 to 10 bands of order 4 and 7, 16, 25, 36, 47, 58, 69, 82
+and 95 at order 8; the moving form's holds besides each crossover's goal and step, in ``float`` and
+``double`` its floor, and a count of frames. In Q4.27 a value and a step are 64 bits.
 <<<
 RATIONALE: >>>
 The count is what a crossover costs, in memory and in time. The all-passes that keep the bands in
@@ -136,7 +140,8 @@ WHEN: Two neighbouring bands of a crossover are compared at the frequency they c
 THEN: >>>
 They are 6.02 dB under the input where the other crossovers are far, and in phase: of four bands,
 spread, an octave apart and a third of an octave apart, neighbours stand within 0.003 degrees of
-each other in ``float``, 0.00251 the most met, and within 1e-10 in ``double``.
+each other in ``float``, 0.00251 the most met, within 1e-10 in ``double``, and within 0.0002 in
+Q4.27, 0.0000607 the most met.
 <<<
 
 [REQUIREMENT]
@@ -147,7 +152,8 @@ WHEN: The bands of a crossover are each given a gain from a to b, neither below 
 THEN: >>>
 The level of the sum is between a and b at every frequency, to rounding: with each band at 0 or 12
 dB, every choice, at 2 to 4 bands an octave apart and over 20 Hz to 23.9 kHz, it is between 0 and 12
-dB, and with some bands muted and the rest at 0 dB it is not above 0 dB.
+dB, and with some bands muted and the rest at 0 dB it is not above 0 dB: in ``double`` within 1e-9
+dB, and in Q4.27 within 1e-5.
 <<<
 RATIONALE: >>>
 Bands in phase add as magnitudes do, so a gain that moves in one band makes no peak or notch at its
@@ -223,13 +229,13 @@ stage was reset at.
 UID: CAT-CROSSOVER-015
 TITLE: A ramp's words
 KIND: Promise
-WHEN: The moving form ramps over L frames to a new design.
+WHEN: The moving form ramps over L frames to a new design, in ``float`` or ``double``.
 THEN: >>>
 Each crossover's ``g`` in frame i of the ramp, from 0, is ``goal - step x (L - 1 - i)``, ``step``
 being ``(goal - from) / L`` and ``from`` the ``g`` the last frame ran, and not under the lesser of
 ``from`` and ``goal``. It is worked from the goal in every frame and accumulated in none. Each
 frame's ``a1`` and ``a2`` are derived from its ``g``, with one division a crossover at order 4 and
-two at order 8.
+two at order 8. Q4.27's law is CAT-CROSSOVER-049.
 <<<
 RATIONALE: >>>
 A word that is accumulated drifts, and misses its goal by more the longer the ramp. A word derived
@@ -240,7 +246,7 @@ from the frame's own ``g`` is a filter's, so no frame is between two filters.
 UID: CAT-CROSSOVER-016
 TITLE: A ramp's frame is the static form of its words
 KIND: Promise
-WHEN: The moving form runs a frame inside a ramp, with contraction off.
+WHEN: The moving form runs a frame inside a ramp, in ``float`` and ``double`` with contraction off.
 THEN: >>>
 Its output and the memory it leaves are those of the static form whose design is ``from_table()`` of
 that frame's ``g``, over the memory the frame before left, bit for bit: at ramps of 1, 2, 37 and 500
@@ -307,14 +313,15 @@ UID: CAT-CROSSOVER-022
 TITLE: A state that is not finite
 KIND: Promise
 WHEN: >>>
-A design is taken up while the ``g`` that the state gives a crossover, held at its running ramp's
-floor, is a NaN or an infinity.
+In ``float`` or ``double`` a design is taken up while the ``g`` that the state gives a crossover,
+held at its running ramp's floor, is a NaN or an infinity.
 <<<
 THEN: The stage jumps to the design, whatever its length, and its words are the design's from the next frame.
 RATIONALE: >>>
 A ramp from such a word would not be finite, and neither would one frame of it. A state that has
-been written over is the one way to one: no design holds such a ``g``. A NaN or a minus infinity written
-over a running ramp is held at that ramp's floor, which is a ``g`` to ramp from.
+been written over is the one way to one: no design holds such a ``g``, and in Q4.27 no word is one.
+A NaN or a minus infinity written over a running ramp is held at that ramp's floor, which is a ``g``
+to ramp from.
 <<<
 
 [REQUIREMENT]
@@ -349,8 +356,8 @@ TITLE: A ramp in any split into calls
 KIND: Promise
 WHEN: The input over a ramp, and over a ramp that replaces it, is split into calls of any lengths.
 THEN: >>>
-The output is the same bits, and so are the state's goal, step, floor, count and memory: a call may
-end inside a ramp, on its last frame or before its first.
+The output is the same bits, and so is all the state holds, its goal, step, count and memory: a call
+may end inside a ramp, on its last frame or before its first.
 <<<
 
 [REQUIREMENT]
@@ -374,8 +381,8 @@ WHEN: A crossover's latency, tails and residue are read, or a chain that holds o
 THEN: >>>
 They are its design's, the same in either form and at any length of ramp. Behind a crossover at rest
 a chain's flush is the same length and the same frames whichever form it holds: four bands of order
-4 from 40 Hz to 12 kHz flush 7,832 frames of practical tail, and 51,639 of exact tail in ``float``
-and 388,549 in ``double``.
+4 from 40 Hz to 12 kHz flush 7,832 frames of practical tail, and 51,639 of exact tail in ``float``,
+388,549 in ``double`` and 13,478 in Q4.27.
 <<<
 
 [REQUIREMENT]
@@ -395,8 +402,9 @@ UID: CAT-CROSSOVER-029
 TITLE: Nothing rises in silence
 KIND: Promise
 WHEN: >>>
-A crossover of either form runs with no input, whatever its memory holds, its corners new in every
-frame, or new in every seventh over ramps of 100 frames, anywhere in the range.
+A crossover of either form, in ``float`` or ``double``, runs with no input, whatever its memory
+holds, its corners new in every frame, or new in every seventh over ramps of 100 frames, anywhere in
+the range.
 <<<
 THEN: >>>
 The energy of its first section's memory, the sum of the squares of its two values, is in no frame
@@ -405,19 +413,21 @@ after 20,000 frames every band is under 1e-20.
 <<<
 RATIONALE: >>>
 The section's damping holds at every ``g``, so no sequence of corners can feed it. It is a statement
-about silence, and none about an input (CAT-CROSSOVER-037).
+about silence, and none about an input (CAT-CROSSOVER-037). CAT-CROSSOVER-050 is Q4.27's.
 <<<
 
 [REQUIREMENT]
 UID: CAT-CROSSOVER-030
 TITLE: Nothing on the audio path calls the maths library
 KIND: Promise
-WHEN: An image runs a ``float`` crossover of either form, a ramp among its frames.
+WHEN: An image runs a crossover of either form in ``float`` or Q4.27, a ramp among its frames.
 THEN: >>>
 ``run`` calls no function of the maths library, and allocates nothing: a frame is additions,
-multiplications and, in a ramp, divisions in S. On the Cortex-M legs
-``link_gate.CrossoverAudioPathLinksNoMathsLibrary`` holds an image of both forms' audio path to that,
-and ``link_gate.CrossoverImageHasNoSoftwareDouble`` one with the designer to no software double.
+multiplications and, in a ramp, divisions, in S or in Q4.27 in integers. On the Cortex-M legs
+``link_gate.CrossoverAudioPathLinksNoMathsLibrary`` holds an image of both forms' audio path in both
+formats to that, and ``link_gate.CrossoverImageHasNoSoftwareDouble`` and
+``link_gate.CrossoverFixedImageHasNoSoftwareDouble`` one of each format with the designer to no
+software double.
 <<<
 
 [REQUIREMENT]
@@ -426,7 +436,8 @@ TITLE: The audit level
 KIND: Promise
 WHEN: >>>
 The build checks at the audit level, and a call's output holds fewer than Bands values for each
-value of its input, or its thread does not flush subnormals as the build states.
+value of its input, or, in ``float`` or ``double``, its thread does not flush subnormals as the
+build states.
 <<<
 THEN: >>>
 The call reaches the handler, ``check::index_out_of_range`` for the first and
@@ -651,8 +662,8 @@ at two bands of order 4 crossing at 1 kHz and 12.59 at order 8, and at ten bands
 <<<
 RATIONALE: >>>
 An all-pass moves a square's harmonics apart, and they no longer fall where they cancelled. In
-``float`` and ``double`` nothing clips; what follows, a converter to a fixed format or to a device,
-needs the headroom.
+``float`` and ``double`` nothing clips, and in Q4.27 nothing under 16.0 (CAT-CROSSOVER-055); what
+follows, a converter to a narrower format or to a device, needs the headroom.
 <<<
 
 [REQUIREMENT]
@@ -675,7 +686,7 @@ from the input.
 UID: CAT-CROSSOVER-047
 TITLE: A non-finite input
 KIND: Limit
-WHEN: An input value is not finite.
+WHEN: An input value is not finite, in ``float`` or ``double``: Q4.27 holds no such value.
 THEN: >>>
 Every band of its channel is not finite from that frame on, in either form, until the state is
 reset: a new design does not clear it, and neither does a ramp to one. The other channels never see
@@ -684,4 +695,156 @@ it.
 RATIONALE: >>>
 The memory is recursive and holds what it was given. ``sanitize`` ahead of the crossover is the
 remedy.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-048
+TITLE: The tree in Q4.27
+KIND: Promise
+WHEN: A frame of a Q4.27 crossover of either form is run.
+THEN: >>>
+The input is taken 24 bits below its last bit into 64, exactly; the tree is CAT-CROSSOVER-004's,
+each section CAT-BAND-NODES-009's over the design's words, one section's node the next one's input
+as it is; and a band is its last node rounded to the sample's last bit once, half up, and saturated
+once. Every output and every value of the memory is those integers', on every target and under any
+compiler's flags.
+<<<
+RATIONALE: >>>
+The bits below the sample are what a low corner needs: a memory of the sample's own width stops
+moving where ``g`` times what it adds is under its last bit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-049
+TITLE: A ramp's words in Q4.27
+KIND: Promise
+WHEN: The moving form ramps in Q4.27 over L frames to a new design.
+THEN: >>>
+Each crossover's ``g`` in frame i of the ramp, from 0, is ``goal - floor(step x (L - 1 - i) /
+2^30)``, ``step`` being ``(goal - from) 2^30 / L`` rounded toward zero and ``from`` the ``g`` the
+last frame ran: in no frame outside the two, and within a last bit and a 64th of the line between
+them. It is worked from the goal in every frame and accumulated in none. Each frame's ``a1`` and
+``a2`` are derived from its ``g`` as a design's are (CAT-CROSSOVER-DESIGN-027), so a frame is the
+static form of its words (CAT-CROSSOVER-016).
+<<<
+RATIONALE: >>>
+A step rounded toward zero leaves the first frame short of the line's start and never past it, so no
+floor is held in the state.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-050
+TITLE: Silence comes to zero in Q4.27
+KIND: Promise
+WHEN: >>>
+A Q4.27 crossover of either form runs with no input, its memory anywhere within what the kernel
+holds, its corners new in every frame, or new in every seventh over ramps of 100 frames, anywhere in
+the range.
+<<<
+THEN: >>>
+The energy of its first section's memory is in no frame above the frame before's, but for the
+memory's own last bits; and after 20,000 frames every band's integer is 0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-051
+TITLE: A step can pass the port, and what the kernel holds
+KIND: Limit
+WHEN: A Q4.27 crossover at rest near the top of its range is sent to low corners in one step.
+THEN: >>>
+The band's port is passed first. It ends at 16.0, and for an input within 1.0 one step passes it
+from two bands at either order: from the highest corner to the lowest, under the input that is worst
+for the high band, that band would come to 101.0 at order 4 and 189.9 at order 8, and is held at
+16.0, with its sign, in 1,335 frames and in 2,410. The kernel holds nothing there, and in every
+other frame the bands are within 0.016 of ``double``'s. The kernel's own limits are 180 full scales
+for a value of the memory and 64 for what a section hands the next, 2,880 and 1,024 in units of 1.0,
+and what passes one is held there with its sign. For an input within 1.0 one step was met to make
+1,133.5 of a value handed on at 12 bands of order 4 and 1,093.9 at 7 of order 8. In both the bands
+stood at their ports as it was lost, and were no further off than that; CAT-CROSSOVER-052 has a loss
+that is heard after it. Over a ramp of 480 frames the moves of two bands and of 12 hold nothing, in
+the kernel or at a port, but with more bands a port can be passed there too: one of seven of order 8
+comes to 19.8 and is held.
+<<<
+RATIONALE: >>>
+A section's memory at rest grows with the ``g`` of its corner. The figures are a search's over old
+and new corners, the largest met and no bound: at 11 bands of order 4 it met 1,022.2 and at 6 of
+order 8 889.7. From 20 kHz a step of two bands was met to make 12.8 of a band at order 4 and 23.5 at
+order 8. Over 480 frames from the highest corner a band was met to come to 15.9 at 12 bands of order
+4 and 16.4 at 13, and to 14.4 at 6 of order 8. ``float`` holds such a move, and is as loud
+(CAT-CROSSOVER-037).
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-052
+TITLE: Steps close together add up
+KIND: Limit
+WHEN: A Q4.27 crossover is given designs far apart in frequency less than 128 frames apart, each in one step.
+THEN: >>>
+Each starts from the memory the one before left, and together they pass what the kernel holds where
+one would not. Four bands of order 8, for an input within 1.0, come to 543.6 by one step and to
+1,299.6 by six designs in 22 frames, by which 257 values handed on are held; samples of the bands
+are wrong by more than 0.016 to 1,893 frames after the first.
+<<<
+RATIONALE: >>>
+No count of bands is safe from it, and nothing is promised of one. The search met no more than 4 %
+over one step's figure with designs 128 frames apart or further, and to 18 % at 64. A ramp of 480
+frames is the remedy, as for one step.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-053
+TITLE: A peak above 1.0 in Q4.27
+KIND: Limit
+WHEN: A Q4.27 crossover's input has a peak above 1.0, which the format holds to 16.0.
+THEN: >>>
+Every figure given for 1.0 grows with it. At 16.0 one step of two bands of order 4 from the top
+makes 1,616 of a value handed on, past the 1,024 the kernel holds, and over 480 frames holds
+nothing; and at rest a band can clip at its port, two bands of order 4 crossing at 1 kHz coming to
+2.63 times the input's peak, while the kernel holds nothing.
+<<<
+RATIONALE: >>>
+Q4.27 is a chain's headroom, and a crossover spends it. In the search, 480 frames of ramp held every
+move of order 4 for an input that fills the format, and not those of order 8 from 9 bands.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-054
+TITLE: The static form has no ramp to hold a move with
+KIND: Limit
+WHEN: A static crossover in Q4.27 is given a new design between calls.
+THEN: >>>
+The design is one step, whatever it moves, so CAT-CROSSOVER-051 and 052 are of every design a host
+sets: it holds what the moving form holds at a length of 0, and there is no length to give it.
+<<<
+RATIONALE: >>>
+A host that moves corners while a signal runs takes the moving form.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-055
+TITLE: At rest the bands of order 8 can sum past 16.0
+KIND: Limit
+WHEN: The bands of a Q4.27 crossover at rest are added at unity, its input within 1.0.
+THEN: >>>
+From ten bands at order 8 the sum can pass 16.0, and is held there: ten at 4.8 Hz to 5.1 kHz come to
+16.63 while no band passes 2.9. For an input that fills the format it can from two bands at either
+order, two at 1 kHz coming to 3.36 times the input's peak at order 4 and 4.26 at order 8.
+<<<
+RATIONALE: >>>
+CAT-CROSSOVER-045's peaks, in a format that ends. The search over corners met 15.75 at nine bands of
+order 8, and at order 4 no more than 15.40, at 16 bands.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-056
+TITLE: Q4.27 against double
+KIND: Limit
+WHEN: A Q4.27 crossover runs beside ``double`` over the same words, at rest and in a ramp, nothing held.
+THEN: >>>
+A band is within 0.51 of the last bit of ``double``'s, its one rounding, and so the plain sum is off
+by up to half a last bit a band: 0.999 at two bands of white noise, 1.857 at four, 3.754 at ten and
+4.777 at 16. The words are rounded too, which moves a corner: against the closed form of the words
+the sum's level is within 8.2e-06 dB from 2 to 10 bands from 40 Hz to 12 kHz, and 0.0005 dB at 0.49
+of the rate with one crossover of order 8 there. A tone of 20 Hz at -120 dBFS on a constant of 0.5,
+which ``float`` loses (CAT-CROSSOVER-043), is 0.013 dB low through four bands of order 4.
 <<<

@@ -473,7 +473,8 @@
 /* notebooks/three_bands.ipynb: the bus of examples/three_bands.h, made from its two crossovers in cycles per
    sample, its three levels, the dry share inside each band and the crossovers' ramp; and the crossover alone,
    one channel in and three bands out, at orders 4 and 8 and in double in the form that ramps, and at order 4
-   in the form that steps. */
+   in the form that steps; and in fixed point the bus of a q31 programme, made from its crossovers, its levels
+   and the ramp, and the crossover alone in Q4.27, at order 4 in both forms. */
 #define CATENAE_C_THREE_BANDS(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                          \
     X(three_bands, float, 2, float, 2, 384, 16, 960, 16, 14080, 16, three_bands)                            \
     M(three_bands, make, (double lower, double upper, double low, double mid, double high, double dry,      \
@@ -485,7 +486,15 @@
     X(split_lr4_f64, double, 1, double, 3, 128, 16, 192, 16, 576, 16, split_lr4_f64)                        \
     M(split_lr4_f64, make, (double lower, double upper, unsigned ramp_frames), (lower, upper, ramp_frames)) \
     X(split_steps, float, 1, float, 3, 64, 16, 128, 16, 320, 16, split_steps)                               \
-    M(split_steps, make, (double lower, double upper), (lower, upper))
+    M(split_steps, make, (double lower, double upper), (lower, upper))                                      \
+    X(three_bands_q31, int32_t, 2, int32_t, 2, 128, 16, 448, 16, 3712, 16, three_bands_q31)                 \
+    M(three_bands_q31, make, (double lower, double upper, double low, double mid, double high,              \
+      unsigned ramp_frames), (lower, upper, low, mid, high, ramp_frames))                                   \
+    X(split_lr4_q4_27, int32_t, 1, int32_t, 3, 128, 16, 192, 16, 320, 16, split_lr4_q4_27)                  \
+    M(split_lr4_q4_27, make, (double lower, double upper, unsigned ramp_frames),                            \
+      (lower, upper, ramp_frames))                                                                          \
+    X(split_steps_q4_27, int32_t, 1, int32_t, 3, 64, 16, 128, 16, 320, 16, split_steps_q4_27)               \
+    M(split_steps_q4_27, make, (double lower, double upper), (lower, upper))
 
 /* notebooks/third_octaves.ipynb: the analyzer of examples/third_octaves.h, a stereo band meter in a tap, made
    at a rate and a time constant in frames, its time constant set between calls, and its 31 bands read, band b's

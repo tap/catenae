@@ -23,14 +23,15 @@ namespace catenae_test {
 
         /// One form's pins.
         struct row {
-            const char*   name; ///< the crossover's form
-            std::uint64_t f32;  ///< FNV-1a-64 of the float output
-            std::uint64_t f64;  ///< of the double output
+            const char*   name;  ///< the crossover's form
+            std::uint64_t f32;   ///< FNV-1a-64 of the float output
+            std::uint64_t f64;   ///< of the double output
+            std::uint64_t q4_27; ///< of the Q4.27 output
         };
 
         inline constexpr row rows[] = {
-            {"steps", 0xa37c2ac9f2f802ceull, 0x7809fc4113805f06ull},
-            {"ramps", 0x6b4506f846f78023ull, 0x41d7b995d5ec19d7ull},
+            {"steps", 0xa37c2ac9f2f802ceull, 0x7809fc4113805f06ull, 0xd9be7cb585f0bb21ull},
+            {"ramps", 0x6b4506f846f78023ull, 0x41d7b995d5ec19d7ull, 0x5b0761d345edcf4full},
         };
 
     } // namespace multiband_fingerprints

@@ -269,8 +269,8 @@ namespace each_band_support {
     /// moving form's ramp is of 0 frames.
     template <typename Crossover>
     Crossover crossed(double lowest = 120.0, double ratio = 2.0) {
-        using sample = typename Crossover::input_port::value_type;
-        return crossover_support::stage_of<Crossover>(splits<sample, Crossover::bands>(lowest, ratio));
+        using format = typename Crossover::input_port::format;
+        return crossover_support::stage_of<Crossover>(splits<format, Crossover::bands>(lowest, ratio));
     }
 
     /// A multiband of one stage in every band: how a library's own maker over a count of bands is written.

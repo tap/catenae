@@ -1503,6 +1503,25 @@ the sum's flatness, orders 4 and 8 beside each other with the sum's delay, a ton
 crossovers step and as they ramp, the loudest a move down from 20 kHz can be with the input that reaches
 it, and half the input beside the bands, which cancels, and inside each band, which does not. The
 guide's page, Splitting into bands, follows A filter an LFO sweeps.
+Its fifth part is written: Q4.27, by the design's section 11 and the maintainer's choices of 2026-12-30
+(MB80 to MB85), over a model, `docs/sketches/crossover_fixed/`, throwaway evidence. The crossover in both
+forms at orders 4 and 8, its spec and designs, the band sum and the multiband take `q4_27`; q15 and q31 do
+not compile, the message saying to convert. The tree is over `svf`'s fixed kernel (`svf_advance`, 64-bit
+states), every node summed exactly, rounded once and held, a band rounded once at its port; from 7 bands a
+side of the tree is a function of its own, so that Clang's sanitizers build it in seconds; the spec is in
+`float`, the designer rounds each `g` to Q5.26 and derives `a1` and `a2` in integers, its residue a bound in
+closed form; and a ramp's `a1` is the static form's quotient every frame, so a frame is the static form of
+its words. A step from the top can pass a band's port, 16.0, from two bands, and the kernel's limits from 12
+bands of order 4 and 7 of order 8 for an input within 1.0, each held with its sign: Limits, not refusals. Its
+battery is an image of its own, `catenae_tests_crossover_fixed` (`tests/test_crossover_fixed.cpp`, over
+`tests/crossover_fixed_support.h`, a model in 128-bit integers written again from the requirements), beside
+the typed batteries in Q4.27; its requirements are CAT-CROSSOVER-048 to 056 (limits from 051),
+CAT-CROSSOVER-DESIGN-027 to 031 (031 a limit), CAT-BAND-SUM-007 and CAT-BAND-NODES-009. The example's
+`three_bands_q31` is the bus of a q31 programme between two converts, with three rows of the C ABI
+(`three_bands_q31`, `split_lr4_q4_27`, `split_steps_q4_27`) and sections of the notebook and the page; the
+ratchet's rows are `crossover_*_q4_27`, `multiband_3_q4_27` and `callmax_design_crossover_q4_27`, and the
+probe set is `crossover_fixed`, with `link_gate.CrossoverFixedImageHasNoSoftwareDouble`, their baselines and
+ceilings Bench run 52806836737's.
 Its seventh part is written: the filter bank, in `float` and `double`.
 `filter_bank<S, Ch, Bands, Sections, Redesign>` (`catenae/filter_bank.h`, over
 `detail/filter_bank_kernel.h`) puts a Butterworth band-pass of one to four sections at each band of a

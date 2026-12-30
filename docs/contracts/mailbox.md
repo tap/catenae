@@ -20,7 +20,8 @@ and its requirements, @reqref{CAT-MAILBOX-001} to @reqref{CAT-MAILBOX-005}, are 
 
 ## How it works
 
-Three slots of `T` and one atomic 32-bit word. Each side owns a slot; the word names the
+Three slots of `T` and one atomic 32-bit word, a triple buffer
+(`catenae/detail/triple_buffer.h`), which an exchange holds two of. Each side owns a slot; the word names the
 third, the middle one, and says whether it holds a value no take has seen. A post writes its
 own slot and swaps it into the middle; a take swaps the middle slot out for its own. Each
 side touches only the slot it owns, so a value is never read while it is written, and two
@@ -59,7 +60,9 @@ audio thread runs in one of two ways.
   The audio thread copies what it takes into storage of its own, makes the design over that
   storage and sets it, all between two calls (AOU-027). The control thread never writes what the
   design views, so nothing is acknowledged.
-- **The table stays where it was written, with an acknowledgement.** The control thread posts the
-  new table's identity, the audio thread posts back the generation it now runs through a second
-  mailbox, and the control thread reuses a table's storage only after it sees a later generation
-  acknowledged (PLAN.md section 6.3).
+- **The table stays where it was written, and an exchange hands the design over.** An
+  `exchange<T>` (`catenae/exchange.h`, @ref exchange_contract) carries a design that holds a view,
+  and tells the control thread when the table of an earlier one may be written again: once a later
+  design has been taken and every state that runs has settled on it. Nothing is copied, and the
+  control thread holds two tables or more. It is for a stage that answers `settled(state)`, today
+  `fft_fir`, bare, named or in `steady<>`; every other table design is replaced the first way.

@@ -46,6 +46,7 @@
 #include "catenae/dither.h"
 #include "catenae/each_band.h"
 #include "catenae/emit.h"
+#include "catenae/exchange.h"
 #include "catenae/expected.h"
 #include "catenae/fed_by.h"
 #include "catenae/feedback_delay.h"

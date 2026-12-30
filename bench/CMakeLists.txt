@@ -338,6 +338,17 @@ endforeach()
 # The queue (D69): items the size of a MIDI queue's slot pushed and taken, the queue filling
 # every 50th round.
 catenae_add_icount(queue_push_take icount/queue_main.cpp)
+# The exchange (D74), over a stage as small as the question needs: 1000 turns of both sides, and the
+# largest call of each kind, the audio thread's with nothing waiting, with a design waiting on a
+# stage that steps and on one that fades, and the control thread's two.
+foreach(_kind IN ITEMS exchange_turns:0 callmax_exchange_take_none:1 callmax_exchange_take:2
+                       callmax_exchange_take_fade:3 callmax_exchange_slot:4 callmax_exchange_post:5)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/exchange_main.cpp DEFINITIONS CATENAE_EXCHANGE_KIND=${_kid})
+    target_link_libraries(catenae_icount_${_kname} PRIVATE catenae::trap_handler)
+endforeach()
 # The MIDI queue's producer side (D69): a byte through a receive interrupt's path, over the mixed
 # stream and over F0 01 F6, a translation, a stamp and a stamp behind the latest buffer, each a call
 # into the compiled core.

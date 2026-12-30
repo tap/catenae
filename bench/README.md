@@ -2714,6 +2714,23 @@ The last column is the count over the pushes: the item's making and the checksum
 bytes through FNV-1a, are most of it. The soft-float M4 counts what the M4F does within 11
 instructions a run, the queue being integers alone.
 
+### The exchange
+
+`bench/icount/exchange_main.cpp` runs 1000 turns of an exchange's two sides, the control thread
+asking for a table and posting a design of it and the audio thread making its one call before a run,
+and, but in the row of a stage that fades, once more after it with nothing waiting. The stage is as small as the exchange allows, its design
+a pointer and six words and its state one pointer, so a row is the exchange's own cost.
+
+- `exchange_turns`: the whole run, both sides.
+- `callmax_exchange_take_none`: the largest `take_into()` with nothing waiting, what every callback
+  pays.
+- `callmax_exchange_take`: the largest that sets a design on a stage that steps, so the table before
+  comes back in the same call.
+- `callmax_exchange_take_fade`: the largest on a stage that fades, with three tables, where one call
+  gives back the table before, sets the next design and asks again.
+- `callmax_exchange_slot` and `callmax_exchange_post`: the control thread's, the largest
+  `writable_slot()` with a notice waiting and the largest `post()` through the slots.
+
 ### The MIDI queue's producer
 
 `bench/icount/midi_main.cpp` counts what a UART's receive interrupt and a producer on another

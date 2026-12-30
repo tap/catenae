@@ -2550,7 +2550,8 @@ of the buffer's 64 frames (`ramp`).
 | 31 | 3 | `filter_bank_steps_31_3_f32`, `filter_bank_rest_31_3_f32`, `filter_bank_ramp_31_3_f32` |
 
 A shape's `rest` over its `steps` is what the comparison of a call and the ramp's memory cost: the
-design stops at 3 %. The two forms at rest print one checksum
+design stops at 3 %. Under GCC the loop both run at rest is kept from being vectorized as straight-line
+code (`detail/filter_bank_kernel.h`), which GCC 13 did to one form's copy and not to the other's. The two forms at rest print one checksum
 (`bench.filter_bank_at_rest_is_the_static_form_<shape>`, off the bare-metal keys). Each scenario folds
 the first and last value written each buffer into a checksum.
 

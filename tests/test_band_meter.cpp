@@ -384,6 +384,7 @@ namespace {
         std::size_t       low       = 0; // above 0 and under 64 times the smallest normal value
         std::size_t       subnormal = 0; // above 0 and under that value
         S                 loudest{};
+        S                 nearest = std::numeric_limits<S>::max(); // the least result above 0
         for (std::size_t block = 0; block < blocks; ++block) {
             std::vector<S> x(112, S{0});
             if (block == 0) {
@@ -401,6 +402,7 @@ namespace {
                 low += bits > 0 && bits < bits_of(least * S(64)) ? 1U : 0U;
                 subnormal += bits > 0 && bits < bits_of(least) ? 1U : 0U;
                 loudest = std::max(loudest, a[r][0]);
+                nearest = bits > 0 && bits < bits_of(nearest) ? a[r][0] : nearest;
                 ++results;
             }
         }
@@ -416,14 +418,18 @@ namespace {
         const S    stands  = hops.latest()[0];
         const S    state   = hops.state().level[0];
         std::printf("[ band meter ] foot: %s, %s: %lu results, %lu of them within 64 times the smallest normal value, "
-                    "and at the end %.2f times it\n",
+                    "the least above 0 %.3f times it, and at the end %.2f times it\n",
                     filter_bank_support::name_of<S>(), where, filter_bank_support::count(results),
-                    filter_bank_support::count(low), static_cast<double>(stands / least));
+                    filter_bank_support::count(low), static_cast<double>(nearest / least),
+                    static_cast<double>(stands / least));
         EXPECT_EQ(bits_of(state), bits_of(stands)) << "the level is what was read";
         if (flushes) {
             EXPECT_LT(stands, least * S(17)) << where;
         }
         else {
+            // The ring falls some 5 % a hop, its ripple aside, so a level near the smallest normal value
+            // was there to read.
+            EXPECT_LT(nearest, least * S(1.5)) << where << ": a level is read down to the smallest normal value";
             EXPECT_EQ(bits_of(stands), 0U) << where;
         }
     }
@@ -575,15 +581,14 @@ namespace {
         const sample one    = *design::coefficient_of(sample{1});
         const sample last   = *design::coefficient_of(design::longest_time_constant_frames);
         const sample digits = limits::epsilon();
-        // The next whole frame past the longest has a coefficient a reciprocal's square under the
-        // longest's; two frames past, twice that, and is refused.
+        // Four epsilons are allowed past either end, for another maths library's rounding: at the long end
+        // the coefficient of half a frame more than the longest, so one frame more is refused.
         const sample apart = last * last;
-        for (const sample bad :
-             {sample{0}, -one, one * (1 + 16 * digits), sample(0.64), sample{1}, sample(1.5), limits::infinity(),
-              limits::quiet_NaN(), last - 2 * apart, last / 2, limits::min(), -limits::infinity()}) {
+        for (const sample bad : {sample{0}, -one, one * (1 + 7 * digits), sample(0.64), sample{1}, sample(1.5),
+                                 limits::infinity(), limits::quiet_NaN(), last * (1 - 7 * digits), last - apart,
+                                 last / 2, limits::min(), -limits::infinity()}) {
             CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(design::from_table(*bank, bad)));
         }
-        // Another maths library may round the shortest's up by a last place or two.
         for (const sample good : {one, one * (1 + 2 * digits), last, last * (1 - 2 * digits), sample(0.001)}) {
             CATENAE_EXPECT_NO_CHECK(static_cast<void>(design::from_table(*bank, good)));
         }
@@ -684,7 +689,9 @@ namespace {
     }
 
     // What a float image computes in, by type; that it links no software double is the link gate's
-    // (link_gate.FilterBankImageHasNoSoftwareDouble, link_gate.FilterBankDesignerHasNoSoftwareDouble).
+    // (link_gate.FilterBankImageHasNoSoftwareDouble, link_gate.FilterBankDesignerHasNoSoftwareDouble),
+    // and that an analyze() calls no maths library, in float or in double, is too
+    // (link_gate.FilterBankAudioPathLinksNoMathsLibrary, link_gate.FilterBankDoublePathLinksNoMathsLibrary).
     //
     // @relation(CAT-BAND-METER-011, scope=function)
     TEST(band_meter_types, AFloatMeterIsFloatThroughout) {

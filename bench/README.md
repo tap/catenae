@@ -1481,8 +1481,9 @@ gains whose crossover is the same table
 (`catenae_probe_multiband`, `link_gate.MultibandImageHasNoSoftwareDouble`), and the filter bank, a
 static one from its table, a bank that ramps and a third-octave analyzer over the same table
 (`catenae_probe_filter_bank`, `link_gate.FilterBankImageHasNoSoftwareDouble`); an image of its two
-forms' audio path and the band meter's links no function of the maths library, and one of their float
-designers no software double (`link_gate.FilterBankAudioPathLinksNoMathsLibrary`,
+forms' audio path and the band meter's links no function of the maths library, in `float` or in
+`double`, and one of their float designers no software double
+(`link_gate.FilterBankAudioPathLinksNoMathsLibrary`, `link_gate.FilterBankDoublePathLinksNoMathsLibrary`,
 `link_gate.FilterBankDesignerHasNoSoftwareDouble`). The `designers`
 probe links `make()` and so its software double on purpose, and the gate does not read it.
 It also proves itself on two fixtures on every Arm key (`bench/link_gate/`, CTest label

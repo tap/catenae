@@ -152,7 +152,7 @@ namespace {
     /// How late the 20 Hz band's level is: the frames by which its rise and its fall say that a tone at its
     /// centre started and stopped late, beside the band's delay there.
     template <std::size_t Sections>
-    void follows_its_band(double stated, double longest) {
+    void follows_its_band(double stated, double longest, double started, double stopped) {
         using meter_t                                   = band_meter<double, 1, 1, Sections, 48>;
         const auto                                 list = third_octaves<double>();
         const catenae::filter_bank_spec<double, 1> spec = {{{list.bands.centre[0]}, {list.bands.q[0]}},
@@ -192,17 +192,18 @@ namespace {
             count(Sections), delay, most, up, down, 0.5 * (up + down));
         EXPECT_NEAR(delay, stated, 0.5);
         EXPECT_NEAR(most, longest, 0.5);
+        // A board's shorter tone has not all of its level when it stops, which a fall reads as sooner.
+        EXPECT_NEAR(up, started, 1.0);
+        EXPECT_NEAR(down, stopped, sized(1.0, 30.0));
         EXPECT_NEAR(0.5 * (up + down), delay, 0.03 * delay) << "the two stand either side of its delay";
-        EXPECT_GT(down, 0.3 * delay);
-        EXPECT_GT(up, delay);
     }
 
     // @relation(CAT-BAND-METER-014, scope=function)
     TEST(band_meter_limits, AReadingIsLateByWhatItsBandIs) {
-        follows_its_band<1>(3318, 3329);
+        follows_its_band<1>(3318, 3329, 5054, 1658);
         if constexpr (!filter_bank_support::emulated) {
-            follows_its_band<2>(4693, 6134);
-            follows_its_band<3>(6637, 10060);
+            follows_its_band<2>(4693, 6134, 5829, 3526);
+            follows_its_band<3>(6637, 10060, 7697, 5548);
         }
     }
 
@@ -388,17 +389,23 @@ namespace {
             return n;
         };
         const std::vector<sample> calm = noise_of<sample>(65 * 2, 43);
-        // The last is finite and so is every band's output; its square is not.
-        for (const sample bad : {limits::quiet_NaN(), limits::infinity(), std::sqrt(limits::max()) * 64}) {
+        // The last is finite and so is every band's output; its square is not in some of them.
+        const sample large = std::sqrt(limits::max()) * 64;
+        for (const sample bad : {limits::quiet_NaN(), limits::infinity(), large}) {
             meter_rig<meter_t> mine({octaves<sample>(), sample{600}});
             mine.show(calm);
             EXPECT_EQ(finite(mine, 0) + finite(mine, 1), 20U);
             const std::array<sample, 2> once = {bad, sample{0}};
             mine.show(once.data(), 1); // one frame, its first channel not finite
             mine.show(calm);
-            EXPECT_LT(finite(mine, 0), 10U) << "a reading of its channel is not finite";
-            EXPECT_EQ(finite(mine, 1), 10U) << "the other channel's are";
             const std::size_t left = finite(mine, 0);
+            if (std::isfinite(bad)) {
+                EXPECT_LT(left, 10U) << "a reading of its channel is not finite";
+            }
+            else {
+                EXPECT_EQ(left, 0U) << "no reading of its channel is finite";
+            }
+            EXPECT_EQ(finite(mine, 1), 10U) << "the other channel's are";
             mine.meter().set_design(meter_rig<meter_t>({octaves<sample>(), sample{60}}).meter().design());
             for (int again = 0; again < 20; ++again) {
                 mine.show(calm);

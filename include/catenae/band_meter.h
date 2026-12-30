@@ -40,7 +40,8 @@
 /// |            | rest all zero (`rests_at_zero`)                                                                   |
 /// | Rejects    | `invalid_argument`: a T not finite or not above 0; `out_of_range`: a T under a frame or above     |
 /// |            | 2^20 frames in float, 2^49 in double; then the bank's, each before a table is written             |
-/// | Checks     | `from_table()`: `check::table_rejected` for an `a` that no such T has                             |
+/// | Checks     | `from_table()`: `check::table_rejected` for an `a` that no such T has, four epsilons of the       |
+/// |            | format allowed past either end                                                                    |
 /// | Formats    | float and double                                                                                  |
 /// | Limits     | the bands' delay, a long time constant's dead band, noise through a low order, a held band, not   |
 /// |            | finite                                                                                            |
@@ -128,12 +129,12 @@ namespace detail {
         static_cast<S>(std::uint64_t{1} << static_cast<unsigned>(std::numeric_limits<S>::digits - 4));
 
     /// The least coefficient: `c (1 - c)`, c the reciprocal of the longest time constant, whose own is
-    /// `c (1 - c / 2)` and a little.
+    /// `c (1 - c / 2)` and a little. The two are four epsilons apart, which leaves a maths library's
+    /// rounding room; the coefficient of half a frame more than the longest stands here.
     template <typename S>
     inline constexpr S k_band_meter_least = (S{1} / k_band_meter_longest<S>)*(S{1} - S{1} / k_band_meter_longest<S>);
 
-    /// The largest: one frame's, `1 - 1 / e`, and four last places, since a maths library may round its
-    /// own up.
+    /// The largest: one frame's, `1 - 1 / e`, and four epsilons, for the same reason.
     template <typename S>
     inline constexpr S k_band_meter_largest =
         static_cast<S>(0.632120558828557678404476229838539) * (S{1} + S{4} * std::numeric_limits<S>::epsilon());

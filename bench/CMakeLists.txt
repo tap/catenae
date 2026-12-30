@@ -892,14 +892,18 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --expect-refusal
                      --refuse ${_float_libm} $<TARGET_FILE:catenae_probe_crossover>)
     # CAT-FILTER-BANK-024 and CAT-BAND-METER-011: the filter bank's and the band meter's, the same way;
-    # their float designers, which the probe does not hold, link no software double either.
-    foreach(_image IN ITEMS audio_path designer)
+    # their float designers, which the probe does not hold, link no software double either. The double
+    # path is asked of the maths library alone.
+    foreach(_image IN ITEMS audio_path double_path designer)
         add_executable(catenae_gate_filter_bank_${_image} link_gate/filter_bank_${_image}.cpp)
         target_link_libraries(catenae_gate_filter_bank_${_image} PRIVATE catenae_bench_support catenae::trap_handler)
     endforeach()
     add_test(NAME link_gate.FilterBankAudioPathLinksNoMathsLibrary
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --refuse ${_float_libm}
                      $<TARGET_FILE:catenae_gate_filter_bank_audio_path>)
+    add_test(NAME link_gate.FilterBankDoublePathLinksNoMathsLibrary
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --maths
+                     $<TARGET_FILE:catenae_gate_filter_bank_double_path>)
     add_test(NAME link_gate.FilterBankDesignerHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_gate_filter_bank_designer>)

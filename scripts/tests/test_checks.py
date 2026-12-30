@@ -279,6 +279,19 @@ class Allocators(Tree):
         self.assertRefuses(run("link_gate.py", "--allocators", "--expect-refusal", "--nm", nm, refused, passed))
 
     @unittest.skipIf(os.name == "nt", "the stand-in reader is a script with a #! line")
+    def test_the_maths_library_is_refused_in_either_precision_and_software_double_is_not(self):
+        nm = self.reader("nm", "")
+        maths = ["pow", "powf", "tan", "sqrtf", "sincosf", "__ieee754_expf", "__kernel_tan"]
+        write(self.root, {"maths.elf": "".join(f"00000000 T {s}\n" for s in maths),
+                          "double.elf": "".join(f"00000000 T {s}\n" for s in ("__aeabi_dmul", "__adddf3", "memcpy"))})
+        refused, passed = str(self.root / "maths.elf"), str(self.root / "double.elf")
+        self.assertRefuses(run("link_gate.py", "--maths", "--nm", nm, refused, passed),
+                           f"{refused}: REFUSED, {len(maths)} maths-library symbol(s)",
+                           f"{passed}: passes, no maths-library symbol")
+        self.assertPasses(run("link_gate.py", "--maths", "--nm", nm, passed))
+        self.assertRefuses(run("link_gate.py", "--nm", nm, passed), "software-double")
+
+    @unittest.skipIf(os.name == "nt", "the stand-in reader is a script with a #! line")
     def test_msvc_symbols_are_read_from_its_undefined_externals(self):
         linker = self.reader("link", "")
         write(self.root, {"x.obj": "008 00000000 UNDEF  notype ()    External     | ??2@YAPEAX_K@Z (void * __cdecl "

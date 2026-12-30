@@ -145,11 +145,14 @@ TITLE: A coefficient from a table
 KIND: Promise
 WHEN: ``from_table(bank, a)`` is given a coefficient.
 THEN: >>>
-One that a T of a frame to the longest has is taken, whatever maths library made it, and any other is
-``check::table_rejected``, at run time by the handler and in a constant expression by not compiling.
+One that a T of a frame to the longest has is taken, and so is one within four epsilons of the format
+past either's, ``std::numeric_limits<S>::epsilon()`` of it each. Any other is ``check::table_rejected``,
+at run time by the handler and in a constant expression by not compiling.
 <<<
 RATIONALE: >>>
-A meter whose bank and weighting are constants links no designer.
+A meter whose bank and weighting are constants links no designer. The four epsilons are room for the
+rounding of whatever maths library made the number; past the longest they are half a frame, which
+``coefficient_of()`` refuses.
 <<<
 
 [REQUIREMENT]
@@ -203,7 +206,8 @@ It reads half the square of the tone's amplitude by the band's response: one of 
 1 kHz reads -9.0305 dB in its third-octave band, half its square being -9.0309, and the five bands
 about it are within 0.003 dB of the closed form at one, two and three sections. In a third-octave
 band at 1 kHz one that starts is within 0.1 dB of its reading after 0.475 s with F and 3.783 s with
-S, and one that stops falls 4.319 and 4.340 dB a time constant, an exponential's being 4.343.
+S, and one that stops falls 4.319 and 4.340 dB a time constant, an exponential's being 4.343. The
+numbers are ``double``'s, and ``float``'s are within 0.001 dB and a millisecond of them.
 <<<
 RATIONALE: >>>
 The weighting is an exponential's to what the band adds, which at 1 kHz is little beside either.

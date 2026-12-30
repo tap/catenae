@@ -150,26 +150,28 @@ def move(shape, before, after, ramp=0, held=None, first=16, long=True):
     return best, held.shape[1]
 
 
-def turn_gs(before, after, ramp, every):
-    """Each frame's g words, without end, as `after` and `before` are set by turns, by the kernel's law."""
-    goal, step, left, turn = list(before), [0] * len(before), 0, 0
+def turn_gs(designs, held, ramp):
+    """Each frame's g words, without end, as `designs` are set by turns from a rest at the first, each held its frames, by
+    the kernel's law."""
+    goal, step, left, turn = list(designs[0]), [0] * len(designs[0]), 0, 0
     while True:
         now = [b - ((st * left) >> 30) for b, st in zip(goal, step)]
-        goal = list(before if turn % 2 else after)
+        turn = (turn + 1) % len(designs)
+        goal = list(designs[turn])
         step = [model.toward_zero((b - a) << 30, ramp) if ramp else 0 for a, b in zip(now, goal)]
-        left, turn = ramp, turn + 1
-        for _ in range(every):
+        left = ramp
+        for _ in range(held[turn]):
             left = left - 1 if left > 1 else 0
             yield [b - ((st * left) >> 30) for b, st in zip(goal, step)]
 
 
-def by_turns(shape, before, after, ramp, every):
-    """The most each kind of node reaches under any input as the two designs are set by turns from a rest at `before`:
-    whole turns of 64 frames or more until two in a row past the 256th frame change none of it by 0.1 %, or 8,192
+def by_turns(shape, designs, held, ramp):
+    """The most each kind of node reaches under any input as the designs are set by turns from a rest at the first:
+    whole cycles of 64 frames or more until two in a row past the 256th frame change none of it by 0.1 %, or 8,192
     frames; and whether they settled. The 4,096 inputs before the first turn are counted, as climb.cpp counts them, and one
     that has left the memory less than 1e-7 of the largest is let go."""
-    z, gs, best = memory(shape, before, 1.0e-6, 4096), turn_gs(before, after, ramp, every), Best()
-    block = (64 + 2 * every - 1) // (2 * every) * 2 * every
+    z, gs, best = memory(shape, designs[0], 1.0e-6, 4096), turn_gs(designs, held, ramp), Best()
+    block = (64 + sum(held) - 1) // sum(held) * sum(held)
     was, still, frames = dict.fromkeys(KINDS, 0.0), 0, 0
     while still < 2 and frames < 8192:
         now = Best()
@@ -185,11 +187,13 @@ def by_turns(shape, before, after, ramp, every):
     return best, still == 2
 
 
-def turns_radius(shape, before, after, every):
-    """The largest eigenvalue's magnitude of what a turn and its return do to the memory with no input: under 1, what
-    turns reach settles. Each section alone loses ic1^2 + ic2^2 at any design, so it is under 1 for any two."""
-    a, b = (np.linalg.matrix_power(system(shape, g)[0][:, :-1], every) for g in (after, before))
-    return float(np.abs(np.linalg.eigvals(b @ a)).max())
+def turns_radius(shape, designs, held):
+    """The largest eigenvalue's magnitude of what a cycle does to the memory with no input: under 1, what turns reach
+    settles. Each section alone loses ic1^2 + ic2^2 at any design, so it is under 1 for any of them."""
+    through = np.eye(shape.size)
+    for gs, frames in list(zip(designs, held))[1:] + [(designs[0], held[0])]:
+        through = np.linalg.matrix_power(system(shape, gs)[0][:, :-1], frames) @ through
+    return float(np.abs(np.linalg.eigvals(through)).max())
 
 
 def signs(weights, ages, frames):

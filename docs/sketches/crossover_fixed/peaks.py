@@ -3,12 +3,13 @@
 # How large a node of the crossover gets as its design moves, under any input: throwaway evidence for the
 # crossover's fixed point (docs/design/multiband.md section 11), beside rest.cpp's for a design that stands.
 #
-#   python3 peaks.py MODE ORDER
+#   python3 peaks.py MODE ORDER [BANDS...]
 #     step     a design set in one step, from corners crowded at the highest, at every count of bands
 #     first    what no step can pass in the frame it is set, whatever the goal, from the same corners
 #     caps     the same from corners no higher than each of several, so what a corner's height costs
 #     ramp     over 64 and 480 frames, and 4,800 at two bands
-#     turn     two designs set by turns, every so many frames, as steps and over ramps, until they settle
+#     turn     designs set by turns, no closer than so many frames, as steps and over ramps, until they settle; the
+#              counts of bands after ORDER, or all
 #     play     the inputs that make the largest joints and states, through model.py's integers: what they
 #              reach there, what saturates, and when the outputs are the unlimited tree's again
 #
@@ -68,25 +69,50 @@ def goals(bands):
     return [g for g in out if g is not None]
 
 
-def met(name, order, bands, ramp=0, every=0):
-    """The moves climb.cpp ended on, (from, to) in words, set by turns every `every` frames where it is not 0: none
-    where the file is not written."""
+def lists(line):
+    """The word or frame lists of a line of climb.cpp's, "from ... to ... [to ...] [held ...]": the designs and how long
+    each is held, none for a move made once."""
+    parts = re.findall(r"(from|to|held) ([\d ]+)", line)
+    numbers = [(name, [int(x) for x in part.split()]) for name, part in parts]
+    return [n for name, n in numbers if name != "held"], next((n for name, n in numbers if name == "held"), None)
+
+
+def climbed(name, order, bands):
+    """What climb.cpp ended on in out/climb-NAME, none where the file is not written: (height, ramp, spacing, designs,
+    held) each, the spacing 0 for a move made once."""
     path = OUT / f"climb-{name}-lr{order}.txt"
     if not path.exists():
         return []
-    lines = path.read_text().splitlines()
-    return [tuple([int(x) for x in part.split()] for part in re.fullmatch(r" *from (.*) to (.*)", after).groups())
-            for line, after in zip(lines, lines[1:]) if re.match(rf"{bands} bands \w+ ramp {ramp} {f'every {every} ' if every else ''}from", line)]
-
-
-def turns_met(order, bands):
-    """The turns climb.cpp searched at this count of bands: (file, height, ramp, spacing)."""
-    out = []
-    for name in ("turn", "turn-caps", "turn-ramp"):
-        path = OUT / f"climb-{name}-lr{order}.txt"
-        found = re.findall(rf"^{bands} bands joint ramp (\d+) every (\d+) from ([\d.]+):", path.read_text(), re.M)
-        out += [(name, float(top), int(ramp), int(every)) for ramp, every, top in found]
+    lines, out = path.read_text().splitlines(), []
+    for line, after in zip(lines, lines[1:]):
+        found = re.match(rf"{bands} bands \w+ ramp (\d+) (?:every (\d+) |cycle \d+ of (\d+) or more )?from ([\d.]+):", line)
+        if found:
+            every = int(found[2] or found[3] or 0)
+            designs, held = lists(after)
+            out.append((float(found[4]), int(found[1]), every, designs, held or [every] * len(designs)))
     return out
+
+
+def one_move(order, bands, top, ramp):
+    """The largest state and joint that `step`, `caps` or `ramp` wrote in out/ for one move from a rest at this height."""
+    name = "ramp" if ramp else "step" if top == 0.49 else "caps"
+    path = OUT / f"{name}-lr{order}.txt"
+    for line in path.read_text().splitlines() if path.exists() else []:
+        row = [float(x) for x in re.findall(r"[\d.]+", re.sub(r"\( *\d+\)", "", line))] if line[:5].strip() == str(bands) else []
+        if name == "step" and row:
+            return row[1], row[2]
+        if name == "caps" and row:
+            pairs = list(zip(row[1::2], row[2::2]))
+            return pairs[CAPS.index(top) if len(pairs) == len(CAPS) else (0.4167, 0.4535).index(top)]
+        if name == "ramp" and row and row[1] == top and row[2] == ramp:
+            return row[3], row[4]
+    return None
+
+
+def met(name, order, bands, ramp=0, top=None):
+    """The moves climb.cpp ended on, made once, (from, to) in words, from any height or the one given."""
+    return [tuple(designs) for height, by, _, designs, _ in climbed(name, order, bands)
+            if by == ramp and top in (None, height)]
 
 
 def text(gs):
@@ -158,15 +184,20 @@ def first(order):
 
 def caps(order):
     print(f"LR{order}: the same step from corners crowded at a height, and from corners over the tenth under it; the largest")
-    print(f"met, at 0.4167 with the climbs of out/climb-caps-lr{order}.txt\n{LIMITS}\nthe highest corner, of the rate; and at 48 kHz")
+    print(f"met, at 0.4167 and 0.4535 with the climbs of out/climb-caps-lr{order}.txt and at every count\n{LIMITS}")
+    print("the highest corner, of the rate; and at 48 kHz")
     print("bands  " + "".join(f"{f:.4f} ({48 * f:5.2f} kHz)   " for f in CAPS))
-    for bands in (2, 4, 6, 8, 10, 13, 16) if order <= 8 else (2, 4, 10, 16):
+    some = (2, 4, 6, 8, 10, 13, 16) if order <= 8 else (2, 4, 10, 16)
+    for bands in range(2, 17) if order <= 8 else some:
         shape = lin.Shape(bands, order)
         cells = []
         for top in CAPS:
+            if bands not in some and top not in (0.4167, 0.4535):
+                cells.append(" " * 20)
+                continue
             state = joint = 0.0
             for i, (_, corners) in enumerate(starts(bands, model.f32(top))):
-                more = met("caps", order, bands) if top == 0.4167 and i == 0 else ()
+                more = met("caps", order, bands, top=top) if i == 0 else ()
                 found, _ = largest(shape, words(corners), 0, more, False)
                 state, joint = max(state, found["state"][0]), max(joint, found["joint"][0])
             cells.append(f"{state:7.1f}, {joint:7.1f}{'*' if state > 2880 or joint > 1024 else ('+' if state > 180 or joint > 64 else ' ')}  ")
@@ -192,31 +223,33 @@ def ramp(order):
                       + ("   yes" if more else "   no") + ("   PAST at 1.0" if past else ""), flush=True)
 
 
-def turn(order):
-    print(f"LR{order}: two designs set by turns from corners crowded at a height, each `every` frames after the other, by a step or")
-    print("over a ramp, until what they reach settles: the largest met over the moves of out/climb-turn-lr*.txt, -caps- and")
-    print(f"-ramp-, worked again, for an input of peak 1.0;\n{LIMITS}")
-    print("'at' is the frame of the largest joint and 'once' what the same move, made once, brings a joint to; 'radius' the")
-    print("largest eigenvalue of a turn and its return with no input, under 1 where turns settle")
-    print("bands  from     ramp  every     state     joint      band       sum     at     once   radius")
-    for bands in range(2, 17):
-        shape = lin.Shape(bands, order)
-        for name, top, ramp, every in turns_met(order, bands):
-            most, at, once, radius, settled = dict.fromkeys(lin.KINDS, 0.0), 0, 0.0, 0.0, True
-            for before, after in {str(m): m for m in met(name, order, bands, ramp, every)}.values():
-                best, still = lin.by_turns(shape, before, after, ramp, every)
-                settled = settled and still
-                if best.peak["joint"] > most["joint"]:
-                    at = best.frame["joint"]
-                    held = lin.memory(shape, before, 1.0e-6, 4096)
-                    once = lin.move(shape, before, after, ramp, held, long=False)[0].peak["joint"]
-                most = {k: max(most[k], best.peak[k]) for k in lin.KINDS}
-                if ramp == 0:
-                    radius = max(radius, lin.turns_radius(shape, before, after, every))
-            print(f"{bands:5d}  {top:.4f} {ramp:6d} {every:6d} " + " ".join(f"{most[k]:9.1f}" for k in lin.KINDS)
-                  + f" {at:6d} {once:8.1f} " + (f"{radius:8.4f}" if ramp == 0 else "       -")
-                  + ("" if settled else "   not settled")
-                  + ("   PAST at 1.0" if most["state"] > 2880 or most["joint"] > 1024 else ""), flush=True)
+def turn(order, counts):
+    print(f"LR{order}: designs set by turns from corners crowded at a height, none sooner than `least` frames after the one before,")
+    print("by a step or over a ramp, until what they reach settles: the largest met over the moves of out/climb-turn*.txt, two at")
+    print(f"one spacing, and out/climb-cycle*.txt, up to five, worked again, for an input of peak 1.0;\n{LIMITS}")
+    print("'once' is the largest state and joint of one move from a rest there; 'radius' the largest eigenvalue of a cycle")
+    print("with no input, under 1 where turns settle; 'held' how long each design of the largest joint's cycle stands")
+    print("bands  from     ramp  least     state     joint      band       sum       once          radius  held")
+    for bands in counts:
+        shape, worked, asked = lin.Shape(bands, order), {}, {}
+        for name in ("turn", "turn-caps", "turn-ramp", "cycle", "cycle-caps", "cycle-ramp"):
+            for top, ramp, every, designs, held in climbed(name, order, bands):
+                row = worked.setdefault((-top, ramp), {})
+                asked.setdefault((-top, ramp), set()).add(every)
+                if str((designs, held)) not in row:
+                    best, settled = lin.by_turns(shape, designs, held, ramp)
+                    radius = lin.turns_radius(shape, designs, held) if ramp == 0 else 0.0
+                    row[str((designs, held))] = (min(held), best, settled, radius, held)
+        for (top, ramp), row in sorted(worked.items()):
+            once = one_move(order, bands, -top, ramp) or (0.0, 0.0)
+            for least in sorted(asked[top, ramp]):
+                these = [r for r in row.values() if r[0] >= least]
+                most = {k: max(r[1].peak[k] for r in these) for k in lin.KINDS}
+                held = max(these, key=lambda r: r[1].peak["joint"])[4]
+                print(f"{bands:5d}  {-top:.4f} {ramp:6d} {least:6d} " + " ".join(f"{most[k]:9.1f}" for k in lin.KINDS)
+                      + f" {once[0]:9.1f}, {once[1]:7.1f}" + (f"{max(r[3] for r in these):8.4f}" if ramp == 0 else "       -")
+                      + f"  {text(held)}" + ("" if all(r[2] for r in these) else "   some not settled")
+                      + ("   PAST at 1.0" if most["state"] > 2880 or most["joint"] > 1024 else ""), flush=True)
 
 
 def play(order):
@@ -261,6 +294,9 @@ def play(order):
 
 if __name__ == "__main__":
     MODES = {"step": step, "first": first, "caps": caps, "ramp": ramp, "turn": turn, "play": play}
-    if len(sys.argv) != 3 or sys.argv[1] not in MODES or int(sys.argv[2]) not in model.ORDERS:
-        sys.exit("usage: python3 peaks.py " + "|".join(MODES) + " 4|8|12|16")
-    MODES[sys.argv[1]](int(sys.argv[2]))
+    if len(sys.argv) < 3 or sys.argv[1] not in MODES or int(sys.argv[2]) not in model.ORDERS:
+        sys.exit("usage: python3 peaks.py " + "|".join(MODES) + " 4|8|12|16 [BANDS...]")
+    if sys.argv[1] == "turn":
+        turn(int(sys.argv[2]), [int(b) for b in sys.argv[3:]] or range(2, 17))
+    else:
+        MODES[sys.argv[1]](int(sys.argv[2]))

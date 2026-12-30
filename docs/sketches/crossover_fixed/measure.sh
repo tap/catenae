@@ -10,11 +10,13 @@
 # peaks.py needs numpy.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-bin=${1:?a scratch directory}
+mkdir -p "${1:?a scratch directory}"
+bin=$(cd "$1" && pwd)
 shift
 [ $# -gt 0 ] || set -- agree words exact reciprocal rest-lr4 rest-lr8 climb-step-lr4 climb-step-lr8 climb-caps-lr4 \
     climb-caps-lr8 climb-ramp-lr4 climb-ramp-lr8 climb-turn-lr4 climb-turn-lr8 climb-turn-caps-lr4 \
-    climb-turn-caps-lr8 climb-turn-ramp-lr4 climb-turn-ramp-lr8 step-lr4 step-lr8 held held-turn first-lr4 \
+    climb-turn-caps-lr8 climb-turn-ramp-lr4 climb-turn-ramp-lr8 climb-cycle-lr4 climb-cycle-lr8 climb-cycle-caps-lr4 \
+    climb-cycle-caps-lr8 climb-cycle-ramp-lr4 climb-cycle-ramp-lr8 step-lr4 step-lr8 held held-turn first-lr4 \
     first-lr8 caps-lr4 caps-lr8 ramp-lr4 ramp-lr8 turn-lr4 turn-lr8 play-lr4 play-lr8 error ramped \
     flat quiet settle tails cost cost-ipa mutants rest-lr12 rest-lr16 climb-step-lr12 climb-step-lr16 \
     step-lr12 step-lr16 ramp-lr12 error-lr12 error-lr16 tails-lr12 tails-lr16
@@ -23,6 +25,65 @@ export OPENBLAS_NUM_THREADS=1
 mkdir -p "$here/out"
 [ -x "$bin/floor" ] || "$here/build.sh" "$bin"
 cd "$here"
+
+# cycles ORDER RAMP HEIGHT: a climb of up to five designs set by turns for each line of `least first most bands...`
+cycles() {
+    while read -r least steps most these; do
+        # shellcheck disable=SC2086
+        "$bin/climb" "$1" "$2/${least}x5" "$3" "$steps" "$most" $these
+    done
+}
+cycles_lr4() {
+    cycles 4 0 0.49 <<EOF
+1 250 1000 4 5
+1 250 4000 6
+16 250 1000 5 6 7
+32 250 1000 7
+32 250 4000 8
+32 250 1000 9
+64 125 500 2 3 4 5 6 7 8 9
+64 125 1000 10 11
+64 20 80 12 13 14 15 16
+128 125 500 2 3 4 5 6 7 8 9 10 11
+128 20 80 12 13 14 15 16
+EOF
+}
+cycles_lr8() {
+    cycles 8 0 0.49 <<EOF
+1 250 1000 3
+1 250 4000 4
+1 250 1000 5 6
+3 250 1000 5 6
+16 250 1000 4 5
+16 250 2000 6
+32 250 1000 5 6
+64 125 500 2 3 4 5
+64 125 1000 6
+64 20 80 7 8 9 10 11 12 13 14 15 16
+128 125 500 2 3 4 5 6
+128 20 80 7 8 9 10 11 12 13 14 15 16
+EOF
+}
+cycles_caps_lr4() {
+    cycles 4 0 0.4167 <<EOF
+1 125 500 8 9 10 11 12
+16 20 80 12 14 16
+EOF
+    cycles 4 0 0.4535 <<EOF
+1 125 500 5 6 7 8 9
+16 20 80 12 14 16
+EOF
+}
+cycles_caps_lr8() {
+    cycles 8 0 0.4167 <<EOF
+1 125 500 5 6 7
+16 20 80 8 10 12 14 16
+EOF
+    cycles 8 0 0.4535 <<EOF
+1 125 500 3 4 5 6 7
+16 20 80 8 10 12 14 16
+EOF
+}
 for name in "$@"; do
     order=${name##*-lr}
     case $name in
@@ -32,7 +93,11 @@ for name in "$@"; do
     rest-*) set -- "$bin/rest" "$order" 60 ;;
     climb-step-lr[48]) set -- "$bin/climb" "$order" 0 0.49 1000 64000 $counts ;;
     climb-step-*) set -- "$bin/climb" "$order" 0 0.49 500 32000 $counts ;;
-    climb-caps-*) set -- "$bin/climb" "$order" 0 0.4167 500 32000 $counts ;;
+    climb-caps-*) set -- sh -c "'$bin/climb' $order 0 0.4167 500 32000 $counts
+        '$bin/climb' $order 0 0.4535 125 8000 $counts" ;;
+    climb-cycle-lr*) set -- "cycles_lr$order" ;;
+    climb-cycle-caps-*) set -- "cycles_caps_lr$order" ;;
+    climb-cycle-ramp-*) set -- "$bin/climb" "$order" 480/16x5 0.49 40 160 4 7 8 10 13 16 "@out/climb-ramp-lr$order.txt" ;;
     climb-ramp-*) set -- sh -c "'$bin/climb' $order 64 0.49 100 3200 $counts
         '$bin/climb' $order 480 0.49 50 1600 $counts" ;;
     climb-turn-lr4) set -- sh -c "for e in 1 3 16 32 64 128; do '$bin/climb' 4 0/\$e 0.49 100 800 2 3 4 5 6 7 8 9
@@ -49,7 +114,8 @@ for name in "$@"; do
             '$bin/climb' $order 480/480 0.49 0 0 $counts" ;;
     held) set -- sh -c "for o in 4 8; do echo LR\$o; sed -n '/bands state/{N;p;}' out/climb-step-lr\$o.txt; done |
         '$bin/held' 1 4000" ;;
-    held-turn) set -- sh -c "for o in 4 8; do echo LR\$o; sed -n '/bands state/{N;p;}' out/climb-turn-lr\$o.txt; done |
+    held-turn) set -- sh -c "for o in 4 8; do echo LR\$o; sed -n '/bands state/{N;p;}' out/climb-turn-lr\$o.txt
+            sed -n '/bands joint/{N;p;}' out/climb-cycle-lr\$o.txt; done |
         '$bin/held' 1 400" ;;
     step-* | first-* | caps-* | ramp-* | turn-* | play-*) set -- python3 peaks.py "${name%%-*}" "$order" ;;
     error-* | tails-*) set -- "$bin/floor" "${name%%-*}" "$order" ;;

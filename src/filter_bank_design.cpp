@@ -238,8 +238,9 @@ namespace detail {
             R             held      = R{0};
 
             /// A band's tails and what it is held at, where the bank's are less. False where
-            /// `svf_design` refuses one of its sections.
-            bool see(const band_rows<R>& rows) noexcept {
+            /// `svf_design` refuses one of its sections. Kept out of line for the stack frame of
+            /// `designed()`, which GCC on Arm would otherwise carry past 512 bytes.
+            CATENAE_NOINLINE bool see(const band_rows<R>& rows) noexcept {
                 std::uint32_t mine      = 0;
                 std::uint32_t mine_120  = 0;
                 R             mine_held = R{0};

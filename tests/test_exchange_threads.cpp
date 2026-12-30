@@ -27,6 +27,7 @@
 #include <cstring>
 #include <memory>
 #include <thread>
+#include <tuple>
 
 #include "catenae/fft_fir.h"
 #include "catenae/steady.h"
@@ -181,6 +182,82 @@ namespace {
         return k_designs;
     }
 
+    /// The audio thread's side of a row: a stage, its states, and what it saw.
+    template <change Change, std::size_t States, std::size_t N>
+    class audio_side {
+      public:
+        using stage_type = catenae_fixtures::table_reader<Change, k_hop>;
+
+        reading_account account{};           // what its hops read
+        std::uint32_t   taken       = 0;     // designs set
+        bool            never_ended = false; // the last design was not settled on in k_stall
+
+        explicit audio_side(const table_design& first)
+        : m_stage{first} {
+            account.last = first.stamp; // so a hop of a posted design is heard
+            for (std::size_t i = 0; i < States; ++i) {
+                m_stage.reset(m_states[i]);
+                m_states[i].count = static_cast<std::uint32_t>(i) * 24u; // out of step
+            }
+        }
+
+        /// Takes and runs until the last design is settled on, or the control thread has stalled.
+        void operator()(shared<N>& s) {
+            while (!s.stalled.load(std::memory_order_relaxed)) {
+                const std::uint32_t last = s.last.load(std::memory_order_relaxed);
+                const bool          set  = take(s.designs);
+                taken += set ? 1u : 0u;
+                if (last != 0u && (ended_on(last) || too_long())) {
+                    return;
+                }
+                run();
+                if (!set) { // so a machine with more to do than cores lets the other side in
+                    std::this_thread::yield();
+                }
+            }
+        }
+
+      private:
+        bool take(catenae::exchange<table_design>& designs) {
+            return catenae_test::on_audio_path([&]() noexcept {
+                return std::apply([&](const auto&... st) noexcept { return designs.take_into(m_stage, st...); },
+                                  m_states);
+            });
+        }
+
+        bool ended_on(std::uint32_t last) const {
+            bool settled = m_stage.design().stamp == last;
+            for (const auto& st : m_states) {
+                settled = settled && m_stage.settled(st);
+            }
+            return settled;
+        }
+
+        bool too_long() {
+            const auto now = std::chrono::steady_clock::now();
+            if (!m_waiting) {
+                m_waiting = true;
+                m_until   = now + k_stall;
+            }
+            never_ended = now > m_until;
+            return never_ended;
+        }
+
+        void run() {
+            const std::uint32_t frames = m_random.below(5u) == 0u ? m_random.below(k_hop * 5u / 2u) : k_hop / 4u;
+            for (auto& st : m_states) {
+                catenae_test::on_audio_path(
+                    [&]() noexcept { m_stage.run(st, frames, account, catenae_fixtures::wrong_words); });
+            }
+        }
+
+        stage_type                                     m_stage;
+        std::array<typename stage_type::state, States> m_states{};
+        numbers                                        m_random{0x2545F491u};
+        std::chrono::steady_clock::time_point          m_until{};
+        bool                                           m_waiting = false;
+    };
+
     /// One row: two threads over a stage that changes as `Change` says, with `States` states and
     /// `N` tables, the first design in slot 0 or in none.
     template <change Change, std::size_t States, std::size_t N, typename Record = by_slots<N>>
@@ -188,71 +265,23 @@ namespace {
         if (::testing::Test::HasFailure()) {
             return; // a row before it stalled or tore
         }
-        using stage_type = catenae_fixtures::table_reader<Change, k_hop>;
-        auto   s         = std::make_unique<shared<N>>();
+        auto   s = std::make_unique<shared<N>>();
         Record record{};
         write_table(s->tables[0], 1u);
         write_table(s->constant, 1u);
-        stage_type                 stage{table_design{elsewhere ? s->constant : s->tables[0], k_table, 1u}};
-        typename stage_type::state states[States]{};
-        for (std::size_t i = 0; i < States; ++i) {
-            stage.reset(states[i]);
-            states[i].count = static_cast<std::uint32_t>(i) * 24u; // out of step
-        }
+        audio_side<Change, States, N> side{table_design{elsewhere ? s->constant : s->tables[0], k_table, 1u}};
         record.first(s->designs, elsewhere ? Record::elsewhere : 0u); // before the audio thread runs
-        reading_account account{};
-        account.last                    = 1u; // the first design's, so a hop of a posted one is heard
-        std::uint32_t       taken       = 0;
-        bool                never_ended = false;
-        std::thread         audio([&] {
-            numbers                               random{0x2545F491u};
-            std::chrono::steady_clock::time_point until{};
-            while (!s->stalled.load(std::memory_order_relaxed)) {
-                const std::uint32_t last = s->last.load(std::memory_order_relaxed);
-                if (last != 0u) {
-                    const auto now = std::chrono::steady_clock::now();
-                    until          = until == std::chrono::steady_clock::time_point{} ? now + k_stall : until;
-                    if (now > until) {
-                        never_ended = true;
-                        return;
-                    }
-                }
-                const bool set = catenae_test::on_audio_path([&]() noexcept {
-                    if constexpr (States == 1) {
-                        return s->designs.take_into(stage, states[0]);
-                    }
-                    else {
-                        return s->designs.take_into(stage, states[0], states[1]);
-                    }
-                });
-                taken += set ? 1u : 0u;
-                bool settled = true;
-                for (const auto& st : states) {
-                    settled = settled && stage.settled(st);
-                }
-                if (last != 0u && stage.design().stamp == last && settled) {
-                    return;
-                }
-                const std::uint32_t frames = random.below(5u) == 0u ? random.below(k_hop * 5u / 2u) : k_hop / 4u;
-                for (auto& st : states) {
-                    catenae_test::on_audio_path(
-                        [&]() noexcept { stage.run(st, frames, account, catenae_fixtures::wrong_words); });
-                }
-                if (!set) { // so a machine with more to do than cores lets the other side in
-                    std::this_thread::yield();
-                }
-            }
-        });
+        std::thread         audio([&] { side(*s); });
         const std::uint32_t posted = control(*s, record);
         audio.join();
         EXPECT_EQ(posted, k_designs) << "no table came back in " << k_stall.count() << " s";
-        EXPECT_FALSE(never_ended) << "the last design was not settled on in " << k_stall.count() << " s";
-        EXPECT_EQ(account.wrong, 0u) << "of " << account.tables << " tables read";
+        EXPECT_FALSE(side.never_ended) << "the last design was not settled on in " << k_stall.count() << " s";
+        EXPECT_EQ(side.account.wrong, 0u) << "of " << side.account.tables << " tables read";
         // Both went on: a table is written again only once a design posted after it was taken, so
         // at most N tables are written before the first is taken, and N more for each: all of them
         // where the design taken views none.
-        EXPECT_GE(taken * N + N, k_designs);
-        EXPECT_GT(account.heard, 0u);
+        EXPECT_GE(side.taken * N + N, k_designs);
+        EXPECT_GT(side.account.heard, 0u);
     }
 
     // @relation(CAT-EXCHANGE-002, CAT-EXCHANGE-003, CAT-EXCHANGE-004, scope=function)
@@ -314,66 +343,41 @@ namespace {
         return 2u * (catenae::stage_traits<Stage>::is_frame_synchronous ? k_callback : k_callback + k_hop);
     }
 
-    /// Two streams through one stage whose spectra a control thread writes and posts, and beside it
-    /// the same stage given the same responses out of tables nobody writes: the same bits. Which
-    /// response a table holds is written before its post, so the exchange carries that too.
+    /// What the two threads hold of an FFT FIR's row. Which response a table holds is written before
+    /// its post, so the exchange carries that too.
+    struct spectra {
+        catenae::exchange<filter_design>  designs;
+        std::array<spectrum, 2>           tables;
+        std::array<std::uint32_t, 2>      id;
+        std::array<spectrum, k_responses> constant; // each response in a table nobody writes
+        std::atomic<bool>                 done{false};
+    };
+
+    /// The audio thread's side: two streams through one stage, and beside it the same stage given
+    /// the same responses out of the tables nobody writes.
     template <typename Stage>
-    void serves_between_two_threads() {
-        struct everything {
-            catenae::exchange<filter_design>  designs;
-            std::array<spectrum, 2>           tables;
-            std::array<std::uint32_t, 2>      id;
-            std::array<spectrum, k_responses> constant;
-            std::atomic<bool>                 done{false};
-        };
-        auto                                     s = std::make_unique<everything>();
-        std::array<const spectrum*, k_responses> of{};
-        for (std::uint32_t id = 0; id < k_responses; ++id) {
-            static_cast<void>(response(id, s->constant[id]));
-            of[id] = &s->constant[id];
-        }
-        catenae::exchange_slots<2> slots;
-        Stage                      stage{convolver{response(0, s->tables[0])}};
-        std::uint32_t              taken = 0, differ = 0, unlike = 0;
-        std::thread                audio([&] {
-            struct running {
-                typename Stage::state     served[2];
-                typename Stage::state     beside[2];
-                typename Stage::workspace workspace;
-            };
-            auto  r = std::make_unique<running>();
-            Stage reference{convolver{filter_design::from_table(*of[0], k_latency)}};
+    class two_streams {
+      public:
+        std::uint32_t taken  = 0; // designs set
+        std::uint32_t differ = 0; // outputs that were not the other stage's
+        std::uint32_t unlike = 0; // and counts
+
+        two_streams(spectra& s, const filter_design& first)
+        : m_s{s}
+        , m_stage{convolver{first}}
+        , m_beside{convolver{filter_design::from_table(s.constant[0], k_latency)}} {
             for (std::size_t i = 0; i < 2; ++i) {
-                catenae::stage_traits<Stage>::reset(stage, r->served[i]);
-                catenae::stage_traits<Stage>::reset(reference, r->beside[i]);
+                catenae::stage_traits<Stage>::reset(m_stage, m_served_state[i]);
+                catenae::stage_traits<Stage>::reset(m_beside, m_beside_state[i]);
             }
-            numbers random{0x2545F491u};
+        }
+
+        void operator()() {
             for (;;) {
-                const bool last = s->done.load(std::memory_order_acquire);
-                const bool set  = catenae_test::on_audio_path(
-                    [&]() noexcept { return s->designs.take_into(stage, r->served[0], r->served[1]); });
-                if (set) {
-                    const std::size_t slot = stage.design().table().data() == s->tables[1].data() ? 1u : 0u;
-                    reference.set_design(filter_design::from_table(*of[s->id[slot]], k_latency));
-                    ++taken;
-                }
-                for (std::size_t i = 0; i < 2; ++i) {
-                    std::array<float, 2 * k_callback>           in{};
-                    std::array<float, 2 * (k_callback + k_hop)> out{};
-                    std::array<float, 2 * (k_callback + k_hop)> want{};
-                    for (float& x : in) {
-                        x = static_cast<float>(random.below(2001u)) * 1e-3f - 1.0f;
-                    }
-                    const std::size_t n = catenae_test::on_audio_path([&]() noexcept {
-                        return static_cast<std::size_t>(stage.run(r->served[i], r->workspace,
-                                                                                 catenae::span<const float>{in},
-                                                                                 catenae::span<float>{out.data(), room_for<Stage>()}));
-                    });
-                    const std::size_t m = reference.run(r->beside[i], r->workspace, catenae::span<const float>{in},
-                                                                       catenae::span<float>{want.data(), room_for<Stage>()});
-                    unlike += n != m ? 1u : 0u;
-                    differ += std::memcmp(out.data(), want.data(), sizeof(out)) != 0 ? 1u : 0u;
-                }
+                const bool last = m_s.done.load(std::memory_order_acquire);
+                const bool set  = take();
+                stream(0);
+                stream(1);
                 if (last && !set) {
                     return;
                 }
@@ -381,7 +385,58 @@ namespace {
                     std::this_thread::yield();
                 }
             }
-        });
+        }
+
+      private:
+        bool take() {
+            const bool set = catenae_test::on_audio_path(
+                [&]() noexcept { return m_s.designs.take_into(m_stage, m_served_state[0], m_served_state[1]); });
+            if (set) {
+                const std::size_t slot = m_stage.design().table().data() == m_s.tables[1].data() ? 1u : 0u;
+                m_beside.set_design(filter_design::from_table(m_s.constant[m_s.id[slot]], k_latency));
+                ++taken;
+            }
+            return set;
+        }
+
+        void stream(std::size_t i) {
+            std::array<float, 2 * k_callback>           in{};
+            std::array<float, 2 * (k_callback + k_hop)> out{};
+            std::array<float, 2 * (k_callback + k_hop)> want{};
+            for (float& x : in) {
+                x = static_cast<float>(m_random.below(2001u)) * 1e-3f - 1.0f;
+            }
+            const catenae::span<const float> input{in};
+            const std::size_t                n = catenae_test::on_audio_path([&]() noexcept {
+                return static_cast<std::size_t>(m_stage.run(m_served_state[i], m_workspace, input,
+                                                                           catenae::span<float>{out.data(), room_for<Stage>()}));
+            });
+            const std::size_t                m = m_beside.run(m_beside_state[i], m_workspace, input,
+                                                              catenae::span<float>{want.data(), room_for<Stage>()});
+            unlike += n != m ? 1u : 0u;
+            differ += std::memcmp(out.data(), want.data(), sizeof(out)) != 0 ? 1u : 0u;
+        }
+
+        spectra&                  m_s;
+        Stage                     m_stage;
+        Stage                     m_beside;
+        typename Stage::state     m_served_state[2]{};
+        typename Stage::state     m_beside_state[2]{};
+        typename Stage::workspace m_workspace{};
+        numbers                   m_random{0x2545F491u};
+    };
+
+    /// A control thread writes and posts the spectra of a stage that two streams run through: the
+    /// same bits as from tables nobody writes.
+    template <typename Stage>
+    void serves_between_two_threads() {
+        auto s = std::make_unique<spectra>();
+        for (std::uint32_t id = 0; id < k_responses; ++id) {
+            static_cast<void>(response(id, s->constant[id]));
+        }
+        catenae::exchange_slots<2> slots;
+        auto                       side = std::make_unique<two_streams<Stage>>(*s, response(0, s->tables[0]));
+        std::thread                audio([&] { (*side)(); });
         std::uint32_t              posted = 0;
         constexpr std::uint32_t    k_each = k_designs / 2u;
         for (; posted < k_each; ++posted) {
@@ -396,9 +451,9 @@ namespace {
         s->done.store(true, std::memory_order_release);
         audio.join();
         EXPECT_EQ(posted, k_each) << "no table came back in " << k_stall.count() << " s";
-        EXPECT_EQ(differ, 0u);
-        EXPECT_EQ(unlike, 0u);
-        EXPECT_EQ(taken, k_each); // of two tables, one comes back only once the other's was taken
+        EXPECT_EQ(side->differ, 0u);
+        EXPECT_EQ(side->unlike, 0u);
+        EXPECT_EQ(side->taken, k_each); // of two tables, one comes back only once the other's was taken
     }
 
     // @relation(CAT-FFT-FIR-008, CAT-EXCHANGE-004, scope=function)

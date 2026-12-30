@@ -270,27 +270,32 @@ namespace {
             }
         }
 
+        /// The control thread asks, in `next`, for a slot: what it is given, and what it may be.
+        void ask(world_type& next, std::size_t id, int depth) {
+            const std::size_t slot = next.slots.writable_slot(next.designs);
+            if (slot == next.slots.none) {
+                visit(next, id, depth, "ask, given none");
+                return;
+            }
+            next.slot = static_cast<std::uint8_t>(slot);
+            for (std::size_t other = 0; other < N; ++other) {
+                if (other != slot && exchange_seam::free(next.designs, next.slots, other)) {
+                    auto t  = copy_of(next);
+                    t->slot = static_cast<std::uint8_t>(other);
+                    visit(*t, id, depth, "ask, given another");
+                }
+            }
+            auto t  = copy_of(next);
+            t->slot = k_idle;
+            visit(*t, id, depth, "ask, refused by an older notice");
+            visit(next, id, depth, "ask, given one");
+        }
+
         /// Each step the control thread may take from `w`.
         void control(const world_type& w, std::size_t id, int depth) {
             auto next = copy_of(w);
             if (w.slot == k_idle) {
-                const std::size_t slot = next->slots.writable_slot(next->designs);
-                if (slot != next->slots.none) {
-                    next->slot = static_cast<std::uint8_t>(slot);
-                }
-                for (std::size_t other = 0; slot < N && other < N; ++other) {
-                    if (other != slot && exchange_seam::free(next->designs, next->slots, other)) {
-                        auto t  = copy_of(*next);
-                        t->slot = static_cast<std::uint8_t>(other);
-                        visit(*t, id, depth, "ask, given another");
-                    }
-                }
-                if (slot < N) {
-                    auto t  = copy_of(*next);
-                    t->slot = k_idle;
-                    visit(*t, id, depth, "ask, refused by an older notice");
-                }
-                visit(*next, id, depth, slot < N ? "ask, given one" : "ask, given none");
+                ask(*next, id, depth);
             }
             else if (!w.written) {
                 write(*next);
@@ -320,7 +325,27 @@ namespace {
             }
         }
 
-        /// Each the audio thread may take, and the reset, with neither running.
+        /// The two resets, with neither side running.
+        void resets(const world_type& w, std::size_t id, int depth) {
+            auto t = copy_of(w);
+            for (auto& s : t->states) {
+                t->stage.reset(s);
+            }
+            visit(*t, id, depth, "reset the states");
+            bool settled = true;
+            for (const auto& s : w.states) {
+                settled = settled && w.stage.settled(s);
+            }
+            if (settled || m_rules.resets_early) {
+                auto              still = copy_of(w);
+                const std::size_t slot  = slot_of(still->stage.design());
+                still->slots.reset(still->designs, slot < N ? slot : still->slots.elsewhere);
+                still->newest = still->stage.design();
+                visit(*still, id, depth, "reset");
+            }
+        }
+
+        /// Each the audio thread may take, and the resets.
         void audio(const world_type& w, std::size_t id, int depth) {
             static constexpr const char* names[4] = {"settled?", "take", "settled now?", "run"};
             for (const std::uint32_t frames : {1u, 0u, 5u}) {
@@ -333,22 +358,7 @@ namespace {
                 }
             }
             if (m_rules.resets && w.at == 0u) {
-                auto t = copy_of(w);
-                for (auto& s : t->states) {
-                    t->stage.reset(s);
-                }
-                visit(*t, id, depth, "reset the states");
-                bool settled = true;
-                for (const auto& s : w.states) {
-                    settled = settled && w.stage.settled(s);
-                }
-                if (settled || m_rules.resets_early) {
-                    auto              still = copy_of(w);
-                    const std::size_t slot  = slot_of(still->stage.design());
-                    still->slots.reset(still->designs, slot < N ? slot : still->slots.elsewhere);
-                    still->newest = still->stage.design();
-                    visit(*still, id, depth, "reset");
-                }
+                resets(w, id, depth);
             }
         }
 

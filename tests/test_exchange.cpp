@@ -327,12 +327,12 @@ namespace {
         }
     }
 
-    /// The callbacks of `frames` in which `designs` designs are taken by a stage of hops of 64, the
+    /// The callbacks of `frames` in which `designs` designs are taken by a stage of hops of `Hop`, the
     /// control thread with a design ready before every callback; `twice` calls after the run too.
-    template <change Change, std::size_t N>
+    template <change Change, std::size_t N, std::uint32_t Hop = 64>
     std::uint32_t callbacks_for(std::uint32_t designs, std::uint32_t frames, bool twice) {
-        fixture<Change, N, 64> f;
-        std::uint32_t          stamp = 1, taken = 0, callbacks = 0;
+        fixture<Change, N, Hop> f;
+        std::uint32_t           stamp = 1, taken = 0, callbacks = 0;
         while (taken < designs && callbacks < 100u * designs) {
             const std::size_t slot = f.slots.writable_slot(f.designs);
             if (slot != f.slots.none) {
@@ -347,7 +347,8 @@ namespace {
     }
 
     // A stage that steps takes a design a callback. One that fades, with two tables, takes one every
-    // second callback where a callback is half a hop or longer, and one a hop where it is a quarter;
+    // second callback where a callback is a hop or longer or half of one, every third where it is two
+    // thirds, since a design set ahead of a run that completes no hop waits, and one a hop at a quarter;
     // and where a callback is a hop or longer, a second call after the run, or a third table, gives it
     // one a callback.
     // @relation(CAT-EXCHANGE-011, scope=function)
@@ -357,6 +358,7 @@ namespace {
         }
         EXPECT_EQ((callbacks_for<change::fades, 2>(1000u, 128u, false)), 1999u);
         EXPECT_EQ((callbacks_for<change::fades, 2>(1000u, 64u, false)), 1999u);
+        EXPECT_EQ((callbacks_for<change::fades, 2, 96>(1000u, 64u, false)), 2998u);
         EXPECT_EQ((callbacks_for<change::fades, 2>(1000u, 32u, false)), 2000u);
         EXPECT_EQ((callbacks_for<change::fades, 2>(1000u, 16u, false)), 3998u);
         EXPECT_EQ((callbacks_for<change::fades, 2>(1000u, 128u, true)), 1000u);
@@ -597,9 +599,15 @@ namespace {
 
     // @relation(CAT-STEADY-009, scope=function)
     TEST(exchange, ASteadyAsksItsOwnStatesPart) {
-        const catenae::steady<saying>  steady{saying{}};
-        catenae::steady<saying>::state state{};
+        const catenae::steady<saying>      steady{saying{}};
+        catenae::steady<saying>::state     state{};
+        catenae::steady<saying>::workspace workspace{};
         steady.reset(state);
+        EXPECT_TRUE(steady.settled(state));
+        const std::array<float, 3> in{1.0f, 2.0f, 3.0f};
+        std::array<float, 3>       out{};
+        EXPECT_EQ(steady.run(state, workspace, in, out), 3u);
+        EXPECT_EQ(out, in);
         EXPECT_TRUE(steady.settled(state));
         state.inner.reading = 1u;
         EXPECT_FALSE(steady.settled(state));

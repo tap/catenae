@@ -2718,16 +2718,17 @@ instructions a run, the queue being integers alone.
 
 `bench/icount/exchange_main.cpp` runs 1000 turns of an exchange's two sides, the control thread
 asking for a table and posting a design of it and the audio thread making its one call before a run,
-and, but in the row of a stage that fades, once more after it with nothing waiting. The stage is as small as the exchange allows, its design
-a pointer and six words and its state one pointer, so a row is the exchange's own cost.
+and, but in the row of a stage that fades, once more after it with nothing waiting. The stage is as
+small as the exchange allows, its design a pointer and six words and its state one pointer, so a row is the exchange's own cost.
 
 - `exchange_turns`: the whole run, both sides.
 - `callmax_exchange_take_none`: the largest `take_into()` with nothing waiting, what every callback
   pays.
 - `callmax_exchange_take`: the largest that sets a design on a stage that steps, so the table before
   comes back in the same call.
-- `callmax_exchange_take_fade`: the largest on a stage that fades, with three tables, where one call
-  gives back the table before, sets the next design and asks again.
+- `callmax_exchange_take_fade`: the largest on a stage that fades, where every other design views the
+  table the state already reads, so one call says that the design before is settled on, sets this one
+  and says so of it too.
 - `callmax_exchange_slot` and `callmax_exchange_post`: the control thread's, the largest
   `writable_slot()` with a notice waiting and the largest `post()` through the slots.
 

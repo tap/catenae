@@ -31,7 +31,7 @@ state until the fade is out, so that a later design was taken is not enough.
 | `exchange()` | `constexpr`: at rest, all zero. An object with a constant constructor, as a mailbox is, so a static one is in `.bss` with no start-up code. The design the stage was made with is generation 0. |
 | `generation` | `std::uint64_t`: the number of a post, the first 1, a later one larger. None wraps (CAT-EXCHANGE-006). |
 | `post(design) noexcept` | Exactly one thread, the control thread. Hands the design over and returns its generation. A design not yet taken is replaced and never read. Never waits. |
-| `retired(g) noexcept` | The control thread. Whether the storage the design of generation g views may be written, or freed. Never waits. |
+| `retired(g) noexcept` | The control thread. Whether the storage the design of generation g views may be written, or freed, unless a design posted later views it too: a host that keeps its own record keeps each table's last post (CAT-EXCHANGE-002). Never waits. |
 | `take_into(stage, states...) noexcept` | Exactly one other thread, the audio thread, between runs. If a design waits, sets it on `stage` and returns true. Where every state named has settled, retires each design posted before the one the stage holds (CAT-EXCHANGE-003). Never waits. |
 | `reset() noexcept` | At rest again. Only while neither side runs, and with every state settled or reset. For a host that keeps its own record; where there are slots, theirs is the one to call (CAT-EXCHANGE-012). |
 | `T` | Trivially copyable and trivially destructible, and it says it holds a view, `holds_view<T>`: each asserted by a message of its own (CAT-EXCHANGE-005). |
@@ -45,7 +45,7 @@ is shared, so it is the control thread's alone. A host may keep a record of its 
 | Member | Meaning |
 |---|---|
 | `exchange_slots()` | `constexpr`: all zero. Slot 0 holds the table of the design the stage was made with, and the others are free. |
-| `writable_slot(designs) noexcept` | The lowest slot whose table no design in use views, or `none`. The slot given stays writable until a design of it is posted, so a table may be filled over several turns; asked again, the call may give a lower slot that has come free since. |
+| `writable_slot(designs) noexcept` | The lowest slot that is free, or `none`: one never posted, or whose last design is retired. A design replaced before it was taken keeps its slot until a later one has been settled on (CAT-EXCHANGE-007). The slot given stays writable until a design of it is posted, so a table may be filled over several turns; asked again, the call may give a lower slot that has come free since. |
 | `post(designs, slot, design) noexcept` | Posts a design that views the table of `slot`, or none of the N: `elsewhere`. A design held from before may be posted again, provided its table has not been written since. A number that is neither is `check::argument_out_of_range` (CAT-EXCHANGE-008). |
 | `reset(designs, slot) noexcept` | The exchange and this at rest again, the design the stage holds viewing the table of `slot`, or `elsewhere`. When, as the exchange's own. |
 | `none`, `elsewhere` | N, and N + 1. |
@@ -94,8 +94,9 @@ static constexpr bool settled(const state&) noexcept {
 stage it is.
 
 **How often a design can pass.** A stage whose states have always settled takes a design every call.
-One that fades over a hop takes one every second call where a call is half a hop or longer, with two
-tables, since the older table is given back at the call after its fade is out. Where a call is a hop
+One that fades over a hop takes one every second call where a call is a hop or longer, with two
+tables, since the older table is given back at the call after its fade is out; shorter calls take
+two to four for a design, down to a quarter of a hop. Where a call is a hop
 or longer, a second `take_into()` after the run, or a third table, gives it one a call
 (CAT-EXCHANGE-011).
 

@@ -36,7 +36,7 @@ with; every state that runs through the stage is named in each ``take_into()``.
 THEN: >>>
 ``retired(g)`` is true only once a design posted after g has been taken and every state named has
 settled on it: from then on no state reads the storage the design of generation g views, unless a
-later post views it too. The call that finds the states settled says so, and a ``retired(g)`` after
+later post views it too, so a host with a record of its own keeps the last post of each table. The call that finds the states settled says so, and a ``retired(g)`` after
 it is true. A design replaced before it was taken is retired as any other is.
 <<<
 RATIONALE: >>>
@@ -122,8 +122,9 @@ The control thread keeps N tables with an ``exchange_slots<N>``, and posts every
 ``post()``.
 <<<
 THEN: >>>
-``writable_slot()`` gives the lowest slot whose table no design in use views, one that waits to be
-taken among those in use, or ``none``. The slot given stays writable until a design of it is posted.
+``writable_slot()`` gives the lowest slot that is free, or ``none``: one never posted, or one whose
+last design is retired (CAT-EXCHANGE-002). A design that waits keeps its slot, and so does one
+replaced before it was taken, until a later one has been settled on. The slot given stays writable until a design of it is posted.
 A design held from before may be posted again without asking, and its table is in use again. A design
 that views none of the tables is posted as ``elsewhere`` and keeps none of them. At rest slot 0 is
 in use, by the design the stage was made with, and the others are free.
@@ -177,13 +178,15 @@ run.
 <<<
 THEN: >>>
 A stage that steps, whose states always have settled, takes a design every call. A stage that fades
-over a hop, with two tables, takes one every second call where a call is half a hop or longer, and
-one a hop where a call is a quarter of one: 1,000 designs take 1,999 calls of one hop or two, 2,000
-of half a hop and 3,998 of a quarter. A second ``take_into()`` after the run, or a third table,
+over a hop, with two tables, takes one every second call where a call is a hop or longer or exactly
+half of one, every second or every third where it is between the two, by where the hops end in the
+calls, and one a hop where it is a quarter: 1,000 designs take 1,999 calls of one hop or two, 2,998
+of two thirds of a hop, 2,000 of half of one and 3,998 of a quarter. A second ``take_into()`` after the run, or a third table,
 takes them in 1,000 calls of a hop.
 <<<
 RATIONALE: >>>
-The table before is free once its last hop is out, and the audio thread says so at its next call.
+The table before is free once its last hop is out, and the audio thread says so at its next call. A
+design set ahead of a run that completes no hop waits for the next run's.
 <<<
 
 [REQUIREMENT]

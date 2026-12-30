@@ -109,7 +109,7 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 | **generation** | The number of a design's post through an exchange, 64 bits, the first 1; the design a stage was made with is generation 0. |
 | **slot** | One place of several that are used in turn. Of an `exchange_slots`, one of the N tables a control thread makes its designs in. Apart from this sense, a mailbox's *slots* are the three places of its value, a queue's those of its ring, and a frame clock's the two it publishes buffers in. |
 | **settled** | Of a state, that it will read no design but the one its stage holds: at once for a stage that steps, and once the fade is out for one that fades. The stage says so, by `settled(state)`. |
-| **retired** | Of a generation, that no state will read the table its design views again, so the table may be written: once a design posted after it was taken and every state named has settled on that one. |
+| **retired** | Of a generation, that no state will read its design's table by that design again, so the table may be written unless a later design views it too: once a design posted after it was taken and every state named has settled on that one. |
 | **queue** | Every item carried, in order, from one thread to another, an item that arrives when it is full dropped and counted (D69). |
 | **frame clock** | The queue's companion: the audio side publishes each buffer's first frame and a counter's reading when it began, and any number of producers turn a reading into its frame (D69). |
 | **stamp** | The frame an item arrived in, as the frame clock gives it from the counter's reading: a `std::uint32_t`, which wraps with the count of frames. |

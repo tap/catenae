@@ -5,13 +5,13 @@
 //
 // CATENAE_EXCHANGE_KIND picks the scenario, each 1000 turns of the same two sides: the control
 // thread asks for a table and posts a design of it, and the audio thread makes its one call before a
-// run, and but in 3 once more after it. The stage is as small as the exchange allows, a design of 32 bytes and a state
-// that is one pointer, so a row is the exchange's own cost and not a filter's.
+// run, and but in 3 once more after it. The stage is as small as the exchange allows, a design of 32
+// bytes and a state that is one pointer, so a row is the exchange's own cost and not a filter's.
 //   0  the whole run, both sides
 //   1  the largest take_into() with nothing waiting: what every callback pays
 //   2  the largest that sets a design, on a stage that steps, so a table comes back in the call
-//   3  the largest on a stage that fades: with three tables and one call a turn, a call says that
-//      the design before has been settled on, then sets the next, then asks again
+//   3  the largest on a stage that fades, every other design of the table the state already reads:
+//      such a call says that the design before is settled on, sets this one and says so of it too
 //   4  the largest writable_slot(), a notice waiting
 //   5  the largest post() through the slots
 // The checksum folds each design set and each slot given.
@@ -40,7 +40,6 @@ namespace {
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
     constexpr int           k_turns     = 1000;
     constexpr bool          k_fades     = CATENAE_EXCHANGE_KIND == 3;
-    constexpr std::size_t   k_slots     = k_fades ? 3 : 2;
 
 
     /// A design that views a table, 32 bytes on a target of 64-bit pointers.
@@ -89,10 +88,10 @@ struct catenae::holds_view<design> : std::true_type {};
 
 namespace {
 
-    CATENAE_CONSTINIT std::array<std::array<float, 4>, k_slots> s_tables{};
+    CATENAE_CONSTINIT std::array<std::array<float, 4>, 2> s_tables{};
     CATENAE_CONSTINIT catenae::exchange<design> s_designs{};
-    CATENAE_CONSTINIT catenae::exchange_slots<k_slots> s_slots{};
-    CATENAE_CONSTINIT stage                            s_stage{design{s_tables[0].data(), {}}};
+    CATENAE_CONSTINIT catenae::exchange_slots<2> s_slots{};
+    CATENAE_CONSTINIT stage                      s_stage{design{s_tables[0].data(), {}}};
     CATENAE_CONSTINIT stage::state s_state{};
 
 
@@ -126,11 +125,14 @@ namespace {
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     std::uint64_t hash = k_fnv_basis;
+    std::size_t   held = 0; // the slot last posted
     s_stage.run(s_state);
     for (int turn = 0; turn < k_turns; ++turn) {
-        const std::size_t slot = counted<4>([] { return s_slots.writable_slot(s_designs); });
-        hash                   = fold(hash, static_cast<std::uint32_t>(slot));
+        const bool        again = k_fades && turn % 2 == 1;
+        const std::size_t slot  = again ? held : counted<4>([] { return s_slots.writable_slot(s_designs); });
+        hash                    = fold(hash, static_cast<std::uint32_t>(slot));
         if (slot != s_slots.none) {
+            held = slot;
             const design next{s_tables[slot].data(), {static_cast<std::uint32_t>(turn)}};
             counted<5>([&] {
                 s_slots.post(s_designs, slot, next);
@@ -139,8 +141,8 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
         }
         const bool set = counted<(k_fades ? 3 : 2)>(take);
         s_stage.run(s_state);
-        const bool again = !k_fades && counted<1>(take);
-        hash             = fold(hash, (set ? 2u : 0u) + (again ? 1u : 0u));
+        const bool after = !k_fades && counted<1>(take);
+        hash             = fold(hash, (set ? 2u : 0u) + (after ? 1u : 0u));
         hash             = fold(hash, s_stage.design_held().numbers[0]);
     }
     return hash;

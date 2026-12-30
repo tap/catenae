@@ -766,7 +766,7 @@ it is an object with a constant constructor as a mailbox is, and no call waits.
 
 | Member | Meaning |
 |---|---|
-| `post(design)`, `retired(g)` | Exactly one thread, the control thread. Hands a design over and returns its generation; whether the table of generation `g` may be written. |
+| `post(design)`, `retired(g)` | Exactly one thread, the control thread. Hands a design over and returns its generation; whether the table of generation `g` may be written, where no later design views it. |
 | `take_into(stage, states...)` | Exactly one other thread, the audio thread, between runs: sets the design that waits, and retires the older ones where every state named answers `settled(state)`, which is asked of the stage and is no part of its contract (section 3). |
 | `exchange_slots<N>` | The control thread's record of its N tables: `writable_slot()`, or `none`; `post()`, through which every design of one goes; and `reset()` of both. Two are enough. |
 
@@ -1081,7 +1081,7 @@ takes it from there. catenae is built so that this is possible and cheap.
   One thread per side of a junction, a mailbox, an exchange or a queue, and one writer of a frame clock; a
   state is reset before its first
   `process`, and afterwards only between calls on the thread that runs the chain; a
-  workspace is used by one thread at a time; a posted value owns what it refers to; a
+  workspace is used by one thread at a time; a value posted to a mailbox or a queue owns what it refers to; a
   junction's configuration does not change while either side runs; a caller that pushes
   and pulls a `handoff` by hand in fixed blocks has checked `serves()` for them (the library
   asserts it where it makes the pull); no aliasing of `in` and `out` unless
@@ -1093,7 +1093,7 @@ takes it from there. catenae is built so that this is possible and cheap.
   junction's plain words), which go in one header so that each is one deviation; `memcpy`-based bit casts and the `memset` behind `rests_at_zero`; the
   signed right shift; guard-clause early returns against a single exit point;
   `-Wunsafe-buffer-usage` off; vDSP's allocation; static storage for states, configurations,
-  workspaces and mailboxes, with a caller's arena as the alternative the guide shows; the
+  workspaces, mailboxes and exchanges, with a caller's arena as the alternative the guide shows; the
   implicit conversions that `span` and `expected` need to have the standard's interface;
   the placement new and `std::launder` in the triple buffer of a mailbox and an exchange; the two members `stage_traits` looks
   for in order to insist that a stage declares exactly one way to rest.

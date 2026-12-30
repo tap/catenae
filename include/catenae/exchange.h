@@ -98,7 +98,7 @@ class exchange {
     }
 
     /// The control thread, and only it. Whether the storage the design posted as `g` views may be
-    /// written again, or freed. Never waits.
+    /// written again, or freed, unless a design posted later views it too. Never waits.
     bool retired(generation g) noexcept {
         m_notice.take([this](const generation& settled_on) noexcept { m_settled_on = settled_on; });
         return m_settled_on > g;
@@ -207,7 +207,8 @@ class exchange_slots {
     /// At rest: a constant constructor, so a static one is in .bss with no start-up code.
     constexpr exchange_slots() noexcept = default;
 
-    /// The lowest slot whose table no design in use views, so it may be written; or `none`. The
+    /// The lowest slot never posted, or whose last design is retired, so its table may be written; or
+    /// `none`. The
     /// slot given stays writable until it is posted, so a table may be filled over several turns.
     /// Keep its number: asked again, this may give a lower slot that has come free since.
     template <typename T>

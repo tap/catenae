@@ -10,14 +10,14 @@ three reviewers and then by two, and is revised by what each found:
 `docs/audits/2026-12-26-yin-design.md`.
 
 **On 2026-12-30 the maintainer moved the detector out of catenae (Y13): it goes with the pitch
-shifters to a library for pitch and time, written on catenae's public surface as catedyn and cat-af
-are, and this is that library's design, kept here with its sketch and its audit until that library's
-first pull request takes it.** Nothing of the detector's design changes by the move. Where it speaks
-of catenae's own header, card, requirements, battery, ratchet rows, probe set, example, C ABI
-section, notebook, guide page and glossary rows for the detector, read those of the library for
-pitch and time; where it says CP or C9, read that the analyzer contract's mend alone was catenae's,
-which is done, and that C9 does not wait for the detector. Y11's addition to CAT-STAGE-027's list
-(section 11.1) is not made in catenae. Y2 holds wherever the code is written.
+shifters to `tap/catinuum`, a library for pitch and time, written on catenae's public surface as
+catedyn and cat-af are, and this is that library's design, kept here with its sketch and its audit
+until that library's first pull request takes it.** Nothing of the detector's design changes by the
+move. Where it speaks of catenae's own header, card, requirements, battery, ratchet rows, probe set,
+example, C ABI section, notebook, guide page and glossary rows for the detector, read catinuum's;
+where it says CP or C9, read that the analyzer contract's mend alone was catenae's, which is done,
+and that C9 does not wait for the detector. Y11's addition to CAT-STAGE-027's list (section 11.1) is
+not made in catenae. Y2 holds wherever the code is written.
 
 D73, as it first read, made a pitch detector catenae's, an analyzer beside `autocorrelation`, YIN the first, by a
 design of its own, on issue 132. This is that design. `yin<S, Ch, Longest, Hop, Window>` reads a
@@ -68,7 +68,7 @@ the answers to section 13's questions; Y13 on 2026-12-30.
 | Y10 | A dip's depth, which step 4 compares, is read by the paper's own parabola. Only the place is read by the sinc. |
 | Y11 | A spec's `lowest` and `highest` are 0 by default, the type's own range. CAT-STAGE-027's list gains "a bound of a search", and the card and the page tell a reader to give `highest`. |
 | Y12 | The low-pass the pages show is at 0.2 cycles per sample of the detector's rate. |
-| Y13 | *2026-12-30.* The detector is not catenae's. It goes with the pitch shifters to a library for pitch and time, on catenae's public surface, and this design is that library's, taken as written by its first pull request. Y2 holds wherever the code is written, and of Y6 only the mend was catenae's, which is done; C9 does not wait for the detector. Y11's addition to CAT-STAGE-027's list is not made in catenae. |
+| Y13 | *2026-12-30.* The detector is not catenae's. It goes with the pitch shifters to `tap/catinuum`, a library for pitch and time, on catenae's public surface, and this design is that library's, taken as written by its first pull request. Y2 holds wherever the code is written, and of Y6 only the mend was catenae's, which is done; C9 does not wait for the detector. Y11's addition to CAT-STAGE-027's list is not made in catenae. |
 
 ## 2. Scope and sources
 
@@ -664,8 +664,7 @@ is level with second order at 0.225.
 - **N9.** The `rms_meter` of Y4 stands just before the detector (section 7).
 - **N10.** The threshold's default is the paper's 0.1, for rooms too.
 - **N11.** The milestone is CP, after CV and before C9; `PLAN.md` section 10 has its row. *Since
-  Y13, CP is the analyzer contract's mend alone, and the detector is the first pull request of the
-  library for pitch and time.*
+  Y13, CP is the analyzer contract's mend alone, and the detector is catinuum's first pull request.*
 - **N12.** A dip whose running sum is within a floor is no pitch, and ends the search (section 6). The
   paper, which does not speak of rounding, has no such rule. The detector has it, and not the
   caller's chain.

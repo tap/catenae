@@ -1162,9 +1162,8 @@ library GCC 13 at `-O3` vectorized one form's copy of the loop as straight-line 
 and the moving form at rest counted 6.76 % over the static one at that shape on the host, past section 16's
 stop, and 16.83 % under it on the M55. The loop is kept from that under GCC, the maintainer's choice of
 2026-12-30, no output moving, and the library's two shapes stand at 1.70 % (ten bands of one section) and
-1.06 % on the host, 2.18 and 2.33 on the M4F, 2.16 and 2.33 on the M33 and 2.32 and 2.40 on the M55, mono
-(`python3 scripts/icount.py --key KEY --build-dir DIR --plugin PLUGIN --prefix catenae_icount_filter_bank
---report-only`, the `rest` rows over the `steps`).
+1.06 % on the host, 2.18 and 2.33 on the M4F, 2.16 and 2.33 on the M33, 2.32 and 2.40 on the M55 and 1.88 and
+1.88 in packets on Hexagon, mono (Bench run 52677943089, the `rest` rows over the `steps`; `bench/README.md`).
 
 A ramping frame derives two words a section, which mono pays alone and two channels share.
 

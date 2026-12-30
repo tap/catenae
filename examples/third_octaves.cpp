@@ -2,7 +2,8 @@
 /// @brief The analyzer of third_octaves.h in callbacks of 64 frames: a result leaves the audio thread
 /// through a mailbox and a change of weighting reaches it through another; two tones read in their
 /// bands, their fall under F and under S, and the same analyzer at 44.1 kHz (guide: A real-time
-/// analyzer).
+/// analyzer). The program takes the audio thread's part and the reader's in turn, on one thread, so it
+/// runs on a board with none to spare.
 //
 // Copyright 2026 Timothy Place
 

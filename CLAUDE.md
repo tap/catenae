@@ -1324,13 +1324,15 @@ segment in time).
 **The detector** (D75) is designed and is not catenae's to build: `yin<S, Ch, Longest, Hop,
 Window>`, steps 1 to 5 of de Cheveigné and Kawahara with the period read by a 16-lag sinc, behind a
 chain of the caller's that brings any rate near 12 kHz. Its design is `docs/design/yin.md` (the
-maintainer's Y1 to Y12 of 2026-12-26 and 2026-12-27, and Y13 of 2026-12-30, the move), over a
+maintainer's Y1 to Y12 of 2026-12-26 and 2026-12-27, and Y13 and Y14 of 2026-12-30, the move and
+the detector cleared), over a
 throwaway sketch (`docs/sketches/yin/`), read twice (`docs/audits/2026-12-26-yin-design.md`) and
 revised by what was found, and the maintainer decided it on 2026-12-27. The design, its sketch and its audit stay here
 as the record until catinuum's first pull request takes them, and C9 does not wait for the
-detector. **No code of it is written, here or in catinuum, until the
-maintainer says that a reading by someone qualified is done**, which includes looking up FR 2825505
-at its register.
+detector. No code of it was to be written, here or in catinuum, until the
+maintainer said that a reading by someone qualified was done, which included looking up FR 2825505
+at its register; **on 2026-12-30 he said that the detector is cleared, and its code may be written,
+in catinuum.** The partitioned FIR's hold (CV, below) is its own and is not changed by it.
 **CP** is what of it was catenae's, and is done: the analyzer contract's mend, the maintainer's
 choice of 2026-12-26: an analyzer that declares a public type named as a stage's backing, `controls` or
 `key_port`, or a `hop_frames` of 0, does not compile, each with its own message, and its hop and

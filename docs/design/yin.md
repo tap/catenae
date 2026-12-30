@@ -3,8 +3,9 @@
 # YIN, a pitch detector: its design
 
 **Status: designed on 2026-12-26, and decided on 2026-12-27 with its three questions answered (Y10
-to Y12): it is D75. No library code of the detector is written until the maintainer says that a
-reading by someone qualified is done (Y2, section 2.2).** What does not wait is this document, its
+to Y12): it is D75. No library code of the detector was to be written until the maintainer said
+that a reading by someone qualified was done (Y2, section 2.2); on 2026-12-30 he said that the
+detector is cleared (Y14), and its code may be written.** What did not wait is this document, its
 model and the mend of the analyzer contract (Y6, section 12). It was read twice on 2026-12-26, by
 three reviewers and then by two, and is revised by what each found:
 `docs/audits/2026-12-26-yin-design.md`.
@@ -17,7 +18,7 @@ move. Where it speaks of catenae's own header, card, requirements, battery, ratc
 example, C ABI section, notebook, guide page and glossary rows for the detector, read catinuum's;
 where it says CP or C9, read that the analyzer contract's mend alone was catenae's, which is done,
 and that C9 does not wait for the detector. Y11's addition to CAT-STAGE-027's list (section 11.1) is
-not made in catenae. Y2 holds wherever the code is written.
+not made in catenae. Y2 held wherever the code was to be written, until Y14.
 
 D73, as it first read, made a pitch detector catenae's, an analyzer beside `autocorrelation`, YIN the first, by a
 design of its own, on issue 132. This is that design. `yin<S, Ch, Longest, Hop, Window>` reads a
@@ -52,7 +53,7 @@ are. A *worst* figure is the worst of the results that part ran, and no bound. A
 ## 1. What was settled
 
 The maintainer's: Y1 to Y9 on 2026-12-26, Y7 by precedent and not asked; Y10 to Y12 on 2026-12-27,
-the answers to section 13's questions; Y13 on 2026-12-30.
+the answers to section 13's questions; Y13 and Y14 on 2026-12-30.
 
 | Row | What was settled |
 |---|---|
@@ -68,7 +69,8 @@ the answers to section 13's questions; Y13 on 2026-12-30.
 | Y10 | A dip's depth, which step 4 compares, is read by the paper's own parabola. Only the place is read by the sinc. |
 | Y11 | A spec's `lowest` and `highest` are 0 by default, the type's own range. CAT-STAGE-027's list gains "a bound of a search", and the card and the page tell a reader to give `highest`. |
 | Y12 | The low-pass the pages show is at 0.2 cycles per sample of the detector's rate. |
-| Y13 | *2026-12-30.* The detector is not catenae's. It goes with the pitch shifters to `tap/catinuum`, a library for pitch and time, on catenae's public surface, and this design is that library's, taken as written by its first pull request. Y2 holds wherever the code is written, and of Y6 only the mend was catenae's, which is done; C9 does not wait for the detector. Y11's addition to CAT-STAGE-027's list is not made in catenae. |
+| Y13 | *2026-12-30.* The detector is not catenae's. It goes with the pitch shifters to `tap/catinuum`, a library for pitch and time, on catenae's public surface, and this design is that library's, taken as written by its first pull request. Y2 holds wherever the code is written (until Y14), and of Y6 only the mend was catenae's, which is done; C9 does not wait for the detector. Y11's addition to CAT-STAGE-027's list is not made in catenae. |
+| Y14 | *2026-12-30.* The detector is cleared: the maintainer's word, which ends Y2's wait, and its code may be written, in catinuum. The partitioned FIR's wait is its own and is not changed by it. |
 
 ## 2. Scope and sources
 
@@ -118,8 +120,9 @@ Patents that a search found, among others, each with the status Google Patents l
 | US 9,905,250 B2 | Voice detection method | granted 2018-02-27 | Active |
 | US 10,460,711 B2 | Crowd sourced technique for pitch track generation | granted 2019-10-29 | Active |
 
-No library code is written until the maintainer says that a reading by someone qualified is done. It
-includes looking up FR 2825505 at its register (Y2).
+No library code was to be written until the maintainer said that a reading by someone qualified was
+done, which included looking up FR 2825505 at its register (Y2). On 2026-12-30 the maintainer said
+that the detector is cleared (Y14).
 
 ## 3. The type and its card
 

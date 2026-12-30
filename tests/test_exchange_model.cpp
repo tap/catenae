@@ -482,14 +482,14 @@ namespace {
         closes<change::fades, 2, 3>(fresh_tables());
     }
 
+#if !defined(CATENAE_TEST_EMULATED)
+    // From here to the #endif, up to 591,984 states: more than the smallest board's 2 MB hold.
     // @relation(CAT-EXCHANGE-002, CAT-EXCHANGE-007, CAT-EXCHANGE-009, scope=function)
     TEST(exchange_model, FourTablesAFreshOneADesign) {
         closes<change::steps, 1, 4>(fresh_tables());
         closes<change::fades, 1, 4>(fresh_tables());
     }
 
-#if !defined(CATENAE_TEST_EMULATED)
-    // Up to 591,984 states: more than a board's memory holds.
     // @relation(CAT-EXCHANGE-002, CAT-EXCHANGE-007, CAT-EXCHANGE-009, CAT-EXCHANGE-010, scope=function)
     TEST(exchange_model, TwoTablesOneState) {
         closes<change::steps, 1, 2>(everything());
@@ -509,8 +509,9 @@ namespace {
     }
 #endif
 
-    // A state that runs and is not named, one copy of the stage named in every call, a held design posted past the
-    // slots, and a reset before a fade is out: a table read after it was written, or none given back.
+    // A state that runs and is not named, one copy of the stage named in every call, a held design posted
+    // past the slots, and a reset before a fade is out: a table read after it was written, or none given
+    // back.
     // @relation(CAT-EXCHANGE-013, scope=function)
     TEST(exchange_model, WhatItCannotSeeGoesWrong) {
         rules r     = fresh_tables();

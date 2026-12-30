@@ -1624,6 +1624,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `each_band_4_f32`, `each_band_8_f32`, `multiband_3_f32` and `multiband_5_f32`, every key; `ceilings.json`: the probe set `multiband`, every key but `host` | Bench run [52512098913](https://github.com/tap/catenae/actions/runs/52512098913) at `e6e2f4b5`, 2026-12-29 (pull request 181): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The holder's first counts and figures, which failed that run's gates for want of a record and are recorded as measured; nothing else failed. Every other count within the tolerance of its record, the records kept (the largest `host`'s `feedback_delay_glide_f32` at +2.88 % and `m55`'s `feedback_delay_glide_f32` at +2.86 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.MultibandImageHasNoSoftwareDouble` among its tests |
 | `baselines.json`: the eight `filter_bank_*_f32` scenarios, every key, and `callmax_design_filter_bank`, every key but `host`; `ceilings.json`: the probe set `filter_bank`, every key but `host` | Bench run [52677943089](https://github.com/tap/catenae/actions/runs/52677943089) at `bc4cc93a`, 2026-12-30 (pull request 185): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The filter bank's first counts and figures, which failed that run's gates for want of a record and are recorded as measured; nothing else failed. Every other count is what main's last run counted, [52674128324](https://github.com/tap/catenae/actions/runs/52674128324), and within the tolerance of its record, the records kept; every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.FilterBankImageHasNoSoftwareDouble` among its tests |
 | `baselines.json`: the four `band_meter_*_f32` scenarios, every key; `ceilings.json`: the probe set `filter_bank` again, every key but `host` | Bench run [52704125502](https://github.com/tap/catenae/actions/runs/52704125502) at `805f0eb4`, 2026-12-30 (pull request 186): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The band meter's first counts, which failed that run's gates for want of a record and are recorded as measured, and the probe's image with the analyzer as a fourth call; nothing else failed. Every other count is the last run's above, and every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.FilterBankImageHasNoSoftwareDouble` and `link_gate.FilterBankDoublePathLinksNoMathsLibrary` among its tests |
+| `baselines.json`: `exchange_turns`, every key, and the five `callmax_exchange_*` scenarios, every key but `host` | Bench run [52761743734](https://github.com/tap/catenae/actions/runs/52761743734) at `64a24574`, 2026-12-30 (on demand on the exchange's branch): its `measured-<key>.json` artifacts, the counts copied. The exchange's first counts, which failed that run's gates for want of a record and are recorded as measured; nothing else failed |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -2731,6 +2732,20 @@ small as the exchange allows, its design a pointer and six words and its state o
   and says so of it too.
 - `callmax_exchange_slot` and `callmax_exchange_post`: the control thread's, the largest
   `writable_slot()` with a notice waiting and the largest `post()` through the slots.
+
+`callmax_exchange_take_fade`, whose posts are others, prints the checksum `6cf7959e7db25d59` on every
+key, and the rest `26b32fcdb82c5ed5`. From Bench run
+[52761743734](https://github.com/tap/catenae/actions/runs/52761743734); the largest calls are counted
+on the QEMU keys only, and `hexagon` counts packets:
+
+| Key | `exchange_turns` | Take, none waiting | Take, a step | Take, a fade | Ask for a slot | Post |
+|---|--:|--:|--:|--:|--:|--:|
+| `m4-softfp` | 202,884 | 10 | 73 | 112 | 61 | 46 |
+| `m4f` | 202,895 | 10 | 73 | 112 | 61 | 47 |
+| `m33` | 191,403 | 9 | 72 | 105 | 56 | 45 |
+| `m55` | 191,404 | 9 | 69 | 102 | 57 | 45 |
+| `hexagon` | 206,313 packets | 13 | 143 | 154 | 30 | 18 |
+| `host` | 131,673 | — | — | — | — | — |
 
 ### The MIDI queue's producer
 

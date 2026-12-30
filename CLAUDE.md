@@ -1387,7 +1387,7 @@ that is none. Its battery is an image of its own, `catenae_tests_exchange`
 `test_exchange.cpp`; `test_exchange_threads.cpp`, whose race under the thread sanitizer is
 `exchange_state_elsewhere.cpp`), over the fixture `table_reader.h`, with a timer interrupt as the
 audio side on the bare-metal legs and nine compile-fail cases (`exchange_*`); its ratchet rows are
-`bench/icount/exchange_main.cpp`'s.
+`bench/icount/exchange_main.cpp`'s, their baselines Bench run 52761743734's.
 **CQ**, bands (D76, the maintainer's choices of 2026-12-23 to 2026-12-28, numbered when it lands),
 comes before C9, which waits for all of it and for catedyn's first pull request on the holder: lists
 of band centres; `crossover<S, Ch, Bands, Order, Redesign>`, whose bands stand side by side as

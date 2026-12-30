@@ -1,0 +1,6 @@
+A tone of 20 Hz at -120 dB in the 20 Hz third-octave at 48 kHz: its level at the band's output, dB of 1.0
+sections                                exact       q31     Q4.27     float    direct
+       1                      alone  -120.000  -120.000  -120.001  -119.999  -120.002
+       1        beside 0.5 at 1 kHz  -120.000  -120.000  -120.000  -120.178  -119.999
+       3                      alone  -120.000  -120.000  -120.001  -119.999  -120.004
+       3        beside 0.5 at 1 kHz  -120.001  -120.001  -120.001  -120.180  -120.004

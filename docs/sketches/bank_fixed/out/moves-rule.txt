@@ -1,0 +1,27 @@
+
+read by the edges: sixteen designs even in the logarithms of the centre and of Q, each ramped to over 480 frames or more, the whole at least the sharper Q over the lower centre where either falls: the largest port found, for an input of peak 1; centres to 0.4535 of the rate, the one it leaves from 0.0004167, Q 0.35 to 20, 400 tries and three climbs
+1 section : 2.238 2.236 2.24; 2.24 from 0.3738 at Q 0.35 to 0.0004167 at Q 0.35, 800 frames on; the largest state met 25.39, the largest joint 0
+2 sections: 3.364 3.365 3.365; 3.365 from 0.0004167 at Q 20 to 0.0004167 at Q 0.35, 14000 frames on; the largest state met 35.95, the largest joint 13.29
+3 sections: 4.847 4.848 4.845; 4.848 from 0.0004167 at Q 20 to 0.0004167 at Q 0.35, 17000 frames on; the largest state met 40.48, the largest joint 15.04
+4 sections: 6.491 6.492 6.489; 6.492 from 0.0004167 at Q 20 to 0.0004167 at Q 0.35, 19000 frames on; the largest state met 44.08, the largest joint 16.73
+
+
+read by the edges: sixteen designs even in the logarithms of the centre and of Q, each ramped to over 480 frames or more, the whole at least the sharper Q over the lower centre where either falls: the largest port found, for an input of peak 1; centres to 0.489 of the rate, the one it leaves from 0.4167, Q 0.35 to 20, 400 tries and three climbs
+1 section : 2.238 2.238 2.238; 2.238 from 0.4325 at Q 0.357 to 0.0004167 at Q 0.35, 960 frames on; the largest state met 29.53, the largest joint 0
+2 sections: 2.844 2.845 2.844; 2.845 from 0.4167 at Q 0.35 to 0.0004167 at Q 0.35, 800 frames on; the largest state met 47.13, the largest joint 12.81
+3 sections: 3.226 3.226 3.226; 3.226 from 0.4346 at Q 0.39 to 0.0004167 at Q 0.35, 320 frames on; the largest state met 58.32, the largest joint 14.45
+4 sections: 3.727 3.727 3.727; 3.727 from 0.489 at Q 0.863 to 0.0004167 at Q 0.35, 320 frames on; the largest state met 65.04, the largest joint 16.28
+
+
+read by the centre: sixteen designs even in the logarithms of the centre and of Q, each ramped to over 480 frames or more, the whole at least the sharper Q over the lower centre where either falls: the largest port found, for an input of peak 1; centres to 0.4535 of the rate, the one it leaves from 0.0004167, Q 0.35 to 20, 400 tries and three climbs
+1 section : 2.257 2.258 2.257; 2.258 from 0.0004167 at Q 20 to 0.0004167 at Q 0.35, 13000 frames on; the largest state met 154, the largest joint 0
+2 sections: 3.364 3.365 3.365; 3.365 from 0.0004167 at Q 20 to 0.0004167 at Q 0.35, 14000 frames on; the largest state met 214.1, the largest joint 3.742
+3 sections: 4.847 4.848 4.845; 4.848 from 0.0004167 at Q 20 to 0.0004167 at Q 0.35, 17000 frames on; the largest state met 241.1, the largest joint 6.01
+4 sections: 6.491 6.492 6.489; 6.492 from 0.0004167 at Q 20 to 0.0004167 at Q 0.35, 19000 frames on; the largest state met 262, the largest joint 8.433
+
+
+read by the centre: sixteen designs even in the logarithms of the centre and of Q, each ramped to over 480 frames or more, the whole at least the sharper Q over the lower centre where either falls: the largest port found, for an input of peak 1; centres to 0.489 of the rate, the one it leaves from 0.4167, Q 0.35 to 20, 400 tries and three climbs
+1 section : 5.029 4.309 3.934; 5.029 from 0.489 at Q 20 to 0.002605 at Q 20, 480 frames on; the largest state met 703.3, the largest joint 0
+2 sections: 9.745 9.445 8.104; 9.745 from 0.489 at Q 20 to 0.002614 at Q 10.6, 480 frames on; the largest state met 985, the largest joint 9.33
+3 sections: 15.52 16.43 13.99; 16.43 from 0.489 at Q 20 to 0.008635 at Q 0.35, 480 frames on; the largest state met 1140, the largest joint 17.35
+4 sections: 20.33 22.54 18.73; 22.54 from 0.489 at Q 20 to 0.008635 at Q 0.35, 480 frames on; the largest state met 1242, the largest joint 24.45

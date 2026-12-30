@@ -1,0 +1,26 @@
+432 scenarios in q15, q31 and Q4.27: the model and the kernel print the same digests
+q15    1 sections: of 120000 frames 0 differ from svf_frame, 0 from the static form of their words, 0 under a split
+q15    2 sections: of 120000 frames 0 differ from svf_frame, 0 from the static form of their words, 0 under a split
+q15    3 sections: of 120000 frames 0 differ from svf_frame, 0 from the static form of their words, 0 under a split
+q15    4 sections: of 120000 frames 0 differ from svf_frame, 0 from the static form of their words, 0 under a split
+q31    1 sections: of 120000 frames 0 differ from svf_frame, 0 from the static form of their words, 0 under a split
+q31    2 sections: of 120000 frames 0 differ from svf_frame, 0 from the static form of their words, 0 under a split
+q31    3 sections: of 120000 frames 0 differ from svf_frame, 0 from the static form of their words, 0 under a split
+q31    4 sections: of 120000 frames 0 differ from svf_frame, 0 from the static form of their words, 0 under a split
+q4_27  1 sections: of 120000 frames 0 differ from svf_frame, 0 from the static form of their words, 0 under a split
+q4_27  2 sections: of 120000 frames 0 differ from svf_frame, 0 from the static form of their words, 0 under a split
+q4_27  3 sections: of 120000 frames 0 differ from svf_frame, 0 from the static form of their words, 0 under a split
+q4_27  4 sections: of 120000 frames 0 differ from svf_frame, 0 from the static form of their words, 0 under a split
+design.h in float beside the library's, 30 third-octaves,  48000 Hz, edges , 1 sections: g, k and m1 within 0.0e+00, 0.0e+00, 0.0e+00
+design.h in float beside the library's, 30 third-octaves,  48000 Hz, edges , 2 sections: g, k and m1 within 1.7e-07, 1.8e-07, 1.4e-07
+design.h in float beside the library's, 30 third-octaves,  48000 Hz, edges , 3 sections: g, k and m1 within 1.5e-07, 1.3e-07, 1.4e-07
+design.h in float beside the library's, 30 third-octaves,  48000 Hz, edges , 4 sections: g, k and m1 within 1.6e-07, 2.5e-07, 1.4e-07
+design.h in float beside the library's, 30 third-octaves,  48000 Hz, centre, 1 sections: g, k and m1 within 0.0e+00, 0.0e+00, 0.0e+00
+design.h in float beside the library's, 30 third-octaves,  48000 Hz, centre, 2 sections: g, k and m1 within 1.7e-07, 1.8e-07, 1.4e-07
+design.h in float beside the library's, 30 third-octaves,  48000 Hz, centre, 3 sections: g, k and m1 within 1.4e-07, 1.3e-07, 1.2e-07
+design.h in float beside the library's, 30 third-octaves,  48000 Hz, centre, 4 sections: g, k and m1 within 1.6e-07, 8.5e-08, 1.4e-07
+a design of 24 bands of one section in these words: 500 bytes
+q4_27  10 bands of 1 sections, mono, bytes of state: the static form 160, the moving one 568, the meter 408
+q4_27  31 bands of 3 sections, mono, bytes of state: the static form 1488, the moving one 5216, the meter 2240
+q15    10 bands of 1 sections, mono, bytes of state: the static form 80, the moving one 488, the meter 408
+q15    31 bands of 3 sections, mono, bytes of state: the static form 744, the moving one 4472, the meter 2240

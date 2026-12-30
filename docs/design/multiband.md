@@ -1583,8 +1583,11 @@ As a design is set, nodes do pass them (`step-lr4.txt`, `step-lr8.txt`, `ramp-lr
 | Over 480 frames, once or again at 16 frames or more: the largest joint | 23 | 142 |
 
 A designer sees one design and not the one before it, so it has nothing to refuse, and the kernel holds what
-passes (MB80), as it does in `svf`: the output is then wrong until the memory has died away, and never wraps. The page says to
-ramp over 480 frames. The Limit gives one step's figures, says that steps closer than 128 frames add up, and
+passes (MB80), as it does in `svf`: the output is then wrong until the memory has died away, and never wraps. A band's
+port, which ends at 16.0, is passed sooner: from two bands at either order for a signal within 1.0, the band held there
+for 1,335 frames in a move played at LR4 and 2,410 at LR8, where every joint and state is whole
+(`crossover_fixed_limits.AStepFromTheTopPassesTheKernelsLimits`). The page says to ramp over 480 frames, which holds
+nothing in the kernel; a port it can still pass with more bands, 19.8 at seven of LR8 (the same tests). The Limit gives one step's figures, says that steps closer than 128 frames add up, and
 names no count of bands as safe. From 20 kHz at 48 kHz or lower one step was not met passing for a signal
 within 1.0 (`caps-lr4.txt`, `caps-lr8.txt`).
 
@@ -1834,8 +1837,9 @@ equaliser's.
   As counted, the sketch's most is 2.33 % for the crossover, in a multiband on
   the M33, and 2.43 % for the bank, on the M55. In Q4.27 the model counts the stage called bare, at most 0.3 %
   over on every Cortex-M key and on the host 7.7 % in mono and 5.7 % in stereo at two bands, or 0.2 % where GCC
-  may not clone a call (`docs/sketches/crossover_fixed/out/cost.txt`, `cost-ipa.txt`); the fifth pull request
-  counts it in a chain.
+  may not clone a call (`docs/sketches/crossover_fixed/out/cost.txt`, `cost-ipa.txt`). In a chain, as the stop is
+  worded, the ratchet's rows stand at most 0.18 % over, on the host and four Cortex-M keys (`scripts/icount.py` over
+  `crossover_rest_*_q4_27` and `crossover_steps_*_q4_27`), `hexagon`'s waiting for its Bench run.
 - A crossover's ramp above 2.44 times its rest in stereo or 2.25 in mono, in a chain, at a shape that has a
   row, on Hexagon or on a compiler not counted here, by the same count: a call of 64 frames with the ramp's last
   at rest, the harness counted. The loop was left on the figures of section 5.7 (MB43),

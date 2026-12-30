@@ -33,7 +33,8 @@ and `rms_meter` read each channel over a window of whole hops, `ppm_meter` follo
 `true_peak_meter` reads the waveform between samples by ITU-R BS.1770-4's 4x interpolator,
 `loudness_meter` reports momentary, short-term and gated integrated loudness through the
 standard's K-weighting carried to any rate, and `autocorrelation` and `cross_correlation` sum
-lagged products, read in decibels, LUFS or normalized off the audio path. `stft`
+lagged products, read in decibels, LUFS or normalized off the audio path; `band_meter` reads a
+`filter_bank`'s bands, in `float` and `double`. `stft`
 turns a port into frames of spectra, windowed and overlapped, and `istft` turns them back by
 Griffin and Lim's least-squares overlap-add, so the pair reproduces its input a stated number
 of frames later, in `float`, `double` and `q31` (`stft` alone in `q15`); five named windows are

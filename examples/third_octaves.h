@@ -58,8 +58,8 @@ namespace example {
     /// The words of the 93 sections, which an analyzer made at run time views and its host keeps.
     using band_words = std::array<third_octaves_t::section_type, 31 * 3>;
 
-    /// The same analyzer at a rate learnt at run time, F to begin with, its words written into `words`;
-    /// or why there is none at that rate, `words` as it was.
+    /// The same analyzer at a rate learnt at run time, F to begin with, its words written into `words`,
+    /// which no analyzer still running may view; or why there is none at that rate, `words` as it was.
     inline catenae::expected<analyzer_t, catenae::status> analyzer_at(float rate, band_words& words) noexcept {
         const auto centres = catenae::at_rate<float>(third_octave_centres, rate);
         if (!centres) {

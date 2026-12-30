@@ -8,7 +8,6 @@
 
 #include "third_octaves.h"
 
-#include <array>
 #include <cstddef>
 #include <limits>
 
@@ -47,12 +46,6 @@ namespace catenae_c_types {
             static catenae::span<section, count> of(void* table) noexcept {
                 return catenae::span<section, count>(static_cast<section*>(table), count);
             }
-
-            /// A table the library holds, for what an entry of no generated table ships.
-            static catenae::span<section, count> held() noexcept {
-                static std::array<section, count> table{};
-                return table;
-            }
         };
 
         /// The 31 bands at `rate` hertz, read by their edges.
@@ -62,6 +55,14 @@ namespace catenae_c_types {
                 return catenae::unexpected(centres.error());
             }
             return catenae::filter_bank_spec<float, 31>{}.with_bands(*centres);
+        }
+
+        /// The bank of one section a band at 48 kHz, which has no generated table: designed once, at the
+        /// first call, into a table no later one writes, so a configuration is copied while another runs.
+        inline catenae::filter_bank_design<float, 31, 1> one_section_48k() noexcept {
+            using table_t              = catenae::filter_bank_table<float, 31, 1>;
+            static const table_t table = *table_t::from_spec(*bands_at(48000.0));
+            return catenae::filter_bank_design<float, 31, 1>::from_table(table.sections, table.numbers);
         }
 
         /// An analyzer of `Sections` sections a band on two channels, over any table.
@@ -77,17 +78,11 @@ namespace catenae_c_types {
             /// At `rate` hertz, a level's time constant `time_constant_frames` frames.
             static catenae::expected<type, catenae::status> make(void*  table, std::size_t, void*, std::size_t,
                                                                  double rate, double time_constant_frames) noexcept {
-                return made(words<Sections>::of(table), rate, time_constant_frames);
-            }
-
-            static catenae::expected<type, catenae::status>
-            made(catenae::span<typename words<Sections>::section, words<Sections>::count> table, double rate,
-                 double time_constant_frames) noexcept {
                 const auto spec = bands_at(rate);
                 if (!spec) {
                     return catenae::unexpected(spec.error());
                 }
-                const auto m = meter::from_spec({*spec, single(time_constant_frames)}, table);
+                const auto m = meter::from_spec({*spec, single(time_constant_frames)}, words<Sections>::of(table));
                 if (!m) {
                     return catenae::unexpected(m.error());
                 }
@@ -134,16 +129,11 @@ namespace catenae_c_types {
             /// At `rate` hertz.
             static catenae::expected<type, catenae::status> make(void*  table, std::size_t, void*, std::size_t,
                                                                  double rate) noexcept {
-                return made(words<Sections>::of(table), rate);
-            }
-
-            static catenae::expected<type, catenae::status>
-            made(catenae::span<typename words<Sections>::section, words<Sections>::count> table, double rate) noexcept {
                 const auto spec = bands_at(rate);
                 if (!spec) {
                     return catenae::unexpected(spec.error());
                 }
-                const auto b = stage::from_spec(*spec, table);
+                const auto b = stage::from_spec(*spec, words<Sections>::of(table));
                 if (!b) {
                     return catenae::unexpected(b.error());
                 }
@@ -163,7 +153,9 @@ namespace catenae_c_types {
     /// The same with one section a band.
     struct third_octaves_one_section : third_octave::analyzer<1> {
         static type shipped() noexcept {
-            return *made(third_octave::words<1>::held(), 48000.0, 6000.0);
+            using design    = typename meter::design_type;
+            const auto fast = *design::coefficient_of(catenae::time_weighting_fast<float>(48000));
+            return catenae::chain(catenae::tap{meter{design::from_table(third_octave::one_section_48k(), fast)}});
         }
     };
 
@@ -177,7 +169,7 @@ namespace catenae_c_types {
     /// The bank of one section a band.
     struct third_octave_bank_one_section : third_octave::bank<1> {
         static type shipped() noexcept {
-            return *made(third_octave::words<1>::held(), 48000.0);
+            return catenae::chain(stage{third_octave::one_section_48k()});
         }
     };
 

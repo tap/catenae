@@ -45,8 +45,8 @@ the display asks.
 - **One section a band is a wide hill.** A single band-pass falls slowly. The notebook
   plays a sine of 1 kHz at half of full scale: its own band reads -9.03 dB, and with
   one section a band the bands beside it read -16.1 and the next pair -21.6. With three
-  sections they read -27.3 and -46.0. White noise reads 1.84 dB over the power that
-  lies between a band's edges with one section, and 0.20 with three.
+  sections they read -27.3 and -46.0. White noise reads 1.90 dB over the power
+  between the 1 kHz band's edges with one section, and 0.20 with three.
 
   ![One tone on the analyzer: with one section a band its neighbours read 7 dB under it, with three 18; a tone on an edge reads alike in both bands.](figures/third_octaves/tones.svg)
 
@@ -55,8 +55,9 @@ the display asks.
   that each band ends where the next begins. A band designed at its label does not.
 
 - **The top band passes Nyquist.** The band at 20 kHz runs up to 22,387 Hz. A device
-  that opens at 44.1 kHz has no such frequency, and the usual formula's tangent of the
-  edge is negative there.
+  that opens at 44.1 kHz has no such frequency. The class designs by a centre and a Q,
+  so it makes a narrower band and says nothing; a design by edges takes a tangent that is
+  negative there.
 
 - **Thirty-one tangents at start-up.** The constructor calls the maths library for each
   band. On a core whose floating-point unit is single precision, an image that designs
@@ -89,7 +90,8 @@ a quarter more, S:
 a second of the two at 44.1 kHz:
   left:  794 Hz -27.34 dB; 1000 Hz -9.03 dB; 1259 Hz -27.31 dB;
   right: 79 Hz -33.37 dB; 100 Hz -15.08 dB; 126 Hz -33.36 dB;
-at 32 kHz: out of range: an argument outside the range the design supports
+at 32000 Hz: out of range: an argument outside the range the design supports
+at 192000 Hz: out of range: an argument outside the range the design supports
 CATENAE_EXAMPLE_DONE ok=1
 ```
 
@@ -109,7 +111,7 @@ square, and every hop of frames, 480 unless the type says another, it takes a re
 
 The bands here are a table in ROM, `third_octaves_design`, which a table generator wrote
 for 48 kHz. `from_table()` checks its words as it compiles, so `analyzer` is a constant
-and its image runs no designer: the link-stage gate holds the analyzer's audio path to
+and its image runs no designer: the link-stage gate holds a band meter's audio path to
 no function of the maths library
 (`link_gate.FilterBankAudioPathLinksNoMathsLibrary`).
 
@@ -124,9 +126,10 @@ that formula within 0.005 dB wherever it passes more than -60 dB.
 ![The 31 bands of three sections, each 3 dB down where it meets the next.](figures/third_octaves/bands.svg)
 
 A tone of 1,122 Hz, the edge between two bands, reads -12.04 dB in both, 3 dB under its
-level. White noise rises 1.00 dB from each band to the next, each being wider by that
-much. Pink noise reads flat, within 0.013 dB over ten seconds made with an exact
-spectrum.
+level. White noise rises 1.00 dB a band, the mean from 50 Hz to 10 kHz, each being
+wider by that much. Pink noise reads flat, within 0.013 dB over ten seconds made with an
+exact spectrum. Near Nyquist the bands lean: a tone at the 16 kHz band's centre reads
+-21.2 dB in the band above, 12 dB under its own, where one at 1 kHz reads 18 under.
 
 Ten bands of one section fit in the design itself. These 93 sections do not: the design
 views its table, and so does the tap and the chain that holds it.
@@ -154,9 +157,8 @@ analyzer views its table, and a mailbox of one does not compile.
 ```
 
 `decibels()` is a static function, the reader's: 0 dB is a mean square of 1, so a sine
-of amplitude 1 reads -3.01 dB, and the example's two tones, at a half and a quarter,
--9.03 and -15.05. Silence brings a level to 0 or to the foot of the format, and a
-display floors what it draws.
+of amplitude 1 reads -3.01 dB. Silence brings a level to 0 or to the foot of the format,
+and a display floors what it draws.
 
 ### F and S
 
@@ -179,13 +181,11 @@ makes the coefficient, on the thread that asks.
 ![A tone's reading in the 1 kHz band: under F it rises in half a second and falls 35 dB a second; under S both take eight times as long.](figures/third_octaves/ballistics.svg)
 
 A tone at 1 kHz reads within 0.1 dB of its level 0.48 s after it starts under F and
-3.79 s under S. When it stops the reading falls 34.7 dB a second under F and 4.34 under
-S. In the example a quarter of a second of silence under F takes the 1 kHz band from
--9.03 to -17.64 dB, and a quarter more under S only to -18.74.
+3.79 s under S. When it stops the reading falls 34.7 dB a second, or 4.34.
 
 S buys a steadier reading of noise. Under F the notebook's pink noise strays from its
-mean by 2.95 dB rms in the 20 Hz band, 0.50 at 1 kHz and 0.12 at 16 kHz; under S by
-1.06, 0.17 and 0.04.
+mean by about 3 dB rms in the 20 Hz band, 0.5 at 1 kHz and 0.1 at 16 kHz; under S by
+about 1, 0.2 and 0.04.
 
 ### A rate learnt at run time
 
@@ -193,40 +193,44 @@ mean by 2.95 dB rms in the 20 Hz band, 0.50 at 1 kHz and 0.12 at 16 kHz; under S
 {{#include ../../examples/third_octaves.h:rate}}
 ```
 
-The centres are hertz, and no rate changes them. `at_rate()` takes them to cycles per
-sample, and the meter's `from_spec()` designs the 93 sections into words the host keeps,
-in `float`, before the stream starts. It returns the meter or a status.
+`at_rate()` takes the centres from hertz to cycles per sample, and the meter's
+`from_spec()` designs the 93 sections into words the host keeps, in `float`, while no
+callback runs. It returns the meter or a status.
 
 ```cpp
 {{#include ../../examples/third_octaves.cpp:learnt}}
 ```
 
 The type is the same at any rate, so the memory, the callback and the reader do not
-change. At 32 kHz there is no band at 20 kHz, and the designer refuses the list.
+change. The mailboxes are emptied, since a coefficient is one rate's. The analyzer starts
+in F, and a display that shows S posts the new rate's.
+
+In `float` the list is made from 44.1 to 176.4 kHz. At 32 kHz `at_rate()` refuses it, for
+the centre past Nyquist. At 192 kHz the designer does: the 20 Hz band's lower edge is
+under the lowest corner `float` holds (CAT-FILTER-BANK-DESIGN-027). There a host runs its
+path without the analyzer, or with the meter in `double` between two converts.
 
 ### What it costs
 
 A frame runs 93 sections a channel, then a square and a step for each of the 31
-levels: no logarithm and no division. The ratchet counts
-the meter in a tap over one channel in four shapes, ten bands and 31 of one section and
-of three (`band_meter_10_1_f32` to `band_meter_31_3_f32`), each beside the static filter
-bank of the same design, and the size probe `filter_bank` holds this page's 31 bands as
-an analyzer. `bench/README.md` describes both, and [Measuring](measuring.md) the scripts
-that count them.
+levels: no logarithm and no division. The ratchet counts the meter over one channel, ten
+bands and 31 of one section and of three (`band_meter_10_1_f32` to
+`band_meter_31_3_f32`), each beside the static filter bank of the same design, and the
+size probe `filter_bank` holds this page's 31 bands. `bench/README.md` describes both, and
+[Measuring](measuring.md) the scripts.
 
 ### What was given up
 
 **The top band is held at 44.1 kHz.** Its upper edge would be 22,387 Hz; the designer
 holds it at 0.49 of the rate, 21,609 Hz. The band is narrower, and reads noise low by
 what its lost width held: pink noise 0.71 dB, white 0.79. A tone at 20 kHz still reads
--9.04 dB at either rate, and the other bands are as they were.
+-9.0 dB at either rate, and the other bands read noise as they did.
 
 ![The 20 kHz band at 48 kHz and at 44.1 kHz, where its upper edge is held under Nyquist.](figures/third_octaves/top_band.svg)
 
-**A low band answers late.** A narrow band is slow by what makes it narrow, and a level
-follows its band's output. At 48 kHz the 20 Hz band's delay at its centre is 6,637
-frames, and a tone there reads as one that started 7,697 frames later
-(CAT-BAND-METER-014). A quarter of a second after a tone stops, F has fallen 8.6 dB at
+**A low band answers late.** A level follows its band's output, and a narrow band is
+slow. At 48 kHz the 20 Hz band's delay at its centre is 6,637 frames, and a tone there
+reads as one that started 7,697 frames later (CAT-BAND-METER-014). A quarter of a second after a tone stops, F has fallen 8.6 dB at
 1 kHz and 4.4 at 20 Hz. A display that is to move its bands together delays the high
 ones.
 
@@ -236,7 +240,7 @@ noise by the figures above.
 
 **No class of a standard is claimed.** The centres are the standard series, the bands
 Butterworth's, and F and S the two time constants. None is held to a standard's
-tolerances, for a band or for a weighting.
+tolerances.
 
 **A long time constant stops short in `float`.** A level stops where its step rounds to
 nothing: with S, up to 0.0124 dB from the square it follows (CAT-BAND-METER-017). In

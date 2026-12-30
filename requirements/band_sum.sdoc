@@ -16,7 +16,7 @@ side, the order it adds them in, what it gives behind a crossover, and that it m
 UID: CAT-BAND-SUM-001
 TITLE: The stage contract
 KIND: Promise
-WHEN: ``band_sum<S, Ch, Bands>`` is used, S ``float`` or ``double``, with a channel or more and two bands or more.
+WHEN: ``band_sum<S, Ch, Bands>`` is used, S ``float``, ``double`` or ``q4_27``, with a channel or more and two bands or more.
 THEN: >>>
 It reads ``port<S, Bands * Ch>`` and writes ``port<S, Ch>``, one frame for each, not in place, with
 a latency of 0 that is exact, no tail and no residue, and no workspace. Its configuration and its
@@ -28,7 +28,7 @@ numbers hold and any split into calls gives the same bits.
 UID: CAT-BAND-SUM-002
 TITLE: The sum
 KIND: Promise
-WHEN: A frame of Bands bands of Ch channels is run.
+WHEN: A frame of Bands bands of Ch channels is run, in ``float`` or ``double``.
 THEN: >>>
 Output channel c is ``((b0 + b1) + b2) + ...`` over the input's channels ``b * Ch + c``, added in S
 from band 0 up, every band once and with no gain, bit for bit.
@@ -60,13 +60,13 @@ UID: CAT-BAND-SUM-005
 TITLE: What does not compile
 KIND: Promise
 WHEN: >>>
-A band sum is formed in a fixed-point format or another type than ``float`` and ``double``, of no
+A band sum is formed in a fixed-point format that is not Q4.27, in a type that is no format, of no
 channel or of one band; or one is joined to a crossover of another count of bands.
 <<<
 THEN: >>>
-It does not compile, each with its own message, a fixed-point one saying to convert before the bands
-and back after their sum; and the joint is refused in the chain's own words, that one stage's output
-and the next's input have different channel counts.
+It does not compile, each with its own message, q15's and q31's saying to convert to ``q4_27``
+before the bands and back after their sum; and the joint is refused in the chain's own words, that
+one stage's output and the next's input have different channel counts.
 <<<
 
 [REQUIREMENT]
@@ -75,11 +75,26 @@ TITLE: It makes no headroom
 KIND: Limit
 WHEN: The bands of an input within full scale are added.
 THEN: >>>
-The sum can pass full scale, and nothing holds it: bands that are each at 1 sum to their count, a
-crossover's at unity come to more than its input's peak (CAT-CROSSOVER-045), and a band turned up
-adds its gain. The stage adds and does not scale.
+The sum can pass full scale, and nothing holds it, but that Q4.27 ends at 16.0: bands that are each
+at 1 sum to their count, a crossover's at unity come to more than its input's peak
+(CAT-CROSSOVER-045), and a band turned up adds its gain. The stage adds and does not scale.
 <<<
 RATIONALE: >>>
 A gain of its own would be a level the chain does not show. What follows the sum, where it is a
 converter, needs a ``gain`` ahead of it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BAND-SUM-007
+TITLE: The sum in Q4.27
+KIND: Promise
+WHEN: A frame of Bands bands of Ch channels is run in Q4.27.
+THEN: >>>
+Output channel c is the exact sum of the input's channels ``b * Ch + c``, saturated once: a sum of
+some of the bands may pass 16.0 either way and the whole be right, and no order of the bands moves a
+bit.
+<<<
+RATIONALE: >>>
+Sixteen integers of 32 bits are far within one of 64. Saturated band by band, a sum would depend on
+the order and be wrong where bands cancel.
 <<<

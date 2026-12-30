@@ -24,7 +24,7 @@
 /// | Formats    | float, double and q4_27                                                                  |
 /// | Limits     | makes no headroom                                                                        |
 ///
-/// Its requirements, @reqref{CAT-BAND-SUM-001} to @reqref{CAT-BAND-SUM-006}, are in
+/// Its requirements, @reqref{CAT-BAND-SUM-001} to @reqref{CAT-BAND-SUM-007}, are in
 /// `requirements/band_sum.sdoc`, its limit @reqref{CAT-BAND-SUM-006}.
 //
 // Copyright 2026 Timothy Place

@@ -58,9 +58,9 @@
 /// |             | in Q4.27 in integers, which no flag moves                                                         |
 /// | Limits      | the deviation between its points; tails longer than the decay; numbers over a range of corners    |
 ///
-/// Its requirements, @reqref{CAT-CROSSOVER-DESIGN-001} to @reqref{CAT-CROSSOVER-DESIGN-026}, are in
+/// Its requirements, @reqref{CAT-CROSSOVER-DESIGN-001} to @reqref{CAT-CROSSOVER-DESIGN-031}, are in
 /// `requirements/crossover_design.sdoc`, its limits @reqref{CAT-CROSSOVER-DESIGN-023} to
-/// @reqref{CAT-CROSSOVER-DESIGN-026}.
+/// @reqref{CAT-CROSSOVER-DESIGN-026} and @reqref{CAT-CROSSOVER-DESIGN-031}.
 //
 // Copyright 2026 Timothy Place
 

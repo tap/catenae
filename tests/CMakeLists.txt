@@ -228,6 +228,13 @@ catenae_add_test_image(catenae_tests_crossover
 # test_crossover_design.cpp reads the example's tables (examples/three_bands_tables.h).
 target_include_directories(catenae_tests_crossover PRIVATE support fixtures ../examples)
 
+# The crossover in Q4.27: bit for bit against a model written again from its requirements in 128 bits
+# (crossover_fixed_support.h), its words, its tails and its residue, the exact sum of its bands, and
+# each of its limits played on the input that is worst for it. An image of its own.
+catenae_add_test_image(catenae_tests_crossover_fixed
+    SOURCES
+        test_crossover_fixed.cpp)
+
 # The filter bank (CQ): its designs by either fit, the held edge, the two sizes of design and the table a
 # mailbox carries; a band against svf of the same words and against the closed form; the moving form
 # against the static one; and its limits under a tone. With it the band meter over it: its levels

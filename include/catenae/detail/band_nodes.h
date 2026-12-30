@@ -45,7 +45,7 @@
 /// | Contraction | what is said of bits and of values holds with it off                                   |
 /// | Limits      | low + high run is the all-pass run to a rounding that grows as the corner falls        |
 ///
-/// Its requirements, @reqref{CAT-BAND-NODES-001} to @reqref{CAT-BAND-NODES-008}, are in
+/// Its requirements, @reqref{CAT-BAND-NODES-001} to @reqref{CAT-BAND-NODES-009}, are in
 /// `requirements/band_nodes.sdoc`, its limits @reqref{CAT-BAND-NODES-003},
 /// @reqref{CAT-BAND-NODES-007} and @reqref{CAT-BAND-NODES-008}.
 //

@@ -1,7 +1,8 @@
 /// @file test_band_nodes.cpp
 /// @brief The sections a split and a band are made of (include/catenae/detail/band_nodes.h): a
-/// section's nodes against `svf` of that response, the first-order section against its closed
-/// form, and each order's lists against the Butterworth and Linkwitz-Riley responses.
+/// section's nodes against `svf` of that response, in Q4.27's memory against a model of 128 bits,
+/// the first-order section against its closed form, and each order's lists against the Butterworth
+/// and Linkwitz-Riley responses.
 //
 // Copyright 2026 Timothy Place
 
@@ -26,6 +27,7 @@
 #include "catenae/svf.h"
 #include "catenae/svf_design.h"
 #include "catenae_test/harness.h"
+#include "crossover_fixed_support.h"
 
 namespace {
 
@@ -579,6 +581,83 @@ namespace {
         EXPECT_TRUE(same_value(first.low, y[0]));
         EXPECT_TRUE(std::isinf(second.low));
         EXPECT_TRUE(std::isnan(y[1]));
+    }
+
+    // --- In fixed point ----------------------------------------------------------------------------
+
+    /// A value within `limit`, the larger ones more often than the smaller, or one of its two ends.
+    std::int64_t within(catenae_test::signal& s, double limit) {
+        const double u = s.next<double>();
+        const double v = u < 0.0 ? -std::sqrt(-u) : std::sqrt(u);
+        return static_cast<std::int64_t>(limit * (std::fabs(v) > 0.99 ? (v < 0.0 ? -1.0 : 1.0) : v));
+    }
+
+    // One frame of one section and its three nodes beside a model written again from the requirement, in
+    // 128 bits: over corners and dampings a split and a sharp band have, memory anywhere within its limit
+    // and inputs anywhere within a joint's, so that the memory and each node are held. No memory within its limit takes
+    // `v2` past 64 bits.
+    //
+    // @relation(CAT-BAND-NODES-009, scope=function)
+    TEST(band_nodes_fixed, ASectionIsTheModelsBitForBit) {
+        namespace fixed = crossover_fixed_support;
+        catenae_test::signal s(107);
+        fixed::account       met{};
+        std::size_t          wrong = 0;
+#if defined(CATENAE_TEST_EMULATED)
+        constexpr int cases = 2000;
+#else
+        constexpr int cases = 200000;
+#endif
+        for (int i = 0; i < cases; ++i) {
+            const auto g = static_cast<std::int32_t>(21083.0 * std::pow(101287.0, 0.5 * (s.next<double>() + 1.0)));
+            const auto k = static_cast<std::int32_t>(67108864.0 * std::pow(2.0, 3.0 * s.next<double>() - 2.0));
+            const fixed::section_words  w       = {g, k, fixed::pair_of(g, k)};
+            fixed::memory<std::int64_t> m       = {within(s, 6485183463413514240.0), within(s, 6485183463413514240.0)};
+            svf_pair<std::int64_t>      ic      = {m.ic1, m.ic2};
+            const std::int64_t          x       = within(s, 2305843009213693952.0);
+            const auto                  derived = catenae::detail::svf_derived(g, k);
+            wrong += derived[0] != w.a.a1 || derived[1] != w.a.a2 ? 1U : 0U;
+            const auto nodes = catenae::detail::two_pole_tick(g, k, derived, ic, x);
+            const auto a     = fixed::advance(w, m, x, met);
+            wrong += ic[0] != m.ic1 || ic[1] != m.ic2 ? 1U : 0U;
+            wrong += catenae::detail::two_pole_low(nodes) != fixed::node_of(w, a, fixed::takes::low, met) ? 1U : 0U;
+            wrong +=
+                catenae::detail::two_pole_high(k, x, nodes) != fixed::node_of(w, a, fixed::takes::high, met) ? 1U : 0U;
+            wrong += catenae::detail::two_pole_allpass(k, x, nodes) != fixed::node_of(w, a, fixed::takes::allpass, met)
+                         ? 1U
+                         : 0U;
+        }
+        std::printf("[ band nodes ] in fixed point over %d frames: the memory held %lu times and a node %lu\n", cases,
+                    count_of(met.states), count_of(met.joints));
+        EXPECT_EQ(wrong, 0U);
+        EXPECT_EQ(met.words, 0U);
+        EXPECT_GT(met.states, 0U);
+        EXPECT_GT(met.joints, 0U);
+    }
+
+    // A node is rounded half up, and once: at a value of its last bit and a half, worked by hand. With the
+    // memory empty and g = k = 1, a1 = a2 = 1/3, and an input of 9 gives v1 = 3 and v2 = 3: the high node 9 - 3 - 3,
+    // the all-pass 9 - 6.
+    //
+    // @relation(CAT-BAND-NODES-009, scope=function)
+    TEST(band_nodes_fixed, ANodeIsRoundedOnce) {
+        constexpr std::int32_t unit    = 67108864; // 1 in Q5.26
+        const auto             derived = catenae::detail::svf_derived(unit, unit);
+        svf_pair<std::int64_t> ic      = {0, 0};
+        const auto             nodes   = catenae::detail::two_pole_tick(unit, unit, derived, ic, std::int64_t{9});
+        EXPECT_EQ(nodes.v1, 3);
+        EXPECT_EQ(nodes.v2, 3);
+        EXPECT_EQ(ic[0], 6);
+        EXPECT_EQ(ic[1], 6);
+        EXPECT_EQ(catenae::detail::two_pole_low(nodes), 3);
+        EXPECT_EQ(catenae::detail::two_pole_high(unit, std::int64_t{9}, nodes), 3);
+        EXPECT_EQ(catenae::detail::two_pole_allpass(unit, std::int64_t{9}, nodes), 3);
+        // k = 1/2: x - v1 / 2 - v2 = 4.5, up to 5; and of the negative of each, -4.5, up to -4.
+        const catenae::detail::svf_nodes<std::int64_t> other = {-3, -3};
+        EXPECT_EQ(catenae::detail::two_pole_high(unit / 2, std::int64_t{9}, nodes), 5);
+        EXPECT_EQ(catenae::detail::two_pole_high(unit / 2, std::int64_t{-9}, other), -4);
+        EXPECT_EQ(catenae::detail::two_pole_allpass(unit / 4, std::int64_t{9}, nodes), 8);
+        EXPECT_EQ(catenae::detail::two_pole_allpass(unit / 4, std::int64_t{-9}, other), -7);
     }
 
 } // namespace

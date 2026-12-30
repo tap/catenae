@@ -57,9 +57,10 @@ WHEN: A multiband is formed over a stage that is not a ``crossover`` itself.
 THEN: >>>
 It is formed where ``splits_into_bands<T>`` says that the stage writes two bands or more of its
 input's channels side by side, its ports' channels agree, and its bands are interleaved and in its
-input's format, ``float`` or ``double``, as the sum reads them: a crossover with a name, or a stage of
-a caller's own that specialises the trait. Any other stage, a chain that ends in a crossover among them, is
-refused; a multiband behind other stages is written ``chain | multiband_of(...)``.
+input's format, ``float``, ``double`` or Q4.27, as the sum reads them: a crossover with a name, or a
+stage of a caller's own that specialises the trait. Any other stage, a chain that ends in a
+crossover among them, is refused; a multiband behind other stages is written ``chain |
+multiband_of(...)``.
 <<<
 RATIONALE: >>>
 Widths alone do not say it: two mono stages that each write stereo are four channels of two, and

@@ -30,15 +30,18 @@
 /// 64 frames from a corner at or under 0.4535 of the rate, 20 kHz at 44.1 kHz, and 480 from above it;
 /// with more, over 480 from any corner above 0.2083, 10 kHz at 48 kHz, and 64 from lower.
 ///
-/// In Q4.27 the tree is the same over `svf`'s fixed kernel: 64-bit states, 24 bits below the sample's
-/// last, each node summed exactly and rounded once, each band rounded once at its port. The kernel
-/// holds a state at 180 full scales of 16.0 and what a section hands the next at 64, which no design
-/// measured passes at rest. A step from the top to low corners can, from 12 bands at order 4 and 7 at 8
-/// for an input within 1.0 and from 2 for one that fills the format; steps under 128 frames apart add
-/// up; and the bands are then wrong, not wrapped, until the memory has died away: 480 frames of ramp
-/// hold every move measured within 1.0. At rest too, order 8's bands can sum past 16.0, from 10 of them
-/// for an input within 1.0; for one that fills the format a band can clip at its port, and the sum pass
-/// 16.0, from 2 bands at either order.
+/// In Q4.27 the tree is the same over `svf`'s fixed kernel: 64-bit states, 24 bits below the
+/// sample's last, each node summed exactly and rounded once, each band rounded once at its port,
+/// which ends at 16.0. A step from the top to low corners passes the port first, from 2 bands at
+/// either order for an input within 1.0: a band is held there with its sign, 1,335 frames in a move
+/// played at order 4 and 2,410 at 8. The kernel holds a state at 180 full scales of 16.0 and what a
+/// section hands the next at 64, which no design measured passes at rest. A step can, from 12 bands
+/// at order 4 and 7 at 8 within 1.0 and from 2 for an input that fills the format, and steps under
+/// 128 frames apart add up; what is lost there can leave the bands wrong, not wrapped, until the
+/// memory has died away. Over 480 frames of ramp no move measured within 1.0 passes what the kernel
+/// holds, nor, with at most 12 bands at order 4 and 6 at 8, the port. At rest order 8's bands can
+/// sum past 16.0, from 10 of them within 1.0; for an input that fills the format a band can pass
+/// its port, and the sum 16.0, from 2 bands at either order.
 ///
 /// It assumes that `in` and `out` do not overlap, that `set_design()` is called between calls of
 /// `run`, and, in `float` and `double`, that the host's flush-to-zero setting is the one the build
@@ -63,12 +66,12 @@
 /// | Cost       | a call of 64 frames, all but its last ramping, is at most 2.44 times one at rest in stereo and     |
 /// |            | 2.25 in mono, in a chain with the harness counted; the vectoriser's; float's                       |
 /// | Formats    | float, double and q4_27; a q15 or q31 chain converts to q4_27 and back                             |
-/// | Limits     | steps, in Q4.27 past the kernel's range too, a ramp's tail and level, low corners, quiet tones on  |
+/// | Limits     | steps, in Q4.27 past the port and the kernel, a ramp's tail and level, low corners, quiet tones on |
 /// |            | a constant, peaks, not finite, dry path                                                            |
 ///
-/// Its requirements, @reqref{CAT-CROSSOVER-001} to @reqref{CAT-CROSSOVER-047}, are in
+/// Its requirements, @reqref{CAT-CROSSOVER-001} to @reqref{CAT-CROSSOVER-056}, are in
 /// `requirements/crossover.sdoc`, its limits @reqref{CAT-CROSSOVER-033} to
-/// @reqref{CAT-CROSSOVER-047}.
+/// @reqref{CAT-CROSSOVER-047} and from @reqref{CAT-CROSSOVER-051}.
 //
 // Copyright 2026 Timothy Place
 

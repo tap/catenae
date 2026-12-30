@@ -58,6 +58,7 @@ namespace {
     using catenae::multiband_of;
     using catenae::name;
     using catenae::named;
+    using catenae::q4_27;
     using catenae::redesign;
     using catenae::splits_into_bands;
     using catenae::operator|;
@@ -194,12 +195,12 @@ namespace {
         using form              = crossover_support::shape_of<Split>;
         using value             = typename form::sample;
         constexpr std::size_t n = form::bands;
-        SCOPED_TRACE(::testing::Message()
-                     << crossover_support::name_of<value>() << ", " << crossover_support::name_of(form::form) << ", "
-                     << n << " bands of " << form::ch << ", order " << form::order);
+        SCOPED_TRACE(::testing::Message() << crossover_support::name_of<typename form::format>() << ", "
+                                          << crossover_support::name_of(form::form) << ", " << n << " bands of "
+                                          << form::ch << ", order " << form::order);
         const auto               x    = crossed<Split>();
-        const auto               mb   = alike(x, level<value, form::ch>(1.0));
-        const auto               sum  = x | band_sum<value, form::ch, n>{};
+        const auto               mb   = alike(x, level<typename form::format, form::ch>(1.0));
+        const auto               sum  = x | band_sum<typename form::format, form::ch, n>{};
         const std::vector<value> in   = noise<value>(crossover_support::sized<std::size_t>(1500, 400), form::ch);
         const std::vector<value> want = run(sum, in, in.size());
         EXPECT_TRUE(same_bits(run(mb, in, 83), want));
@@ -232,6 +233,11 @@ namespace {
         left_alone_at<5>();
         left_alone_at<8>();
         left_alone<crossover<float, 1, 3, 8, redesign::ramps>>();
+        left_alone<crossover<q4_27, 2, 3, 4, redesign::ramps>>();
+        if constexpr (!crossover_support::emulated) {
+            left_alone<crossover<q4_27, 1, 2, 8, redesign::steps>>();
+            left_alone<crossover<q4_27, 2, 6, 8, redesign::ramps>>();
+        }
     }
 
     // --- What may stand first --------------------------------------------------------------------
@@ -621,7 +627,12 @@ namespace {
     std::uint64_t fingerprint(const std::vector<S>& values) {
         std::uint64_t h = 0xCBF29CE484222325ull;
         for (const S v : values) {
-            h ^= crossover_support::bits_of(v);
+            if constexpr (std::is_integral<S>::value) {
+                h ^= static_cast<std::uint32_t>(v);
+            }
+            else {
+                h ^= crossover_support::bits_of(v);
+            }
             h *= 0x100000001B3ull;
         }
         return h;
@@ -631,21 +642,26 @@ namespace {
     /// the moving form ramps to over 400, and the lowest band's level moved with it.
     template <typename S, redesign Form>
     std::uint64_t pinned() {
-        using split   = crossover<S, 2, 3, 4, Form>;
-        using filter  = typename crossover_support::shape_of<split>::filter;
-        const auto at = [](S first, S second) {
-            const auto words = filter::from_table({first, second}, {});
+        using split  = crossover<S, 2, 3, 4, Form>;
+        using filter = typename crossover_support::shape_of<split>::filter;
+        // A `g` of the literal's own type, or the nearest Q5.26 to it.
+        const auto word = [](double g) {
+            using type = catenae::storage_t<S>;
+            return static_cast<type>(std::is_integral<type>::value ? std::floor(g * 67108864.0 + 0.5) : g);
+        };
+        const auto at = [&word](double first, double second) {
+            const auto words = filter::from_table({word(first), word(second)}, {});
             return crossover_support::design_for<split>(words, 400);
         };
-        const auto mb = multiband_of(split{at(S(0.03), S(0.36))}, level<S, 2>(0.5), level<S, 2>(3.0) | shaped<S, 2>(),
-                                     delay<S, 2, 5>{});
+        const auto mb =
+            multiband_of(split{at(0.03, 0.36)}, level<S, 2>(0.5), level<S, 2>(3.0) | shaped<S, 2>(), delay<S, 2, 5>{});
         const auto change = [&](auto& c, std::size_t frame) {
             if (frame == 300) {
-                apply_design<0>(c, at(S(0.05), S(0.9)));
+                apply_design<0>(c, at(0.05, 0.9));
                 apply_design<0>(catenae::stage<1>(c), level<S, 2>(-0.75).design());
             }
         };
-        return fingerprint(run_between(mb, noise<S>(1024, 2, 71), 100, change));
+        return fingerprint(run_between(mb, noise<catenae::storage_t<S>>(1024, 2, 71), 100, change));
     }
 
     template <redesign Form>
@@ -654,8 +670,10 @@ namespace {
         const std::string   key = crossover_support::name_of(Form);
         const std::uint64_t f32 = pinned<float, Form>();
         const std::uint64_t f64 = pinned<double, Form>();
-        std::printf("[ pin multiband ] {\"%s\", 0x%016llxull, 0x%016llxull},\n", key.c_str(),
-                    static_cast<unsigned long long>(f32), static_cast<unsigned long long>(f64));
+        const std::uint64_t q27 = pinned<q4_27, Form>();
+        std::printf("[ pin multiband ] {\"%s\", 0x%016llxull, 0x%016llxull, 0x%016llxull},\n", key.c_str(),
+                    static_cast<unsigned long long>(f32), static_cast<unsigned long long>(f64),
+                    static_cast<unsigned long long>(q27));
         const pins::row* row = nullptr;
         for (const pins::row& r : pins::rows) {
             if (key == r.name) {
@@ -668,6 +686,7 @@ namespace {
         }
         EXPECT_EQ(f32, row->f32) << key << ", in float";
         EXPECT_EQ(f64, row->f64) << key << ", in double";
+        EXPECT_EQ(q27, row->q4_27) << key << ", in Q4.27";
     }
 
     // @relation(CAT-MULTIBAND-001, scope=function)

@@ -12,6 +12,7 @@
 #include <cmath>
 #include <complex>
 #include <cstddef>
+#include <cstdint>
 #include <type_traits>
 #include <vector>
 
@@ -143,6 +144,16 @@ namespace multiband_support {
     struct bend {
         constexpr S operator()(S x) const noexcept {
             return x / (S{1} + (x < S{0} ? -x : x));
+        }
+    };
+
+    /// The same in Q4.27, rounded toward zero.
+    template <>
+    struct bend<catenae::q4_27> {
+        constexpr std::int32_t operator()(std::int32_t x) const noexcept {
+            constexpr std::int64_t one  = 134217728;
+            const std::int64_t     wide = x;
+            return static_cast<std::int32_t>(wide * one / (one + (wide < 0 ? -wide : wide)));
         }
     };
 

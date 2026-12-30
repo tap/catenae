@@ -241,7 +241,7 @@ namespace detail {
         /// A band's value as its sample: in fixed point rounded half up, once, and saturated.
         static CATENAE_ALWAYS_INLINE sample_type band_of(value_type x) noexcept {
             if constexpr (k_fixed) {
-                constexpr value_type half = value_type{1} << (k_svf_below<S> - 1);
+                constexpr value_type half = shift_left(value_type{1}, k_svf_below<S> - 1);
                 return clamp_sat<sample_type>(shift_right(x + half, k_svf_below<S>));
             }
             else {

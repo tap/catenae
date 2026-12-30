@@ -11,24 +11,25 @@ STATEMENT: >>>
 What a crossover's designs (``include/catenae/crossover_design.h``) promise: what a spec holds and
 is by default, the words its designer makes of it and what it refuses, a table's check, the length
 of a ramp, which is always written, and the latency, the tails and the residue a design states, with
-what those numbers do not say. The library builds orders 4 and 8, in ``float`` and ``double``, and a
-promise that names neither is of both. A frequency in hertz is at a rate of 48 kHz. The numbers
-quoted are the ones the battery prints on the hosted Linux leg (GCC 13, glibc),
-``build/tests/catenae_tests_crossover``, but where a sentence says that a search found one: that
-search is the design's (``docs/design/multiband.md``, 5.6 and 10.1).
+what those numbers do not say. The library builds orders 4 and 8, in ``float``, ``double`` and
+Q4.27, and a promise that names neither an order nor a format is of each. A frequency in hertz is at
+a rate of 48 kHz. The numbers quoted are the ones the battery prints on the hosted Linux leg (GCC
+13, glibc), ``build/tests/catenae_tests_crossover`` and, in Q4.27,
+``build/tests/catenae_tests_crossover_fixed``, but where a sentence says that a search found one:
+that search is the design's (``docs/design/multiband.md``, 5.6 and 10.1).
 <<<
 
 [REQUIREMENT]
 UID: CAT-CROSSOVER-DESIGN-001
 TITLE: A spec
 KIND: Promise
-WHEN: ``crossover_spec<S, Bands>`` is used, S ``float`` or ``double`` and Bands 2 to 16.
+WHEN: ``crossover_spec<S, Bands>`` is used, S ``float``, ``double`` or ``q4_27`` and Bands 2 to 16.
 THEN: >>>
-It is an aggregate, trivially copyable, of ``Bands - 1`` frequencies in S and nothing else: those
-that divide its bands, the lowest first, in cycles per sample. ``with_frequency(array)`` is a copy
-with those frequencies and ``with_frequency(split, value)`` one with that frequency at crossover
-``split``, 0 the lowest, the others as they were; the audit level checks that there is such a
-crossover, ``check::index_out_of_range``. Both are constant expressions.
+It is an aggregate, trivially copyable, of ``Bands - 1`` frequencies, in S or for ``q4_27`` in
+``float``, and nothing else: those that divide its bands, the lowest first, in cycles per sample.
+``with_frequency(array)`` is a copy with those frequencies and ``with_frequency(split, value)`` one
+with that frequency at crossover ``split``, 0 the lowest, the others as they were; the audit level
+checks that there is such a crossover, ``check::index_out_of_range``. Both are constant expressions.
 <<<
 RATIONALE: >>>
 A host moves one crossover at a time, so a setter that writes the whole array would have it carry
@@ -71,7 +72,7 @@ so a frequency in hertz cannot reach a design by a missing division.
 UID: CAT-CROSSOVER-DESIGN-004
 TITLE: The words
 KIND: Promise
-WHEN: ``crossover_design<S, Bands, Order>::from_spec(spec)`` makes a design.
+WHEN: ``crossover_design<S, Bands, Order>::from_spec(spec)`` makes a design in ``float`` or ``double``.
 THEN: >>>
 ``words()`` holds, for each crossover from the lowest up, its ``g``, tan(pi f) as the designers of
 ``svf`` make it in S, and then ``a1`` and ``a2`` for each pair of poles of the Butterworth of half
@@ -101,8 +102,8 @@ UID: CAT-CROSSOVER-DESIGN-006
 TITLE: The corners it takes
 KIND: Promise
 WHEN: >>>
-A spec of two bands is given one frequency from ``svf_min_frequency<S>``, 1e-4 cycles per sample in
-``float`` and 1e-5 in ``double``, to ``crossover_max_frequency<S>``.
+A spec of two bands in ``float`` or ``double`` is given one frequency from ``svf_min_frequency<S>``,
+1e-4 cycles per sample in ``float`` and 1e-5 in ``double``, to ``crossover_max_frequency<S>``.
 <<<
 THEN: >>>
 ``from_spec()`` makes the design and its numbers are usable as a default's are
@@ -118,7 +119,7 @@ or a residue passed the format.
 UID: CAT-CROSSOVER-DESIGN-007
 TITLE: The highest corner
 KIND: Promise
-WHEN: A corner is at the top of the range, in a spec of either form or as a table's ``g``.
+WHEN: A corner is at the top of the range, in ``float`` or ``double``, in a spec of either form or as a table's ``g``.
 THEN: >>>
 ``crossover_max_frequency<S>`` is the S nearest 0.49, 23,520 Hz at 48 kHz: 0.49000000953674316 in
 ``float`` and 0.48999999999999999 in ``double``. It is taken, and the next S above it is
@@ -168,9 +169,9 @@ TITLE: A table is the design
 KIND: Promise
 WHEN: ``from_table(g, numbers)`` is given a made design's ``g()`` and ``numbers()``.
 THEN: >>>
-It is that design: the same words, bit for bit with contraction off, and the numbers as they were
-given. It calls nothing and is a constant expression, for the static form's design and for the
-moving form's.
+It is that design: the same words, bit for bit, in ``float`` and ``double`` with contraction off,
+and the numbers as they were given. It calls nothing and is a constant expression, for the static
+form's design and for the moving form's.
 <<<
 RATIONALE: >>>
 A constant crossover on a device is its ``g`` and the five numbers in ROM, with no designer in the
@@ -250,25 +251,27 @@ UID: CAT-CROSSOVER-DESIGN-016
 TITLE: What does not compile
 KIND: Promise
 WHEN: >>>
-A crossover, its spec or its design is formed in a fixed-point format or another type than ``float``
-and ``double``, of one band or of more than 16; or a crossover or its design at order 0, at one
+A crossover, its spec or its design is formed in a fixed-point format that is not Q4.27, in a type
+that is no format, of one band or of more than 16; or a crossover or its design at order 0, at one
 above 16, or at an order from 1 to 16 that is not 4 or 8.
 <<<
 THEN: >>>
-It does not compile, each with its own message: a fixed-point one says to convert to ``float`` or
-``double`` before the crossover and back after its bands, and an order the library does not have
-says which it has.
+It does not compile, each with its own message: q15's and q31's says to convert to ``q4_27`` before
+the crossover and back after its bands, and an order the library does not have says which it has, in
+Q4.27 as in ``float`` and ``double``. A ``multiband`` of a refused crossover prints that message and
+adds none of its own.
 <<<
 
 [REQUIREMENT]
 UID: CAT-CROSSOVER-DESIGN-017
-TITLE: A float design in float
+TITLE: A float or a Q4.27 design in float
 KIND: Promise
-WHEN: An image links ``from_spec()`` of a ``float`` crossover, and the stage that runs the design.
+WHEN: An image links ``from_spec()`` of a crossover in ``float`` or Q4.27, and the stage that runs the design.
 THEN: >>>
 It links no software double and no double-precision function of the maths library, on a core with no
-double-precision unit: ``link_gate.CrossoverImageHasNoSoftwareDouble`` holds the image to it on the
-Cortex-M legs.
+double-precision unit: ``link_gate.CrossoverImageHasNoSoftwareDouble`` in ``float`` and
+``link_gate.CrossoverFixedImageHasNoSoftwareDouble`` in Q4.27 hold an image to it on the Cortex-M
+legs.
 <<<
 RATIONALE: >>>
 The numbers are nearly all of a design's cost, and in ``double`` a Cortex-M would pay for them in
@@ -309,9 +312,9 @@ UID: CAT-CROSSOVER-DESIGN-020
 TITLE: The exact tail and the residue
 KIND: Promise
 WHEN: >>>
-A crossover of either form, at rest, has run ``tail_frames()`` frames of zero input after a
-full-scale signal, or from a memory near the largest S holds, with the thread's flush-to-zero on or,
-at the boundary level, off.
+A crossover of either form in ``float`` or ``double``, at rest, has run ``tail_frames()`` frames of
+zero input after a full-scale signal, or from a memory near the largest S holds, with the thread's
+flush-to-zero on or, at the boundary level, off.
 <<<
 THEN: Every value of every band is within ``flush_residue()`` of 0 from then on.
 RATIONALE: >>>
@@ -335,8 +338,8 @@ UID: CAT-CROSSOVER-DESIGN-022
 TITLE: One set of numbers for a range, at two bands
 KIND: Promise
 WHEN: >>>
-A host keeps one set of numbers for every design of two bands whose corner is in a range, any from
-20 Hz to 23,520 Hz.
+A host keeps one set of numbers for every design of two bands in ``float`` or ``double`` whose
+corner is in a range, any from 20 Hz to 23,520 Hz.
 <<<
 THEN: >>>
 The larger of what the range's two ends report, of each number apart, is at least what any design in
@@ -410,4 +413,79 @@ THEN: They say that it is, though writing it does not compile (CAT-CROSSOVER-DES
 RATIONALE: >>>
 A trait reads a declaration, and the refusal, in words, is in the body. Without the declaration the
 compiler's own message would be a list of constructors that do not match.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-027
+TITLE: The words in Q4.27
+KIND: Promise
+WHEN: A ``crossover_design<q4_27, Bands, Order>`` is made, from a spec or from a table.
+THEN: >>>
+Its words are integers of 32 bits, as many as ``float``'s has. A ``g`` is Q5.26: a spec's is the
+tangent of its corner worked in ``float`` and rounded once to the nearest. The ``k`` of the order
+are ``2 sin(pi / 4)`` at order 4, 94906266, and ``2 sin(3 pi / 8)`` and ``2 sin(pi / 8)`` at order
+8, 124001012 and 51362901. ``a1`` and ``a2`` are Q1.30, derived from ``g`` and ``k`` in integers:
+with ``d = 2^52 + g (g + k)`` and ``r = floor(2^50 / floor(d / 2^32))``, ``a1`` is ``floor(r (2^83 -
+d r) / 2^82)``, which is never above ``1 / (1 + g (g + k))`` and at most 1.0008 of its last bit
+under it, and ``a2`` is ``g a1`` rounded half up.
+<<<
+RATIONALE: >>>
+One division of 32 bits a pair, and a step of Newton's, is what a frame of a ramp can pay for, and a
+design's words are the ones a ramp lands on. They are ``svf``'s own derivation.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-028
+TITLE: What it takes and refuses in Q4.27
+KIND: Promise
+WHEN: ``crossover_design<q4_27, Bands, Order>::from_spec()``, or that of either form of the stage, is given a spec.
+THEN: >>>
+The range is ``float``'s, ``svf_min_frequency<float>`` to ``crossover_max_frequency<float>``, whose
+ends are the words 21083 and 2135440768; and the refusals are CAT-CROSSOVER-DESIGN-008's, 009's and
+014's, ``out_of_range`` also where two corners that ``float`` holds apart round to one word:
+1.0001e-4 and 1.00011e-4 cycles per sample are such a pair.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-029
+TITLE: A table in Q4.27
+KIND: Promise
+WHEN: ``from_table()`` is given Q5.26 words, for a Q4.27 design of either form.
+THEN: >>>
+Of a made design's ``g()`` and ``numbers()`` it is that design, whatever flags its caller is
+compiled with, and it is a constant expression. A word under 21082 or above 2135443840, the ``g``
+halfway from the highest corner's to the next ``float``'s, one not above the one before it, a number
+that is not finite and a length above 2^24 reach the handler, ``check::table_rejected``, at either
+check level.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-030
+TITLE: The tails and the residue in Q4.27
+KIND: Promise
+WHEN: >>>
+A Q4.27 crossover of either form, at rest, has run ``tail_frames()`` frames of zero input from a
+memory anywhere within what the kernel holds.
+<<<
+THEN: >>>
+Every value of every band is within ``flush_residue()`` of 0 from then on, a whole number of the
+sample's last bits: 0 at two and eight bands an octave apart from 45 Hz, a third apart about 1 kHz
+and from 40 Hz to 12 kHz, and a third apart from 22.4 Hz, where eight bands of order 8 alone leave
+2. The exact tail is the frames in which a value of 180 full scales falls to a 1,024th of the last
+bit: 4,364 for two bands of order 4 at 100 Hz and 90,840 at the lowest corner, and 9,212 and 191,837
+at order 8. The practical tail is ``float``'s to a frame or a part in 1,000.
+<<<
+RATIONALE: >>>
+A flush ends with the bands silent, where ``float`` ends under a stated number that is not zero.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-031
+TITLE: The residue in Q4.27 is a bound
+KIND: Limit
+WHEN: ``flush_residue()`` of a Q4.27 design is read as what a band is left at.
+THEN: >>>
+It is the most the kernel's roundings could hold a band at and no value a run came to: it is 1 last
+bit for one crossover of order 8 at the lowest corner and 6 for three a third of an octave apart
+from there, and every run of either design from a memory filled at random, four of each, left 0.
 <<<

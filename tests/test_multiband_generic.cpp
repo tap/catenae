@@ -1,5 +1,5 @@
 /// @file test_multiband_generic.cpp
-/// @brief The generic harness over whole multibands: 2 to 8 bands in float and double behind either
+/// @brief The generic harness over whole multibands: 2 to 8 bands in float, double and Q4.27 behind either
 /// form of the crossover, with levels, delays, shapers and the library's own filters in the bands
 /// (include/catenae/multiband.h).
 //
@@ -62,7 +62,7 @@ namespace {
     template <typename S>
     class multiband_generic : public ::testing::Test {};
 
-    using formats = ::testing::Types<float, double>;
+    using formats = ::testing::Types<float, double, catenae::q4_27>;
     TYPED_TEST_SUITE(multiband_generic, formats, );
 
     // @relation(CAT-MULTIBAND-001, scope=function)

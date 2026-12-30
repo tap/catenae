@@ -88,11 +88,10 @@ namespace detail {
     struct is_refused_crossover<named<Name, Stage>> : is_refused_crossover<Stage> {};
 
     template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order, redesign Redesign>
-    struct is_refused_crossover<crossover<S, Ch, Bands, Order, Redesign>> {
+    struct is_refused_crossover<crossover<S, Ch, Bands, Order, Redesign>>
+    : std::bool_constant<(!crossover_has_format<S>() || Ch == 0 || Bands < k_crossover_min_bands
+                          || k_crossover_max_bands < Bands)> {
         static_assert(sizeof(crossover<S, Ch, Bands, Order, Redesign>) >= 1, "catenae: the crossover is complete");
-
-        static constexpr bool value = !crossover_has_format<S>() || Ch == 0 || Bands < k_crossover_min_bands
-                                      || Bands > k_crossover_max_bands; ///< whether one of them says why
     };
 
     /// Whether a band reads and writes what the crossover does: its sample format, and its layout.

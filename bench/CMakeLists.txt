@@ -474,7 +474,7 @@ endif()
 
 # The filter bank (CQ): the static form at ten octave bands and 31 third-octaves, one section and three,
 # and the moving one at rest and with a new design before every buffer at 10 of one and 31 of three, one
-# channel, in float.
+# channel, in float; and the band meter over the static form's bands at each shape.
 foreach(_shape IN ITEMS 10:1:ramps 10:3 31:1 31:3:ramps)
     string(REPLACE ":" ";" _parts "${_shape}")
     list(GET _parts 0 _bands)
@@ -493,6 +493,10 @@ foreach(_shape IN ITEMS 10:1:ramps 10:3 31:1 31:3:ramps)
                                        CATENAE_FILTER_BANK_SECTIONS=${_sections})
         target_link_libraries(catenae_icount_${_row} PRIVATE catenae::trap_handler)
     endforeach()
+    catenae_add_icount(band_meter_${_bands}_${_sections}_f32 icount/filter_bank_main.cpp
+                       DEFINITIONS CATENAE_FILTER_BANK_KIND=3 CATENAE_FILTER_BANK_BANDS=${_bands}
+                                   CATENAE_FILTER_BANK_SECTIONS=${_sections})
+    target_link_libraries(catenae_icount_band_meter_${_bands}_${_sections}_f32 PRIVATE catenae::trap_handler)
 endforeach()
 if(NOT _catenae_bare_metal)
     # At rest the moving form is the static one, bit for bit: each pair prints one checksum.
@@ -723,7 +727,7 @@ catenae_add_probe(crossover probe/crossover_probe.cpp)
 # example's table, in float.
 catenae_add_probe(multiband probe/multiband_probe.cpp)
 # D76's, the filter bank: the 31 third-octaves of the example's table, three sections a band, as a
-# static bank and as one that ramps, one channel, in float.
+# static bank, as one that ramps and as the band meter in a tap, one channel, in float.
 catenae_add_probe(filter_bank probe/filter_bank_probe.cpp)
 foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key midi
                         crossover multiband filter_bank)
@@ -887,15 +891,19 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.ACrossoversDesignerLinksTheMathsLibrary
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --expect-refusal
                      --refuse ${_float_libm} $<TARGET_FILE:catenae_probe_crossover>)
-    # CAT-FILTER-BANK-024: the filter bank's, the same way; its float designer, which the probe does not
-    # hold, links no software double either.
-    foreach(_image IN ITEMS audio_path designer)
+    # CAT-FILTER-BANK-024 and CAT-BAND-METER-011: the filter bank's and the band meter's, the same way;
+    # their float designers, which the probe does not hold, link no software double either. The double
+    # path is asked of the maths library alone.
+    foreach(_image IN ITEMS audio_path double_path designer)
         add_executable(catenae_gate_filter_bank_${_image} link_gate/filter_bank_${_image}.cpp)
         target_link_libraries(catenae_gate_filter_bank_${_image} PRIVATE catenae_bench_support catenae::trap_handler)
     endforeach()
     add_test(NAME link_gate.FilterBankAudioPathLinksNoMathsLibrary
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --refuse ${_float_libm}
                      $<TARGET_FILE:catenae_gate_filter_bank_audio_path>)
+    add_test(NAME link_gate.FilterBankDoublePathLinksNoMathsLibrary
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --maths
+                     $<TARGET_FILE:catenae_gate_filter_bank_double_path>)
     add_test(NAME link_gate.FilterBankDesignerHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_gate_filter_bank_designer>)

@@ -46,8 +46,9 @@ KIND: Promise
 WHEN: ``holds_view<T>`` is read of a type.
 THEN: >>>
 It is false unless specialised; it is true for a ``table_view``, a filter bank's two designs and the
-bank itself hold a view where their table is past 512 bytes, and a chain, ``steady<>``,
-``parallel<>`` or ``each_band<>`` holds one when any of its stages does.
+bank itself hold a view where their table is past 512 bytes, as a band meter's design and the meter
+do, a ``tap`` holds one when its analyzer does, and a chain, ``steady<>``, ``parallel<>`` or
+``each_band<>`` when any of its stages does.
 <<<
 RATIONALE: >>>
 A copy of a type that holds a view refers to storage it does not own, which the compiler cannot

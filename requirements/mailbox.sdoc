@@ -57,8 +57,9 @@ TITLE: A value that holds a view
 KIND: Promise
 WHEN: >>>
 ``T`` holds a view: ``holds_view<T>`` is true, as for a ``table_view``, for a filter bank's two
-designs and the bank itself where their table is past 512 bytes, and for a chain, ``steady<>``,
-``parallel<>`` or ``each_band<>`` with a stage that holds one.
+designs and the bank itself where their table is past 512 bytes, for a band meter and its design
+there, for a ``tap`` of an analyzer that holds one, and for a chain, ``steady<>``, ``parallel<>`` or
+``each_band<>`` with a stage that holds one.
 <<<
 THEN: A mailbox of it does not compile.
 RATIONALE: >>>

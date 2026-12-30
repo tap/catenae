@@ -24,10 +24,14 @@ each that is missing or ill-typed (@reqref{CAT-ANALYZER-001}); an analyzer opts 
 | `results_ready(const state&) const` | `std::uint32_t`: results completed since reset, a running count that wraps. The reader keeps the last count it saw and takes the difference, so reading changes nothing (@reqref{CAT-ANALYZER-003}). |
 
 An analyzer that declares a public type named `backing_value`, `backings`, `controls` or `key_port`
-does not compile, each with a message of its own: a tap binds no backing and passes no view, so what
-it declares would be left unused. The four names are reserved in an analyzer, so a type of its own
-under one of them is refused too; a private declaration is not seen. What a host changes of an
-analyzer is its design, between calls.
+does not compile, each with a message of its own: a tap binds no backing and passes no control and
+no key, so what it declares would be left unused. The four names are reserved in an analyzer, so a
+type of its own under one of them is refused too; a private declaration is not seen. What a host
+changes of an analyzer is its design, between calls.
+
+An analyzer whose design is held by view says so of itself, by specialising `holds_view`
+(`catenae/table_view.h`), and a `tap` of it then holds one too, so a mailbox refuses both
+(@reqref{CAT-TAP-008}): the 31-band `band_meter` does, its bank's table being past 512 bytes.
 
 An analyzer's results do not depend on the calls that brought its input
 (@reqref{CAT-ANALYZER-006}), nor on what its storage held before its reset

@@ -34,6 +34,7 @@
 - [One channel, many](one_channel_many.md)
 - [Meters](meters.md)
 - [Loudness and true peak](loudness.md)
+- [A real-time analyzer](real_time_analyzer.md)
 - [Test signals](test_signals.md)
 - [The transform domain](transform_domain.md)
 - [Changing the rate within a family](rate_within_a_family.md)

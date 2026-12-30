@@ -1282,8 +1282,8 @@ at run time needs no new type (MB62). `time_weighting_fast(rate)` is 0.125 s and
 The design holds `a`, not `T`. `coefficient_of()` returns `invalid_argument` for a `T` that is not finite or
 not above 0, and `out_of_range` for one under a frame or above `longest_time_constant_frames`, 1,048,576 in
 `float` and 2^49 in `double`; `from_spec()` returns that status before it designs a band, or the bank's; and
-`from_table()` refuses one that no such `T` has, above one frame's by more than a few last places or under
-the longest's (`check::table_rejected`). A change from F to S keeps the bank's design, so it designs no
+`from_table()` refuses one that no such `T` has, further than four epsilon past one frame's or the longest's
+(`check::table_rejected`), which leaves a maths library's rounding room. A change from F to S keeps the bank's design, so it designs no
 band: it is one `expm1` and a copy of the design, between calls:
 
 ```cpp
@@ -1302,7 +1302,7 @@ What it reads (`bank/out/tests-host-g++-boundary.txt`):
 | Input | Reading |
 |---|---|
 | A tone of amplitude 0.5 at 1 kHz | -9.0305 dB in its band, -9.0309 being half its amplitude squared |
-| White noise, the 1 kHz band | 1.886, 0.448 and 0.193 dB above the power between its edges at one, two and three sections |
+| White noise, the 1 kHz band | 1.902, 0.465 and 0.211 dB above the power between its edges at one, two and three sections, over the battery's 60 s of one noise (`catenae_tests_filter_bank --gtest_filter='band_meter_limits.ALowOrder*'`); 1.886, 0.448 and 0.193 over the sketch's own. A Butterworth's noise bandwidth is 1.961, 0.456 and 0.200 dB over its width |
 | Pink noise, the 24 bands from 50 Hz to 10 kHz | Within 0.269 dB of each other at one section, 0.208 at three |
 | The same at 44.1 kHz, the held band, over 120 s | 0.73 and 0.67 dB under the middle one, of the 31 bands at one and three sections; 0.62 and 0.29 of the ten |
 | A tone that starts | Within 0.1 dB of its reading after 0.475 s with F and 3.783 s with S |
@@ -1313,11 +1313,12 @@ levels between edges takes three sections.
 
 No class of IEC 61260-1 or 61672-1 is claimed (MB12), and neither standard was read.
 
-A band of a channel of the meter over the bank's, which stores a level where the bank writes an output,
-is at most 3.2 instructions more on the host and 1.2 on the boards with an FPU, where one shape is 6.6 fewer,
-and 173.1 to 175.1 more without one (`bench/out/tables.txt`, section 8, row h). The analyzer whole, 31 bands
-of three sections in stereo, is 2,049.0 instructions a frame on the M4F, which at 48 kHz is 98.4 million a
-second by multiplication.
+A band of the meter over the bank's, which stores a level where the bank writes an output, is 0.1 to 0.3 of an
+instruction a frame more on the boards with an FPU, 173.3 to 175.1 more without one, and from 0.9 fewer to 3.0
+more on the host, mono (Bench run 52704125502, the `band_meter` rows over the `steps`; `bench/README.md`). An
+analyzer of 31 bands of three sections in mono is 960.9 instructions a frame on the M4F, which at 48 kHz is 46.1
+million a second by multiplication. The sketch counted other shapes too, and 2,049.0 a frame there in stereo
+(`bench/out/tables.txt`, section 8, row h).
 
 It needs one thing of the library. `holds_view<tap<Ch, A>>` does not follow its analyzer today, so a
 `tap` of a meter that views its table would cross a mailbox with it; the trait follows its analyzer in
@@ -1450,7 +1451,7 @@ design carries that Limit, with its measurement, since the limiter is its own.
 | The latency is no band's | Section 8.6 | `the_latency_spans_the_bands_group_delays` |
 | The practical tail is a sum of sections, a bound past one | At three sections 238,235 frames stated and 102,926 measured | `tail:` |
 | A band is `svf` of its words with contraction off, but for a zero's sign | With fused arithmetic 90,056 of 126,976 values differ at two sections in `float`, by at most 2.09e-07 (`bank/out/contracted-host.txt`) | `a_band_is_svf_of_the_same_words` |
-| A reading lags by its band's delay | 3,318 frames at the 20 Hz band's centre at one section, and up to 10,059 across its pass band at three (`latency:`), which no time weighting removes | `f_and_s_rise_and_decay_as_an_exponential_does` |
+| A reading lags by its band's delay | 3,318 frames at the 20 Hz band's centre at one section, and up to 10,060 across its pass band at three (CAT-BAND-METER-014), which no time weighting removes. A tone at that centre reads as one that started later than the delay and stopped sooner, 5,054 and 1,658 frames at one section, their mean near it | `f_and_s_rise_and_decay_as_an_exponential_does` |
 | A long time constant stops short in `float`, and has a longest | At 1,048,576 frames, the longest, a level that rose to a steady one stops up to 0.2633 dB under it and one that fell 0.2803 above; at 48,000, 0.0124 | `meter.a_level_stops_short_of_a_steady_square_by_its_dead_band` |
 | An input that is not a number stays in the reading until a reset | | `an_input_that_is_not_a_number_stays_in_the_reading_until_a_reset` |
 

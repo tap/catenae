@@ -24,10 +24,14 @@
 #include <gtest/gtest.h>
 
 #include "catenae/async.h"
+#include "catenae/band_meter.h"
+#include "catenae/bands.h"
 #include "catenae/chain.h"
 #include "catenae/config.h"
 #include "catenae/crossover.h"
 #include "catenae/expected.h"
+#include "catenae/filter_bank.h"
+#include "catenae/filter_bank_design.h"
 #include "catenae/frame_clock.h"
 #include "catenae/midi.h"
 #include "catenae/namespace.h"
@@ -36,6 +40,7 @@
 #include "catenae/redesign.h"
 #include "catenae/svf.h"
 #include "catenae/svf_design.h"
+#include "catenae/tap.h"
 #include "catenae_c.h"
 #include "channel_strip.h"
 #include "freeze.h"
@@ -46,6 +51,7 @@
 #include "slapback.h"
 #include "tape_echo.h"
 #include "test_signals.h"
+#include "third_octaves.h"
 #include "three_bands.h"
 
 namespace {
@@ -1084,19 +1090,20 @@ namespace {
         auto                                chain = catenae::chain(first);
         catenae::memory_of<decltype(chain)> mem{};
         chain.reset(mem.state);
-        std::uint32_t seed = 73;
+        std::uint32_t         seed   = 73;
+        constexpr std::size_t frames = 37; // the sizes in sight, for GCC's null-dereference analysis
         for (int call = 0; call < 100; ++call) {
             if (call == 40) {
                 catenae::apply_design<X>(chain, next.design());
                 ASSERT_EQ(make(m.configuration->get(), l.configuration_size, 0.025, 0.1875), CATENAE_C_OK);
                 EXPECT_EQ(make(m.configuration->get(), l.configuration_size, 0.1, 0.05), CATENAE_C_INVALID_ARGUMENT);
             }
-            const std::vector<float> samples = noise(37, seed);
+            const std::vector<float> samples = noise(frames, seed);
             const std::vector<V>     in(samples.begin(), samples.end());
-            std::vector<V>           want(3 * in.size());
-            std::vector<V>           got(want.size());
+            std::vector<V>           want(3 * frames);
+            std::vector<V>           got(3 * frames);
             std::size_t              written = 0;
-            ASSERT_EQ(chain.process(mem, in, want), 37u);
+            ASSERT_EQ(chain.process(mem, in, want), frames);
             ASSERT_EQ(row.process(m.configuration->get(), l.configuration_size, m.state->get(), l.state_size,
                                   m.workspace->get(), l.workspace_size, in.data(), in.size(), got.data(), got.size(),
                                   &written),
@@ -1146,6 +1153,243 @@ namespace {
                                            [](void* c, std::size_t size, double lo, double hi) {
                                                return catenae_c_split_steps_make(c, size, lo, hi);
                                            });
+    }
+
+    /// An analyzer's or a bank's row: its functions, `Values` floats a frame out.
+    struct bands_row {
+        void (*layout)(catenae_c_layout*);
+        void (*table_layout)(catenae_c_design_layout*);
+        catenae_c_status (*copy)(void*, std::size_t);
+        catenae_c_status (*init)(const void*, std::size_t, void*, std::size_t);
+        catenae_c_status (*process)(const void*, std::size_t, void*, std::size_t, void*, std::size_t, const float*,
+                                    std::size_t, float*, std::size_t, std::size_t*);
+        catenae_c_status (*mean_squares)(const void*, std::size_t, const void*, std::size_t, float*, std::size_t);
+    };
+
+    /// A row from the configuration it ships, beside the chain it is.
+    template <typename Chain>
+    class bands_rig {
+      public:
+        bands_rig(const bands_row& row, const Chain& chain)
+        : m_row(row)
+        , m_entry(row.layout)
+        , m_chain(chain)
+        , m_mem(std::make_unique<catenae::memory_of<Chain>>()) {
+            catenae_c_design_layout d{};
+            row.table_layout(&d);
+            m_table      = std::make_unique<storage>(d.table_size, d.table_align);
+            m_table_size = d.table_size;
+            EXPECT_EQ(row.copy(m_entry.configuration->get(), m_entry.l.configuration_size), CATENAE_C_OK);
+            EXPECT_EQ(row.init(m_entry.configuration->get(), m_entry.l.configuration_size, m_entry.state->get(),
+                               m_entry.l.state_size),
+                      CATENAE_C_OK);
+            m_chain.reset(m_mem->state);
+        }
+
+        Chain& chain() {
+            return m_chain;
+        }
+
+        void* configuration() {
+            return m_entry.configuration->get();
+        }
+
+        std::size_t size() const {
+            return m_entry.l.configuration_size;
+        }
+
+        void* table() {
+            return m_table->get();
+        }
+
+        std::size_t table_size() const {
+            return m_table_size;
+        }
+
+        /// `calls` calls of 48 frames of noise through both: the same bits out and, where the row reads
+        /// them, the same mean squares, which it leaves in `levels`.
+        void run(int calls) {
+            constexpr std::size_t in_values  = Chain::input_port::channels;
+            constexpr std::size_t out_values = Chain::output_port::channels;
+            for (int call = 0; call < calls; ++call) {
+                const std::vector<float> in = noise(48 * in_values, m_seed);
+                std::vector<float>       want(48 * out_values);
+                std::vector<float>       got(want.size());
+                std::size_t              written = 0;
+                ASSERT_EQ(m_chain.process(*m_mem, in, want), 48u);
+                ASSERT_EQ(m_row.process(configuration(), size(), m_entry.state->get(), m_entry.l.state_size,
+                                        m_entry.workspace->get(), m_entry.l.workspace_size, in.data(), in.size(),
+                                        got.data(), got.size(), &written),
+                          CATENAE_C_OK);
+                ASSERT_EQ(written, got.size());
+                ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(float)), 0) << call;
+                if (m_row.mean_squares != nullptr) {
+                    ASSERT_EQ(m_row.mean_squares(configuration(), size(), m_entry.state->get(), m_entry.l.state_size,
+                                                 levels.data(), levels.size()),
+                              CATENAE_C_OK);
+                }
+            }
+        }
+
+        const typename Chain::state& state() const {
+            return m_mem->state;
+        }
+
+        const void* c_state() const {
+            return m_entry.state->get();
+        }
+
+        std::size_t state_size() const {
+            return m_entry.l.state_size;
+        }
+
+        std::array<float, 62> levels{}; ///< the row's mean squares after the last call
+
+      private:
+        bands_row                                  m_row;
+        entry_memory                               m_entry;
+        Chain                                      m_chain;
+        std::unique_ptr<catenae::memory_of<Chain>> m_mem;
+        std::unique_ptr<storage>                   m_table;
+        std::size_t                                m_table_size = 0;
+        std::uint32_t                              m_seed       = 83;
+    };
+
+    // The analyzer is the example's, bit for bit, its levels read, as a host changes its weighting and
+    // then its rate between calls and the state runs on; a rate its last band does not fit, a time
+    // constant that is none and a table too short are refused, and a refusal changes nothing.
+    //
+    // @relation(CAT-CAPI-005, CAT-CAPI-006, CAT-CAPI-007, scope=function)
+    TEST(capi, TheAnalyzerIsItsChainBitForBit) {
+        const flushing_as_built flushing;
+        using meter = example::third_octaves_t;
+        bands_rig<example::analyzer_t> row({catenae_c_third_octaves_layout, catenae_c_third_octaves_make_layout,
+                                            catenae_c_third_octaves_configuration_copy, catenae_c_third_octaves_init,
+                                            catenae_c_third_octaves_process, catenae_c_third_octaves_mean_squares},
+                                           example::analyzer);
+        const auto                     the_levels_are_the_meters = [&row]() {
+            const auto& stage = row.chain().stage<meter>();
+            const auto& want  = stage.result(example::analyzer_t::stage_state<meter>(row.state()));
+            EXPECT_EQ(std::memcmp(row.levels.data(), want.data(), sizeof want), 0);
+            std::array<float, 62> db{};
+            ASSERT_EQ(catenae_c_third_octaves_levels_db(row.configuration(), row.size(), row.c_state(),
+                                                                            row.state_size(), db.data(), db.size()),
+                                          CATENAE_C_OK);
+            for (std::size_t i = 0; i < db.size(); ++i) {
+                EXPECT_GT(want[i], 0.0f) << i;
+                EXPECT_FLOAT_EQ(db[i], meter::decibels(want[i])) << i;
+            }
+        };
+        const auto make = [&row](double rate, double frames) {
+            return catenae_c_third_octaves_make(row.table(), row.table_size(), nullptr, 0, row.configuration(),
+                                                row.size(), rate, frames);
+        };
+        row.run(30);
+        the_levels_are_the_meters();
+
+        // S, and time constants that are refused, which leave it.
+        const auto slow = meter::design_type::coefficient_of(48000.0f);
+        ASSERT_TRUE(slow.has_value());
+        example::set_weighting(row.chain(), *slow);
+        constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+        for (const double frames : {48000.0, 0.0, -1.0, 0.5, 2e6, 1e39, nan}) {
+            ASSERT_EQ(catenae_c_third_octaves_set_time_constant_frames(row.configuration(), row.size(), frames),
+                      CATENAE_C_OK);
+        }
+        row.run(30);
+        the_levels_are_the_meters();
+
+        // Another rate, after what is refused.
+        EXPECT_EQ(make(32000.0, 4000.0), CATENAE_C_OUT_OF_RANGE);
+        for (const double rate : {0.0, nan, 1e39}) {
+            EXPECT_NE(make(rate, 6000.0), CATENAE_C_OK) << rate;
+        }
+        EXPECT_EQ(make(44100.0, 0.0), CATENAE_C_INVALID_ARGUMENT);
+        EXPECT_EQ(make(44100.0, 1e39), CATENAE_C_INVALID_ARGUMENT);
+        EXPECT_EQ(make(44100.0, 2e6), CATENAE_C_OUT_OF_RANGE);
+        EXPECT_EQ(catenae_c_third_octaves_make(row.table(), row.table_size() - 1, nullptr, 0, row.configuration(),
+                                               row.size(), 44100.0, 5512.5),
+                  CATENAE_C_WRONG_SIZE);
+        row.run(30);
+        the_levels_are_the_meters();
+        example::band_words words{};
+        const auto          made = example::analyzer_at(44100.0f, words);
+        ASSERT_TRUE(made.has_value());
+        row.chain() = *made;
+        ASSERT_EQ(make(44100.0, 5512.5), CATENAE_C_OK);
+        EXPECT_EQ(std::memcmp(row.table(), words.data(), sizeof words), 0);
+        row.run(30);
+        the_levels_are_the_meters();
+    }
+
+    // The analyzer of one section a band is its meter, and each bank alone the filter bank of its count
+    // of sections, bit for bit, at 48 kHz and made again at 44.1.
+    //
+    // @relation(CAT-CAPI-006, CAT-CAPI-007, scope=function)
+    TEST(capi, EachBankOfThirdOctavesIsItsStageBitForBit) {
+        const flushing_as_built flushing;
+        using meter         = catenae::band_meter<float, 2, 31, 1>;
+        using single        = catenae::filter_bank<float, 1, 31, 1>;
+        using triple        = catenae::filter_bank<float, 1, 31, 3>;
+        const auto bands_at = [](float rate) {
+            return catenae::filter_bank_spec<float, 31>{}.with_bands(
+                *catenae::at_rate<float>(example::third_octave_centres, rate));
+        };
+        std::array<catenae::band_section<float>, 31>     rows{};
+        std::array<catenae::band_section<float>, 31>     rows_44{};
+        std::array<catenae::band_section<float>, 31 * 3> three_44{};
+
+        const auto chain_of = [&bands_at](float rate, float frames, auto& table) {
+            return catenae::chain(catenae::tap{*meter::from_spec({bands_at(rate), frames}, table)});
+        };
+        auto                          analyzer = chain_of(48000.0f, 6000.0f, rows);
+        bands_rig<decltype(analyzer)> levels(
+            {catenae_c_third_octaves_one_section_layout, catenae_c_third_octaves_one_section_make_layout,
+             catenae_c_third_octaves_one_section_configuration_copy, catenae_c_third_octaves_one_section_init,
+             catenae_c_third_octaves_one_section_process, catenae_c_third_octaves_one_section_mean_squares},
+            analyzer);
+        const auto the_levels_are_the_meters = [&levels]() {
+            using chain_t = decltype(analyzer);
+            const auto& want =
+                levels.chain().template stage<meter>().result(chain_t::template stage_state<meter>(levels.state()));
+            EXPECT_GT(want[61], 0.0f);
+            EXPECT_EQ(std::memcmp(levels.levels.data(), want.data(), sizeof want), 0);
+        };
+        levels.run(30);
+        the_levels_are_the_meters();
+        levels.chain() = chain_of(44100.0f, 800.0f, rows_44);
+        ASSERT_EQ(catenae_c_third_octaves_one_section_make(levels.table(), levels.table_size(), nullptr, 0,
+                                                           levels.configuration(), levels.size(), 44100.0, 800.0),
+                  CATENAE_C_OK);
+        levels.run(30);
+        the_levels_are_the_meters();
+
+        bands_rig<catenae::chain<single>> one(
+            {catenae_c_third_octave_bank_one_section_layout, catenae_c_third_octave_bank_one_section_make_layout,
+             catenae_c_third_octave_bank_one_section_configuration_copy, catenae_c_third_octave_bank_one_section_init,
+             catenae_c_third_octave_bank_one_section_process, nullptr},
+            catenae::chain(*single::from_spec(bands_at(48000.0f), rows)));
+        one.run(10);
+        one.chain() = catenae::chain(*single::from_spec(bands_at(44100.0f), rows_44));
+        ASSERT_EQ(catenae_c_third_octave_bank_one_section_make(one.table(), one.table_size(), nullptr, 0,
+                                                               one.configuration(), one.size(), 44100.0),
+                  CATENAE_C_OK);
+        one.run(10);
+
+        bands_rig<catenae::chain<triple>> three(
+            {catenae_c_third_octave_bank_layout, catenae_c_third_octave_bank_make_layout,
+             catenae_c_third_octave_bank_configuration_copy, catenae_c_third_octave_bank_init,
+             catenae_c_third_octave_bank_process, nullptr},
+            catenae::chain(triple{example::third_octaves_design}));
+        three.run(10);
+        three.chain() = catenae::chain(*triple::from_spec(bands_at(44100.0f), three_44));
+        EXPECT_EQ(catenae_c_third_octave_bank_make(three.table(), three.table_size(), nullptr, 0, three.configuration(),
+                                                   three.size(), 32000.0),
+                  CATENAE_C_OUT_OF_RANGE);
+        ASSERT_EQ(catenae_c_third_octave_bank_make(three.table(), three.table_size(), nullptr, 0, three.configuration(),
+                                                   three.size(), 44100.0),
+                  CATENAE_C_OK);
+        three.run(10);
     }
 
     /// What a played entry's handler is handed: the packet's first word and the frame within the

@@ -1,6 +1,6 @@
 /// @file filter_bank_kernel.h
 /// @brief The filter bank's kernel: one frame of one band, every frame of a bank at rest, and the
-/// words of a section while a ramp moves them.
+/// words of a section while a ramp moves them. `band_meter` runs the first over the same memory.
 //
 // Copyright 2026 Timothy Place
 //

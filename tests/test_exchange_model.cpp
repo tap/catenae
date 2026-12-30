@@ -31,6 +31,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <deque>
 #include <memory>
@@ -440,7 +441,8 @@ namespace {
             EXPECT_FALSE(found.wrong()) << "stale " << found.stale << ", lost " << found.lost << ", stuck "
                                         << found.stuck << ": " << found.path;
             EXPECT_EQ(found.unlike, -1) << "take_into() is not its three pieces";
-            GTEST_LOG_(INFO) << found.states << " states, the first design " << (elsewhere ? "elsewhere" : "in slot 0");
+            std::printf("[ states ] %lu, the first design %s\n", static_cast<unsigned long>(found.states),
+                        elsewhere ? "elsewhere" : "in slot 0");
         }
     }
 

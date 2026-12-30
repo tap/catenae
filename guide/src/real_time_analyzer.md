@@ -213,11 +213,10 @@ without the analyzer or, at 192 kHz, with the meter in `double` between two conv
 ### What it costs
 
 A frame runs 93 sections a channel, then a square and a step for each of the 31
-levels: no logarithm and no division. The ratchet counts the meter over one channel, ten
-bands and 31 of one section and of three (`band_meter_10_1_f32` to
-`band_meter_31_3_f32`), each beside the static filter bank of the same design, and the
-size probe `filter_bank` holds this page's 31 bands. `bench/README.md` describes both, and
-[Measuring](measuring.md) the scripts.
+levels: no logarithm and no division. On a Cortex-M4F one channel costs 961 instructions a
+frame, 46 million a second at 48 kHz (`band_meter_31_3_f32`), and the levels are 5 of the
+961: the rest is the static filter bank. The size probe `filter_bank` holds this page's 31
+bands. `bench/README.md` has both, and [Measuring](measuring.md) the scripts.
 
 ### What was given up
 

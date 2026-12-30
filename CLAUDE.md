@@ -1523,7 +1523,7 @@ cases (`band_meter_*`); its requirements are `requirements/band_meter.sdoc` (CAT
 its limits from 014: the bands' delay, noise through a low order, a held band, a long time constant's
 dead band in `float`, not finite). The ratchet's rows are the four `band_meter_*` of
 `bench/icount/filter_bank_main.cpp`, the probe set `filter_bank` holds the analyzer as a fourth call,
-their baselines and ceilings to be copied from the first Bench run that measures them, and
+their baselines and ceilings Bench run 52704125502's, and
 `link_gate.FilterBankDoublePathLinksNoMathsLibrary` asks the bank's and the meter's audio path in
 `double` for the maths library alone, by `scripts/link_gate.py --maths`.
 `examples/third_octaves.h` and `.cpp` are the stereo analyzer of the 31 third-octaves, a constant over

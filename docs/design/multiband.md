@@ -1313,11 +1313,12 @@ levels between edges takes three sections.
 
 No class of IEC 61260-1 or 61672-1 is claimed (MB12), and neither standard was read.
 
-A band of a channel of the meter over the bank's, which stores a level where the bank writes an output,
-is at most 3.2 instructions more on the host and 1.2 on the boards with an FPU, where one shape is 6.6 fewer,
-and 173.1 to 175.1 more without one (`bench/out/tables.txt`, section 8, row h). The analyzer whole, 31 bands
-of three sections in stereo, is 2,049.0 instructions a frame on the M4F, which at 48 kHz is 98.4 million a
-second by multiplication.
+A band of the meter over the bank's, which stores a level where the bank writes an output, is 0.1 to 0.3 of an
+instruction a frame more on the boards with an FPU, 173.3 to 175.1 more without one, and from 0.9 fewer to 3.0
+more on the host, mono (Bench run 52704125502, the `band_meter` rows over the `steps`; `bench/README.md`). An
+analyzer of 31 bands of three sections in mono is 960.9 instructions a frame on the M4F, which at 48 kHz is 46.1
+million a second by multiplication. The sketch counted other shapes too, and 2,049.0 a frame there in stereo
+(`bench/out/tables.txt`, section 8, row h).
 
 It needs one thing of the library. `holds_view<tap<Ch, A>>` does not follow its analyzer today, so a
 `tap` of a meter that views its table would cross a mailbox with it; the trait follows its analyzer in

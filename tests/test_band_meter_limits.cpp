@@ -68,7 +68,7 @@ namespace {
         const auto         spec = third_octaves<S>();
         meter_rig<meter_t> mine({spec, S(6000)});
         const double       f = static_cast<double>(spec.bands.centre[k_1k]);
-        mine.show(tone_of<S>(f, 0.5, sized(144000, 60000)));
+        mine.show(tone_of<S>(f, 0.5, sized<std::size_t>(144000, 60000)));
         const auto& got   = mine.latest();
         double      worst = 0.0;
         for (std::size_t b = k_1k - 2; b <= k_1k + 2; ++b) {
@@ -173,7 +173,7 @@ namespace {
         // the mean over one period of the tone, whose square ripples at twice its frequency.
         constexpr std::size_t half   = 25; // results either side: 2,400 frames, the period being 2,406
         constexpr std::size_t at     = 96000 / 48;
-        const auto            rise   = tone_results(mine, list.bands.centre[0], 96000 * sized(8, 5));
+        const auto            rise   = tone_results(mine, list.bands.centre[0], 96000 * sized<std::size_t>(8, 5));
         const auto            fall   = mine.results(std::vector<double>(96000 + 48 * half, 0.0), {48});
         const auto            around = [](const auto& results, std::size_t middle) {
             double sum = 0.0;

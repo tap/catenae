@@ -145,3 +145,17 @@ RATIONALE: >>>
 So ``apply_design<Config>(chain, design)`` is the configuration's ``set_design(design)``, as an
 ``emit``'s is its generator's (CAT-EMIT-006).
 <<<
+
+[REQUIREMENT]
+UID: CAT-STEADY-009
+TITLE: Whether its state has settled
+KIND: Promise
+WHEN: The configuration has a ``settled(state)`` of its own state.
+THEN: >>>
+The steady has a ``settled(state)`` of its own, the configuration's answer of its part of the state;
+over a configuration that has none, it has none. So an ``exchange`` serves a steady by the call that
+serves what it holds, found in a chain by the configuration's type or its name.
+<<<
+RATIONALE: >>>
+The frames a steady holds between calls are samples already written, which read no design.
+<<<

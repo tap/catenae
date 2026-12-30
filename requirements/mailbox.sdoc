@@ -29,8 +29,8 @@ TITLE: Memory orders
 KIND: Promise
 WHEN: A post and a take run on two threads at once.
 THEN: >>>
-A post writes its own slot and then exchanges it into the middle with acquire and release, so a
-take that exchanges it out (acquire and release) sees the whole value; a take first loads the
+A post writes its own slot and then swaps it into the middle with acquire and release, so a
+take that swaps it out (acquire and release) sees the whole value; a take first loads the
 middle word with acquire to see whether anything is new. Each side touches only its own slot, so
 a value is never read while it is written; two threads put two million 64-byte values through
 it, none torn, none out of order.
@@ -67,9 +67,9 @@ A posted value owns what it refers to. A table design is held by view, so it is 
 two ways. A type that owns the table's words, as ``filter_bank_table`` does, crosses whole: the
 audio thread copies it into storage of its own between calls, makes the design over that storage
 and sets it, and nothing need be acknowledged, since the control thread never writes what the design
-views. Or the table stays where the control thread wrote it: the control thread posts its identity,
-the audio thread posts back the generation it now runs through a second mailbox, and the control
-thread reuses a table's storage only after seeing a later generation acknowledged.
+views. Or the table stays where the control thread wrote it, and the design that views it crosses
+through an ``exchange``, which says when a table before it may be written again (CAT-EXCHANGE-002).
+The second is for a stage that answers ``settled(state)``, as ``fft_fir`` does (CAT-EXCHANGE-005).
 <<<
 
 [REQUIREMENT]

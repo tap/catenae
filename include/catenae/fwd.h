@@ -134,6 +134,10 @@ class handoff;
 struct handoff_report;
 template <typename T>
 class mailbox;
+template <typename T>
+class exchange;
+template <std::size_t N>
+class exchange_slots;
 template <typename Chain>
 struct feeding_scratch;
 template <typename Chain>

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 # Copyright 2026 Timothy Place
-"""The mailbox's lifetime rule (CAT-MAILBOX-003, DEV-013, PLAN.md section 7.3).
+"""The triple buffer's lifetime rule, a mailbox's and an exchange's (CAT-MAILBOX-003, DEV-013, PLAN.md 7.3).
 
     scripts/check_slots.py [--root DIR]
 
 A post begins its value's lifetime with placement new in the poster's slot; an assignment into
 a slot would not begin it for a T with no trivial default constructor, which a design is, and no
-sanitizer sees the difference. So every header of include/ is read for a mailbox's slots
-(`m_slots`), and an assignment into one, or a memcpy, memmove or std::copy into one, fails.
+sanitizer sees the difference. So every header of include/ is read for the slots (`m_slots`), and an
+assignment into one, or a memcpy, memmove or std::copy into one, fails. So does a tree that has the
+buffer's header (include/catenae/detail/triple_buffer.h) and no `m_slots` in it: renamed, the slots
+would pass unread.
 """
 import argparse
 import pathlib
@@ -15,6 +17,8 @@ import re
 import sys
 
 import checks_common as common
+
+BUFFER = "include/catenae/detail/triple_buffer.h"
 
 # An assignment to a slot, an element of one, or a member of one: `m_slots[i] = v`,
 # `m_slots[i].bytes[0] = b`, `m_slots = other`; not a comparison.
@@ -45,11 +49,17 @@ def main() -> int:
                if p.relative_to(root).as_posix().startswith("include/")]
     failures: list[str] = []
     slots = 0
+    in_buffer = None
     for path in headers:
         text = path.read_text(encoding="utf-8")
+        rel = path.relative_to(root).as_posix()
         slots += text.count("m_slots")
-        failures += check(text, path.relative_to(root).as_posix())
-    return common.report(failures, f"CAT-MAILBOX-003: {slots} use(s) of a mailbox's slots, none an assignment.")
+        if rel == BUFFER:
+            in_buffer = "m_slots" in text
+        failures += check(text, rel)
+    if in_buffer is False:
+        failures.append(f"{BUFFER}: names no m_slots, so its slots are not read: follow the member's new name here")
+    return common.report(failures, f"CAT-MAILBOX-003: {slots} use(s) of the triple buffer's slots, none an assignment.")
 
 
 if __name__ == "__main__":

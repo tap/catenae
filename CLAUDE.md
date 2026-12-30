@@ -1504,8 +1504,8 @@ pins `tests/support/filter_bank_fingerprints.h`); their requirements are
 (`filter_bank_*`). `tools/tablegen/band_tables.cpp`'s second output is
 `examples/third_octaves_tables.h`; the ratchet's rows are `bench/icount/filter_bank_main.cpp`'s and
 `callmax_design_filter_bank`, and the probe set is `filter_bank`, with
-`link_gate.FilterBankImageHasNoSoftwareDouble`, their baselines and ceilings to be copied from the
-first Bench run that measures them.
+`link_gate.FilterBankImageHasNoSoftwareDouble`, their baselines and ceilings Bench run
+52677943089's.
 Its eighth part is written: the band meter, in `float` and `double`, with its pages.
 `band_meter<S, Ch, Bands, Sections, Hop, Channels>` (`catenae/band_meter.h`) is an analyzer over the
 static bank's own kernel (`detail/filter_bank_kernel.h`) and memory: each band's square under an

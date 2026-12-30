@@ -93,6 +93,21 @@ namespace {
 
     // --- How a level rises and falls -------------------------------------------------------------
 
+    /// Every result of a meter of one band over a tone of amplitude 1 at `f`, `frames` of it from frame 0,
+    /// made 4,800 frames at a time, since a board holds no long signal.
+    template <typename Meter, typename S = typename Meter::input_port::value_type>
+    std::vector<typename Meter::result_type> tone_results(meter_rig<Meter>& mine, S f, std::size_t frames) {
+        std::vector<typename Meter::result_type> all;
+        for (std::size_t at = 0; at < frames; at += 4800) {
+            const double phase = std::fmod(static_cast<double>(f) * static_cast<double>(at), 1.0);
+            for (const auto& r :
+                 mine.results(tone_of<S>(static_cast<double>(f), 1.0, 4800, phase), {Meter::hop_frames})) {
+                all.push_back(r);
+            }
+        }
+        return all;
+    }
+
     /// One third-octave band at 1 kHz at 48 kHz: its tone from rest for ten time constants of `seconds`,
     /// then silence for one.
     template <typename S>
@@ -102,9 +117,9 @@ namespace {
         const auto         tau    = static_cast<std::size_t>(seconds * 48000.0);
         const auto         spec   = filter_bank_support::one_band<S>(1000.0, 4.3334, band_fit::centre);
         meter_rig<meter_t> mine({spec, static_cast<S>(tau)});
-        const auto   rise = mine.results(tone_of<S>(static_cast<double>(spec.bands.centre[0]), 1.0, tau * 10), {hop});
-        const auto   fall = mine.results(std::vector<S>(tau, S{0}), {hop});
-        const double top  = static_cast<double>(rise.back()[0]);
+        const auto         rise = tone_results(mine, spec.bands.centre[0], tau * 10);
+        const auto         fall = mine.results(std::vector<S>(tau, S{0}), {hop});
+        const double       top  = static_cast<double>(rise.back()[0]);
         // The first result from which every later one is within 0.1 dB of the last.
         std::size_t settled = 0;
         for (std::size_t r = 0; r < rise.size(); ++r) {
@@ -156,11 +171,11 @@ namespace {
         // A level under a tone from frame 0 is (1 - exp(-(t - late) / T)) / 2 long after its band has risen,
         // and falls as exp(-(t - late) / T) long after it has fallen. Each is read a time constant on, as
         // the mean over one period of the tone, whose square ripples at twice its frequency.
-        constexpr std::size_t half = 25; // results either side: 2,400 frames, the period being 2,406
-        constexpr std::size_t at   = 96000 / 48;
-        const auto rise   = mine.results(tone_of<double>(static_cast<double>(f), 1.0, 96000 * sized(8, 5)), {48});
-        const auto fall   = mine.results(std::vector<double>(96000 + 48 * half, 0.0), {48});
-        const auto around = [](const auto& results, std::size_t middle) {
+        constexpr std::size_t half   = 25; // results either side: 2,400 frames, the period being 2,406
+        constexpr std::size_t at     = 96000 / 48;
+        const auto            rise   = tone_results(mine, list.bands.centre[0], 96000 * sized(8, 5));
+        const auto            fall   = mine.results(std::vector<double>(96000 + 48 * half, 0.0), {48});
+        const auto            around = [](const auto& results, std::size_t middle) {
             double sum = 0.0;
             for (std::size_t r = middle - half; r < middle + half; ++r) {
                 sum += results[r][0];

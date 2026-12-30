@@ -375,26 +375,36 @@ namespace {
         using meter_t = band_meter<S, 1, 1, 1, 16>;
         meter_rig<meter_t> hops({{{{S(0.01)}, {S(20)}}, band_fit::centre}, S(16)});
         meter_rig<meter_t> sevens({{{{S(0.01)}, {S(20)}}, band_fit::centre}, S(16)});
-        // The ring's level falls by a factor e in some 318 frames, double's exponents taking eight
-        // times float's.
-        const std::size_t silence = 16 * (std::is_same<S, float>::value ? std::size_t{3000} : std::size_t{20000});
-        std::vector<S>    x       = tone_of<S>(0.01, 1.0, 64);
-        x.resize(64 + silence, S{0});
-        const std::vector<typename meter_t::result_type> a = hops.results(x, {16});
-        const std::vector<typename meter_t::result_type> b = sevens.results(x, {7});
-        ASSERT_EQ(a.size(), b.size());
-        const S     least     = std::numeric_limits<S>::min();
-        std::size_t differ    = 0;
-        std::size_t low       = 0; // above 0 and under 64 times the smallest normal value
-        std::size_t subnormal = 0; // above 0 and under that value
-        for (std::size_t r = 0; r < a.size(); ++r) {
-            // Read by the bits, since a thread that flushes compares a subnormal as 0.
-            const std::uint64_t bits = bits_of(a[r][0]);
-            differ += bits != bits_of(b[r][0]) ? 1U : 0U;
-            low += bits > 0 && bits < bits_of(least * S(64)) ? 1U : 0U;
-            subnormal += bits > 0 && bits < bits_of(least) ? 1U : 0U;
+        // The ring's level falls by a factor e in some 318 frames, double's exponents taking eight times
+        // float's. Seven hops at a time, 112 frames, so a board holds no long signal.
+        const std::size_t blocks    = std::is_same<S, float>::value ? 430 : 2860;
+        const S           least     = std::numeric_limits<S>::min();
+        std::size_t       results   = 0;
+        std::size_t       differ    = 0;
+        std::size_t       low       = 0; // above 0 and under 64 times the smallest normal value
+        std::size_t       subnormal = 0; // above 0 and under that value
+        S                 loudest{};
+        for (std::size_t block = 0; block < blocks; ++block) {
+            std::vector<S> x(112, S{0});
+            if (block == 0) {
+                const std::vector<S> struck = tone_of<S>(0.01, 1.0, 64);
+                std::copy(struck.begin(), struck.end(), x.begin());
+            }
+            const auto a = hops.results(x, {16});
+            const auto b = sevens.results(x, {7});
+            ASSERT_EQ(a.size(), 7U);
+            ASSERT_EQ(b.size(), 7U);
+            for (std::size_t r = 0; r < a.size(); ++r) {
+                // Read by the bits, since a thread that flushes compares a subnormal as 0.
+                const std::uint64_t bits = bits_of(a[r][0]);
+                differ += bits != bits_of(b[r][0]) ? 1U : 0U;
+                low += bits > 0 && bits < bits_of(least * S(64)) ? 1U : 0U;
+                subnormal += bits > 0 && bits < bits_of(least) ? 1U : 0U;
+                loudest = std::max(loudest, a[r][0]);
+                ++results;
+            }
         }
-        EXPECT_GT(bits_of(a[4][0]), bits_of(S(1e-6))) << where << ": the ring read";
+        EXPECT_GT(loudest, S(1e-3)) << where << ": the ring read";
         EXPECT_GT(low, 0U) << where << ": a level passed the foot of the format, or this says nothing";
         EXPECT_EQ(subnormal, 0U) << where << ": no result is subnormal";
         EXPECT_EQ(differ, 0U) << where << ": no result depends on the split";
@@ -403,11 +413,11 @@ namespace {
         volatile S half    = least;
         const S    halved  = half * S(0.5);
         const bool flushes = bits_of(halved) == 0U;
-        const S    stands  = a.back()[0];
+        const S    stands  = hops.latest()[0];
         const S    state   = hops.state().level[0];
         std::printf("[ band meter ] foot: %s, %s: %lu results, %lu of them within 64 times the smallest normal value, "
                     "and at the end %.2f times it\n",
-                    filter_bank_support::name_of<S>(), where, filter_bank_support::count(a.size()),
+                    filter_bank_support::name_of<S>(), where, filter_bank_support::count(results),
                     filter_bank_support::count(low), static_cast<double>(stands / least));
         EXPECT_EQ(bits_of(state), bits_of(stands)) << "the level is what was read";
         if (flushes) {

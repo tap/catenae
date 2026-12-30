@@ -1090,19 +1090,20 @@ namespace {
         auto                                chain = catenae::chain(first);
         catenae::memory_of<decltype(chain)> mem{};
         chain.reset(mem.state);
-        std::uint32_t seed = 73;
+        std::uint32_t         seed   = 73;
+        constexpr std::size_t frames = 37; // the sizes in sight, for GCC's null-dereference analysis
         for (int call = 0; call < 100; ++call) {
             if (call == 40) {
                 catenae::apply_design<X>(chain, next.design());
                 ASSERT_EQ(make(m.configuration->get(), l.configuration_size, 0.025, 0.1875), CATENAE_C_OK);
                 EXPECT_EQ(make(m.configuration->get(), l.configuration_size, 0.1, 0.05), CATENAE_C_INVALID_ARGUMENT);
             }
-            const std::vector<float> samples = noise(37, seed);
+            const std::vector<float> samples = noise(frames, seed);
             const std::vector<V>     in(samples.begin(), samples.end());
-            std::vector<V>           want(3 * in.size());
-            std::vector<V>           got(want.size());
+            std::vector<V>           want(3 * frames);
+            std::vector<V>           got(3 * frames);
             std::size_t              written = 0;
-            ASSERT_EQ(chain.process(mem, in, want), 37u);
+            ASSERT_EQ(chain.process(mem, in, want), frames);
             ASSERT_EQ(row.process(m.configuration->get(), l.configuration_size, m.state->get(), l.state_size,
                                   m.workspace->get(), l.workspace_size, in.data(), in.size(), got.data(), got.size(),
                                   &written),

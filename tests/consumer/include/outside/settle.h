@@ -3,8 +3,10 @@
 //
 // Copyright 2026 Timothy Place
 //
-// What a library written on catenae needs and finds public to write a recursion: beside the stage's
-// contract, the audit level's check that the thread flushes subnormals as the build states.
+// What a library built on catenae needs and finds public to write a recursion: beside the stage's
+// contract, the audit level's check that the thread flushes subnormals as the build states, inside
+// a test of the level, since the check's condition reads the control register and a boundary build
+// evaluates it too.
 
 #ifndef CATENAE_TESTS_CONSUMER_INCLUDE_OUTSIDE_SETTLE_H
 #define CATENAE_TESTS_CONSUMER_INCLUDE_OUTSIDE_SETTLE_H
@@ -58,7 +60,9 @@ class settle : public catenae::one_to_one {
     }
 
     std::size_t run(state& st, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
-        catenae::check_audit(catenae::flush_to_zero_as_stated<float>(), catenae::check::flush_to_zero);
+        if constexpr (CATENAE_CHECKS == CATENAE_CHECKS_AUDIT) {
+            catenae::check_audit(catenae::flush_to_zero_as_stated<float>(), catenae::check::flush_to_zero);
+        }
         for (std::size_t i = 0; i < in.size(); ++i) {
             float& y = st.last[i % Ch];
             y        = 0.5f * (in[i] + y);

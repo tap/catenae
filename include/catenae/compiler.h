@@ -12,8 +12,8 @@
 /// subnormal results to zero, from the control register where one governs S (carried from
 /// DspTap's `subnormals.h`, NOTICE.md). Nothing in catenae writes that register: it assumes the
 /// host's flush-to-zero setting is the one the build states (`CATENAE_FLUSH_TO_ZERO`), and checks
-/// it at the audit level by `flush_to_zero_as_stated<S>()`, public, so that a recursive stage
-/// written outside the library checks it as the library's own do.
+/// it at the audit level by `flush_to_zero_as_stated<S>()`, public, so that a recursive stage of
+/// a library built on catenae checks it as the library's own do, inside a test of the level.
 ///
 /// | Contract   |                                                                                           |
 /// |------------|-------------------------------------------------------------------------------------------|
@@ -295,7 +295,16 @@ namespace detail {
 /// Whether the calling thread's flush-to-zero setting is the one the build states
 /// (CATENAE_FLUSH_TO_ZERO), as the library assumes: on, every bit set; off, none of them. True
 /// where no bit governs S's arithmetic: there is nothing to differ. A recursive stage checks it at
-/// the audit level, `check_audit(flush_to_zero_as_stated<S>(), check::flush_to_zero)`.
+/// the audit level, inside a test of the level that is a constant expression:
+///
+///     if constexpr (CATENAE_CHECKS == CATENAE_CHECKS_AUDIT) {
+///         catenae::check_audit(catenae::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
+///     }
+///
+/// `check_audit` tests nothing in a boundary build, but its condition is an argument, evaluated at
+/// either level, and this one reads the control register: written without the test of the level,
+/// the read stays in a boundary build's `run` under a compiler that does not drop it, as Clang
+/// does not. The library's own stages write the same test by a private constant.
 template <typename S>
 inline bool flush_to_zero_as_stated() noexcept {
     if constexpr (detail::k_subnormal_control<S>) {

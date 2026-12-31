@@ -23,6 +23,20 @@ catenae's alone):
 #define OUTSIDE_END_NAMESPACE } }
 ```
 
+The level itself is asked in a constant expression, `CATENAE_CHECKS == CATENAE_CHECKS_AUDIT`:
+`CATENAE_CHECKS` and its two values, `CATENAE_CHECKS_BOUNDARY` and `CATENAE_CHECKS_AUDIT`, are macros of
+the generated `catenae/config.h`, which every header of catenae's brings. A stage's own
+checks need no such test, since `check_audit` tests nothing in a boundary build; but its condition is
+an argument, evaluated at either level, so a condition that costs something where it runs is written
+inside one. A recursive stage's check that its thread flushes subnormals as the build states reads the
+control register, and is written so (@reqref{CAT-COMPILER-005}, and the stage contract's page):
+
+```cpp
+if constexpr (CATENAE_CHECKS == CATENAE_CHECKS_AUDIT) {
+    catenae::check_audit(catenae::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
+}
+```
+
 ## The back ends' word
 
 catenae's transforms, and its classes that hold one, are in a second inline namespace named for

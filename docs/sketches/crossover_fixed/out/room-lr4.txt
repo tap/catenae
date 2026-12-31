@@ -1,0 +1,63 @@
+LR4 at rest: the largest of each kind met, for an input of peak 1.0, and the input's peak that keeps it within
+its limit, 2880 for a state, 1024 for a joint, 16 for a band and for the sum; a family's largest band and sum beside
+bands     state   peak     joint   peak      band   peak       sum   peak
+   12     60.38 47.701      8.81 116.186      8.81  1.815     13.37  1.197
+   15     68.70 41.918      9.56 107.161      9.56  1.674     14.97  1.069
+   16     69.03 41.724      9.95 102.865      9.95  1.607     15.45  1.036
+the largest band and sum of each family of layouts: corners crowded at 0.49, 0.4535 and 0.4167; at the lowest;
+in two crowds, the lower there; spread evenly in the logarithm; thirds of an octave apart; an octave, 3/4,
+1/2, 1/6 and 1/12 apart; and bands spaced over 100 Hz to 10 kHz at 48 kHz
+bands   top            bottom         parted         spread         thirds         other          usual
+   12    6.11   8.88    7.12  10.15    8.81  12.42    7.12  13.09    5.18  11.24    6.54  13.10    2.12  10.25
+   15    6.92  10.01    7.97  11.36    9.55  13.67    7.97  14.47    5.25  13.05    7.14  14.61    2.16  11.43
+   16    6.86  10.37    8.23  11.74    9.95  14.06    8.23  14.93    5.23  13.63    7.28  15.00    2.23  11.79
+the climbs
+  12 bands state: from 60.37, 128 steps, each climb 60.37 58.62 53.42 58.06
+  12 bands band: from 8.81, 256 steps, each climb 8.81 8.65 8.53 5.78
+  12 bands sum: from 13.10, 512 steps, each climb 13.37 13.35 13.14 13.22
+  15 bands state: from 68.70, 128 steps, each climb 68.70 68.15 49.30 49.25
+  15 bands band: from 9.55, 256 steps, each climb 9.55 9.55 9.34 5.06
+  15 bands sum: from 14.61, 2048 steps, each climb 14.97 14.97 14.97 14.68
+  16 bands state: from 69.02, 128 steps, each climb 69.02 69.02 46.27 56.18
+  16 bands band: from 9.95, 256 steps, each climb 9.95 9.95 9.65 6.35
+  16 bands sum: from 15.00, 512 steps, each climb 15.45 15.43 15.18 15.23
+the words of each largest, what it is of, and its worst input played through the integers
+  12 bands, state 60.376, section 31 ic2, holds to 47.7011; 51374 frames, the last 22489 of them all but a thousandth
+    {21083, 21085, 21086, 21087, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768}
+    played at a peak of 1.00000: state to 60.376 of 1.0, 60.3759 of the peak; held: states 0, joints 0, bands 0, sums 0
+  12 bands, band 8.813, band 6, holds to 1.8154; 65390 frames, the last 43620 of them all but a thousandth
+    {21083, 21085, 21086, 21087, 21088, 21089, 2135364224, 2135421440, 2135427840, 2135434112, 2135440768}
+    played at 0.999 of it, 1.81359: band to 15.984 of 1.0, 8.8135 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at 1.001 of it, 1.81722: band to 16.016 of 1.0, 8.8135 of the peak; held: states 0, joints 0, bands 1, sums 1
+    played at a peak of 1.00000: band to 8.813 of 1.0, 8.8135 of the peak; held: states 0, joints 0, bands 0, sums 0
+  12 bands, sum 13.371, the sum, holds to 1.1966; 53552 frames, the last 27722 of them all but a thousandth
+    {21083, 21086, 21089, 78422, 184599, 407440, 875481, 1604093, 4039733, 8516259, 24188248}
+    played at 0.999 of it, 1.19539: sum to 15.984 of 1.0, 13.3714 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 1.19778: sum to 16.016 of 1.0, 13.3714 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 13.371 of 1.0, 13.3714 of the peak; held: states 0, joints 0, bands 0, sums 0
+  15 bands, state 68.705, section 39 ic2, holds to 41.9184; 57257 frames, the last 26454 of them all but a thousandth
+    {21083, 21084, 21085, 21086, 21087, 2135389568, 2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768}
+    played at a peak of 1.00000: state to 68.705 of 1.0, 68.7049 of the peak; held: states 0, joints 0, bands 0, sums 0
+  15 bands, band 9.556, band 7, holds to 1.6744; 71204 frames, the last 49169 of them all but a thousandth
+    {21083, 21084, 21085, 21086, 21088, 21089, 21091, 2133945216, 2133951488, 2133957888, 2133964160, 2133970688, 2133977088, 2133983360}
+    played at 0.999 of it, 1.67271: band to 15.984 of 1.0, 9.5557 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at 1.001 of it, 1.67606: band to 16.016 of 1.0, 9.5557 of the peak; held: states 0, joints 0, bands 1, sums 1
+    played at a peak of 1.00000: band to 9.556 of 1.0, 9.5557 of the peak; held: states 0, joints 0, bands 0, sums 0
+  15 bands, sum 14.971, the sum, holds to 1.0688; 60550 frames, the last 35738 of them all but a thousandth
+    {21083, 21086, 21089, 21091, 75099, 128532, 245388, 469515, 837762, 1592687, 3205014, 4228258, 9582987, 20245548}
+    played at 0.999 of it, 1.06769: sum to 15.984 of 1.0, 14.9707 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 1.06983: sum to 16.016 of 1.0, 14.9707 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 14.971 of 1.0, 14.9707 of the peak; held: states 0, joints 0, bands 0, sums 0
+  16 bands, state 69.025, section 45 ic2, holds to 41.7238; 66011 frames, the last 30265 of them all but a thousandth
+    {21083, 21084, 21085, 21086, 21088, 21089, 2135383296, 2135389568, 2135395968, 2135402240, 2135408768, 2135421440, 2135427840, 2135434112, 2135440768}
+    played at a peak of 1.00000: state to 69.025 of 1.0, 69.0254 of the peak; held: states 0, joints 0, bands 0, sums 0
+  16 bands, band 9.955, band 8, holds to 1.6073; 78747 frames, the last 55724 of them all but a thousandth
+    {21083, 21084, 21086, 21087, 21088, 21089, 21090, 21091, 2099735168, 2099741312, 2099747584, 2099753728, 2099772160, 2099784320, 2099833600}
+    played at 0.999 of it, 1.60565: band to 15.984 of 1.0, 9.9548 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at 1.001 of it, 1.60887: band to 16.016 of 1.0, 9.9548 of the peak; held: states 0, joints 0, bands 1, sums 1
+    played at a peak of 1.00000: band to 9.955 of 1.0, 9.9548 of the peak; held: states 0, joints 0, bands 0, sums 0
+  16 bands, sum 15.447, the sum, holds to 1.0358; 63775 frames, the last 36435 of them all but a thousandth
+    {21083, 21084, 21085, 21086, 59192, 107659, 217025, 327891, 609199, 1180483, 1649008, 2770903, 5400420, 7592382, 21414576}
+    played at 0.999 of it, 1.03477: sum to 15.984 of 1.0, 15.4469 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 1.03684: sum to 16.016 of 1.0, 15.4469 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 15.447 of 1.0, 15.4469 of the peak; held: states 0, joints 0, bands 0, sums 0

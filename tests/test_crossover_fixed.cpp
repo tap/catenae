@@ -981,6 +981,19 @@ namespace {
             say("order 4, 12 bands, 480 frames of ramp within 1.0", ramped);
             EXPECT_EQ(ramped.met.bands + ramped.met.joints + ramped.met.states + ramped.off + ramped.wrong, 0U);
 
+            // Another of 12 bands, over 480 frames on the input that is worst for band 9: just past the port.
+            const moves near = {
+                4,
+                {{2135372480, 2135379100, 2135385719, 2135392339, 2135398959, 2135405579, 2135412198, 2135418818,
+                  2135425438, 2135432058, 2135438678},
+                 {21083, 21084, 21085, 21087, 21088, 21089, 21090, 21092, 1766903, 2135432058, 2135438678}},
+                {1200}};
+            const played grazed = ramped_on_its_worst<12, 4>(near, {part::band, 9}, 500, 480, 100);
+            say("order 4, 12 bands, another 480 frames of ramp within 1.0", grazed);
+            EXPECT_NEAR(grazed.worst, 16.26, 0.01);
+            EXPECT_GT(grazed.met.bands, 0U);
+            EXPECT_EQ(grazed.met.joints + grazed.met.states + grazed.off + grazed.wrong, 0U);
+
             const moves  seven = {8, {crowded_at_the_top(6), crowded_at_the_bottom(6, 118297328)}, {1200}};
             const played steep = play<7, 8, redesign::steps>(seven, {part::node, 60}, 1203, peak_one, 4000);
             say("order 8, 7 bands, a step within 1.0", steep);

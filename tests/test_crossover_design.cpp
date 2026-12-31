@@ -1062,6 +1062,18 @@ namespace {
         using sample = TypeParam;
         the_ends_hold_a_range<sample, 4>();
         the_ends_hold_a_range<sample, 8>();
+#if !defined(CATENAE_TEST_EMULATED) // the other orders it is true of, more than a board's code memory has room for
+        the_ends_hold_a_range<sample, 1>();
+        the_ends_hold_a_range<sample, 3>();
+        the_ends_hold_a_range<sample, 5>();
+        the_ends_hold_a_range<sample, 7>();
+        the_ends_hold_a_range<sample, 9>();
+        the_ends_hold_a_range<sample, 11>();
+        the_ends_hold_a_range<sample, 12>();
+        the_ends_hold_a_range<sample, 13>();
+        the_ends_hold_a_range<sample, 15>();
+        the_ends_hold_a_range<sample, 16>();
+#endif
         // A double's residue is one value at every corner, and its exact tail runs to its own range's end.
         const bool narrow = sizeof(sample) == sizeof(float);
         the_lowest_corner_does_not<sample, 4>({2.07, narrow ? 2.22 : 2.25, narrow ? 4.78 : 1.0, 5.48});

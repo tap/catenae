@@ -105,19 +105,42 @@ namespace {
         held(std::integral_constant<std::size_t, 8>{}, 3475.0, 3046.0, 3754.0);
     }
 
-    /// The most the delay of the sum of a design of `hertz` departs from its nominal between two octaves
-    /// either side of each corner, 64 points to the octave, and at Nyquist, over its reported deviation.
+    // Two bands at the orders with a section of Q 1/2, whose two poles are one: about a quarter of the rate
+    // the practical tail is longer than at 0.24 of it and at 0.26.
+    // @relation(CAT-CROSSOVER-DESIGN-023, scope=function)
+    TEST(CrossoverDesignLimits, AtFourOrdersADesignOfTwoBandsBetweenTwoReportsMore) {
+        const auto held = [](auto order, double ends, double between) {
+            constexpr std::size_t Order = order.value;
+            const auto            tail  = [](double hertz) -> double {
+                return static_cast<double>(at_hertz<float, 2, Order>({hertz}).practical_tail_frames());
+            };
+            std::printf(
+                "[ crossover ] limit, a design between, 2 bands of order %lu: practical tails of %.0f, %.0f and "
+                "%.0f frames at 0.24, 0.2499 and 0.26 of the rate\n",
+                count(Order), tail(11520.0), tail(11995.2), tail(12480.0));
+            EXPECT_NEAR(tail(11520.0), ends, 1.0);
+            EXPECT_NEAR(tail(12480.0), ends, 1.0);
+            EXPECT_NEAR(tail(11995.2), between, 2.0);
+        };
+        held(std::integral_constant<std::size_t, 6>{}, 56.0, 64.0);
+        held(std::integral_constant<std::size_t, 10>{}, 111.0, 124.0);
+        held(std::integral_constant<std::size_t, 14>{}, 178.0, 196.0);
+    }
+
+    /// The most the delay of the sum of a design of `hertz` departs from its nominal from two octaves under
+    /// the lowest corner to two over the highest, 64 points to the octave, and at Nyquist, over its reported
+    /// deviation.
     template <std::size_t Bands, std::size_t Order>
     double past_the_deviation(const std::vector<double>& hertz) {
         const auto        design = at_hertz<float, Bands, Order>(hertz);
         const closed_form exact(design);
-        const long double at_dc = exact.delay_at(0.0L);
-        long double       most  = std::fabs(exact.delay_at(1.0e7L) - at_dc);
-        for (const long double g : exact.g()) {
-            for (int j = -128; j <= 128; ++j) {
-                most = std::max(most,
-                                std::fabs(exact.delay_at(g * std::exp2(static_cast<long double>(j) / 64.0L)) - at_dc));
-            }
+        const long double at_dc   = exact.delay_at(0.0L);
+        long double       most    = std::fabs(exact.delay_at(1.0e7L) - at_dc);
+        const long double least   = exact.g().front() / 4.0L;
+        const auto        octaves = std::log2(4.0L * exact.g().back() / least);
+        for (int j = 0; j <= static_cast<int>(std::ceil(64.0L * octaves)); ++j) {
+            most = std::max(most,
+                            std::fabs(exact.delay_at(least * std::exp2(static_cast<long double>(j) / 64.0L)) - at_dc));
         }
         return static_cast<double>(most) / static_cast<double>(design.latency().deviation);
     }
@@ -156,6 +179,12 @@ namespace {
     TEST(CrossoverDesignLimits, TheDelayDepartsMoreBetweenTheDeviationsPoints) {
         const double four  = most_past_the_deviation<4>();
         const double eight = most_past_the_deviation<8>();
+        // Two corners more than four octaves apart: between them no point is stated, and the delay is least.
+        std::printf("[ crossover ] limit, the deviation's points: 480 and 23,520 Hz, %.4f times it at order 4, %.4f "
+                    "at 8\n",
+                    past_the_deviation<3, 4>({480.0, 23520.0}), past_the_deviation<3, 8>({480.0, 23520.0}));
+        EXPECT_NEAR((past_the_deviation<3, 4>({480.0, 23520.0})), 1.0689, 0.0002);
+        EXPECT_NEAR((past_the_deviation<3, 8>({480.0, 23520.0})), 1.0666, 0.0002);
         std::printf("[ crossover ] limit, the deviation's points: %.4f times it between them at order 4, %.4f at 8\n",
                     four, eight);
         EXPECT_LT(four, 1.0083);

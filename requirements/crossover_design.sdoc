@@ -338,8 +338,8 @@ UID: CAT-CROSSOVER-DESIGN-022
 TITLE: One set of numbers for a range, at two bands
 KIND: Promise
 WHEN: >>>
-A host keeps one set of numbers for every design of two bands in ``float`` or ``double`` whose
-corner is in a range, any from 20 Hz to 23,520 Hz.
+A host keeps one set of numbers for every design of two bands in ``float`` or ``double``, of an order
+from 1 to 16 that is not 2, 6, 10 or 14, whose corner is in a range, any from 20 Hz to 23,520 Hz.
 <<<
 THEN: >>>
 The larger of what the range's two ends report, of each number apart, is at least what any design in
@@ -356,18 +356,25 @@ one 2.22 and 1.98 and the deviation 5.48 and 3.41. A host that turns a knob read
 
 [REQUIREMENT]
 UID: CAT-CROSSOVER-DESIGN-023
-TITLE: With more bands a design between reports more
+TITLE: With more bands, or at four orders, a design between reports more
 KIND: Limit
 WHEN: >>>
-A design of three bands or more moves between two others, every corner evenly in the logarithm, and
-a host keeps the larger of what the two ends report.
+A design of three bands or more, or of two at order 2, 6, 10 or 14, moves between two others, every
+corner evenly in the logarithm, and a host keeps the larger of what the two ends report.
 <<<
 THEN: >>>
 A design on the way can report more. Four bands of order 4 moved from 252, 8,146.8 and 13,223.9 Hz
 to 290.9, 11,859.6 and 20,000 Hz have practical tails of 1,369 and 1,131 frames at the ends and of
-1,549 at 0.2917 of the way; at order 8 they are 3,475 and 3,046, and 3,754.
+1,549 at 0.2917 of the way; at order 8 they are 3,475 and 3,046, and 3,754. Two bands in ``float``
+have practical tails of 56 frames at order 6, 111 at 10 and 178 at 14, with their corner at 0.24 or
+0.26 of the rate, and of 64, 124 and 196 at 0.2499.
 <<<
 RATIONALE: >>>
+At those orders a side has a section of Q 1/2, whose two poles are one. They pass 0 at a quarter of
+the rate, and the bound is longer there than on either side. Over
+4,001 corners it came to 1.17 times the larger end's practical tail and 1.02 times its exact one, and
+at order 2 in ``float`` to 1.02 times its residue at the lowest corners.
+
 The tail is of a band's whole path, whose sections' decays may stand nearer to one another between
 the ends than at either. A search over 4,420 to 5,910 moves at each of three, four, six and ten
 bands found up to 1.22 times the larger end's practical tail, 1.04 times its exact one and 1.02
@@ -381,11 +388,13 @@ TITLE: The deviation is over stated points
 KIND: Limit
 WHEN: ``latency().deviation`` is read as the most the sum's delay departs from the nominal.
 THEN: >>>
-Between the card's points the delay departs by a little more: by up to 1.0082 times the deviation at
-order 4 and 1.0105 at order 8, over 64 points to the octave of 108 layouts an order, the largest
-tried and no bound. And with a corner high up it is of the top of the spectrum: one crossover at 20
-kHz states 0.379 frames and a deviation of 6.182 at order 4, the delay at Nyquist being 5.278, and
-0.700 and 14.495 at order 8; at 23,520 Hz 0.044 and 54.118, and 0.082 and 123.304.
+Between the card's points the delay departs by more. Over 108 layouts an order, 64 points to the
+octave, it does by up to 1.0082 times the deviation at order 4 and 1.0105 at order 8; and by 1.0689
+and 1.0666 with two crossovers at 480 and 23,520 Hz, more than four octaves apart, between which no
+point is stated. These are the largest tried and no bound: a search over every order met 1.088, at
+order 11. And with a corner high up it is of the top of the spectrum: one crossover at 20 kHz states
+0.379 frames and a deviation of 6.182 at order 4, the delay at Nyquist being 5.278, and 0.700 and
+14.495 at order 8; at 23,520 Hz 0.044 and 54.118, and 0.082 and 123.304.
 <<<
 
 [REQUIREMENT]
@@ -397,7 +406,8 @@ THEN: >>>
 It is a bound over each band's cascade and grows with its sections: 1.46 to 5.88 times the frames an
 impulse's response takes to fall 120 dB below its peak, over eleven shapes. Two bands of order 4 at
 692.8 Hz state 313 frames for 214, four from 40 Hz to 12 kHz 7,832 for 3,271, and ten over that
-range at order 8 41,338 for 7,036.
+range at order 8 41,338 for 7,036. Over every order, 2 to 16 bands as far as a design holds and nine
+layouts each, it is 1.19 to 12.67 times them, the least at order 3 and the most at 16.
 <<<
 
 [REQUIREMENT]

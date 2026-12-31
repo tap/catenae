@@ -62,7 +62,7 @@ later. A designer cannot refuse any of this, which hangs on the designs before.
 - **The bands sum flat** within 0.0007 dB, `float`'s within 0.020 (`flat`). A 20 Hz tone at -120 dB on a constant of 0.5
   passes within 0.02 dB, where `float` loses 7 dB or all of it (`quiet`). Silence reaches 0 (`settle`, `tails`).
 - **The sum of LR8 can pass 16.0 at rest from 10 bands**, 16.6 there and 21.6 at 16, and is made with a Limit, as MC39
-  has it. LR8's at 9 bands comes to 15.75 and LR4's at 16 to 15.4, too near to promise (`rest-lr4`, `rest-lr8`).
+  has it. LR8's at 9 bands comes to 15.91 and LR4's at 16 to 15.45, too near to promise (`room-lr4`, `room-lr8`).
 - **It is dear.** Four stereo bands of LR4 at rest take 4,177 instructions a frame on the M4F, 16.8 times `float`'s,
   and 4,684 in a ramp: 200 million a second at 48 kHz. An M4 with no FPU takes a third of `float`'s (`cost`).
 - **Section 16's 3 % may be passed on the host.** It is worded for 64 frames in a chain; the sketch counts the stage
@@ -90,9 +90,9 @@ band's own port clips first. *Recommended: (a).*
 
 ## Apart: orders 12 and 16, for the sixth pull request
 
-The bits agree there too. At rest a signal within 1.0 passes no limit: the largest state is 235 at LR12 and 326 at
+The bits agree there too. At rest a signal within 1.0 passes no limit: the largest state is 235 at LR12 and 315 at
 LR16. One that fills Q4.27 passes a state's from 10 bands of LR12 and 5 of LR16, and for one within 1.0 a band's port
-can pass 16.0 from 13 and 10 (`rest-lr12`, `rest-lr16`). In a step from the top a joint passes within 1.0 from 5 bands
+can pass 16.0 from 12 and 9 (`room-lr12`, `room-lr16`). In a step from the top a joint passes within 1.0 from 5 bands
 of LR12 and 4 of LR16 (`step-lr12`, `step-lr16`).
 
 6. **Orders 12 and 16 in Q4.27.** (a) Every shape, a Limit giving the input's peak each holds at rest. (b) Not the

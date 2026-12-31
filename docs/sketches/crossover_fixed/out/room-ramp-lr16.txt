@@ -1,0 +1,245 @@
+LR16, a design set over 480 frames, 0 a step: the largest of each kind over some lists and the moves of out/climb-ramp-lr16.txt,
+for an input of peak 1.0, the frame after the move, and the input's peak that keeps it within its limit
+bands     state (frame)   peak     joint (frame)   peak      band (frame)   peak       sum (frame)   peak
+    2     65.94 (  474) 43.673      7.51 (  479) 136.306      7.51 (  479)  2.130      9.09 (  479)  1.761
+    3    155.96 (  126) 18.466     12.61 (  497) 81.199     12.61 (  497)  1.269     15.70 (  498)  1.019
+    4    155.97 (  126) 18.466     20.71 (  479) 49.435     20.71 (  479)  0.772     25.52 (  479)  0.627
+    5    258.46 (  482) 11.143     32.10 (  479) 31.898     32.10 (  479)  0.498     42.21 (  479)  0.379
+    6    318.89 (  480)  9.031     50.86 (  479) 20.133     50.86 (  479)  0.315     68.36 (  479)  0.234
+    7    319.09 (  480)  9.026     86.17 (  496) 11.884     86.17 (  496)  0.186    120.48 (  486)  0.133
+    8    380.82 (  479)  7.563    136.96 (  480)  7.477    136.96 (  480)  0.117    161.96 (  480)  0.099
+    9    505.47 (  487)  5.698    149.27 (  479)  6.860    149.27 (  479)  0.107    189.72 (  479)  0.084
+   10    578.41 (  479)  4.979    197.54 (  479)  5.184    197.54 (  479)  0.081    242.65 (  479)  0.066
+   11    662.95 (  479)  4.344    282.30 (  480)  3.627    282.30 (  480)  0.057    327.82 (  480)  0.049
+   12    751.93 (  479)  3.830    341.62 (  480)  2.997    341.62 (  480)  0.047    396.62 (  480)  0.040
+   13    821.17 (  479)  3.507    460.28 (  485)  2.225    460.28 (  485)  0.035    513.94 (  484)  0.031
+   14    974.65 (  479)  2.955    538.49 (  484)  1.902    538.49 (  484)  0.030    579.24 (  484)  0.028
+the words of each largest, what it is of, and its worst input played through the integers, silence after it
+  2 bands, state 65.944, section 7 ic2 in frame 474 after 1573 at rest, holds to 43.6732
+    {2135415168} to
+    {2135440768}
+    played at a peak of 1.00000: state to 65.944 of 1.0, 65.9443 of the peak; held: states 0, joints 0, bands 0, sums 0
+  2 bands, band 7.513, band 1 in frame 479 after 1560 at rest, holds to 2.1298
+    {2117017984} to
+    {21083}
+    played at 0.999 of it, 2.12765: band to 15.984 of 1.0, 7.5125 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at 1.001 of it, 2.13191: band to 16.016 of 1.0, 7.5125 of the peak; held: states 0, joints 0, bands 1, sums 1
+    played at a peak of 1.00000: band to 7.513 of 1.0, 7.5125 of the peak; held: states 0, joints 0, bands 0, sums 0
+  2 bands, sum 9.086, the sum in frame 479 after 1560 at rest, holds to 1.7610
+    {2117017984} to
+    {21083}
+    played at 0.999 of it, 1.75926: sum to 15.984 of 1.0, 9.0856 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 1.76278: sum to 16.016 of 1.0, 9.0856 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 9.086 of 1.0, 9.0856 of the peak; held: states 0, joints 0, bands 0, sums 0
+  3 bands, state 155.963, section 18 ic2 in frame 126 after 2034 at rest, holds to 18.4659
+    {2135434112, 2135440768} to
+    {26128, 2135440768}
+    played at a peak of 1.00000: state to 155.963 of 1.0, 155.9633 of the peak; held: states 0, joints 0, bands 0, sums 0
+  3 bands, band 12.611, band 2 in frame 497 after 2034 at rest, holds to 1.2687
+    {2135434112, 2135440768} to
+    {21083, 21084}
+    played at 0.999 of it, 1.26746: band to 15.984 of 1.0, 12.6111 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at 1.001 of it, 1.27000: band to 16.016 of 1.0, 12.6111 of the peak; held: states 0, joints 0, bands 1, sums 1
+    played at a peak of 1.00000: band to 12.611 of 1.0, 12.6111 of the peak; held: states 0, joints 0, bands 0, sums 0
+  3 bands, sum 15.699, the sum in frame 498 after 2034 at rest, holds to 1.0192
+    {2135434112, 2135440768} to
+    {26075, 26077}
+    played at 0.999 of it, 1.01817: sum to 15.984 of 1.0, 15.6988 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 1.02020: sum to 16.016 of 1.0, 15.6988 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 15.699 of 1.0, 15.6988 of the peak; held: states 0, joints 0, bands 0, sums 0
+  4 bands, state 155.965, section 18 ic2 in frame 126 after 2397 at rest, holds to 18.4657
+    {2131068160, 2135427840, 2135434112} to
+    {21084, 33047, 2135440768}
+    played at a peak of 1.00000: state to 155.965 of 1.0, 155.9651 of the peak; held: states 0, joints 0, bands 0, sums 0
+  4 bands, band 20.714, band 3 in frame 479 after 2399 at rest, holds to 0.7724
+    {2135427840, 2135434112, 2135440768} to
+    {21083, 21085, 21086}
+    played at 0.999 of it, 0.77165: band to 15.984 of 1.0, 20.7140 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at 1.001 of it, 0.77320: band to 16.016 of 1.0, 20.7140 of the peak; held: states 0, joints 0, bands 1, sums 1
+    played at a peak of 1.00000: band to 20.714 of 1.0, 20.7140 of the peak; held: states 0, joints 0, bands 153, sums 219
+  4 bands, sum 25.516, the sum in frame 479 after 2399 at rest, holds to 0.6271
+    {2135427840, 2135434112, 2135440768} to
+    {21083, 21085, 21086}
+    played at 0.999 of it, 0.62643: sum to 15.984 of 1.0, 25.5161 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.62768: sum to 16.016 of 1.0, 25.5161 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 24.091 of 1.0, 24.0913 of the peak; held: states 0, joints 0, bands 16, sums 433
+  5 bands, state 258.456, section 60 ic2 in frame 482 after 2795 at rest, holds to 11.1431
+    {2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 3726563, 2135434112, 2135440768}
+    played at 0.999 of it, 11.13196: state to 2877.120 of 1.0, 258.4558 of the peak; held: states 0, joints 0, bands 437, sums 863
+    played at 1.001 of it, 11.15425: state to 2880.000 of 1.0, 258.1976 of the peak; held: states 1, joints 0, bands 437, sums 863
+    played at a peak of 1.00000: state to 258.456 of 1.0, 258.4558 of the peak; held: states 0, joints 0, bands 0, sums 0
+  5 bands, band 32.102, band 4 in frame 479 after 2795 at rest, holds to 0.4984
+    {2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086}
+    played at 0.999 of it, 0.49791: band to 15.984 of 1.0, 32.1023 of the peak; held: states 0, joints 0, bands 0, sums 41
+    played at 1.001 of it, 0.49890: band to 16.016 of 1.0, 32.1023 of the peak; held: states 0, joints 0, bands 1, sums 43
+    played at a peak of 1.00000: band to 32.102 of 1.0, 32.1023 of the peak; held: states 0, joints 0, bands 540, sums 980
+  5 bands, sum 42.206, the sum in frame 479 after 2795 at rest, holds to 0.3791
+    {2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086}
+    played at 0.999 of it, 0.37871: sum to 15.984 of 1.0, 42.2065 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.37947: sum to 16.016 of 1.0, 42.2065 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 32.025 of 1.0, 32.0250 of the peak; held: states 0, joints 0, bands 244, sums 1127
+  6 bands, state 318.888, section 83 ic2 in frame 480 after 3121 at rest, holds to 9.0314
+    {2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 2135434112, 2135440768}
+    played at 0.999 of it, 9.02235: state to 2877.120 of 1.0, 318.8882 of the peak; held: states 0, joints 0, bands 966, sums 447
+    played at 1.001 of it, 9.04041: state to 2880.000 of 1.0, 318.5697 of the peak; held: states 1, joints 0, bands 967, sums 448
+    played at a peak of 1.00000: state to 318.888 of 1.0, 318.8882 of the peak; held: states 0, joints 0, bands 0, sums 0
+  6 bands, band 50.863, band 5 in frame 479 after 3121 at rest, holds to 0.3146
+    {2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21087}
+    played at 0.999 of it, 0.31426: band to 15.984 of 1.0, 50.8625 of the peak; held: states 0, joints 0, bands 0, sums 72
+    played at 1.001 of it, 0.31489: band to 16.016 of 1.0, 50.8625 of the peak; held: states 0, joints 0, bands 1, sums 74
+    played at a peak of 1.00000: band to 50.863 of 1.0, 50.8625 of the peak; held: states 0, joints 0, bands 972, sums 1509
+  6 bands, sum 68.360, the sum in frame 479 after 3121 at rest, holds to 0.2341
+    {2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21087}
+    played at 0.999 of it, 0.23382: sum to 15.984 of 1.0, 68.3596 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.23429: sum to 16.016 of 1.0, 68.3596 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 41.414 of 1.0, 41.4137 of the peak; held: states 0, joints 0, bands 632, sums 1506
+  7 bands, state 319.087, section 87 ic2 in frame 480 after 3470 at rest, holds to 9.0258
+    {2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {29961, 44258, 13244224, 36210536, 2134988672, 2135440768}
+    played at 0.999 of it, 9.01674: state to 2877.120 of 1.0, 319.0865 of the peak; held: states 0, joints 0, bands 282, sums 1046
+    played at 1.001 of it, 9.03479: state to 2880.000 of 1.0, 318.7677 of the peak; held: states 1, joints 0, bands 282, sums 1047
+    played at a peak of 1.00000: state to 319.087 of 1.0, 319.0865 of the peak; held: states 0, joints 0, bands 0, sums 3
+  7 bands, band 86.168, band 4 in frame 496 after 3470 at rest, holds to 0.1857
+    {2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 48757440, 48757448}
+    played at 0.999 of it, 0.18550: band to 15.984 of 1.0, 86.1677 of the peak; held: states 0, joints 0, bands 0, sums 27
+    played at 1.001 of it, 0.18587: band to 16.016 of 1.0, 86.1677 of the peak; held: states 0, joints 0, bands 1, sums 27
+    played at a peak of 1.00000: band to 86.168 of 1.0, 86.1677 of the peak; held: states 0, joints 0, bands 430, sums 828
+  7 bands, sum 120.475, the sum in frame 486 after 3470 at rest, holds to 0.1328
+    {2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 48757440, 48757448}
+    played at 0.999 of it, 0.13267: sum to 15.984 of 1.0, 120.4755 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.13294: sum to 16.016 of 1.0, 120.4755 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 67.180 of 1.0, 67.1796 of the peak; held: states 0, joints 0, bands 639, sums 965
+  8 bands, state 380.819, section 110 ic2 in frame 479 after 3800 at rest, holds to 7.5627
+    {2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21089, 21090, 24213, 2610762, 535624992, 2135434112, 2135440768}
+    played at 0.999 of it, 7.55509: state to 2877.120 of 1.0, 380.8187 of the peak; held: states 0, joints 0, bands 1080, sums 276
+    played at 1.001 of it, 7.57022: state to 2880.000 of 1.0, 380.4383 of the peak; held: states 1, joints 0, bands 1082, sums 277
+    played at a peak of 1.00000: state to 380.819 of 1.0, 380.8187 of the peak; held: states 0, joints 0, bands 0, sums 10
+  8 bands, band 136.960, band 5 in frame 480 after 3800 at rest, holds to 0.1168
+    {2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 26378, 58031172, 58031180}
+    played at 0.999 of it, 0.11671: band to 15.984 of 1.0, 136.9595 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.11694: band to 16.016 of 1.0, 136.9595 of the peak; held: states 0, joints 0, bands 1, sums 0
+    played at a peak of 1.00000: band to 136.960 of 1.0, 136.9595 of the peak; held: states 0, joints 0, bands 447, sums 1000
+  8 bands, sum 161.962, the sum in frame 480 after 3800 at rest, holds to 0.0988
+    {2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 26378, 58031172, 58031180}
+    played at 0.999 of it, 0.09869: sum to 15.984 of 1.0, 161.9616 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.09889: sum to 16.016 of 1.0, 161.9616 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 65.497 of 1.0, 65.4968 of the peak; held: states 0, joints 0, bands 385, sums 727
+  9 bands, state 505.474, section 156 ic2 in frame 487 after 4162 at rest, holds to 5.6976
+    {2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 24287, 24289, 24290, 24291, 4223938, 2135434112, 2135440768}
+    played at 0.999 of it, 5.69193: state to 2877.120 of 1.0, 505.4740 of the peak; held: states 0, joints 0, bands 781, sums 713
+    played at 1.001 of it, 5.70332: state to 2880.000 of 1.0, 504.9690 of the peak; held: states 1, joints 0, bands 804, sums 715
+    played at a peak of 1.00000: state to 505.474 of 1.0, 505.4740 of the peak; held: states 0, joints 0, bands 258, sums 304
+  9 bands, band 149.266, band 8 in frame 479 after 4162 at rest, holds to 0.1072
+    {2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21087, 21088, 21089, 21090}
+    played at 0.999 of it, 0.10708: band to 15.984 of 1.0, 149.2657 of the peak; held: states 0, joints 0, bands 0, sums 82
+    played at 1.001 of it, 0.10730: band to 16.016 of 1.0, 149.2657 of the peak; held: states 0, joints 0, bands 1, sums 83
+    played at a peak of 1.00000: band to 149.266 of 1.0, 149.2657 of the peak; held: states 0, joints 0, bands 1536, sums 1706
+  9 bands, sum 189.723, the sum in frame 479 after 4162 at rest, holds to 0.0843
+    {2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21087, 21088, 21089, 21090}
+    played at 0.999 of it, 0.08425: sum to 15.984 of 1.0, 189.7230 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.08442: sum to 16.016 of 1.0, 189.7230 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 68.554 of 1.0, 68.5538 of the peak; held: states 0, joints 0, bands 1464, sums 1714
+  10 bands, state 578.411, section 183 ic2 in frame 479 after 4491 at rest, holds to 4.9792
+    {2135357952, 2135389568, 2135395968, 2135402240, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 61735, 83459, 83464, 83468, 17567582, 2135434112, 2135440768}
+    played at 0.999 of it, 4.97418: state to 2877.120 of 1.0, 578.4110 of the peak; held: states 0, joints 0, bands 1640, sums 822
+    played at 1.001 of it, 4.98414: state to 2880.000 of 1.0, 577.8332 of the peak; held: states 1, joints 0, bands 1643, sums 824
+    played at a peak of 1.00000: state to 578.411 of 1.0, 578.4110 of the peak; held: states 0, joints 0, bands 141, sums 39
+  10 bands, band 197.543, band 9 in frame 479 after 4491 at rest, holds to 0.0810
+    {2135389568, 2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21087, 21088, 21090, 21091, 21093}
+    played at 0.999 of it, 0.08091: band to 15.984 of 1.0, 197.5430 of the peak; held: states 0, joints 0, bands 0, sums 62
+    played at 1.001 of it, 0.08108: band to 16.016 of 1.0, 197.5430 of the peak; held: states 0, joints 0, bands 1, sums 64
+    played at a peak of 1.00000: band to 197.543 of 1.0, 197.5430 of the peak; held: states 0, joints 0, bands 1653, sums 1642
+  10 bands, sum 242.654, the sum in frame 479 after 4491 at rest, holds to 0.0659
+    {2135357952, 2135389568, 2135395968, 2135402240, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21087, 21088, 21089, 21090, 21091}
+    played at 0.999 of it, 0.06587: sum to 15.984 of 1.0, 242.6540 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.06600: sum to 16.016 of 1.0, 242.6540 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 73.543 of 1.0, 73.5434 of the peak; held: states 0, joints 0, bands 2581, sums 1685
+  11 bands, state 662.948, section 210 ic2 in frame 479 after 4816 at rest, holds to 4.3442
+    {2135383296, 2135389568, 2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21087, 21089, 21090, 7294262, 2089374464, 2089380480}
+    played at 0.999 of it, 4.33989: state to 2877.120 of 1.0, 662.9478 of the peak; held: states 0, joints 0, bands 1954, sums 2015
+    played at 1.001 of it, 4.34858: state to 2880.000 of 1.0, 662.2855 of the peak; held: states 1, joints 0, bands 1966, sums 2015
+    played at a peak of 1.00000: state to 662.948 of 1.0, 662.9478 of the peak; held: states 0, joints 0, bands 957, sums 1438
+  11 bands, band 282.301, band 7 in frame 480 after 4816 at rest, holds to 0.0567
+    {2135383296, 2135389568, 2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21087, 21373, 21374, 123367120, 123367176, 124537800}
+    played at 0.999 of it, 0.05662: band to 15.984 of 1.0, 282.3006 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.05673: band to 16.016 of 1.0, 282.3006 of the peak; held: states 0, joints 0, bands 1, sums 0
+    played at a peak of 1.00000: band to 282.301 of 1.0, 282.3006 of the peak; held: states 0, joints 0, bands 1913, sums 898
+  11 bands, sum 327.823, the sum in frame 480 after 4816 at rest, holds to 0.0488
+    {2135383296, 2135389568, 2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21087, 21373, 21374, 123367120, 123367176, 124537800}
+    played at 0.999 of it, 0.04876: sum to 15.984 of 1.0, 327.8231 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.04886: sum to 16.016 of 1.0, 327.8231 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 89.641 of 1.0, 89.6405 of the peak; held: states 0, joints 0, bands 1953, sums 1451
+  12 bands, state 751.934, section 237 ic2 in frame 479 after 5144 at rest, holds to 3.8301
+    {2135376896, 2135383296, 2135389568, 2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21087, 27634, 117888, 125456, 7439556, 2135434112, 2135440768}
+    played at 0.999 of it, 3.82630: state to 2877.120 of 1.0, 751.9336 of the peak; held: states 0, joints 0, bands 1816, sums 1018
+    played at 1.001 of it, 3.83396: state to 2880.000 of 1.0, 751.1824 of the peak; held: states 1, joints 0, bands 1818, sums 1018
+    played at a peak of 1.00000: state to 751.934 of 1.0, 751.9336 of the peak; held: states 0, joints 0, bands 599, sums 563
+  12 bands, band 341.623, band 8 in frame 480 after 5144 at rest, holds to 0.0468
+    {2135376896, 2135383296, 2135389568, 2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21905, 21906, 22065, 22066, 22070, 22809, 129738216, 129738304, 130965136}
+    played at 0.999 of it, 0.04679: band to 15.984 of 1.0, 341.6234 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at 1.001 of it, 0.04688: band to 16.016 of 1.0, 341.6234 of the peak; held: states 0, joints 0, bands 1, sums 1
+    played at a peak of 1.00000: band to 341.623 of 1.0, 341.6234 of the peak; held: states 0, joints 0, bands 1484, sums 854
+  12 bands, sum 396.624, the sum in frame 480 after 5144 at rest, holds to 0.0403
+    {2135376896, 2135383296, 2135389568, 2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21905, 21906, 22065, 22066, 22070, 22809, 129738216, 129738304, 130965136}
+    played at 0.999 of it, 0.04030: sum to 15.984 of 1.0, 396.6244 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.04038: sum to 16.016 of 1.0, 396.6244 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 87.519 of 1.0, 87.5189 of the peak; held: states 0, joints 0, bands 3089, sums 2010
+  13 bands, state 821.174, section 268 ic2 in frame 479 after 5440 at rest, holds to 3.5072
+    {2135370624, 2135376896, 2135383296, 2135389568, 2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21087, 21088, 21089, 21090, 21091, 21092, 1347888, 2135440768}
+    played at 0.999 of it, 3.50367: state to 2877.120 of 1.0, 821.1739 of the peak; held: states 0, joints 0, bands 2564, sums 223
+    played at 1.001 of it, 3.51068: state to 2880.000 of 1.0, 820.3536 of the peak; held: states 1, joints 0, bands 2568, sums 224
+    played at a peak of 1.00000: state to 821.174 of 1.0, 821.1739 of the peak; held: states 0, joints 0, bands 454, sums 158
+  13 bands, band 460.276, band 10 in frame 485 after 5440 at rest, holds to 0.0348
+    {2135370624, 2135376896, 2135383296, 2135389568, 2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21087, 21088, 21089, 21090, 21091, 21092, 136430160, 163229216}
+    played at 0.999 of it, 0.03473: band to 15.984 of 1.0, 460.2761 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at 1.001 of it, 0.03480: band to 16.016 of 1.0, 460.2760 of the peak; held: states 0, joints 0, bands 1, sums 1
+    played at a peak of 1.00000: band to 460.276 of 1.0, 460.2760 of the peak; held: states 0, joints 0, bands 1927, sums 1893
+  13 bands, sum 513.938, the sum in frame 484 after 5440 at rest, holds to 0.0311
+    {2135370624, 2135376896, 2135383296, 2135389568, 2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21087, 21088, 21089, 21090, 21091, 21092, 136430160, 163229216}
+    played at 0.999 of it, 0.03110: sum to 15.984 of 1.0, 513.9378 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.03116: sum to 16.016 of 1.0, 513.9378 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 88.539 of 1.0, 88.5388 of the peak; held: states 0, joints 0, bands 2241, sums 984
+  14 bands, state 974.653, section 295 ic2 in frame 479 after 5787 at rest, holds to 2.9549
+    {2135364224, 2135370624, 2135376896, 2135383296, 2135389568, 2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21088, 21089, 21090, 21091, 21092, 21093, 21094, 10234822, 2135440768}
+    played at 0.999 of it, 2.95194: state to 2877.120 of 1.0, 974.6533 of the peak; held: states 0, joints 0, bands 1764, sums 111
+    played at 1.001 of it, 2.95785: state to 2880.000 of 1.0, 973.6796 of the peak; held: states 1, joints 0, bands 1764, sums 111
+    played at a peak of 1.00000: state to 974.653 of 1.0, 974.6533 of the peak; held: states 0, joints 0, bands 672, sums 147
+  14 bands, band 538.485, band 11 in frame 484 after 5787 at rest, holds to 0.0297
+    {2135364224, 2135370624, 2135376896, 2135383296, 2135389568, 2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21087, 21088, 21089, 21090, 21091, 21092, 21093, 164730464, 166185440}
+    played at 0.999 of it, 0.02968: band to 15.984 of 1.0, 538.4854 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.02974: band to 16.016 of 1.0, 538.4854 of the peak; held: states 0, joints 0, bands 1, sums 0
+    played at a peak of 1.00000: band to 538.485 of 1.0, 538.4854 of the peak; held: states 0, joints 0, bands 1942, sums 1228
+  14 bands, sum 579.244, the sum in frame 484 after 5787 at rest, holds to 0.0276
+    {2135364224, 2135370624, 2135376896, 2135383296, 2135389568, 2135395968, 2135402240, 2135408768, 2135415168, 2135421440, 2135427840, 2135434112, 2135440768} to
+    {21083, 21084, 21085, 21086, 21087, 21088, 21089, 21090, 21091, 21092, 21093, 164730464, 166185440}
+    played at 0.999 of it, 0.02759: sum to 15.984 of 1.0, 579.2439 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.02765: sum to 16.016 of 1.0, 579.2439 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 81.084 of 1.0, 81.0835 of the peak; held: states 0, joints 0, bands 3246, sums 550

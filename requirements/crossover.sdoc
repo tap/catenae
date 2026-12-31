@@ -538,7 +538,9 @@ of more bands a step is louder, and 64 frames are too few from lower down: the l
 from the highest corner is 594.8 at ten bands of order 4 and 1,081.7 at ten of order 8. Over 480
 frames, from a corner above 0.2083 of the rate, 10 kHz at 48 kHz, the most met is 9.21 at four bands
 of order 4 and 19.05 at ten, 1.32 and 1.71 times the louder rest, and at ten of order 8 46.14, 3.2
-times it: no length tried brought every such move near its rest.
+times it: no length tried brought every such move near its rest. Nor at the highest orders: in
+Q4.27's words, over 480 frames, the sum comes to 478.4 in a move of 16 bands of order 12 and to 579.2
+in one of 14 of order 16.
 <<<
 RATIONALE: >>>
 Every crossover adds its memory to the sum, and the corners that crowd at one end add it at one
@@ -761,16 +763,16 @@ for a value of the memory and 64 for what a section hands the next, 2,880 and 1,
 and what passes one is held there with its sign. For an input within 1.0 one step was met to make
 1,133.5 of a value handed on at 12 bands of order 4 and 1,093.9 at 7 of order 8. In both the bands
 stood at their ports as it was lost, and were no further off than that; CAT-CROSSOVER-052 has a loss
-that is heard after it. Over a ramp of 480 frames the moves of two bands and of 12 hold nothing, in
-the kernel or at a port, but with more bands a port can be passed there too: one of seven of order 8
-comes to 19.8 and is held.
+that is heard after it. Over a ramp of 480 frames these moves of two bands and of 12 hold nothing, in
+the kernel or at a port, but with more bands a port can be passed there too: another of 12 of order 4
+comes to 16.26 and one of seven of order 8 to 19.8, and each is held.
 <<<
 RATIONALE: >>>
 A section's memory at rest grows with the ``g`` of its corner. The figures are a search's over old
 and new corners, the largest met and no bound: at 11 bands of order 4 it met 1,022.2 and at 6 of
 order 8 889.7. From 20 kHz a step of two bands was met to make 12.8 of a band at order 4 and 23.5 at
-order 8. Over 480 frames from the highest corner a band was met to come to 15.9 at 12 bands of order
-4 and 16.4 at 13, and to 14.4 at 6 of order 8. ``float`` holds such a move, and is as loud
+order 8. Over 480 frames from the highest corner a band was met to come to 14.7 at 11 bands of order
+4 and 16.7 at 13, and to 14.5 at 6 of order 8. ``float`` holds such a move, and is as loud
 (CAT-CROSSOVER-037).
 <<<
 
@@ -831,8 +833,8 @@ From ten bands at order 8 the sum can pass 16.0, and is held there: ten at 4.8 H
 order, two at 1 kHz coming to 3.36 times the input's peak at order 4 and 4.26 at order 8.
 <<<
 RATIONALE: >>>
-CAT-CROSSOVER-045's peaks, in a format that ends. The search over corners met 15.75 at nine bands of
-order 8, and at order 4 no more than 15.40, at 16 bands.
+CAT-CROSSOVER-045's peaks, in a format that ends. The search over corners met 15.91 at nine bands of
+order 8, and at order 4 no more than 15.45, at 16 bands.
 <<<
 
 [REQUIREMENT]

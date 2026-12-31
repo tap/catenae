@@ -3,7 +3,7 @@
 // A crossover of order 0, which is no filter.
 // @relation(CAT-CROSSOVER-DESIGN-016, scope=line)
 // Expect: catenae: a crossover's order is 1 to 16
-// Never: the library has no other yet
+// Never: a crossover in Q4|no matching function
 
 #include <cstddef>
 
@@ -16,6 +16,10 @@ namespace cf {
 #else
     constexpr std::size_t k_order = 0;
 #endif
-    static_assert(sizeof(catenae::crossover<float, 2, 4, k_order>) > 0, "the type is formed");
+    using moving = catenae::crossover<float, 2, 4, k_order>;
+
+    inline auto make(const moving::spec_type& spec) {
+        return moving::from_spec(spec, 480);
+    }
 
 } // namespace cf

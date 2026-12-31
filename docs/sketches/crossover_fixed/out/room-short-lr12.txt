@@ -1,0 +1,20 @@
+  16 bands, band 15.944, band 8, holds to 1.0035; 27084 frames, the last 19633 of them all but a thousandth
+    {210829, 210830, 210831, 210832, 210833, 210834, 210835, 210836, 2135402368, 2135408768, 2135415168, 2135421568, 2135427968, 2135434368, 2135440768}
+    played at 0.999 of it, 1.00251: band to 15.984 of 1.0, 15.9439 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at 1.001 of it, 1.00452: band to 16.016 of 1.0, 15.9439 of the peak; held: states 0, joints 0, bands 1, sums 1
+    played at a peak of 1.00000: band to 15.944 of 1.0, 15.9439 of the peak; held: states 0, joints 0, bands 0, sums 1
+  16 bands, sum 20.738, the sum, holds to 0.7715; 27084 frames, the last 19835 of them all but a thousandth
+    {210829, 210830, 210831, 210832, 210833, 210834, 210835, 210836, 2135402368, 2135408768, 2135415168, 2135421568, 2135427968, 2135434368, 2135440768}
+    played at 0.999 of it, 0.77075: sum to 15.984 of 1.0, 20.7381 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.77230: sum to 16.016 of 1.0, 20.7381 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 20.738 of 1.0, 20.7381 of the peak; held: states 0, joints 0, bands 0, sums 2
+  16 bands, band 15.006, band 8, holds to 1.0662; 13812 frames, the last 9859 of them all but a thousandth
+    {421663, 421664, 421665, 421666, 421667, 421668, 421669, 421670, 2135402368, 2135408768, 2135415168, 2135421568, 2135427968, 2135434368, 2135440768}
+    played at 0.999 of it, 1.06517: band to 15.984 of 1.0, 15.0060 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at 1.001 of it, 1.06730: band to 16.016 of 1.0, 15.0060 of the peak; held: states 0, joints 0, bands 1, sums 1
+    played at a peak of 1.00000: band to 15.006 of 1.0, 15.0060 of the peak; held: states 0, joints 0, bands 0, sums 1
+  16 bands, sum 19.695, the sum, holds to 0.8124; 13812 frames, the last 9959 of them all but a thousandth
+    {421663, 421664, 421665, 421666, 421667, 421668, 421669, 421670, 2135402368, 2135408768, 2135415168, 2135421568, 2135427968, 2135434368, 2135440768}
+    played at 0.999 of it, 0.81159: sum to 15.984 of 1.0, 19.6946 of the peak; held: states 0, joints 0, bands 0, sums 0
+    played at 1.001 of it, 0.81322: sum to 16.016 of 1.0, 19.6946 of the peak; held: states 0, joints 0, bands 0, sums 1
+    played at a peak of 1.00000: sum to 19.695 of 1.0, 19.6946 of the peak; held: states 0, joints 0, bands 0, sums 2

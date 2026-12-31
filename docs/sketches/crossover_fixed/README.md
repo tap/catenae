@@ -34,6 +34,7 @@ numbers first and asks what is to be done.
 | `lin.py`, `peaks.py` | Those moves worked again in `double` over the words the kernel runs (numpy), with a list of goals beside them; the moves by turns, until they settle; what the frame of a step can come to at all; and the worst inputs played through `model.py`. |
 | `witness.py` | Four moves of seven and ten designs that pass where `climb.cpp`'s five do not, met by another search and worked again in `double`. |
 | `held.cpp` | Inputs searched for the largest state in the integers themselves, their limits on, as a design is set once and by turns. |
+| `room.cpp` | The input's peak that every count of bands holds, at rest, by a step and over a ramp: a longer search at rest than `rest.cpp`'s, the moves that `climb.cpp` ended on worked in `double`, and the worst input of each played through the integers a thousandth under that peak and over it. |
 | `floor.cpp` | The error, the sum's flatness, a quiet tone, constants, tails and rest, beside `long double`. |
 | `cost.cpp`, `CMakeLists.txt`, `cost.sh` | The stage's instructions, counted by `scripts/icount.py` beside the library's `float` rows. |
 | `mutants.py` | `model.py` with one thing changed at a time, to show that the comparison can fail. |
@@ -75,6 +76,25 @@ in `out/` and in `reading.md`, for the sixth.
   is not shown to hold: `witness` has moves of more designs that pass at fewer. A spacing of 3 frames was climbed for LR8 at 5 and 6 bands alone. `some not settled` says
   that a move tried, between low corners, was still settling after 8,192 frames.
 - **The joint** is what a section hands on, before its limit; **the state**, the larger of a section's two.
+- **The room of a shape** (`room-*`) is a limit over a figure: the input's peak that keeps a band and the sum within 16.0,
+  what a section hands on within 1,024 and a state within 2,880. For orders 12 and 16, at the counts a design of 512
+  bytes holds, 16 and 14. At rest the port comes first: an input within 0.86 of 1.0 at LR12 and 0.78 at LR16 was not
+  met to pass a band's at any count, nor one within 0.60 and 0.56 the sum's 16.0. Within 1.0 a band passes from 12
+  bands and 9, and the sum from 7 and 6; the kernel's first limit is a state's, for an input of 12.2 and 9.1.
+  The worst corners are in two crowds, one at the lowest and one high, which `rest.cpp` did not list: its largest band at
+  LR12 is 17.68 and this one's 18.50. So for LR4 and LR8 too: 9.95 and 14.73 at 16 bands (`room-lr4`, `room-lr8`). From a
+  thousandth under each peak to a thousandth over it the integers go from holding none of that kind to holding one.
+- **As a design is set** at those orders (`room-step-*`, `room-ramp-*`), one step from the top passes a port at every
+  count, for an input of 0.057 at two bands of LR12 and 0.043 of LR16, and within 1.0 a joint's limit from 5 bands and
+  4. Over 480 frames within 1.0 the kernel holds nothing, and a port holds to 4 bands of LR12 and 3 of LR16. Over 1,920
+  frames a band at 16 bands of LR12 still comes to 37.7, where 480 frames meet 436 (`room-long-*`). These are the largest
+  met and no bound, and over 1,920 frames they are short: the moves there are the ones climbed over 480. Another of 7
+  bands of LR12 brings band 4 to 16.20, past its port, where `room-long-lr12` has 13.33: from {2105968398, 2106096570,
+  2106146086, 2106579642, 2106627932, 2106747617} to {21083, 21084, 21085, 21087, 51643114, 51643688}, played by
+  `room moves` from a file of that one move. A climb works a joint and no band, and a few frames after the ramp, so at
+  480 frames too a band can be louder than its moves say: 12 bands of LR4 reach 16.26, 20 frames after the ramp, where
+  `ramp-lr4` has 15.9. From 0.4167 of the rate no step within 1.0 was met to pass a joint's limit (`climb-caps-lr12`,
+  `climb-caps-lr16`).
 - **The error over its own words** is what the integers lose, and **over the exact corners** what the words
   lose too, against the same tree in `long double` with the tangents of the same `float` corners.
 - `cost` is of this sketch's stage, called bare, against the library's `float` row in a chain of one.

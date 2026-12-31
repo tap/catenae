@@ -13,11 +13,20 @@ and includes a header that does, itself or through another. The umbrella opens n
 is not held to it.
 
 A second tree's names are its workshop.toml's. There a file holds a transform where it includes a
-header of catenae's that is in the FFT namespace, or one of its own that does, and it opens its own
-macro, <namespace_prefix>BEGIN_FFT_NAMESPACE, which spells CATENAE_FFT_NAMESPACE. Which of
-catenae's headers those are is read from the catenae this script is in, by the rule above. A file
-that includes catenae/catenae.h is not held to it by that: the umbrella is everything, and says
-nothing of what a file uses.
+header of catenae's through which fft.h is included, or one of its own that does, and it opens its
+own macro, <namespace_prefix>BEGIN_FFT_NAMESPACE, which spells CATENAE_FFT_NAMESPACE. Which of
+catenae's headers those are is read from the catenae this script is in: the headers of its FFT
+namespace by the rule above, and the umbrella, catenae/catenae.h, which includes them all. So a
+file of a second tree that includes the umbrella is held to the rule whatever it uses of it; one
+that holds no transform includes the headers it uses.
+
+What is read is the macros and the includes, in a file's text. Which declarations stand between
+the two FFT macros is not read: a file that opens the second namespace around one function and
+keeps a class that holds a transform beside it passes. And a namespace opened by hand is not
+read: a file that writes `namespace x {` where the tree's macro would stand is not taken to open
+the tree's namespace, so it is held to nothing, and one that writes `inline namespace
+CATENAE_FFT_NAMESPACE {` behind the tree's first macro is refused, since its own second macro is
+not there.
 """
 import argparse
 import pathlib
@@ -36,10 +45,9 @@ def library(root: pathlib.Path) -> dict[str, str]:
             for p in common.source_files(root, dirs=common.LIBRARY_DIRS)}
 
 
-def holders(texts: dict[str, str], prefix: str, seeds: set[str]) -> set[str]:
+def reached(texts: dict[str, str], seeds: set[str]) -> set[str]:
     """Each of `seeds`, a path of the tree or a header another tree is included by, and every file
-    that opens the namespace of `prefix` and includes one, itself or through another file."""
-    opens = re.compile(rf"^{re.escape(prefix)}BEGIN_NAMESPACE\b", re.MULTILINE)
+    that includes one, itself or through another file, whatever namespace it opens."""
 
     def named(rel: str, include: str) -> str:
         """What an include names: another tree's header, a public header, or one beside the includer."""
@@ -56,7 +64,14 @@ def holders(texts: dict[str, str], prefix: str, seeds: set[str]) -> set[str]:
             if rel not in reach and any(named(rel, i) in reach for i in INCLUDE.findall(text)):
                 reach.add(rel)
                 grew = True
-    return {rel for rel in reach if rel in seeds or opens.search(texts[rel])}
+    return reach
+
+
+def holders(texts: dict[str, str], prefix: str, seeds: set[str]) -> set[str]:
+    """Each of `seeds`, and every file that opens the namespace of `prefix` and includes one, itself
+    or through another file."""
+    opens = re.compile(rf"^{re.escape(prefix)}BEGIN_NAMESPACE\b", re.MULTILINE)
+    return {rel for rel in reached(texts, seeds) if rel in seeds or opens.search(texts[rel])}
 
 
 def main() -> int:
@@ -72,7 +87,9 @@ def main() -> int:
             return common.report([f"{SEED}: missing"], "")
         held = holders(texts, prefix, {SEED})
     else:
-        theirs = {rel.removeprefix("include/") for rel in holders(library(common.REPO), catenae.namespace_prefix, {SEED})
+        # catenae's headers through which fft.h is included, by the path a file includes each by:
+        # those of its FFT namespace, and the umbrella, which opens no namespace and includes them.
+        theirs = {rel.removeprefix("include/") for rel in reached(library(common.REPO), {SEED})
                   if rel.startswith("include/")}
         held = holders(texts, prefix, theirs) - theirs
     macro = f"{prefix}BEGIN_FFT_NAMESPACE"

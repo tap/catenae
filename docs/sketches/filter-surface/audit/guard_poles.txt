@@ -1,0 +1,3 @@
+20000 rows made in double; in float 20000 kept and 0 refused
+of those kept, the float design is from the double one by over 0.5 dB in 2728, over 1.593 dB in 921, over 3 dB in 314
+the largest: kind 0, poles at tangents 1.08e-08 and 15.6 (corner 0.000411): 14.74 dB at f 0; nominal float 2.52277e+08, double 4.62336e+07; exact tail float 44431448264, double 65570367593

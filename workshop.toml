@@ -1,7 +1,7 @@
 # Copyright 2026 Timothy Place
 #
 # What catenae's workshop reads of this tree: the names its source checks are written in. A
-# second tree, a library written on catenae, holds a file of its own at its root and is checked
+# second tree, a library built on catenae, holds a file of its own at its root and is checked
 # by the same scripts (docs/design/breakout.md, E16). The workshop is catenae's, promised to no
 # one.
 

@@ -348,7 +348,7 @@ class Icount(Tree):
 
 
 class SecondTree(Tree):
-    """A library written on catenae: its names are its workshop.toml's, and each source check
+    """A library built on catenae: its names are its workshop.toml's, and each source check
     reads them."""
 
     FILE = """

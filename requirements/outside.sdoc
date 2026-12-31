@@ -8,12 +8,12 @@ IMPORT_FROM_FILE: catenae.sgra
 
 [TEXT]
 STATEMENT: >>>
-What catenae's build offers a library written on it (``docs/contracts/outside.md``, its functions
+What catenae's build offers a library built on it (``docs/contracts/outside.md``, its functions
 in ``cmake/catenae_testing.cmake``): a test image built as catenae's battery is, compile-fail
 cases and link cases in the calling project's own directories. The offer is public and
 provisional, outside the freeze of the public surface; each promise is proved by
-``tests/consumer/``, a project that consumes catenae as an outside library would, which CTest
-configures, builds and tests.
+``tests/consumer/``, a project that consumes catenae as a library built on it would, which
+CTest configures, builds and tests.
 <<<
 
 [REQUIREMENT]
@@ -31,7 +31,7 @@ bare-metal leg the image run under the emulator with catenae's ``main`` and its 
 judged.
 <<<
 RATIONALE: >>>
-A library written on catenae runs the generic tests every stage runs, on every leg catenae runs
+A library built on catenae runs the generic tests every stage runs, on every leg catenae runs
 on, without copying how catenae's battery is made.
 <<<
 
@@ -99,7 +99,7 @@ UID: CAT-OUTSIDE-005
 TITLE: A stage of another library in a band
 KIND: Promise
 WHEN: >>>
-A stage of a library written on catenae, which opts in by ``is_stage`` alone, is given to
+A stage of a library built on catenae, which opts in by ``is_stage`` alone, is given to
 ``multiband_of()``, ``multiband`` or ``each_band`` as one band's stage, beside catenae's own.
 <<<
 THEN: >>>

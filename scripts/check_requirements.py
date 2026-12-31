@@ -28,7 +28,7 @@ whose requirement belongs in a document. --trace writes the trace as a Markdown 
 --gtest-filter prints the GoogleTest filter that runs the tests with markers, whose report
 StrictDoc joins to the requirements (scripts/build_site.sh).
 
-The prefix, CAT for catenae, is the tree's workshop.toml's. A library written on catenae has a
+The prefix, CAT for catenae, is the tree's workshop.toml's. A library built on catenae has a
 prefix of its own, and its tests may cite catenae's requirements too (a test through the generic
 harness cites the stage contract's): its file lists each other prefix with the checkout whose
 documents declare it, and --checkout names another. A requirement of another checkout must be

@@ -3,7 +3,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-// What a library written on catenae does where its code answers by a transform: it declares it in
+// What a library built on catenae does where its code answers by a transform: it declares it in
 // a second inline namespace, named for catenae's FFT back ends, so that code built for one choice
 // of back ends does not link into an image built for another.
 

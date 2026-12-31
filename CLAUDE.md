@@ -1604,6 +1604,13 @@ Its ninth part is a record, and with it CQ is done: the bank and the meter were 
 2026-12-31 are not built in it (the design's MB86). They stay in `float` and `double`, their messages saying to
 convert, which on a core with an FPU costs about a tenth of a bank in Q4.27. The ramp of order 10, 2.76 times its
 rest on the host and with no row, stays as it is (MB87).
+**The companion libraries** (D77, the maintainer's choices of 2026-12-31). *A library built on
+catenae* is anyone's; a *companion library* is one the maintainer keeps beside it, one subject to
+each: catedyn, cat-af, catinuum and cateq (`tap/Cateq`, lowercase in prose). The guide's About page
+lists them, the glossary has both words, and `docs/design/breakout.md`'s rule 7 is worded *catenae
+needs no library built on it*. Equalizers are cateq's, the graphic one that D76 deferred with them,
+and no code of catenae's moved. Earlier text in this file, `PLAN.md`'s dated rows and the records
+keep the words they were written in; new text uses these.
 **What a library built on catenae meets** (the maintainer's choices of 2026-12-31), three things.
 Each call that a type of a caller's can send through argument-dependent lookup is qualified, in the
 headers, the test support and the C ABI's definitions, `operator|` alone found by lookup on purpose

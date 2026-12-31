@@ -4,7 +4,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-// What a library written on catenae needs and finds public to keep a line: the backing's contract
+// What a library built on catenae needs and finds public to keep a line: the backing's contract
 // through catenae/stage.h, and `catenae::line`, the read's numbers, the ends a time is held to and
 // the weights through catenae/line.h; nothing of catenae::detail. While it runs each frame is
 // written and then read; while it is frozen the line holds what it held, `write` stays where it

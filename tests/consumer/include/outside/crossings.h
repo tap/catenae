@@ -3,7 +3,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-// What an analyzer written on catenae needs and finds public: the analyzer contract through
+// What an analyzer built on catenae needs and finds public: the analyzer contract through
 // catenae/analyzer_traits.h, and a tap that puts it in a chain. It rests by its own reset, so that
 // the generic tests' garbage has something to spoil.
 

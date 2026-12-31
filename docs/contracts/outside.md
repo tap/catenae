@@ -1,9 +1,9 @@
-# A library written on catenae {#outside_contract}
+# A library built on catenae {#outside_contract}
 
 <!-- Copyright 2026 Timothy Place -->
 
-A library of stages of its own, outside catenae, meets the same contracts catenae's stages do
-and is built and tested as catenae's are. What it is offered here is **public and
+A library built on catenae, anyone's, with stages of its own, meets the same contracts
+catenae's stages do and is built and tested as catenae's are. What it is offered here is **public and
 provisional**: it may change in any release, and C9's freeze of the public surface does not
 cover it. What is not provisional is the two words, the level's and the FFT back ends', which
 are part of the namespace's contract (@reqref{CAT-ABI-003}, @reqref{CAT-ABI-004}).
@@ -12,7 +12,7 @@ are part of the namespace's contract (@reqref{CAT-ABI-003}, @reqref{CAT-ABI-004}
 
 catenae's check level, `boundary` or `audit`, is spelled into its inline namespace, so that an
 object built at one level does not link into an image built at the other
-(@reqref{CAT-ABI-001}). A function of an outside library that takes and returns no type of
+(@reqref{CAT-ABI-001}). A function of such a library that takes and returns no type of
 catenae's carries no word of catenae's in its name, so it would link across levels silently.
 The word is `CATENAE_CHECKS_NAMESPACE`, from `catenae/namespace.h`; the library opens an inline
 namespace of its own with it, under a macro of its own (catenae's `CATENAE_BEGIN_NAMESPACE` is
@@ -41,8 +41,8 @@ if constexpr (CATENAE_CHECKS == CATENAE_CHECKS_AUDIT) {
 
 catenae's transforms, and its classes that hold one, are in a second inline namespace named for
 the FFT back ends of float, double, q15 and q31 (`fft_own_own_own_own`), so that code built for
-one choice does not link against a core built for another (@reqref{CAT-ABI-002}). What of an
-outside library holds a transform, or answers by one, as a function returning the scratch a back
+one choice does not link against a core built for another (@reqref{CAT-ABI-002}). What of such
+a library holds a transform, or answers by one, as a function returning the scratch a back
 end asks for does, carries no word of catenae's unless it takes a type of catenae's. The word is
 `CATENAE_FFT_NAMESPACE`; the library opens a second inline namespace with it, inside its own,
 under a macro of its own (catenae's `CATENAE_BEGIN_FFT_NAMESPACE` is catenae's alone):
@@ -136,7 +136,7 @@ under its own names; the trap and the harness are catenae's, built once.
 
 ## The proof
 
-catenae's battery builds such a library as one outside it would be (`tests/consumer/`): a
+catenae's battery builds such a library, as anyone's would be built (`tests/consumer/`): a
 project of its own, `outside`, with four stages in a namespace opened by the level's word, the
 second a scrub over catenae's `line` that reads back through its own frames, the third with a key
 and a control, the fourth a recursion that checks at the audit level that its thread flushes

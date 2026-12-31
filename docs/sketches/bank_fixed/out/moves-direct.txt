@@ -1,0 +1,35 @@
+read by the edges, the difference equation, a step, once, centres to 0.4167 of the rate, Q 0.35 to 20, 400 tries and three climbs a node
+1 section , the largest port : 1350 1394 1350; 1394 from 0.4116 at Q 0.53 to 0.0004167 at Q 18.9, 589 frames on
+2 sections, the largest joint: 4563 4563 4562; 4563 from 0.4147 at Q 0.772 to 0.0004167 at Q 0.35, 1283 frames on
+2 sections, the largest port : 2549 2549 2526; 2549 from 0.3778 at Q 0.923 to 0.0004167 at Q 0.35, 383 frames on
+3 sections, the largest joint: 6924 6943 6924; 6943 from 0.3714 at Q 0.514 to 0.0004167 at Q 0.35, 1432 frames on
+3 sections, the largest port : 3760 3800 3800; 3800 from 0.3484 at Q 0.576 to 0.0004167 at Q 0.35, 375 frames on
+4 sections, the largest joint: 8466 9642 9474; 9642 from 0.3241 at Q 0.675 to 0.0004167 at Q 0.35, 1327 frames on
+4 sections, the largest port : 4920 5563 5563; 5563 from 0.3898 at Q 0.51 to 0.0004167 at Q 0.35, 411 frames on
+
+read by the edges, the difference equation, a step, once, centres to 0.4167 of the rate, Q 4.32 to 4.32, 400 tries and three climbs a node
+1 section , the largest port : 865 865 865; 865 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 556 frames on
+2 sections, the largest joint: 1502 1502 1502; 1502 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 616 frames on
+2 sections, the largest port : 1143 1143 1143; 1143 from 0.4164 at Q 4.32 to 0.0004167 at Q 4.32, 557 frames on
+3 sections, the largest joint: 1843 1843 1843; 1843 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 653 frames on
+3 sections, the largest port : 1460 1460 1460; 1460 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1699 frames on
+4 sections, the largest joint: 2043 2043 2043; 2043 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 660 frames on
+4 sections, the largest port : 1681 1681 1681; 1681 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1679 frames on
+
+read by the centre, the difference equation, a step, once, centres to 0.4167 of the rate, Q 0.35 to 20, 400 tries and three climbs a node
+1 section , the largest port : 1106 1151 913.5; 1151 from 0.4167 at Q 0.35 to 0.0004167 at Q 11, 582 frames on
+2 sections, the largest joint: 1899 1900 2642; 2642 from 0.4167 at Q 0.35 to 0.0004167 at Q 0.35, 1283 frames on
+2 sections, the largest port : 1363 1064 1448; 1448 from 0.4167 at Q 0.35 to 0.0004167 at Q 0.368, 396 frames on
+3 sections, the largest joint: 2889 3601 2900; 3601 from 0.4167 at Q 0.436 to 0.0004167 at Q 0.35, 1416 frames on
+3 sections, the largest port : 1994 1612 1784; 1994 from 0.4167 at Q 0.433 to 0.0004167 at Q 0.35, 375 frames on
+4 sections, the largest joint: 3763 3779 4779; 4779 from 0.4125 at Q 0.432 to 0.0004167 at Q 0.35, 1327 frames on
+4 sections, the largest port : 2251 2260 2612; 2612 from 0.4167 at Q 0.508 to 0.0004167 at Q 0.35, 406 frames on
+
+read by the centre, the difference equation, a step, once, centres to 0.4167 of the rate, Q 4.32 to 4.32, 400 tries and three climbs a node
+1 section , the largest port : 801.4 801.4 801.4; 801.4 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 562 frames on
+2 sections, the largest joint: 1275 1275 1274; 1275 from 0.4159 at Q 4.32 to 0.0004167 at Q 4.32, 616 frames on
+2 sections, the largest port : 962.4 963.6 962.9; 963.6 from 0.4164 at Q 4.32 to 0.0004167 at Q 4.32, 1699 frames on
+3 sections, the largest joint: 1612 1615 1615; 1615 from 0.4071 at Q 4.32 to 0.0004167 at Q 4.32, 653 frames on
+3 sections, the largest port : 1184 1184 1184; 1184 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1698 frames on
+4 sections, the largest joint: 1780 1780 1780; 1780 from 0.4164 at Q 4.32 to 0.0004167 at Q 4.32, 668 frames on
+4 sections, the largest port : 1322 1322 1322; 1322 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1698 frames on

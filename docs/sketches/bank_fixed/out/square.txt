@@ -1,0 +1,6 @@
+A square wave of 1 kHz and peak 1.0 in the third-octave at 1 kHz, 48 kHz: the band's largest magnitude, dB of 1.0, and how many of 48,000 samples stand at the port's end
+sections    exact |      q31   at end |    Q4.27   at end
+       1    +2.10 |    +0.00    20000 |    +2.10        0
+       2    +2.10 |    +0.00    20000 |    +2.10        0
+       3    +2.09 |    +0.00    20000 |    +2.09        0
+       4    +2.09 |    +0.00    20000 |    +2.09        0

@@ -1,0 +1,495 @@
+== host
+10_1_convert_meter_q4_27: 16260545 insns, checksum 5f58601e29ed9e78
+10_1_convert_steps_q4_27: 30584729 insns, checksum 3b0dda65a2ce6deb
+10_1_direct_meter_q4_27: 36233953 insns, checksum 5f7941f49faacca6
+10_1_direct_steps_q4_27: 25626084 insns, checksum 0784ff5ce645a9c6
+10_1_meter_f32: 16431552 insns, checksum 16e60f0c97e9f280
+10_1_meter_q4_27: 102521516 insns, checksum 023c54865e1d60c8
+10_1_ramp_f32: 36819032 insns, checksum 8a133187d15f37e3
+10_1_ramp_q4_27: 130894601 insns, checksum 358446540124ac95
+10_1_rest_f32: 15315032 insns, checksum e4a4c11883666288
+10_1_rest_q4_27: 86550532 insns, checksum 96757590cc072f56
+10_1_steps_f32: 15059031 insns, checksum e4a4c11883666288
+10_1_steps_q4_27: 85400252 insns, checksum 96757590cc072f56
+10_3_convert_meter_q4_27: 36979284 insns, checksum d793b55d9328001a
+10_3_convert_steps_q4_27: 53144632 insns, checksum e665db00b7fee294
+10_3_direct_meter_q4_27: 89453250 insns, checksum 9c85553f00ac08b1
+10_3_direct_steps_q4_27: 73498647 insns, checksum 263833d1a4932db1
+10_3_meter_f32: 37135953 insns, checksum b5d64252620d8591
+10_3_meter_q4_27: 262257858 insns, checksum 464dbf1dffebe177
+10_3_ramp_f32: 103439033 insns, checksum 460b682b73958470
+10_3_ramp_q4_27: 395502483 insns, checksum bb3d565946f734dd
+10_3_rest_f32: 38076034 insns, checksum 2f1f9b852798e131
+10_3_rest_q4_27: 256198544 insns, checksum 074addf61a7db029
+10_3_steps_f32: 37672031 insns, checksum 2f1f9b852798e131
+10_3_steps_q4_27: 254969544 insns, checksum 074addf61a7db029
+31_1_convert_meter_q4_27: 50867188 insns, checksum 88c2699e01e4126a
+31_1_convert_steps_q4_27: 93213866 insns, checksum 804111c23b4cf1a6
+31_1_direct_meter_q4_27: 99044717 insns, checksum 08a352db2fd91d9d
+31_1_direct_steps_q4_27: 78147080 insns, checksum 2b90742fbb663671
+31_1_meter_f32: 51030130 insns, checksum 6bc85a4d77a6be08
+31_1_meter_q4_27: 284838598 insns, checksum 3e83705e12ef60e3
+31_1_ramp_f32: 113532030 insns, checksum 94dc22dbc6eade4b
+31_1_ramp_q4_27: 404304907 insns, checksum 057b7da4f473e8ba
+31_1_rest_f32: 45421032 insns, checksum c1151ef09d11f936
+31_1_rest_q4_27: 267214478 insns, checksum 11f8c286e14e052f
+31_1_steps_f32: 45005031 insns, checksum c1151ef09d11f936
+31_1_steps_q4_27: 263459228 insns, checksum 11f8c286e14e052f
+31_3_convert_meter_q15: 111072319 insns, checksum 3c7eeaa2b5113c0b
+31_3_convert_meter_q31: 111023252 insns, checksum 202b3957d338fc19
+31_3_convert_meter_q4_27: 111023252 insns, checksum cad79bfed2f7e6a2
+31_3_convert_steps_q15: 177514896 insns, checksum a957f4a7fc743420
+31_3_convert_steps_q31: 164212475 insns, checksum 216e9408a33c5487
+31_3_convert_steps_q4_27: 163188659 insns, checksum 4b539e410c1131f8
+31_3_direct_meter_q4_27: 259750270 insns, checksum 6f89b219072d68fd
+31_3_direct_steps_q4_27: 226546142 insns, checksum b20951902a4f96da
+31_3_meter_f32: 113365592 insns, checksum 3b70fff3737dac02
+31_3_meter_q15: 811603250 insns, checksum 880a79d47cce81e7
+31_3_meter_q31: 811603226 insns, checksum 41133f11fdd4e938
+31_3_meter_q4_27: 811603226 insns, checksum 59ed5b2179d061e1
+31_3_own_meter_q15: 438618688 insns, checksum 38c09d2bc82887cf
+31_3_ramp_f32: 316813031 insns, checksum c7201f2a5017a010
+31_3_ramp_q15: 827456919 insns, checksum 297e86fa81831a6d
+31_3_ramp_q31: 1224491351 insns, checksum 9514aeac73e1896e
+31_3_ramp_q4_27: 1224491243 insns, checksum 5ccf5a5a93e19284
+31_3_rest_f32: 116324033 insns, checksum ed3f26577adf14e9
+31_3_rest_q15: 412806185 insns, checksum e30d2c6284912d91
+31_3_rest_q31: 792834532 insns, checksum 8db68e26dd816ab0
+31_3_rest_q4_27: 792834424 insns, checksum fc5dbae70a1353fb
+31_3_rounded_meter_q4_27: 809653370 insns, checksum ba40440b6f98cb36
+31_3_steps_f32: 115100031 insns, checksum ed3f26577adf14e9
+31_3_steps_q15: 399067533 insns, checksum e30d2c6284912d91
+31_3_steps_q31: 789106532 insns, checksum 8db68e26dd816ab0
+31_3_steps_q4_27: 789106424 insns, checksum fc5dbae70a1353fb
+host, instructions a frame, and times the float row of the same shape: `convert` is the library's float between converts, `direct` the other form, `rounded` a level not carried, `own` q15's kernel
+                         float             Q4.27               q31               q15
+  10_1_convert_meter               254.1 x  0.99
+  10_1_convert_steps               477.9 x  2.03
+   10_1_direct_meter               566.2 x  2.21
+   10_1_direct_steps               400.4 x  1.70
+          10_1_meter     256.7    1601.9 x  6.24
+           10_1_ramp     575.3    2045.2 x  3.56
+           10_1_rest     239.3    1352.4 x  5.65
+          10_1_steps     235.3    1334.4 x  5.67
+  10_3_convert_meter               577.8 x  1.00
+  10_3_convert_steps               830.4 x  1.41
+   10_3_direct_meter              1397.7 x  2.41
+   10_3_direct_steps              1148.4 x  1.95
+          10_3_meter     580.2    4097.8 x  7.06
+           10_3_ramp    1616.2    6179.7 x  3.82
+           10_3_rest     594.9    4003.1 x  6.73
+          10_3_steps     588.6    3983.9 x  6.77
+  31_1_convert_meter               794.8 x  1.00
+  31_1_convert_steps              1456.5 x  2.07
+   31_1_direct_meter              1547.6 x  1.94
+   31_1_direct_steps              1221.0 x  1.74
+          31_1_meter     797.3    4450.6 x  5.58
+           31_1_ramp    1773.9    6317.3 x  3.56
+           31_1_rest     709.7    4175.2 x  5.88
+          31_1_steps     703.2    4116.6 x  5.85
+  31_3_convert_meter              1734.7 x  0.98    1734.7 x  0.98    1735.5 x  0.98
+  31_3_convert_steps              2549.8 x  1.42    2565.8 x  1.43    2773.7 x  1.54
+   31_3_direct_meter              4058.6 x  2.29
+   31_3_direct_steps              3539.8 x  1.97
+          31_3_meter    1771.3   12681.3 x  7.16   12681.3 x  7.16   12681.3 x  7.16
+      31_3_own_meter                                                  6853.4 x  3.87
+           31_3_ramp    4950.2   19132.7 x  3.87   19132.7 x  3.87   12929.0 x  2.61
+           31_3_rest    1817.6   12388.0 x  6.82   12388.0 x  6.82    6450.1 x  3.55
+  31_3_rounded_meter             12650.8 x  7.14
+          31_3_steps    1798.4   12329.8 x  6.86   12329.8 x  6.86    6235.4 x  3.47
+== m4-softfp
+10_1_convert_meter_q4_27: 422052095 insns, checksum 5f58601e29ed9e78
+10_1_convert_steps_q4_27: 504985219 insns, checksum 3b0dda65a2ce6deb
+10_1_direct_meter_q4_27: 42438385 insns, checksum 5f7941f49faacca6
+10_1_direct_steps_q4_27: 20559350 insns, checksum 0784ff5ce645a9c6
+10_1_meter_f32: 422660661 insns, checksum 16e60f0c97e9f280
+10_1_meter_q4_27: 109112901 insns, checksum 023c54865e1d60c8
+10_1_ramp_f32: 707423281 insns, checksum 8a133187d15f37e3
+10_1_ramp_q4_27: 183387815 insns, checksum 358446540124ac95
+10_1_rest_f32: 310805242 insns, checksum e4a4c11883666288
+10_1_rest_q4_27: 97588040 insns, checksum 96757590cc072f56
+10_1_steps_f32: 310620533 insns, checksum e4a4c11883666288
+10_1_steps_q4_27: 97366040 insns, checksum 96757590cc072f56
+10_3_convert_meter_q4_27: 1021147189 insns, checksum d793b55d9328001a
+10_3_convert_steps_q4_27: 1108681172 insns, checksum e665db00b7fee294
+10_3_direct_meter_q4_27: 88572074 insns, checksum 9c85553f00ac08b1
+10_3_direct_steps_q4_27: 69161569 insns, checksum 263833d1a4932db1
+10_3_meter_f32: 1023028487 insns, checksum b5d64252620d8591
+10_3_meter_q4_27: 332727339 insns, checksum 464dbf1dffebe177
+10_3_ramp_f32: 2054129148 insns, checksum 460b682b73958470
+10_3_ramp_q4_27: 583444597 insns, checksum bb3d565946f734dd
+10_3_rest_f32: 912637328 insns, checksum 2f1f9b852798e131
+10_3_rest_q4_27: 321639018 insns, checksum 074addf61a7db029
+10_3_steps_f32: 912106183 insns, checksum 2f1f9b852798e131
+10_3_steps_q4_27: 320957018 insns, checksum 074addf61a7db029
+31_1_convert_meter_q4_27: 1299072255 insns, checksum 88c2699e01e4126a
+31_1_convert_steps_q4_27: 1566009296 insns, checksum 804111c23b4cf1a6
+31_1_direct_meter_q4_27: 105128755 insns, checksum 08a352db2fd91d9d
+31_1_direct_steps_q4_27: 62833502 insns, checksum 2b90742fbb663671
+31_1_meter_f32: 1294243903 insns, checksum 6bc85a4d77a6be08
+31_1_meter_q4_27: 337299156 insns, checksum 3e83705e12ef60e3
+31_1_ramp_f32: 2172608806 insns, checksum 94dc22dbc6eade4b
+31_1_ramp_q4_27: 567818525 insns, checksum 057b7da4f473e8ba
+31_1_rest_f32: 947568489 insns, checksum c1151ef09d11f936
+31_1_rest_q4_27: 301740590 insns, checksum 11f8c286e14e052f
+31_1_steps_f32: 947022281 insns, checksum c1151ef09d11f936
+31_1_steps_q4_27: 300878590 insns, checksum 11f8c286e14e052f
+31_3_convert_meter_q15: 3143933983 insns, checksum 3c7eeaa2b5113c0b
+31_3_convert_meter_q31: 3143874510 insns, checksum 202b3957d338fc19
+31_3_convert_meter_q4_27: 3143889311 insns, checksum cad79bfed2f7e6a2
+31_3_convert_steps_q15: 3472180497 insns, checksum a957f4a7fc743420
+31_3_convert_steps_q31: 3391870075 insns, checksum 216e9408a33c5487
+31_3_convert_steps_q4_27: 3430687068 insns, checksum 4b539e410c1131f8
+31_3_direct_meter_q4_27: 254441748 insns, checksum 6f89b219072d68fd
+31_3_direct_steps_q4_27: 213499420 insns, checksum b20951902a4f96da
+31_3_meter_f32: 3150931159 insns, checksum 3b70fff3737dac02
+31_3_meter_q15: 1030439168 insns, checksum 880a79d47cce81e7
+31_3_meter_q31: 1030439192 insns, checksum 41133f11fdd4e938
+31_3_meter_q4_27: 1030439192 insns, checksum 59ed5b2179d061e1
+31_3_own_meter_q15: 592228875 insns, checksum 38c09d2bc82887cf
+31_3_ramp_f32: 6362012784 insns, checksum c7201f2a5017a010
+31_3_ramp_q15: 1373294914 insns, checksum 297e86fa81831a6d
+31_3_ramp_q31: 1809404226 insns, checksum 9514aeac73e1896e
+31_3_ramp_q4_27: 1809404064 insns, checksum 5ccf5a5a93e19284
+31_3_rest_f32: 2807559529 insns, checksum ed3f26577adf14e9
+31_3_rest_q15: 553961738 insns, checksum e30d2c6284912d91
+31_3_rest_q31: 996115250 insns, checksum 8db68e26dd816ab0
+31_3_rest_q4_27: 996115165 insns, checksum fc5dbae70a1353fb
+31_3_rounded_meter_q4_27: 1022437038 insns, checksum ba40440b6f98cb36
+31_3_steps_f32: 2805952919 insns, checksum ed3f26577adf14e9
+31_3_steps_q15: 570725499 insns, checksum e30d2c6284912d91
+31_3_steps_q31: 994013250 insns, checksum 8db68e26dd816ab0
+31_3_steps_q4_27: 994013165 insns, checksum fc5dbae70a1353fb
+m4-softfp, instructions a frame, and times the float row of the same shape: `convert` is the library's float between converts, `direct` the other form, `rounded` a level not carried, `own` q15's kernel
+                         float             Q4.27               q31               q15
+  10_1_convert_meter              6594.6 x  1.00
+  10_1_convert_steps              7890.4 x  1.63
+   10_1_direct_meter               663.1 x  0.10
+   10_1_direct_steps               321.2 x  0.07
+          10_1_meter    6604.1    1704.9 x  0.26
+           10_1_ramp   11053.5    2865.4 x  0.26
+           10_1_rest    4856.3    1524.8 x  0.31
+          10_1_steps    4853.4    1521.3 x  0.31
+  10_3_convert_meter             15955.4 x  1.00
+  10_3_convert_steps             17323.1 x  1.22
+   10_3_direct_meter              1383.9 x  0.09
+   10_3_direct_steps              1080.6 x  0.08
+          10_3_meter   15984.8    5198.9 x  0.33
+           10_3_ramp   32095.8    9116.3 x  0.28
+           10_3_rest   14260.0    5025.6 x  0.35
+          10_3_steps   14251.7    5015.0 x  0.35
+  31_1_convert_meter             20298.0 x  1.00
+  31_1_convert_steps             24468.9 x  1.65
+   31_1_direct_meter              1642.6 x  0.08
+   31_1_direct_steps               981.8 x  0.07
+          31_1_meter   20222.6    5270.3 x  0.26
+           31_1_ramp   33947.0    8872.2 x  0.26
+           31_1_rest   14805.8    4714.7 x  0.32
+          31_1_steps   14797.2    4701.2 x  0.32
+  31_3_convert_meter             49123.3 x  1.00   49123.0 x  1.00   49124.0 x  1.00
+  31_3_convert_steps             53604.5 x  1.22   52998.0 x  1.21   54252.8 x  1.24
+   31_3_direct_meter              3975.7 x  0.08
+   31_3_direct_steps              3335.9 x  0.08
+          31_3_meter   49233.3   16100.6 x  0.33   16100.6 x  0.33   16100.6 x  0.33
+      31_3_own_meter                                                  9253.6 x  0.19
+           31_3_ramp   99406.4   28271.9 x  0.28   28271.9 x  0.28   21457.7 x  0.22
+           31_3_rest   43868.1   15564.3 x  0.35   15564.3 x  0.35    8655.7 x  0.20
+  31_3_rounded_meter             15975.6 x  0.32
+          31_3_steps   43843.0   15531.5 x  0.35   15531.5 x  0.35    8917.6 x  0.20
+== m4f
+10_1_convert_meter_q4_27: 10318663 insns, checksum 181644027c04fe33
+10_1_convert_steps_q4_27: 24054775 insns, checksum cc27ead9d61c39b3
+10_1_direct_meter_q4_27: 41789462 insns, checksum 5f7941f49faacca6
+10_1_direct_steps_q4_27: 21190759 insns, checksum 0784ff5ce645a9c6
+10_1_meter_f32: 9952000 insns, checksum 641a9162d09ac13d
+10_1_meter_q4_27: 111031847 insns, checksum 023c54865e1d60c8
+10_1_ramp_f32: 25435331 insns, checksum a80c46630623bab3
+10_1_ramp_q4_27: 185327828 insns, checksum 358446540124ac95
+10_1_rest_f32: 9969250 insns, checksum 166d1a40da4265a8
+10_1_rest_q4_27: 99510051 insns, checksum 96757590cc072f56
+10_1_steps_f32: 9756548 insns, checksum 166d1a40da4265a8
+10_1_steps_q4_27: 99286051 insns, checksum 96757590cc072f56
+10_3_convert_meter_q4_27: 20732616 insns, checksum 18eb1f1c1ab3623c
+10_3_convert_steps_q4_27: 34455448 insns, checksum 39652fbe322b9048
+10_3_direct_meter_q4_27: 93601713 insns, checksum 8e7313e222424eb3
+10_3_direct_steps_q4_27: 69122220 insns, checksum 87052934aef166ad
+10_3_meter_f32: 20355968 insns, checksum 0c1f124240c91848
+10_3_meter_q4_27: 330829757 insns, checksum 464dbf1dffebe177
+10_3_ramp_f32: 67973871 insns, checksum 176304f20b72d007
+10_3_ramp_q4_27: 581538608 insns, checksum bb3d565946f734dd
+10_3_rest_f32: 20627798 insns, checksum b1f4c6d5eaf1ef54
+10_3_rest_q4_27: 319720031 insns, checksum 074addf61a7db029
+10_3_steps_f32: 20158650 insns, checksum b1f4c6d5eaf1ef54
+10_3_steps_q4_27: 319038031 insns, checksum 074addf61a7db029
+31_1_convert_meter_q4_27: 29532317 insns, checksum 94ccbdde053e23a5
+31_1_convert_steps_q4_27: 72691336 insns, checksum e21dde06b57b8e2a
+31_1_direct_meter_q4_27: 101164338 insns, checksum 08a352db2fd91d9d
+31_1_direct_steps_q4_27: 64786929 insns, checksum 2b90742fbb663671
+31_1_meter_f32: 29158308 insns, checksum a31b070cbee8fa37
+31_1_meter_q4_27: 343251167 insns, checksum 3e83705e12ef60e3
+31_1_ramp_f32: 76475550 insns, checksum dc947d9354d6947a
+31_1_ramp_q4_27: 573832538 insns, checksum 057b7da4f473e8ba
+31_1_rest_f32: 29419557 insns, checksum 28ddac4c94ffccf9
+31_1_rest_q4_27: 307692601 insns, checksum 11f8c286e14e052f
+31_1_steps_f32: 28931344 insns, checksum 28ddac4c94ffccf9
+31_1_steps_q4_27: 306830601 insns, checksum 11f8c286e14e052f
+31_3_convert_meter_q15: 61809725 insns, checksum b3ca4189b5040db9
+31_3_convert_meter_q31: 61809805 insns, checksum e1a7d3c5a9e3e639
+31_3_convert_meter_q4_27: 61809805 insns, checksum 63237b86486c9aca
+31_3_convert_steps_q15: 127913859 insns, checksum a957f4a7fc743420
+31_3_convert_steps_q31: 105020866 insns, checksum 5b7c8d625fb6a1e2
+31_3_convert_steps_q4_27: 104940949 insns, checksum b5198f2971519e15
+31_3_direct_meter_q4_27: 260104916 insns, checksum 6f89b219072d68fd
+31_3_direct_steps_q4_27: 213371817 insns, checksum b20951902a4f96da
+31_3_meter_f32: 61496138 insns, checksum 4d8d04a6498ad6aa
+31_3_meter_q15: 1024488246 insns, checksum 880a79d47cce81e7
+31_3_meter_q31: 1024488270 insns, checksum 41133f11fdd4e938
+31_3_meter_q4_27: 1024488270 insns, checksum 59ed5b2179d061e1
+31_3_own_meter_q15: 590244886 insns, checksum 38c09d2bc82887cf
+31_3_ramp_f32: 209285260 insns, checksum ac7cd6867f3f2fda
+31_3_ramp_q15: 1381106925 insns, checksum 297e86fa81831a6d
+31_3_ramp_q31: 1803487237 insns, checksum 9514aeac73e1896e
+31_3_ramp_q4_27: 1803487075 insns, checksum 5ccf5a5a93e19284
+31_3_rest_f32: 62596346 insns, checksum 479e29c50f02cefd
+31_3_rest_q15: 553961749 insns, checksum e30d2c6284912d91
+31_3_rest_q31: 990164261 insns, checksum 8db68e26dd816ab0
+31_3_rest_q4_27: 990164178 insns, checksum fc5dbae70a1353fb
+31_3_rounded_meter_q4_27: 1016486116 insns, checksum ba40440b6f98cb36
+31_3_steps_f32: 61173733 insns, checksum 479e29c50f02cefd
+31_3_steps_q15: 570725510 insns, checksum e30d2c6284912d91
+31_3_steps_q31: 988062261 insns, checksum 8db68e26dd816ab0
+31_3_steps_q4_27: 988062178 insns, checksum fc5dbae70a1353fb
+m4f, instructions a frame, and times the float row of the same shape: `convert` is the library's float between converts, `direct` the other form, `rounded` a level not carried, `own` q15's kernel
+                         float             Q4.27               q31               q15
+  10_1_convert_meter               161.2 x  1.04
+  10_1_convert_steps               375.9 x  2.47
+   10_1_direct_meter               653.0 x  4.20
+   10_1_direct_steps               331.1 x  2.17
+          10_1_meter     155.5    1734.9 x 11.16
+           10_1_ramp     397.4    2895.7 x  7.29
+           10_1_rest     155.8    1554.8 x  9.98
+          10_1_steps     152.4    1551.3 x 10.18
+  10_3_convert_meter               323.9 x  1.02
+  10_3_convert_steps               538.4 x  1.71
+   10_3_direct_meter              1462.5 x  4.60
+   10_3_direct_steps              1080.0 x  3.43
+          10_3_meter     318.1    5169.2 x 16.25
+           10_3_ramp    1062.1    9086.5 x  8.56
+           10_3_rest     322.3    4995.6 x 15.50
+          10_3_steps     315.0    4985.0 x 15.83
+  31_1_convert_meter               461.4 x  1.01
+  31_1_convert_steps              1135.8 x  2.51
+   31_1_direct_meter              1580.7 x  3.47
+   31_1_direct_steps              1012.3 x  2.24
+          31_1_meter     455.6    5363.3 x 11.77
+           31_1_ramp    1194.9    8966.1 x  7.50
+           31_1_rest     459.7    4807.7 x 10.46
+          31_1_steps     452.1    4794.2 x 10.61
+  31_3_convert_meter               965.8 x  1.01     965.8 x  1.01     965.8 x  1.01
+  31_3_convert_steps              1639.7 x  1.72    1641.0 x  1.72    1998.7 x  2.09
+   31_3_direct_meter              4064.1 x  4.23
+   31_3_direct_steps              3333.9 x  3.49
+          31_3_meter     960.9   16007.6 x 16.66   16007.6 x 16.66   16007.6 x 16.66
+      31_3_own_meter                                                  9222.6 x  9.60
+           31_3_ramp    3270.1   28179.5 x  8.62   28179.5 x  8.62   21579.8 x  6.60
+           31_3_rest     978.1   15471.3 x 15.82   15471.3 x 15.82    8655.7 x  8.85
+  31_3_rounded_meter             15882.6 x 16.53
+          31_3_steps     955.8   15438.5 x 16.15   15438.5 x 16.15    8917.6 x  9.33
+== m33
+10_1_convert_meter_q4_27: 10318801 insns, checksum 181644027c04fe33
+10_1_convert_steps_q4_27: 24054780 insns, checksum cc27ead9d61c39b3
+10_1_direct_meter_q4_27: 41820495 insns, checksum 5f7941f49faacca6
+10_1_direct_steps_q4_27: 21851814 insns, checksum 0784ff5ce645a9c6
+10_1_meter_f32: 9959138 insns, checksum 641a9162d09ac13d
+10_1_meter_q4_27: 110390885 insns, checksum 023c54865e1d60c8
+10_1_ramp_f32: 24193366 insns, checksum a80c46630623bab3
+10_1_ramp_q4_27: 186798865 insns, checksum 358446540124ac95
+10_1_rest_f32: 9966254 insns, checksum 166d1a40da4265a8
+10_1_rest_q4_27: 98870056 insns, checksum 96757590cc072f56
+10_1_steps_f32: 9755553 insns, checksum 166d1a40da4265a8
+10_1_steps_q4_27: 98655056 insns, checksum 96757590cc072f56
+10_3_convert_meter_q4_27: 20732621 insns, checksum 18eb1f1c1ab3623c
+10_3_convert_steps_q4_27: 34455453 insns, checksum 39652fbe322b9048
+10_3_direct_meter_q4_27: 89152746 insns, checksum 8e7313e222424eb3
+10_3_direct_steps_q4_27: 68482243 insns, checksum 87052934aef166ad
+10_3_meter_f32: 20362005 insns, checksum 0c1f124240c91848
+10_3_meter_q4_27: 330210103 insns, checksum 464dbf1dffebe177
+10_3_ramp_f32: 67921907 insns, checksum 176304f20b72d007
+10_3_ramp_q4_27: 594342613 insns, checksum bb3d565946f734dd
+10_3_rest_f32: 20626803 insns, checksum b1f4c6d5eaf1ef54
+10_3_rest_q4_27: 319709068 insns, checksum 074addf61a7db029
+10_3_steps_f32: 20157655 insns, checksum b1f4c6d5eaf1ef54
+10_3_steps_q4_27: 317118068 insns, checksum 074addf61a7db029
+31_1_convert_meter_q4_27: 29533285 insns, checksum 94ccbdde053e23a5
+31_1_convert_steps_q4_27: 72691341 insns, checksum e21dde06b57b8e2a
+31_1_direct_meter_q4_27: 98645926 insns, checksum 08a352db2fd91d9d
+31_1_direct_steps_q4_27: 66833985 insns, checksum 2b90742fbb663671
+31_1_meter_f32: 29166377 insns, checksum a31b070cbee8fa37
+31_1_meter_q4_27: 341266172 insns, checksum 3e83705e12ef60e3
+31_1_ramp_f32: 72505555 insns, checksum dc947d9354d6947a
+31_1_ramp_q4_27: 578365575 insns, checksum 057b7da4f473e8ba
+31_1_rest_f32: 29418562 insns, checksum 28ddac4c94ffccf9
+31_1_rest_q4_27: 305709606 insns, checksum 11f8c286e14e052f
+31_1_steps_f32: 28930349 insns, checksum 28ddac4c94ffccf9
+31_1_steps_q4_27: 304876606 insns, checksum 11f8c286e14e052f
+31_3_convert_meter_q15: 61810661 insns, checksum b3ca4189b5040db9
+31_3_convert_meter_q31: 61810741 insns, checksum e1a7d3c5a9e3e639
+31_3_convert_meter_q4_27: 61810741 insns, checksum 63237b86486c9aca
+31_3_convert_steps_q15: 127913864 insns, checksum a957f4a7fc743420
+31_3_convert_steps_q31: 105020871 insns, checksum 5b7c8d625fb6a1e2
+31_3_convert_steps_q4_27: 104940954 insns, checksum b5198f2971519e15
+31_3_direct_meter_q4_27: 263080015 insns, checksum 6f89b219072d68fd
+31_3_direct_steps_q4_27: 211387870 insns, checksum b20951902a4f96da
+31_3_meter_f32: 61504207 insns, checksum 4d8d04a6498ad6aa
+31_3_meter_q15: 1024521395 insns, checksum 880a79d47cce81e7
+31_3_meter_q31: 1022537419 insns, checksum 41133f11fdd4e938
+31_3_meter_q4_27: 1022537419 insns, checksum 59ed5b2179d061e1
+31_3_own_meter_q15: 590241757 insns, checksum 38c09d2bc82887cf
+31_3_ramp_f32: 209128265 insns, checksum ac7cd6867f3f2fda
+31_3_ramp_q15: 1392064626 insns, checksum 297e86fa81831a6d
+31_3_ramp_q31: 1842888242 insns, checksum 9514aeac73e1896e
+31_3_ramp_q4_27: 1842888080 insns, checksum 5ccf5a5a93e19284
+31_3_rest_f32: 62595382 insns, checksum 479e29c50f02cefd
+31_3_rest_q15: 549993754 insns, checksum e30d2c6284912d91
+31_3_rest_q31: 990164266 insns, checksum 8db68e26dd816ab0
+31_3_rest_q4_27: 990164215 insns, checksum fc5dbae70a1353fb
+31_3_rounded_meter_q4_27: 1018404034 insns, checksum ba40440b6f98cb36
+31_3_steps_f32: 61172770 insns, checksum 479e29c50f02cefd
+31_3_steps_q15: 567748678 insns, checksum e30d2c6284912d91
+31_3_steps_q31: 982110266 insns, checksum 8db68e26dd816ab0
+31_3_steps_q4_27: 982110215 insns, checksum fc5dbae70a1353fb
+m33, instructions a frame, and times the float row of the same shape: `convert` is the library's float between converts, `direct` the other form, `rounded` a level not carried, `own` q15's kernel
+                         float             Q4.27               q31               q15
+  10_1_convert_meter               161.2 x  1.04
+  10_1_convert_steps               375.9 x  2.47
+   10_1_direct_meter               653.4 x  4.20
+   10_1_direct_steps               341.4 x  2.24
+          10_1_meter     155.6    1724.9 x 11.08
+           10_1_ramp     378.0    2918.7 x  7.72
+           10_1_rest     155.7    1544.8 x  9.92
+          10_1_steps     152.4    1541.5 x 10.11
+  10_3_convert_meter               323.9 x  1.02
+  10_3_convert_steps               538.4 x  1.71
+   10_3_direct_meter              1393.0 x  4.38
+   10_3_direct_steps              1070.0 x  3.40
+          10_3_meter     318.2    5159.5 x 16.22
+           10_3_ramp    1061.3    9286.6 x  8.75
+           10_3_rest     322.3    4995.5 x 15.50
+          10_3_steps     315.0    4955.0 x 15.73
+  31_1_convert_meter               461.5 x  1.01
+  31_1_convert_steps              1135.8 x  2.51
+   31_1_direct_meter              1541.3 x  3.38
+   31_1_direct_steps              1044.3 x  2.31
+          31_1_meter     455.7    5332.3 x 11.70
+           31_1_ramp    1132.9    9037.0 x  7.98
+           31_1_rest     459.7    4776.7 x 10.39
+          31_1_steps     452.0    4763.7 x 10.54
+  31_3_convert_meter               965.8 x  1.00     965.8 x  1.00     965.8 x  1.00
+  31_3_convert_steps              1639.7 x  1.72    1641.0 x  1.72    1998.7 x  2.09
+   31_3_direct_meter              4110.6 x  4.28
+   31_3_direct_steps              3302.9 x  3.46
+          31_3_meter     961.0   15977.1 x 16.63   15977.1 x 16.63   16008.1 x 16.66
+      31_3_own_meter                                                  9222.5 x  9.60
+           31_3_ramp    3267.6   28795.1 x  8.81   28795.1 x  8.81   21751.0 x  6.66
+           31_3_rest     978.1   15471.3 x 15.82   15471.3 x 15.82    8593.7 x  8.79
+  31_3_rounded_meter             15912.6 x 16.56
+          31_3_steps     955.8   15345.5 x 16.05   15345.5 x 16.05    8871.1 x  9.28
+== m55
+10_1_convert_meter_q4_27: 9375079 insns, checksum 181644027c04fe33
+10_1_convert_steps_q4_27: 24442815 insns, checksum cc27ead9d61c39b3
+10_1_direct_meter_q4_27: 42478235 insns, checksum 5f7941f49faacca6
+10_1_direct_steps_q4_27: 20560993 insns, checksum 0784ff5ce645a9c6
+10_1_meter_f32: 9311293 insns, checksum 641a9162d09ac13d
+10_1_meter_q4_27: 120117881 insns, checksum 023c54865e1d60c8
+10_1_ramp_f32: 24241390 insns, checksum a80c46630623bab3
+10_1_ramp_q4_27: 198958850 insns, checksum 358446540124ac95
+10_1_rest_f32: 9311278 insns, checksum 166d1a40da4265a8
+10_1_rest_q4_27: 105928041 insns, checksum 96757590cc072f56
+10_1_steps_f32: 9100556 insns, checksum 166d1a40da4265a8
+10_1_steps_q4_27: 105639041 insns, checksum 96757590cc072f56
+10_3_convert_meter_q4_27: 19812239 insns, checksum 18eb1f1c1ab3623c
+10_3_convert_steps_q4_27: 34819703 insns, checksum 39652fbe322b9048
+10_3_direct_meter_q4_27: 96356833 insns, checksum 8e7313e222424eb3
+10_3_direct_steps_q4_27: 69796853 insns, checksum 87052934aef166ad
+10_3_meter_f32: 19725827 insns, checksum 0c1f124240c91848
+10_3_meter_q4_27: 356345560 insns, checksum 464dbf1dffebe177
+10_3_ramp_f32: 74189912 insns, checksum 176304f20b72d007
+10_3_ramp_q4_27: 629976617 insns, checksum bb3d565946f734dd
+10_3_rest_f32: 20012808 insns, checksum b1f4c6d5eaf1ef54
+10_3_rest_q4_27: 346565072 insns, checksum 074addf61a7db029
+10_3_steps_f32: 19512658 insns, checksum b1f4c6d5eaf1ef54
+10_3_steps_q4_27: 348434072 insns, checksum 074addf61a7db029
+31_1_convert_meter_q4_27: 31353876 insns, checksum 94ccbdde053e23a5
+31_1_convert_steps_q4_27: 74025450 insns, checksum e21dde06b57b8e2a
+31_1_direct_meter_q4_27: 100870123 insns, checksum 08a352db2fd91d9d
+31_1_direct_steps_q4_27: 62966735 insns, checksum 2b90742fbb663671
+31_1_meter_f32: 27320976 insns, checksum a31b070cbee8fa37
+31_1_meter_q4_27: 371550370 insns, checksum 3e83705e12ef60e3
+31_1_ramp_f32: 72600560 insns, checksum dc947d9354d6947a
+31_1_ramp_q4_27: 616239579 insns, checksum 057b7da4f473e8ba
+31_1_rest_f32: 27525565 insns, checksum 28ddac4c94ffccf9
+31_1_rest_q4_27: 327745610 insns, checksum 11f8c286e14e052f
+31_1_steps_f32: 27037352 insns, checksum 28ddac4c94ffccf9
+31_1_steps_q4_27: 326666610 insns, checksum 11f8c286e14e052f
+31_3_convert_meter_q15: 59693371 insns, checksum b3ca4189b5040db9
+31_3_convert_meter_q31: 59693451 insns, checksum e1a7d3c5a9e3e639
+31_3_convert_meter_q4_27: 59693451 insns, checksum 63237b86486c9aca
+31_3_convert_steps_q15: 125988867 insns, checksum a957f4a7fc743420
+31_3_convert_steps_q31: 106901952 insns, checksum 5b7c8d625fb6a1e2
+31_3_convert_steps_q4_27: 106218486 insns, checksum b5198f2971519e15
+31_3_direct_meter_q4_27: 272501639 insns, checksum 6f89b219072d68fd
+31_3_direct_steps_q4_27: 215597368 insns, checksum b20951902a4f96da
+31_3_meter_f32: 59622661 insns, checksum 4d8d04a6498ad6aa
+31_3_meter_q15: 1103779264 insns, checksum 880a79d47cce81e7
+31_3_meter_q31: 1103779288 insns, checksum 41133f11fdd4e938
+31_3_meter_q4_27: 1103779288 insns, checksum 59ed5b2179d061e1
+31_3_own_meter_q15: 639171409 insns, checksum 38c09d2bc82887cf
+31_3_ramp_f32: 228631269 insns, checksum ac7cd6867f3f2fda
+31_3_ramp_q15: 1445831469 insns, checksum 297e86fa81831a6d
+31_3_ramp_q31: 1953398246 insns, checksum 9514aeac73e1896e
+31_3_ramp_q4_27: 1953398084 insns, checksum 5ccf5a5a93e19284
+31_3_rest_f32: 60732387 insns, checksum 479e29c50f02cefd
+31_3_rest_q15: 604881401 insns, checksum e30d2c6284912d91
+31_3_rest_q31: 1073550270 insns, checksum 8db68e26dd816ab0
+31_3_rest_q4_27: 1073550219 insns, checksum fc5dbae70a1353fb
+31_3_rounded_meter_q4_27: 1107715278 insns, checksum ba40440b6f98cb36
+31_3_steps_f32: 59310773 insns, checksum 479e29c50f02cefd
+31_3_steps_q15: 575650094 insns, checksum e30d2c6284912d91
+31_3_steps_q31: 1079293270 insns, checksum 8db68e26dd816ab0
+31_3_steps_q4_27: 1079293219 insns, checksum fc5dbae70a1353fb
+m55, instructions a frame, and times the float row of the same shape: `convert` is the library's float between converts, `direct` the other form, `rounded` a level not carried, `own` q15's kernel
+                         float             Q4.27               q31               q15
+  10_1_convert_meter               146.5 x  1.01
+  10_1_convert_steps               381.9 x  2.69
+   10_1_direct_meter               663.7 x  4.56
+   10_1_direct_steps               321.3 x  2.26
+          10_1_meter     145.5    1876.8 x 12.90
+           10_1_ramp     378.8    3108.7 x  8.21
+           10_1_rest     145.5    1655.1 x 11.38
+          10_1_steps     142.2    1650.6 x 11.61
+  10_3_convert_meter               309.6 x  1.00
+  10_3_convert_steps               544.1 x  1.78
+   10_3_direct_meter              1505.6 x  4.88
+   10_3_direct_steps              1090.6 x  3.58
+          10_3_meter     308.2    5567.9 x 18.06
+           10_3_ramp    1159.2    9843.4 x  8.49
+           10_3_rest     312.7    5415.1 x 17.32
+          10_3_steps     304.9    5444.3 x 17.86
+  31_1_convert_meter               489.9 x  1.15
+  31_1_convert_steps              1156.6 x  2.74
+   31_1_direct_meter              1576.1 x  3.69
+   31_1_direct_steps               983.9 x  2.33
+          31_1_meter     426.9    5805.5 x 13.60
+           31_1_ramp    1134.4    9628.7 x  8.49
+           31_1_rest     430.1    5121.0 x 11.91
+          31_1_steps     422.5    5104.2 x 12.08
+  31_3_convert_meter               932.7 x  1.00     932.7 x  1.00     932.7 x  1.00
+  31_3_convert_steps              1659.7 x  1.79    1670.3 x  1.80    1968.6 x  2.12
+   31_3_direct_meter              4257.8 x  4.57
+   31_3_direct_steps              3368.7 x  3.64
+          31_3_meter     931.6   17246.6 x 18.51   17246.6 x 18.51   17246.6 x 18.51
+      31_3_own_meter                                                  9987.1 x 10.72
+           31_3_ramp    3572.4   30521.8 x  8.54   30521.8 x  8.54   22591.1 x  6.32
+           31_3_rest     948.9   16774.2 x 17.68   16774.2 x 17.68    9451.3 x  9.96
+  31_3_rounded_meter             17308.1 x 18.58
+          31_3_steps     926.7   16864.0 x 18.20   16864.0 x 18.20    8994.5 x  9.71

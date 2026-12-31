@@ -1,0 +1,2 @@
+60 moves, steps and ramps of 40 and 80 frames: every node's sum by the transposed filter is within 5.8e-06 of an impulse a frame through the filter itself
+40 steps of the difference equation: the band's sum by its recursion back is within 1.2e-06 of the same

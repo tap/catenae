@@ -519,7 +519,8 @@ class SecondTree(Tree):
                 done = run(*check)
                 self.assertEqual((done.returncode, done.stdout), (1, refused), done.stderr)
         # A directive on a continued line, and one behind a comment, are directives.
-        for directive in ('#include \\\n    "../transform.h"', '/* its plan */ # /* of */ include "../transform.h"'):
+        for directive in ('#include \\\n    "../transform.h"', '/* its plan */ # /* of */ include "../transform.h"',
+                          '\f#include "../transform.h"', '\v# \finclude "../transform.h"'):
             with self.subTest(directive=directive):
                 write(self.tree, {"include/catedyn/detail/processor.h": directive + "\n" + plain})
                 done = run(*check)
@@ -547,7 +548,10 @@ class SecondTree(Tree):
                         'CATEDYN_BEGIN_NAMESPACE\nconst char* said = "CATEDYN_BEGIN_FFT_NAMESPACE";',
                         "CATEDYN_BEGIN_NAMESPACE\n/*\nCATEDYN_BEGIN_FFT_NAMESPACE\n*/",
                         "CATEDYN_BEGIN_NAMESPACE\n#define SECOND \\\n    CATEDYN_BEGIN_FFT_NAMESPACE",
-                        "CATEDYN_BEGIN_NAMESPACE\nCATEDYN_BEGIN_FFT_NAMESPACE_OF_ANOTHER_NAME"):
+                        "CATEDYN_BEGIN_NAMESPACE\nCATEDYN_BEGIN_FFT_NAMESPACE_OF_ANOTHER_NAME",
+                        'CATEDYN_BEGIN_NAMESPACE\nconst char* said = R"x(\nCATEDYN_BEGIN_FFT_NAMESPACE\n)x";',
+                        "const int thousand = 1'000; CATEDYN_BEGIN_NAMESPACE const int more = 2'000;",
+                        '#define ERR "e"\nconst char* a = ERR"(";\nCATEDYN_BEGIN_NAMESPACE\nconst char* b = ERR")";'):
             with self.subTest(opening=opening):
                 write(self.tree, {"src/processor.cpp": '#include "catenae/fft.h"\n' + opening + rest})
                 done = run(*check)
@@ -830,7 +834,6 @@ class FftNamespace(Tree):
         self.assertRefuses(run("check_fft_namespace.py", "--root", str(self.root)),
                            "include/catenae/stft.h: holds a transform", "src/denoise.cpp: holds a transform",
                            "2 finding(s).")
-
 
     def test_a_path_with_a_segment_to_take_back_and_an_indented_macro_are_read(self):
         outside = "  CATENAE_BEGIN_NAMESPACE\nclass denoise;\n  CATENAE_END_NAMESPACE\n"

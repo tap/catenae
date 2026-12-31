@@ -47,13 +47,14 @@ import checks_common as common
 SEED = "include/catenae/fft.h"
 # A continued line's break, and what may stand before a directive's "#" and between its tokens.
 SPLICE = re.compile(r"\\\r?\n")
-GAP = r"(?:[ \t]|/\*(?:[^*]|\*(?!/))*\*/)*"
+GAP = r"(?:[ \t\f\v]|/\*(?:[^*]|\*(?!/))*\*/)*"
 INCLUDE = re.compile(rf'^{GAP}#{GAP}include{GAP}["<]([^">\n]+)[">]', re.MULTILINE)
 # What is not code: a comment, and each literal a comment's opening or a macro's name may stand in (a
 # raw string, a string, a character, which a digit separator does not open), then a directive's line.
-NOT_CODE = re.compile(r'//[^\n]*|/\*.*?\*/|R"([^()\\\s]{0,16})\(.*?\)\1"|"(?:\\.|[^"\\\n])*"'
+NOT_CODE = re.compile(r'//[^\n]*|/\*.*?\*/|(?<![A-Za-z0-9_])(?:u8|[uUL])?R"([^()\\\s]{0,16})\(.*?\)\1"'
+                      r'|"(?:\\.|[^"\\\n])*"'
                       r"|(?:(?<![0-9A-Fa-f])|(?<=u8))'(?:\\.|[^'\\\n])*'", re.DOTALL)
-DIRECTIVE = re.compile(r"^[ \t]*#[^\n]*", re.MULTILINE)
+DIRECTIVE = re.compile(r"^[ \t\f\v]*#[^\n]*", re.MULTILINE)
 
 
 def library(root: pathlib.Path) -> dict[str, str]:

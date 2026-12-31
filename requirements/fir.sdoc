@@ -29,7 +29,8 @@ KIND: Promise
 WHEN: The stage's latency is read, or an impulse is run through it.
 THEN: >>>
 ``fir`` has exact latency (Taps - 1) / 2: a linear-phase design delays an impulse by it, and
-``latency()`` is it with no deviation; ``fir_any`` has none, and reports its design's.
+``latency()`` is it with no deviation; ``fir_any`` has none, and reports its design's, which is below
+0 where the group delay it states is.
 <<<
 RATIONALE: >>>
 A linear-phase design delays every frequency alike, so the latency is a constant of the type and

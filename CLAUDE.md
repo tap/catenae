@@ -1625,6 +1625,25 @@ CAT-COMPILER-005), out of `detail`, so a recursive stage of such a library check
 at the audit level as the library's do, inside `if constexpr (CATENAE_CHECKS == CATENAE_CHECKS_AUDIT)`,
 since a check's condition is evaluated at either level and this one reads the control register; the
 consumer's `outside::settle` does.
+**A negative latency for an FIR of any phase** (the maintainer's choice of 2026-12-31): such an FIR may
+state a nominal latency below 0. `fir_any_design::from_table()` and `fft_fir_any_design::from_table()`
+take any finite nominal latency, as a biquad's and an `svf`'s tables did, and still refuse one that is
+not finite and a deviation that is negative or not finite (CAT-FIR-DESIGN-004, CAT-FFT-FIR-DESIGN-002):
+a minimum-phase FIR of a bell that boosts has a negative group delay at DC, which both had refused.
+Nothing downstream needed a change: a
+chain, `latency_before<T>()`, `steady`, `parallel`, `each_band`, `planar_section` and `oversample` add,
+scale and compare the number in `float` as it is, and `tests/test_fir_negative_latency.cpp`, in
+`catenae_tests_each_band`, holds each to it over such a bell, whose delay is taken from its taps and,
+through the two stages, a chain and `steady`, measured on a ramp, which comes out ahead by it, in
+`float` and `double`, and through the two stages in q31. A table's design states its deviation as
+given where the comparison reads it above 0 and otherwise 0, so none states one below 0, and what
+of a latency is refused is refused under either flush-to-zero setting, but for a subnormal deviation
+below 0: a constant and a thread that does not flush refuse it, and a comparison made at run time on
+a thread that flushes reads it as zero and accepts it, a limit of each design (CAT-FIR-DESIGN-006,
+CAT-FFT-FIR-DESIGN-005), since C++17 gives a constant expression no way to read a float's bits, the
+library has one code path and takes no compiler's builtin for it; the same file runs both settings,
+each value loaded from its bits. A holder's latency is finite where each sum and
+rate conversion along the way is representable in `float` (CAT-CHAIN-008).
 
 ## How to work here
 

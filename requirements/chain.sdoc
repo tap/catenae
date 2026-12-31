@@ -112,9 +112,11 @@ TITLE: The latency
 KIND: Promise
 WHEN: A chain's ``latency()``, ``has_exact_latency`` and ``exact_latency`` are read.
 THEN: >>>
-``latency()`` is each stage's nominal and deviation carried to the output rate and summed;
-``has_exact_latency`` holds when every stage's does, and ``exact_latency`` is then the sum of
-each stage's carried the same way (3 frames, then a 1:2 stage of 1/2, then 5 frames: 23/2).
+``latency()`` is each stage's nominal, of either sign, and deviation carried to the output rate and
+summed, in float and in the stages' order, for latencies whose sums and rate conversions are
+representable in float along the way; ``has_exact_latency`` holds when every stage's does, and
+``exact_latency`` is then the sum of each stage's carried the same way (3 frames, then a 1:2 stage
+of 1/2, then 5 frames: 23/2).
 <<<
 
 [REQUIREMENT]

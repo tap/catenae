@@ -75,8 +75,9 @@ a deviation finite and not negative) and refuses the rest: in a constant it does
 time it reaches ``check::table_rejected``.
 <<<
 RATIONALE: >>>
-A latency that is not exact is a group delay at one frequency, and a causal filter's can be negative:
-a minimum-phase bell's that boosts is at DC, where a slow signal comes out ahead of its input.
+A latency that is not exact can be a group delay at one frequency, and a causal filter's can be
+negative: a minimum-phase bell's that boosts is at DC, where a slow signal comes out ahead of its
+input.
 <<<
 
 [REQUIREMENT]

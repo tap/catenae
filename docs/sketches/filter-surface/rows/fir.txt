@@ -1,0 +1,194 @@
+the mean of 64, f64, 64 taps: longer than a design held by value, which is all the sketch's entry makes
+the mean of 64, read at its zero 1/64, f64, 64 taps: longer than a design held by value, which is all the sketch's entry makes
+the comb (1 + z^-8) / 2, f64, 9 taps, read at 0
+  measured, everywhere {4, 1.36477e-11}; the reader at the reference 4 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 1.36477e-11, 1e-6 1.36477e-11, 1e-4 1.36477e-11, 1e-3 1.36477e-11, 1e-2 1.36477e-11, -3 dB 6.21725e-15
+  measured, passband   {4, 6.21725e-15}; the reader at the reference 4 (same bits)
+  the given taps' delay over 20,001 points, in long double: 4 to 4
+  stated {4, 0.25}: made, reports {4, 0.25}; linear phase: made, reports {4, 0}, the reader 4
+the comb, read at its zero 1/16, f64, 9 taps, read at 0.0625
+  measured, everywhere {4, 1.36477e-11}; the reader at the reference 4 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 1.36477e-11, 1e-6 1.36477e-11, 1e-4 1.36477e-11, 1e-3 1.36477e-11, 1e-2 1.36477e-11, -3 dB 6.21725e-15
+  measured, passband   {4, 6.21725e-15}; the reader at the reference 4 (same bits)
+  the given taps' delay over 20,001 points, in long double: 4 to 4
+  stated {4, 0.25}: made, reports {4, 0.25}; linear phase: made, reports {4, 0}, the reader 4
+(1 + z^-2) / 2, read at its zero 1/4, f64, 3 taps, read at 0.25
+  measured, everywhere {1, 7.68874e-12}; the reader at the reference 1 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 7.68874e-12, 1e-6 7.68874e-12, 1e-4 7.68874e-12, 1e-3 7.68874e-12, 1e-2 1.00098e-12, -3 dB 4.44089e-16
+  measured, passband   {1, 4.44089e-16}; the reader at the reference 1 (same bits)
+  the given taps' delay over 20,001 points, in long double: 1 to 1
+  stated {1, 0.25}: made, reports {1, 0.25}; linear phase: made, reports {1, 0}, the reader 1
+a windowed low-pass at 0.1, f64, 31 taps, read at 0
+  measured, everywhere {15, 2.33591e-08}; the reader at the reference 15 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 2.33591e-08, 1e-6 2.33591e-08, 1e-4 2.2623e-10, 1e-3 6.08225e-12, 1e-2 4.88498e-13, -3 dB 1.59872e-14
+  measured, passband   {15, 1.59872e-14}; the reader at the reference 15 (same bits)
+  the given taps' delay over 20,001 points, in long double: 15 to 15.0001
+  stated {15, 0.25}: made, reports {15, 0.25}; linear phase: invalid_argument
+the low-pass times 0.9^n, f64, 31 taps, read at 0
+  measured, everywhere {14.9335251, 38.3232}; the reader at the reference 14.9335249 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 38.3232, 1e-6 38.3232, 1e-4 38.3232, 1e-3 33.1919, 1e-2 15.0325, -3 dB 2.24255
+  measured, passband   {14.9335251, 2.24255}; the reader at the reference 14.9335249 (same bits)
+  the given taps' delay over 20,001 points, in long double: -23.4251 to 15.0912
+  stated {15, 0.25}: made, reports {15, 0.25}; linear phase: invalid_argument
+(1 - 0.999 z^-1) / 2, read at 1/2, f64, 2 taps, read at 0.5
+  measured, everywhere {0.499749869, 999.5}; the reader at the reference 0.499749875 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 999.5, 1e-6 999.5, 1e-4 999.5, 1e-3 96.0781, 1e-2 2.16444, -3 dB 0.000257918
+  measured, passband   {0.499749869, 0.000257918}; the reader at the reference 0.499749875 (same bits)
+  the given taps' delay over 20,001 points, in long double: -999 to 0.49975
+  stated {0.5, 0.25}: made, reports {0.5, 0.25}; linear phase: invalid_argument
+(1 - 0.999 z^-1) / 2, read at 0, f64, 2 taps, read at 0
+  measured, everywhere out_of_range
+  measured, passband   out_of_range
+  the given taps' delay over 20,001 points, in long double: -999 to 0.49975
+  stated {0.5, 0.25}: made, reports {0.5, 0.25}; linear phase: invalid_argument
+(-0.999 + z^-1) / 2, read at 0, f64, 2 taps, read at 0
+  measured, everywhere {1000, 999.5}; the reader at the reference 1000 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 999.5, 1e-6 999.5, 1e-4 999.5, 1e-3 999.5, 1e-2 999.5, -3 dB 999.5
+  measured, passband   {1000, 999.5}; the reader at the reference 1000 (same bits)
+  the given taps' delay over 20,001 points, in long double: 0.50025 to 1000
+  stated {0.5, 0.25}: made, reports {0.5, 0.25}; linear phase: invalid_argument
+0.25 + 0.5 z^-1, read at 0, f64, 2 taps, read at 0
+  measured, everywhere {0.666666687, 1.33333}; the reader at the reference 0.666666667 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 1.33333, 1e-6 1.33333, 1e-4 1.33333, 1e-3 1.33333, 1e-2 1.33333, -3 dB 0.171372
+  measured, passband   {0.666666687, 0.171372}; the reader at the reference 0.666666667 (same bits)
+  the given taps' delay over 20,001 points, in long double: 0.666667 to 2
+  stated {0.5, 0.25}: made, reports {0.5, 0.25}; linear phase: invalid_argument
+the mean of 64, f32, 64 taps, read at 0
+  measured, everywhere {31.5, 2.22613e-11}; the reader at the reference 31.5 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 2.22613e-11, 1e-6 2.22613e-11, 1e-4 2.22613e-11, 1e-3 2.22613e-11, 1e-2 1.42499e-11, -3 dB 5.32907e-14
+  measured, passband   {31.5, 5.32907e-14}; the reader at the reference 31.5 (same bits)
+  the given taps' delay over 20,001 points, in long double: 31.5 to 31.5
+  stated {31.5, 0.25}: made, reports {31.5, 0.25}; linear phase: made, reports {31.5, 0}, the reader 31.5
+the mean of 64, read at its zero 1/64, f32, 64 taps, read at 0.015625
+  measured, everywhere {31.5, 2.2311e-11}; the reader at the reference 31.5 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 2.2311e-11, 1e-6 2.2311e-11, 1e-4 2.2311e-11, 1e-3 2.2311e-11, 1e-2 1.42002e-11, -3 dB 8.88178e-14
+  measured, passband   {31.5, 8.88178e-14}; the reader at the reference 31.5 (same bits)
+  the given taps' delay over 20,001 points, in long double: 31.5 to 31.5
+  stated {31.5, 0.25}: made, reports {31.5, 0.25}; linear phase: made, reports {31.5, 0}, the reader 31.5
+the comb (1 + z^-8) / 2, f32, 9 taps, read at 0
+  measured, everywhere {4, 1.36477e-11}; the reader at the reference 4 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 1.36477e-11, 1e-6 1.36477e-11, 1e-4 1.36477e-11, 1e-3 1.36477e-11, 1e-2 1.36477e-11, -3 dB 6.21725e-15
+  measured, passband   {4, 6.21725e-15}; the reader at the reference 4 (same bits)
+  the given taps' delay over 20,001 points, in long double: 4 to 4
+  stated {4, 0.25}: made, reports {4, 0.25}; linear phase: made, reports {4, 0}, the reader 4
+the comb, read at its zero 1/16, f32, 9 taps, read at 0.0625
+  measured, everywhere {4, 1.36477e-11}; the reader at the reference 4 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 1.36477e-11, 1e-6 1.36477e-11, 1e-4 1.36477e-11, 1e-3 1.36477e-11, 1e-2 1.36477e-11, -3 dB 6.21725e-15
+  measured, passband   {4, 6.21725e-15}; the reader at the reference 4 (same bits)
+  the given taps' delay over 20,001 points, in long double: 4 to 4
+  stated {4, 0.25}: made, reports {4, 0.25}; linear phase: made, reports {4, 0}, the reader 4
+(1 + z^-2) / 2, read at its zero 1/4, f32, 3 taps, read at 0.25
+  measured, everywhere {1, 7.68874e-12}; the reader at the reference 1 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 7.68874e-12, 1e-6 7.68874e-12, 1e-4 7.68874e-12, 1e-3 7.68874e-12, 1e-2 1.00098e-12, -3 dB 4.44089e-16
+  measured, passband   {1, 4.44089e-16}; the reader at the reference 1 (same bits)
+  the given taps' delay over 20,001 points, in long double: 1 to 1
+  stated {1, 0.25}: made, reports {1, 0.25}; linear phase: made, reports {1, 0}, the reader 1
+a windowed low-pass at 0.1, f32, 31 taps, read at 0
+  measured, everywhere {15, 1.12539e-08}; the reader at the reference 15 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 1.12539e-08, 1e-6 1.12539e-08, 1e-4 2.84148e-10, 1e-3 2.74447e-12, 1e-2 3.01981e-13, -3 dB 1.24345e-14
+  measured, passband   {15, 1.24345e-14}; the reader at the reference 15 (same bits)
+  the given taps' delay over 20,001 points, in long double: 15 to 15.0001
+  stated {15, 0.25}: made, reports {15, 0.25}; linear phase: made, reports {15, 0}, the reader 15
+the low-pass times 0.9^n, f32, 31 taps, read at 0
+  measured, everywhere {14.9335251, 38.323}; the reader at the reference 14.9335249 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 38.323, 1e-6 38.323, 1e-4 38.323, 1e-3 33.1919, 1e-2 15.0325, -3 dB 2.24255
+  measured, passband   {14.9335251, 2.24255}; the reader at the reference 14.9335249 (same bits)
+  the given taps' delay over 20,001 points, in long double: -23.4251 to 15.0912
+  stated {15, 0.25}: made, reports {15, 0.25}; linear phase: invalid_argument
+(1 - 0.999 z^-1) / 2, read at 1/2, f32, 2 taps, read at 0.5
+  measured, everywhere {0.499749869, 999.513}; the reader at the reference 0.499749878 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 999.513, 1e-6 999.513, 1e-4 999.513, 1e-3 96.0771, 1e-2 2.16442, -3 dB 0.000257915
+  measured, passband   {0.499749869, 0.000257915}; the reader at the reference 0.499749878 (same bits)
+  the given taps' delay over 20,001 points, in long double: -999 to 0.49975
+  stated {0.5, 0.25}: made, reports {0.5, 0.25}; linear phase: invalid_argument
+(1 - 0.999 z^-1) / 2, read at 0, f32, 2 taps, read at 0
+  measured, everywhere out_of_range
+  measured, passband   out_of_range
+  the given taps' delay over 20,001 points, in long double: -999 to 0.49975
+  stated {0.5, 0.25}: made, reports {0.5, 0.25}; linear phase: invalid_argument
+(-0.999 + z^-1) / 2, read at 0, f32, 2 taps, read at 0
+  measured, everywhere {1000.01288, 999.513}; the reader at the reference 1000.01287 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 999.513, 1e-6 999.513, 1e-4 999.513, 1e-3 999.513, 1e-2 999.513, -3 dB 999.513
+  measured, passband   {1000.01288, 999.513}; the reader at the reference 1000.01287 (same bits)
+  the given taps' delay over 20,001 points, in long double: 0.50025 to 1000
+  stated {0.5, 0.25}: made, reports {0.5, 0.25}; linear phase: invalid_argument
+0.25 + 0.5 z^-1, read at 0, f32, 2 taps, read at 0
+  measured, everywhere {0.666666687, 1.33333}; the reader at the reference 0.666666667 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 1.33333, 1e-6 1.33333, 1e-4 1.33333, 1e-3 1.33333, 1e-2 1.33333, -3 dB 0.171372
+  measured, passband   {0.666666687, 0.171372}; the reader at the reference 0.666666667 (same bits)
+  the given taps' delay over 20,001 points, in long double: 0.666667 to 2
+  stated {0.5, 0.25}: made, reports {0.5, 0.25}; linear phase: invalid_argument
+the mean of 64, q15, 64 taps, read at 0
+  measured, everywhere {31.5, 2.22613e-11}; the reader at the reference 31.5 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 2.22613e-11, 1e-6 2.22613e-11, 1e-4 2.22613e-11, 1e-3 2.22613e-11, 1e-2 1.42499e-11, -3 dB 5.32907e-14
+  measured, passband   {31.5, 5.32907e-14}; the reader at the reference 31.5 (same bits)
+  the given taps' delay over 20,001 points, in long double: 31.5 to 31.5
+  stated {31.5, 0.25}: made, reports {31.5, 0.25}; linear phase: made, reports {31.5, 0}, the reader 31.5
+the mean of 64, read at its zero 1/64, q15, 64 taps, read at 0.015625
+  measured, everywhere {31.5, 2.2311e-11}; the reader at the reference 31.5 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 2.2311e-11, 1e-6 2.2311e-11, 1e-4 2.2311e-11, 1e-3 2.2311e-11, 1e-2 1.42002e-11, -3 dB 8.88178e-14
+  measured, passband   {31.5, 8.88178e-14}; the reader at the reference 31.5 (same bits)
+  the given taps' delay over 20,001 points, in long double: 31.5 to 31.5
+  stated {31.5, 0.25}: made, reports {31.5, 0.25}; linear phase: made, reports {31.5, 0}, the reader 31.5
+the comb (1 + z^-8) / 2, q15, 9 taps, read at 0
+  measured, everywhere {4, 1.36477e-11}; the reader at the reference 4 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 1.36477e-11, 1e-6 1.36477e-11, 1e-4 1.36477e-11, 1e-3 1.36477e-11, 1e-2 1.36477e-11, -3 dB 6.21725e-15
+  measured, passband   {4, 6.21725e-15}; the reader at the reference 4 (same bits)
+  the given taps' delay over 20,001 points, in long double: 4 to 4
+  stated {4, 0.25}: made, reports {4, 0.25}; linear phase: made, reports {4, 0}, the reader 4
+the comb, read at its zero 1/16, q15, 9 taps, read at 0.0625
+  measured, everywhere {4, 1.36477e-11}; the reader at the reference 4 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 1.36477e-11, 1e-6 1.36477e-11, 1e-4 1.36477e-11, 1e-3 1.36477e-11, 1e-2 1.36477e-11, -3 dB 6.21725e-15
+  measured, passband   {4, 6.21725e-15}; the reader at the reference 4 (same bits)
+  the given taps' delay over 20,001 points, in long double: 4 to 4
+  stated {4, 0.25}: made, reports {4, 0.25}; linear phase: made, reports {4, 0}, the reader 4
+(1 + z^-2) / 2, read at its zero 1/4, q15, 3 taps, read at 0.25
+  measured, everywhere {1, 7.68874e-12}; the reader at the reference 1 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 7.68874e-12, 1e-6 7.68874e-12, 1e-4 7.68874e-12, 1e-3 7.68874e-12, 1e-2 1.00098e-12, -3 dB 4.44089e-16
+  measured, passband   {1, 4.44089e-16}; the reader at the reference 1 (same bits)
+  the given taps' delay over 20,001 points, in long double: 1 to 1
+  stated {1, 0.25}: made, reports {1, 0.25}; linear phase: made, reports {1, 0}, the reader 1
+a windowed low-pass at 0.1, q15, 31 taps, read at 0
+  measured, everywhere {15, 1.57638e-08}; the reader at the reference 15 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 1.57638e-08, 1e-6 1.57638e-08, 1e-4 2.30305e-10, 1e-3 3.4408e-12, 1e-2 1.06581e-13, -3 dB 1.42109e-14
+  measured, passband   {15, 1.42109e-14}; the reader at the reference 15 (same bits)
+  the given taps' delay over 20,001 points, in long double: 15 to 15.0001
+  stated {15, 0.25}: made, reports {15, 0.25}; linear phase: made, reports {15, 0}, the reader 15
+the low-pass times 0.9^n, q15, 31 taps, read at 0
+  measured, everywhere {14.9297314, 36.0394}; the reader at the reference 14.9297313 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 36.0394, 1e-6 36.0394, 1e-4 36.0394, 1e-3 28.9002, 1e-2 15.0068, -3 dB 2.24295
+  measured, passband   {14.9297314, 2.24295}; the reader at the reference 14.9297313 (same bits)
+  the given taps' delay over 20,001 points, in long double: -23.4251 to 15.0912
+  stated {15, 0.25}: made, reports {15, 0.25}; linear phase: invalid_argument
+(1 - 0.999 z^-1) / 2, read at 1/2, q15, 2 taps, read at 0.5
+  measured, everywhere {0.49975574, 1023.5}; the reader at the reference 0.49975574 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 1023.5, 1e-6 1023.5, 1e-4 1023.5, 1e-3 94.2451, 1e-2 2.1139, -3 dB 0.00025187
+  measured, passband   {0.49975574, 0.00025187}; the reader at the reference 0.49975574 (same bits)
+  the given taps' delay over 20,001 points, in long double: -999 to 0.49975
+  stated {0.5, 0.25}: made, reports {0.5, 0.25}; linear phase: invalid_argument
+(1 - 0.999 z^-1) / 2, read at 0, q15, 2 taps, read at 0
+  measured, everywhere out_of_range
+  measured, passband   out_of_range
+  the given taps' delay over 20,001 points, in long double: -999 to 0.49975
+  stated {0.5, 0.25}: made, reports {0.5, 0.25}; linear phase: invalid_argument
+(-0.999 + z^-1) / 2, read at 0, q15, 2 taps, read at 0
+  measured, everywhere {1024, 1023.5}; the reader at the reference 1024 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 1023.5, 1e-6 1023.5, 1e-4 1023.5, 1e-3 1023.5, 1e-2 1023.5, -3 dB 1023.5
+  measured, passband   {1024, 1023.5}; the reader at the reference 1024 (same bits)
+  the given taps' delay over 20,001 points, in long double: 0.50025 to 1000
+  stated {0.5, 0.25}: made, reports {0.5, 0.25}; linear phase: invalid_argument
+0.25 + 0.5 z^-1, read at 0, q15, 2 taps, read at 0
+  measured, everywhere {0.666666687, 1.33333}; the reader at the reference 0.666666667 (same bits)
+  the deviation by the fraction of the peak's gain a point must reach: any 1.33333, 1e-6 1.33333, 1e-4 1.33333, 1e-3 1.33333, 1e-2 1.33333, -3 dB 0.171372
+  measured, passband   {0.666666687, 0.171372}; the reader at the reference 0.666666667 (same bits)
+  the given taps' delay over 20,001 points, in long double: 0.666667 to 2
+  stated {0.5, 0.25}: made, reports {0.5, 0.25}; linear phase: invalid_argument
+statuses
+  a NaN tap: measured invalid_argument, stated invalid_argument, linear invalid_argument
+  a tap of 1.5: float made, q15 made (its coefficient is Q1.14)
+  a tap of 1e39: float out_of_range, double made
+  taps all 0: measured out_of_range, stated made
+  a NaN reference invalid_argument, a reference of 0.6 out_of_range, a band that names none invalid_argument
+  stated: a NaN nominal invalid_argument, an infinite deviation invalid_argument, a deviation of -1 out_of_range, a nominal of -2 out_of_range
+  linear phase: symmetric made, antisymmetric made, the last tap 0.11 invalid_argument, the last tap 0.1000001 in float invalid_argument, in q15 made (rounded, it is symmetric)
+  a stage of the measured design reports a latency of {2.0198, 0.240964}

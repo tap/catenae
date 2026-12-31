@@ -1,0 +1,7 @@
+pins_biquad: 69 pass, 6 fail
+pins_surface: 7 pass, 0 fail
+pins_ramped: 76 pass, 0 fail
+pins_svf: 114 pass, 2 fail
+pins_svf_control: 64 pass, 1 fail
+pins_loudness: 32 pass, 1 fail
+the failing tests and their counts of failures are the mend's (response/failing.txt)

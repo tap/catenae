@@ -1,0 +1,55 @@
+float Q 0.5..10: -20 to -60 dB, both kinds: 7.82e-03 dB (resp 3 fc 0.000101 Q 5.65685 f 0.00010099)
+float Q 0.5..10: 1296 biquads 2.17e-04 dB (resp 4 fc 0.01 Q 8 f 0.010071)
+    |dH|/|H| 2.51e-05 (resp 4 fc 0.01 Q 8 f 0.010071)
+    delay 1.16e-03 (resp 6 fc 0.000101 Q 8 f 0.000101232)
+  1260 svfs 2.85e-04 dB (resp 3 fc 0.01 Q 8 f 0.010071)
+    |dH|/|H| 3.30e-05 (resp 3 fc 0.01 Q 8 f 0.010071)
+    delay 2.89e-04 (resp 7 fc 0.000101 Q 1.41421 f 0.00010102)
+float Q 0.0625..0.5: -20 to -60 dB, both kinds: 1.03e-03 dB (resp 3 fc 0.000101 Q 0.5 f 0.000101111)
+float Q 0.0625..0.5: 1008 biquads 1.08e-05 dB (resp 4 fc 0.49 Q 0.5 f 0.488775)
+    |dH|/|H| 1.25e-06 (resp 4 fc 0.49 Q 0.5 f 0.488775)
+    delay 8.68e-05 (resp 8 fc 0.000101 Q 0.0883883 f 9.97476e-05)
+  932 svfs 1.21e-05 dB (resp 3 fc 0.49 Q 0.5 f 0.488775)
+    |dH|/|H| 1.40e-06 (resp 3 fc 0.49 Q 0.5 f 0.488775)
+    delay 2.93e-04 (resp 7 fc 0.000101 Q 0.353553 f 0.000100899)
+float Q 10..90: -20 to -60 dB, both kinds: 1.27e-02 dB (resp 4 fc 0.001 Q 14.1421 f 0.0009999)
+float Q 10..90: 1008 biquads 1.12e-03 dB (resp 4 fc 0.25 Q 80 f 0.2499)
+    |dH|/|H| 1.30e-04 (resp 4 fc 0.25 Q 80 f 0.2499)
+    delay 9.04e-03 (resp 6 fc 0.0003 Q 28.2843 f 0.00030366)
+  932 svfs 1.56e-03 dB (resp 3 fc 0.000101 Q 80 f 0.000100929)
+    |dH|/|H| 1.81e-04 (resp 3 fc 0.000101 Q 80 f 0.000100929)
+    delay 4.92e-03 (resp 6 fc 0.003 Q 56.5685 f 0.0029736)
+double Q 0.0625..90: -20 to -60 dB, both kinds: 2.41e-11 dB (resp 4 fc 0.001 Q 32 f 0.0009999)
+double Q 0.0625..90: 3024 biquads 3.03e-12 dB (resp 4 fc 0.01 Q 64 f 0.010008)
+    |dH|/|H| 3.51e-13 (resp 4 fc 0.01 Q 64 f 0.010008)
+    delay 4.45e-12 (resp 7 fc 1.01e-05 Q 0.25 f 1.0099e-05)
+  2898 svfs 3.14e-12 dB (resp 3 fc 0.01 Q 64 f 0.010008)
+    |dH|/|H| 3.64e-13 (resp 3 fc 0.01 Q 64 f 0.010008)
+    delay 3.94e-12 (resp 7 fc 1.01e-05 Q 0.25 f 1.0102e-05)
+r 0 fc 0.0004: biquad delay DC 561.566 Ny 0.000888584 | svf DC 562.693 Ny 0.000888571; f=1e-6 562.697 f=1e-5 563.045 f=0.49999 0.000888571 | svf double DC 562.697 Ny 0.000888577
+r 0 fc 0.02: biquad delay DC 11.2391 Ny 0.0444874 | svf DC 11.2391 Ny 0.0444874; f=1e-6 11.2391 f=1e-5 11.2391 f=0.49999 0.0444874 | svf double DC 11.2391 Ny 0.0444874
+r 0 fc 0.2: biquad delay DC 0.973249 Ny 0.513743 | svf DC 0.973249 Ny 0.513743; f=1e-6 0.973249 f=1e-5 0.973249 f=0.49999 0.513743 | svf double DC 0.973249 Ny 0.513743
+r 1 fc 0.0004: biquad delay DC 561.566 Ny 0.000888584 | svf DC 562.693 Ny 0.000888571; f=1e-6 562.697 f=1e-5 563.045 f=0.49999 0.000888571 | svf double DC 562.697 Ny 0.000888577
+r 1 fc 0.02: biquad delay DC 11.2391 Ny 0.0444874 | svf DC 11.2391 Ny 0.0444874; f=1e-6 11.2391 f=1e-5 11.2391 f=0.49999 0.0444874 | svf double DC 11.2391 Ny 0.0444874
+r 1 fc 0.2: biquad delay DC 0.973249 Ny 0.513743 | svf DC 0.973249 Ny 0.513743; f=1e-6 0.973249 f=1e-5 0.973249 f=0.49999 0.513743 | svf double DC 0.973249 Ny 0.513743
+r 2 fc 0.0004: biquad delay DC 561.566 Ny 0.000888584 | svf DC 562.693 Ny 0.000888571; f=1e-6 562.697 f=1e-5 563.045 f=0.49999 0.000888571 | svf double DC 562.697 Ny 0.000888577
+r 2 fc 0.02: biquad delay DC 11.2391 Ny 0.0444874 | svf DC 11.2391 Ny 0.0444874; f=1e-6 11.2391 f=1e-5 11.2391 f=0.49999 0.0444874 | svf double DC 11.2391 Ny 0.0444874
+r 2 fc 0.2: biquad delay DC 0.973249 Ny 0.513743 | svf DC 0.973249 Ny 0.513743; f=1e-6 0.973249 f=1e-5 0.973249 f=0.49999 0.513743 | svf double DC 0.973249 Ny 0.513743
+r 3 fc 0.0004: biquad delay DC 561.566 Ny 0.000888584 | svf DC 562.693 Ny 0.000888571; f=1e-6 562.697 f=1e-5 563.045 f=0.49999 0.000888571 | svf double DC 562.697 Ny 0.000888577
+r 3 fc 0.02: biquad delay DC 11.2391 Ny 0.0444874 | svf DC 11.2391 Ny 0.0444874; f=1e-6 11.2391 f=1e-5 11.2391 f=0.49999 0.0444874 | svf double DC 11.2391 Ny 0.0444874
+r 3 fc 0.2: biquad delay DC 0.973249 Ny 0.513743 | svf DC 0.973249 Ny 0.513743; f=1e-6 0.973249 f=1e-5 0.973249 f=0.49999 0.513743 | svf double DC 0.973249 Ny 0.513743
+r 4 fc 0.0004: biquad delay DC 561.566 Ny 0.000888584 | svf DC 1125.39 Ny 0.00177715; f=1e-6 1125.4 f=1e-5 1126.1 f=0.49999 0.00177715 | svf double DC 1125.39 Ny 0.00177715
+r 4 fc 0.02: biquad delay DC 11.2391 Ny 0.0444874 | svf DC 22.4783 Ny 0.0889748; f=1e-6 22.4783 f=1e-5 22.4783 f=0.49999 0.0889748 | svf double DC 22.4783 Ny 0.0889748
+r 4 fc 0.2: biquad delay DC 0.973249 Ny 0.513743 | svf DC 1.9465 Ny 1.02749; f=1e-6 1.9465 f=1e-5 1.9465 f=0.49999 1.02749 | svf double DC 1.9465 Ny 1.02749
+r 5 fc 0.0004: biquad delay DC 1123.13 Ny 0.00177717 | svf DC 562.693 Ny 0.000888571; f=1e-6 562.697 f=1e-5 563.045 f=0.49999 0.000888571 | svf double DC 562.697 Ny 0.000888577
+r 5 fc 0.02: biquad delay DC 22.4783 Ny 0.0889748 | svf DC 11.2391 Ny 0.0444874; f=1e-6 11.2391 f=1e-5 11.2391 f=0.49999 0.0444874 | svf double DC 11.2391 Ny 0.0444874
+r 5 fc 0.2: biquad delay DC 1.9465 Ny 1.02749 | svf DC 0.973249 Ny 0.513743; f=1e-6 0.973249 f=1e-5 0.973249 f=0.49999 0.513743 | svf double DC 0.973249 Ny 0.513743
+r 6 fc 0.0004: biquad delay DC -392.089 Ny -0.000626085 | svf DC -396.472 Ny -0.000626084; f=1e-6 -396.462 f=1e-5 -395.483 f=0.49999 -0.000626084 | svf double DC -396.472 Ny -0.000626084
+r 6 fc 0.02: biquad delay DC -7.91905 Ny -0.0313454 | svf DC -7.91901 Ny -0.0313454; f=1e-6 -7.91901 f=1e-5 -7.919 f=0.49999 -0.0313455 | svf double DC -7.91901 Ny -0.0313454
+r 6 fc 0.2: biquad delay DC -0.685743 Ny -0.361979 | svf DC -0.685743 Ny -0.361979; f=1e-6 -0.685743 f=1e-5 -0.685743 f=0.49999 -0.361979 | svf double DC -0.685743 Ny -0.361979
+r 7 fc 0.0004: biquad delay DC 189.838 Ny -0.000308423 | svf DC 195.316 Ny -0.000308431; f=1e-6 195.32 f=1e-5 195.696 f=0.49999 -0.000308431 | svf double DC 195.316 Ny -0.000308431
+r 7 fc 0.02: biquad delay DC 3.90118 Ny -0.0154419 | svf DC 3.90119 Ny -0.0154419; f=1e-6 3.90119 f=1e-5 3.90119 f=0.49999 -0.0154419 | svf double DC 3.90119 Ny -0.0154419
+r 7 fc 0.2: biquad delay DC 0.337822 Ny -0.178324 | svf DC 0.337821 Ny -0.178324; f=1e-6 0.337821 f=1e-5 0.337821 f=0.49999 -0.178324 | svf double DC 0.337822 Ny -0.178324
+r 8 fc 0.0004: biquad delay DC -191.336 Ny 0.00030844 | svf DC -195.322 Ny 0.000308432; f=1e-6 -195.325 f=1e-5 -195.702 f=0.49999 0.000308432 | svf double DC -195.316 Ny 0.000308431
+r 8 fc 0.02: biquad delay DC -3.90125 Ny 0.0154419 | svf DC -3.90119 Ny 0.0154419; f=1e-6 -3.90119 f=1e-5 -3.90119 f=0.49999 0.0154419 | svf double DC -3.90119 Ny 0.0154419
+r 8 fc 0.2: biquad delay DC -0.337822 Ny 0.178324 | svf DC -0.337822 Ny 0.178324; f=1e-6 -0.337822 f=1e-5 -0.337822 f=0.49999 0.178324 | svf double DC -0.337822 Ny 0.178324

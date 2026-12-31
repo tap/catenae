@@ -1,0 +1,69 @@
+float against double, a high-pass at 20 Hz of 48 kHz, a type of four sections
+
+at rest (a change to the same design, so every form runs its rest)
+plain rows 1 to 1 over     0:  noise: rms  -137.9 dB, peak  -124.8 dB (the double output's peak 0.533)  tone: rms  -148.6 dB, peak  -143.6 dB (the double output's peak 0.5)
+plain rows 2 to 2 over     0:  noise: rms   -83.5 dB, peak   -73.5 dB (the double output's peak 0.549)  tone: rms   -85.1 dB, peak   -76.3 dB (the double output's peak 0.5)
+plain rows 3 to 3 over     0:  noise: rms   -83.1 dB, peak   -72.9 dB (the double output's peak 0.563)  tone: rms   -98.9 dB, peak   -97.3 dB (the double output's peak 0.5)
+plain rows 4 to 4 over     0:  noise: rms   -78.7 dB, peak   -69.3 dB (the double output's peak 0.573)  tone: rms   -93.1 dB, peak   -92.3 dB (the double output's peak 0.499)
+cancelled  1 to 1 over     0:  noise: rms   -81.4 dB, peak   -70.3 dB (the double output's peak 0.533)  tone: rms   -84.1 dB, peak   -77.4 dB (the double output's peak 0.5)
+cancelled  3 to 3 over     0:  noise: rms   -79.3 dB, peak   -68.8 dB (the double output's peak 0.563)  tone: rms   -81.1 dB, peak   -69.8 dB (the double output's peak 0.5)
+direct     2 to 2 over     0:  noise: rms   -83.5 dB, peak   -73.5 dB (the double output's peak 0.549)  tone: rms   -85.1 dB, peak   -76.3 dB (the double output's peak 0.5)
+
+through a change of order
+plain      1 to 2 over  1024:  noise: rms   -78.1 dB, peak   -70.2 dB (the double output's peak 0.752)  tone: rms   -81.7 dB, peak   -77.2 dB (the double output's peak 0.512)
+bridge     1 to 2 over  1024:  noise: rms   -82.6 dB, peak   -74.5 dB (the double output's peak 0.525)  tone: rms   -82.1 dB, peak   -80.2 dB (the double output's peak 0.5)
+direct     1 to 2 over  1024:  noise: rms   -81.4 dB, peak   -74.4 dB (the double output's peak 0.525)  tone: rms   -74.0 dB, peak   -69.1 dB (the double output's peak 0.506)
+ahead      1 to 2 over  1024:  noise: rms   -81.3 dB, peak   -74.4 dB (the double output's peak 0.525)  tone: rms   -82.5 dB, peak   -74.0 dB (the double output's peak 0.506)
+cancelled  1 to 2 over  1024:  noise: rms   -82.4 dB, peak   -75.0 dB (the double output's peak 0.525)  tone: rms   -82.3 dB, peak   -76.5 dB (the double output's peak 0.5)
+plain      1 to 2 over 48000:  noise: rms   -93.3 dB, peak   -76.5 dB (the double output's peak 0.533)  tone: rms   -94.4 dB, peak   -77.0 dB (the double output's peak 0.5)
+bridge     1 to 2 over 48000:  noise: rms   -78.1 dB, peak   -67.9 dB (the double output's peak 0.541)  tone: rms   -78.8 dB, peak   -69.9 dB (the double output's peak 0.5)
+direct     1 to 2 over 48000:  noise: rms   -91.2 dB, peak   -75.9 dB (the double output's peak 0.533)  tone: rms   -95.6 dB, peak   -77.5 dB (the double output's peak 0.5)
+ahead      1 to 2 over 48000:  noise: rms   -95.3 dB, peak   -78.8 dB (the double output's peak 0.533)  tone: rms   -93.0 dB, peak   -80.0 dB (the double output's peak 0.5)
+cancelled  1 to 2 over 48000:  noise: rms   -78.1 dB, peak   -64.8 dB (the double output's peak 0.541)  tone: rms   -78.1 dB, peak   -69.0 dB (the double output's peak 0.5)
+plain      2 to 1 over  1024:  noise: rms  -103.5 dB, peak   -80.4 dB (the double output's peak 0.518)  tone: rms  -123.9 dB, peak  -103.5 dB (the double output's peak 0.5)
+bridge     2 to 1 over  1024:  noise: rms   -84.9 dB, peak   -75.8 dB (the double output's peak 0.518)  tone: rms   -92.4 dB, peak   -80.7 dB (the double output's peak 0.5)
+direct     2 to 1 over  1024:  noise: rms   -95.3 dB, peak   -80.4 dB (the double output's peak 0.518)  tone: rms  -109.9 dB, peak   -95.6 dB (the double output's peak 0.5)
+ahead      2 to 1 over  1024:  noise: rms   -94.9 dB, peak   -80.4 dB (the double output's peak 0.518)  tone: rms  -111.4 dB, peak   -98.1 dB (the double output's peak 0.5)
+cancelled  2 to 1 over  1024:  noise: rms   -80.7 dB, peak   -75.7 dB (the double output's peak 0.518)  tone: rms   -89.3 dB, peak   -80.7 dB (the double output's peak 0.5)
+plain      2 to 1 over 48000:  noise: rms  -103.8 dB, peak   -80.4 dB (the double output's peak 0.532)  tone: rms  -109.8 dB, peak   -89.6 dB (the double output's peak 0.5)
+bridge     2 to 1 over 48000:  noise: rms   -79.8 dB, peak   -70.3 dB (the double output's peak 0.543)  tone: rms   -78.8 dB, peak   -69.4 dB (the double output's peak 0.5)
+direct     2 to 1 over 48000:  noise: rms  -102.2 dB, peak   -80.2 dB (the double output's peak 0.533)  tone: rms  -103.1 dB, peak   -81.4 dB (the double output's peak 0.5)
+ahead      2 to 1 over 48000:  noise: rms  -103.9 dB, peak   -80.4 dB (the double output's peak 0.533)  tone: rms  -110.6 dB, peak   -89.1 dB (the double output's peak 0.5)
+cancelled  2 to 1 over 48000:  noise: rms   -79.7 dB, peak   -70.3 dB (the double output's peak 0.543)  tone: rms   -78.6 dB, peak   -69.4 dB (the double output's peak 0.5)
+plain      3 to 4 over  1024:  noise: rms   -76.5 dB, peak   -70.5 dB (the double output's peak 0.625)  tone: rms   -69.4 dB, peak   -60.6 dB (the double output's peak 0.506)
+bridge     3 to 4 over  1024:  noise: rms   -78.6 dB, peak   -73.3 dB (the double output's peak 0.534)  tone: rms   -68.6 dB, peak   -59.8 dB (the double output's peak 0.5)
+direct     3 to 4 over  1024:  noise: rms   -80.0 dB, peak   -73.1 dB (the double output's peak 0.531)  tone: rms   -70.8 dB, peak   -61.3 dB (the double output's peak 0.506)
+ahead      3 to 4 over  1024:  noise: rms   -79.3 dB, peak   -71.6 dB (the double output's peak 0.531)  tone: rms   -78.8 dB, peak   -70.4 dB (the double output's peak 0.506)
+cancelled  3 to 4 over  1024:  noise: rms   -78.6 dB, peak   -73.0 dB (the double output's peak 0.534)  tone: rms   -70.0 dB, peak   -61.5 dB (the double output's peak 0.5)
+plain      3 to 4 over 48000:  noise: rms   -79.6 dB, peak   -69.7 dB (the double output's peak 0.562)  tone: rms   -80.7 dB, peak   -67.9 dB (the double output's peak 0.5)
+bridge     3 to 4 over 48000:  noise: rms   -79.0 dB, peak   -69.4 dB (the double output's peak 0.568)  tone: rms   -78.7 dB, peak   -69.8 dB (the double output's peak 0.5)
+direct     3 to 4 over 48000:  noise: rms   -74.4 dB, peak   -65.3 dB (the double output's peak 0.562)  tone: rms   -76.4 dB, peak   -67.9 dB (the double output's peak 0.5)
+ahead      3 to 4 over 48000:  noise: rms   -79.7 dB, peak   -72.2 dB (the double output's peak 0.562)  tone: rms   -79.7 dB, peak   -71.1 dB (the double output's peak 0.5)
+cancelled  3 to 4 over 48000:  noise: rms   -77.6 dB, peak   -69.4 dB (the double output's peak 0.568)  tone: rms   -78.7 dB, peak   -70.7 dB (the double output's peak 0.5)
+plain      2 to 4 over  1024:  noise: rms   -82.0 dB, peak   -75.0 dB (the double output's peak 0.602)  tone: rms   -81.0 dB, peak   -74.4 dB (the double output's peak 0.533)
+bridge     2 to 4 over  1024:  noise: rms   -85.1 dB, peak   -79.0 dB (the double output's peak 0.535)  tone: rms   -79.2 dB, peak   -71.9 dB (the double output's peak 0.5)
+direct     2 to 4 over  1024:  noise: rms   -79.3 dB, peak   -70.2 dB (the double output's peak 0.605)  tone: rms   -76.4 dB, peak   -69.9 dB (the double output's peak 0.536)
+ahead      2 to 4 over  1024:  noise: rms   -77.6 dB, peak   -69.4 dB (the double output's peak 0.605)  tone: rms   -81.4 dB, peak   -74.5 dB (the double output's peak 0.537)
+cancelled  2 to 4 over  1024:  noise: rms   -82.0 dB, peak   -75.0 dB (the double output's peak 0.602)  tone: rms   -81.0 dB, peak   -74.4 dB (the double output's peak 0.533)
+plain      2 to 4 over 48000:  noise: rms   -83.5 dB, peak   -73.2 dB (the double output's peak 0.55)  tone: rms   -84.2 dB, peak   -74.6 dB (the double output's peak 0.526)
+bridge     2 to 4 over 48000:  noise: rms   -76.3 dB, peak   -66.0 dB (the double output's peak 0.563)  tone: rms   -77.0 dB, peak   -67.7 dB (the double output's peak 0.5)
+direct     2 to 4 over 48000:  noise: rms   -77.5 dB, peak   -68.4 dB (the double output's peak 0.55)  tone: rms   -79.3 dB, peak   -68.6 dB (the double output's peak 0.526)
+ahead      2 to 4 over 48000:  noise: rms   -80.3 dB, peak   -72.5 dB (the double output's peak 0.55)  tone: rms   -82.6 dB, peak   -74.0 dB (the double output's peak 0.526)
+cancelled  2 to 4 over 48000:  noise: rms   -83.5 dB, peak   -73.2 dB (the double output's peak 0.55)  tone: rms   -84.2 dB, peak   -74.6 dB (the double output's peak 0.526)
+
+`ahead` in double against direct form I in long double by its schedule: the largest difference over the ramp and 4,800 frames after it, noise of peak 0.5
+high-pass   20 Hz, 1 to 2:      0 frames 3.14e-13     64 frames 2.76e-13   1024 frames 2.52e-13  48000 frames 3.81e-13
+high-pass   20 Hz, 2 to 1:      0 frames 4.39e-14     64 frames 4.45e-14   1024 frames 4.39e-14  48000 frames 1.51e-13
+high-pass   20 Hz, 3 to 4:      0 frames 3.94e-13     64 frames 4.89e-13   1024 frames 4.78e-13  48000 frames 8.21e-13
+high-pass   20 Hz, 2 to 8:      0 frames 3.88e-13     64 frames 4.16e-13   1024 frames 8.23e-13  48000 frames 6.71e-13
+high-pass   20 Hz, 8 to 1:      0 frames 7.81e-14     64 frames 1.03e-13   1024 frames 9.51e-14  48000 frames 7.87e-14
+high-pass  100 Hz, 1 to 2:      0 frames 3.16e-14     64 frames 3.3e-14   1024 frames 5.57e-14  48000 frames 4.18e-14
+high-pass  100 Hz, 2 to 1:      0 frames 3.08e-15     64 frames 6.5e-15   1024 frames 7.05e-15  48000 frames 3.2e-14
+high-pass  100 Hz, 3 to 4:      0 frames 5.03e-14     64 frames 4.58e-14   1024 frames 5.94e-14  48000 frames 8.73e-14
+high-pass  100 Hz, 2 to 8:      0 frames 9.72e-14     64 frames 8.14e-14   1024 frames 9.25e-14  48000 frames 8.19e-14
+high-pass  100 Hz, 8 to 1:      0 frames 5.78e-14     64 frames 5.78e-14   1024 frames 5.78e-14  48000 frames 5.78e-14
+high-pass 1000 Hz, 1 to 2:      0 frames 1.38e-15     64 frames 1.38e-15   1024 frames 1.84e-15  48000 frames 1.92e-15
+high-pass 1000 Hz, 2 to 1:      0 frames 1.76e-16     64 frames 5.77e-16   1024 frames 1.48e-15  48000 frames 2.35e-15
+high-pass 1000 Hz, 3 to 4:      0 frames 1.92e-15     64 frames 1.92e-15   1024 frames 3.32e-15  48000 frames 3.89e-15
+high-pass 1000 Hz, 2 to 8:      0 frames 3.28e-15     64 frames 3.41e-15   1024 frames 4.54e-15  48000 frames 3.48e-15
+high-pass 1000 Hz, 8 to 1:      0 frames 1.74e-16     64 frames 4.46e-16   1024 frames 1.7e-15  48000 frames 3.65e-15

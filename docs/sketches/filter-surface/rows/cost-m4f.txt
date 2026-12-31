@@ -1,0 +1,14 @@
+m4f                                                  O3 insn   Os insn  made  Os text  software double (count: the first few), libm
+the bracket alone                                         12        53     0        0  0: ; 
+biquad float from_table(rows, numbers)                   107       184     8      340  0: ; 
+biquad float from_spec(biquad_spec), today's         1184179   1205210     8    37076  25: __adddf3 __aeabi_d2f __aeabi_d2iz __aeabi_d2lz; __ieee754_hypot __ieee754_log __ieee754_log10 __ieee754_pow __ieee754_sqrt cos expm1 hypot ldexp log log10 log1p pow sin sqrt 
+biquad float from_spec(biquad_rows<1>)               1464108   1485324     8    29724  25: __adddf3 __aeabi_d2f __aeabi_d2iz __aeabi_d2lz; __ieee754_hypot __ieee754_log __ieee754_sqrt expm1 hypot log log1p sqrt tan 
+biquad float from_spec(biquad_rows<1>, stated)        846850    871014     8    20668  23: __adddf3 __aeabi_d2f __aeabi_d2iz __aeabi_d2uiz; __ieee754_hypot __ieee754_log __ieee754_sqrt expm1 hypot log log1p sqrt tan 
+the float path, float words                            64520     76119     8     7372  1: __aeabi_d2f; __ieee754_logf __ieee754_sqrtf expm1f hypotf log1pf logf sqrtf 
+the float path, float words, stated                    18922     25005     8     7380  1: __aeabi_d2f; __ieee754_logf __ieee754_sqrtf expm1f hypotf log1pf logf sqrtf 
+biquad float from_spec(biquad_rows<4>)               6400475   6434211     8    30148  25: __adddf3 __aeabi_d2f __aeabi_d2iz __aeabi_d2lz; __ieee754_hypot __ieee754_log __ieee754_sqrt expm1 hypot log log1p sqrt tan 
+the float path, four rows                             321418    387522     8     7556  0: ; __ieee754_logf __ieee754_sqrtf expm1f hypotf log1pf logf sqrtf 
+biquad q31 from_spec(biquad_rows<1>)                 4018577   4036815     8    39196  25: __adddf3 __aeabi_d2f __aeabi_d2iz __aeabi_d2lz; __ieee754_acos __ieee754_log __ieee754_log10 __ieee754_sqrt cos expm1 ldexp log log10 log1p sin sqrt tan 
+svf float from_spec(svf_spec<float>), today's          45860     45956     8    17352  0: ; __ieee754_expf __ieee754_logf __ieee754_sqrtf expf log1pf logf sqrtf tanf 
+svf float from_spec(svf_rows<float, 1>)                47285     47319     8    11340  1: __aeabi_d2f; __ieee754_expf __ieee754_logf __ieee754_sqrtf expf log1pf logf sqrtf 
+svf q31 from_spec(svf_rows<q31, 1>)                  1392078   1392149     8    21852  16: __adddf3 __aeabi_d2f __aeabi_d2uiz __aeabi_dadd; __ieee754_expf __ieee754_logf __ieee754_sqrtf expf log1pf logf sqrtf 

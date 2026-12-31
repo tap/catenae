@@ -1540,8 +1540,8 @@ Their battery is an image of its own, `catenae_tests_crossover_orders` (`tests/t
 064 (limits from 061) and CAT-CROSSOVER-DESIGN-032, a limit. The C ABI's section has the splits of orders 2, 3
 and 16, the notebook sets five orders side by side and the page has a section on choosing one. The ratchet's 15
 rows are `crossover_*` at four bands of orders 2, 3 and 16 and of 16 in Q4.27, `crossover_steps_lr8_4_f32`,
-`callmax_design_crossover_pole` and `callmax_design_crossover_lr16`, their baselines from the first Bench run
-that measures them.
+`callmax_design_crossover_pole` and `callmax_design_crossover_lr16`, their baselines Bench run
+52916046627's.
 Its seventh part is written: the filter bank, in `float` and `double`.
 `filter_bank<S, Ch, Bands, Sections, Redesign>` (`catenae/filter_bank.h`, over
 `detail/filter_bank_kernel.h`) puts a Butterworth band-pass of one to four sections at each band of a

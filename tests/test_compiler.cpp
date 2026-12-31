@@ -155,4 +155,34 @@ namespace {
         EXPECT_TRUE(catenae::flush_to_zero_as_stated<catenae::q31>());
     }
 
+#if defined(CATENAE_FP_CONTROL_X86_64)
+    // MXCSR has two bits, and one of them alone is neither of the build's two statements: with
+    // FTZ set and DAZ clear, and with DAZ set and FTZ clear, the answer is no, whichever the build
+    // states. The register is written here, as a host writes it, and put back before anything is
+    // judged.
+    // @relation(CAT-COMPILER-005, scope=function)
+    TEST(compiler, OneOfMxcsrsTwoBitsAloneIsNotTheBuildsSetting) {
+        constexpr unsigned int ftz    = 0x8000u;
+        constexpr unsigned int daz    = 0x0040u;
+        const unsigned int     before = _mm_getcsr();
+        const unsigned int     clear  = before & ~(ftz | daz);
+        _mm_setcsr(clear | ftz);
+        const bool ftz_alone_float  = catenae::flush_to_zero_as_stated<float>();
+        const bool ftz_alone_double = catenae::flush_to_zero_as_stated<double>();
+        const bool ftz_alone_fixed  = catenae::flush_to_zero_as_stated<catenae::q31>();
+        _mm_setcsr(clear | daz);
+        const bool daz_alone_float  = catenae::flush_to_zero_as_stated<float>();
+        const bool daz_alone_double = catenae::flush_to_zero_as_stated<double>();
+        const bool daz_alone_fixed  = catenae::flush_to_zero_as_stated<catenae::q31>();
+        _mm_setcsr(before);
+        EXPECT_FALSE(ftz_alone_float);
+        EXPECT_FALSE(ftz_alone_double);
+        EXPECT_TRUE(ftz_alone_fixed); // no bit governs it
+        EXPECT_FALSE(daz_alone_float);
+        EXPECT_FALSE(daz_alone_double);
+        EXPECT_TRUE(daz_alone_fixed);
+        EXPECT_EQ(_mm_getcsr(), before);
+    }
+#endif
+
 } // namespace

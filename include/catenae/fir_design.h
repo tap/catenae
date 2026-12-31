@@ -38,7 +38,7 @@
 /// | Latency   | (Taps - 1) / 2 frames at linear phase; else as stated: finite, of either sign                     |
 /// | Deviation | 0 at linear phase; else as stated, finite and not below 0; one read as zero is stated as 0        |
 /// | Formats   | float, double, q15, q31, Q4.27                                                                    |
-/// | Limits    | a subnormal deviation, on a thread that flushes to zero, is accepted of either sign, as zero      |
+/// | Limits    | a latency's subnormal deviation, compared at run time on a thread that flushes, is read as zero   |
 ///
 /// Its requirements, @reqref{CAT-FIR-DESIGN-001} to @reqref{CAT-FIR-DESIGN-006}, are in
 /// `requirements/fir_design.sdoc`.
@@ -364,7 +364,8 @@ namespace detail {
     /// Whether a latency is one a table may state: its nominal finite, of either sign, and its
     /// deviation finite and not below 0 (false for a NaN), as the comparison reads them. A thread
     /// that flushes subnormals to zero reads a subnormal deviation as zero, of either sign, so one
-    /// below 0 passes on it; its bits would tell, which a constant expression cannot read.
+    /// below 0 passes on it; its bits would tell, which C++17 gives a constant expression no way to
+    /// read.
     constexpr bool fir_latency_ok(stage_latency latency) noexcept {
         return fir_finite(latency.nominal) && fir_finite(latency.deviation) && latency.deviation >= 0.0f;
     }

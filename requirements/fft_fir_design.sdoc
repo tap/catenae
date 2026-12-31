@@ -88,15 +88,18 @@ UID: CAT-FFT-FIR-DESIGN-005
 TITLE: A subnormal deviation where the thread flushes to zero
 KIND: Limit
 WHEN: >>>
-``fft_fir_any_design``'s ``from_table`` is given, at run time, a deviation that is subnormal, on a
-thread whose flush-to-zero bits are set.
+``fft_fir_any_design``'s ``from_table`` is given a deviation that is subnormal, and the comparison
+with 0 is made when the program runs, on a thread whose flush-to-zero bits are set.
 <<<
 THEN: >>>
-The table is accepted whatever the deviation's sign, and the design states a deviation of 0. On a
-thread whose bits are clear, and in a constant, a subnormal deviation below 0 is refused and one
-above 0 is stated as given. Under either setting no design states a deviation below 0.
+The comparison reads the deviation as zero: the table is accepted whatever the deviation's sign,
+and the design states a deviation of 0. On a thread whose bits are clear, and where the compiler
+makes the comparison itself, in a constant or where it sees the value, a subnormal deviation below
+0 is refused and one above 0 is stated as given. In every case no design states a deviation below
+0.
 <<<
 RATIONALE: >>>
 The check is an FIR design's table's (CAT-FIR-DESIGN-006): a thread that flushes subnormals to zero
-reads a subnormal operand as zero, and a constant expression cannot read a float's bits in C++17.
+reads a subnormal operand as zero, and C++17 gives a constant expression no way to read a float's
+bits. The limit is the latency's alone.
 <<<

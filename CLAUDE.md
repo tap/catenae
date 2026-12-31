@@ -1623,11 +1623,12 @@ scale and compare the number in `float` as it is, and `tests/test_fir_negative_l
 through the two stages, a chain and `steady`, measured on a ramp, which comes out ahead by it, in
 `float` and `double`, and through the two stages in q31. A table's design states its deviation as
 given where the comparison reads it above 0 and otherwise 0, so none states one below 0, and what
-is refused is refused under either flush-to-zero setting, but for a subnormal deviation below 0: a
-constant and a thread that does not flush refuse it, and a thread that flushes reads it as zero and
-accepts it, a limit of each design (CAT-FIR-DESIGN-006, CAT-FFT-FIR-DESIGN-005), since a constant
-expression cannot read a float's bits in C++17 and the library has one code path; the same file
-runs both settings, each value loaded from its bits. A holder's latency is finite where each sum and
+of a latency is refused is refused under either flush-to-zero setting, but for a subnormal deviation
+below 0: a constant and a thread that does not flush refuse it, and a comparison made at run time on
+a thread that flushes reads it as zero and accepts it, a limit of each design (CAT-FIR-DESIGN-006,
+CAT-FFT-FIR-DESIGN-005), since C++17 gives a constant expression no way to read a float's bits, the
+library has one code path and takes no compiler's builtin for it; the same file runs both settings,
+each value loaded from its bits. A holder's latency is finite where each sum and
 rate conversion along the way is representable in `float` (CAT-CHAIN-008).
 
 ## How to work here

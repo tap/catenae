@@ -27,7 +27,7 @@
 /// | Latency  | the taps design's: (Taps - 1)/2 frames at linear phase, else as stated: finite, of either sign        |
 /// | Cost     | `from_taps()`: one double transform of N, on the caller's stack, outside the audio path               |
 /// | Formats  | float, double, q31 and Q4.27: one integer design, Q4.27 being q31's integers read 24 dB higher        |
-/// | Limits   | a subnormal deviation, on a thread that flushes to zero, is accepted of either sign, as zero          |
+/// | Limits   | a latency's subnormal deviation, compared at run time on a thread that flushes, is read as zero       |
 ///
 /// Its requirements, @reqref{CAT-FFT-FIR-DESIGN-001} to @reqref{CAT-FFT-FIR-DESIGN-005}, are in
 /// `requirements/fft_fir_design.sdoc`.

@@ -15,6 +15,7 @@
 #include <gtest/gtest.h>
 
 #include "catenae/compiler.h"
+#include "catenae/sample_format.h"
 #include "catenae_test/floating_point.h"
 
 namespace {
@@ -119,8 +120,8 @@ namespace {
     // @relation(CAT-COMPILER-004, scope=function)
     TEST(compiler, TheFlushToZeroBitIsReadAndGovernsSubnormals) {
         const std::uint64_t before = catenae::detail::floating_point_control();
-        EXPECT_TRUE(catenae::detail::flush_to_zero_as_stated<float>()); // the battery set the build's at start-up
-        EXPECT_EQ(catenae::detail::floating_point_control(), before);   // reading writes nothing
+        EXPECT_TRUE(catenae::flush_to_zero_as_stated<float>());       // the battery set the build's at start-up
+        EXPECT_EQ(catenae::detail::floating_point_control(), before); // reading writes nothing
         const float tiny = std::numeric_limits<float>::min();
         {
             const catenae_test::flush_to_zero_scope on(true);
@@ -137,6 +138,21 @@ namespace {
         // The scopes restored the setting (the arithmetic may have raised a sticky status flag).
         const std::uint64_t bits = catenae::detail::k_flush_to_zero_bits;
         EXPECT_EQ(catenae::detail::floating_point_control() & bits, before & bits);
+    }
+
+    // On a thread with the build's setting, on one with the other, and for a type no bit governs.
+    // @relation(CAT-COMPILER-005, scope=function)
+    TEST(compiler, WhetherTheFlushToZeroSettingIsTheBuildsIsRead) {
+        const catenae_test::flush_to_zero_scope same(CATENAE_FLUSH_TO_ZERO != 0);
+        const std::uint64_t                     before = catenae::detail::floating_point_control();
+        EXPECT_TRUE(catenae::flush_to_zero_as_stated<float>());
+        EXPECT_TRUE(catenae::flush_to_zero_as_stated<double>());
+        EXPECT_TRUE(catenae::flush_to_zero_as_stated<catenae::q31>());
+        EXPECT_EQ(catenae::detail::floating_point_control(), before);
+        const catenae_test::flush_to_zero_scope other(CATENAE_FLUSH_TO_ZERO == 0);
+        EXPECT_EQ(catenae::flush_to_zero_as_stated<float>(), !catenae::detail::k_subnormal_control<float>);
+        EXPECT_EQ(catenae::flush_to_zero_as_stated<double>(), !catenae::detail::k_subnormal_control<double>);
+        EXPECT_TRUE(catenae::flush_to_zero_as_stated<catenae::q31>());
     }
 
 } // namespace

@@ -710,7 +710,7 @@ namespace {
                 run_it(); // at boundary nothing is read
             }
         }
-        EXPECT_TRUE(catenae::detail::flush_to_zero_as_stated<float>());
+        EXPECT_TRUE(catenae::flush_to_zero_as_stated<float>());
     }
 
     /// What a redesign does to a constant input of 1 when a low-pass at 0.01 of the rate becomes one

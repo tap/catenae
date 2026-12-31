@@ -4,7 +4,7 @@
 # adds a catenae checkout as a subdirectory and is tested with the test support catenae offers
 # (cmake/catenae_testing.cmake). catenae's battery configures, builds and tests it
 # (tests/CMakeLists.txt, consumer.BuildsAndPassesItsTests), so that the offer is tried as such a
-# library meets it without catenae naming one. It holds three stages and an analyzer in a namespace
+# library meets it without catenae naming one. It holds four stages and an analyzer in a namespace
 # of its own, opened with the check level's word, beside functions of the names catenae's templates
 # call (include/outside/names.h), and a function that answers by a transform in a second, opened
 # with the FFT back ends'; its battery on an image catenae_add_test_image() makes, its stages in the
@@ -48,7 +48,7 @@ target_link_libraries(outside PUBLIC catenae::catenae outside_headers PRIVATE ca
 
 # Its battery.
 catenae_add_test_image(outside_tests SOURCES tests/test_crossings.cpp tests/test_multiband.cpp tests/test_names.cpp
-                                             tests/test_scrub.cpp tests/test_trim.cpp)
+                                             tests/test_scrub.cpp tests/test_settle.cpp tests/test_trim.cpp)
 target_link_libraries(outside_tests PRIVATE outside)
 
 # The battery again, as an image built from another's sources is: its tests under a prefix, with a

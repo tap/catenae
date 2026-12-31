@@ -12,7 +12,8 @@
 /// subnormal results to zero, from the control register where one governs S (carried from
 /// DspTap's `subnormals.h`, NOTICE.md). Nothing in catenae writes that register: it assumes the
 /// host's flush-to-zero setting is the one the build states (`CATENAE_FLUSH_TO_ZERO`), and checks
-/// it at the audit level.
+/// it at the audit level by `flush_to_zero_as_stated<S>()`, public, so that a recursive stage
+/// written outside the library checks it as the library's own do.
 ///
 /// | Contract   |                                                                                           |
 /// |------------|-------------------------------------------------------------------------------------------|
@@ -22,9 +23,10 @@
 /// | Atomics    | `detail::atomic_*` on a `std::uint32_t`: the words a junction's two sides share (DEV-004) |
 /// | On a float | `detail::atomic_load_*`, `_store_*` on a `float`: a number one side measures (DEV-004)    |
 /// | Control    | `detail::floating_point_control()`: the thread's flush-to-zero setting, read (DEV-005)    |
+/// | As stated  | `flush_to_zero_as_stated<S>()`: whether that setting is the one the build states          |
 /// | Trap       | `CATENAE_TRAP()`: the program stopped where it stands (DEV-018)                           |
 ///
-/// Its requirements, @reqref{CAT-COMPILER-001} to @reqref{CAT-COMPILER-004}, are in
+/// Its requirements, @reqref{CAT-COMPILER-001} to @reqref{CAT-COMPILER-005}, are in
 /// `requirements/compiler.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -287,21 +289,23 @@ namespace detail {
         }
     }
 
-    /// Whether the calling thread's setting is the one the build states, as the library
-    /// assumes: with CATENAE_FLUSH_TO_ZERO on, every bit set; off, none of them. True where
-    /// no bit governs S: there is nothing to differ.
-    template <typename S>
-    inline bool flush_to_zero_as_stated() noexcept {
-        if constexpr (k_subnormal_control<S>) {
-            const std::uint64_t bits = floating_point_control() & k_flush_to_zero_bits;
-            return bits == (CATENAE_FLUSH_TO_ZERO != 0 ? k_flush_to_zero_bits : std::uint64_t{0});
-        }
-        else {
-            return true;
-        }
-    }
-
 } // namespace detail
+
+
+/// Whether the calling thread's flush-to-zero setting is the one the build states
+/// (CATENAE_FLUSH_TO_ZERO), as the library assumes: on, every bit set; off, none of them. True
+/// where no bit governs S's arithmetic: there is nothing to differ. A recursive stage checks it at
+/// the audit level, `check_audit(flush_to_zero_as_stated<S>(), check::flush_to_zero)`.
+template <typename S>
+inline bool flush_to_zero_as_stated() noexcept {
+    if constexpr (detail::k_subnormal_control<S>) {
+        const std::uint64_t bits = detail::floating_point_control() & detail::k_flush_to_zero_bits;
+        return bits == (CATENAE_FLUSH_TO_ZERO != 0 ? detail::k_flush_to_zero_bits : std::uint64_t{0});
+    }
+    else {
+        return true;
+    }
+}
 
 
 CATENAE_END_NAMESPACE

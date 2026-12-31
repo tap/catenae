@@ -12,7 +12,9 @@ nowhere else (PLAN.md section 11.2, rule 2). The words are the @ref glossary "gl
 A header that defines a stage includes `catenae/stage.h`, which brings what this page names:
 the chain (so that `a | b` composes the stage), the ports, the ratio, the span, these traits,
 the sample formats and their datapaths (`sample_traits`), the checks and the two functions each
-is written in (`check_always` and `check_audit`, @reqref{CAT-CHECK-007}), the three conversions to
+is written in (`check_always` and `check_audit`, @reqref{CAT-CHECK-007}), whether the thread's
+flush-to-zero setting is the one the build states, which a recursive stage checks at the audit level
+(`flush_to_zero_as_stated`, @reqref{CAT-COMPILER-005}), the three conversions to
 an integer type (`narrow`, `round_sat` and `clamp_sat`, `catenae/narrow.h`), the shifts of a signed
 value (`shift_left` and `shift_right`, `catenae/shift.h`), a float's fields in its bits
 (`ieee_fields`, `catenae/ieee_fields.h`), `held_t`, what a stage that holds another declares it as

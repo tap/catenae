@@ -168,7 +168,7 @@ class schroeder_allpass : public one_to_one {
     std::size_t run(state& st, workspace&, span<const S> in, span<S> out) const noexcept {
         if constexpr (detail::k_audit_level) {
             check_audit(out.size() >= in.size(), check::index_out_of_range);
-            check_audit(detail::flush_to_zero_as_stated<S>(), check::flush_to_zero);
+            check_audit(flush_to_zero_as_stated<S>(), check::flush_to_zero);
         }
         const S    g      = m_design.gain();
         const bool copy   = is_zero(g);

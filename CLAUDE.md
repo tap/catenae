@@ -1599,6 +1599,17 @@ sections a band and at one (`third_octaves`, `third_octaves_one_section`, `third
 `third_octave_bank_one_section`). The notebook `notebooks/third_octaves.ipynb` measures the bands against
 their formula, tones, white and pink noise and how far a reading wanders, F and S, and the 20 kHz band at
 48 and 44.1 kHz. The guide's page, A real-time analyzer, follows Loudness and true peak.
+**The companion libraries**: what a library outside needs of catenae is public, or is raised here.
+Three things more, for the work the maintainer agreed to on 2026-12-31. Each call that a type of a
+caller's can send through argument-dependent lookup is qualified, in the headers, the test support
+and the C ABI's definitions, `operator|` alone found by lookup on purpose (CAT-OUTSIDE-006, issue
+166): a new such call is written qualified, and its name is added to
+`tests/consumer/include/outside/names.h`, whose functions of those names do not compile where a call
+finds one. `scripts/check_fft_namespace.py --root` reads a second tree by its `workshop.toml`: a
+file that holds a transform of catenae's opens that tree's own FFT namespace. And
+`flush_to_zero_as_stated<S>()` is `catenae::`'s (`compiler.h`, CAT-COMPILER-005), out of `detail`,
+so a recursive stage outside checks its thread's setting at the audit level as the library's do; the
+consumer's `outside::settle` does.
 
 ## How to work here
 
@@ -1689,7 +1700,7 @@ python3 scripts/check_layout.py                              # STYLE.md 2: blank
 python3 scripts/check_slots.py                               # CAT-MAILBOX-003, DEV-013
 python3 scripts/check_umbrella.py                            # catenae/catenae.h names every public header
 python3 scripts/check_detail.py                              # no catenae::detail in examples, guide or bench
-python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what holds a transform says so
+python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what holds a transform says so (--root)
 python3 scripts/check_suppressions.py                        # D31, against docs/deviations.md
 python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and the markers
 python3 scripts/check_budgets.py                             # the length budgets

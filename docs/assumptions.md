@@ -14,7 +14,7 @@ level (PLAN.md section 8). An identifier is never reused.
 | AOU-005 | A junction's configuration does not change while either side runs. | no |
 | AOU-006 | A caller that pushes and pulls a `handoff` by hand in fixed blocks has checked `serves()` for them; `fed_by` asserts it where it makes the pull. | where catenae makes the pull |
 | AOU-007 | `in` and `out` do not overlap; a stage that `is_in_place` may also be given one buffer as both. A control given to a chain's call does not overlap `out`. | at audit, in `gain`, whose loop relies on it, and for a control at a chain's entry (`check::buffers_overlap`) |
-| AOU-008 | The host's flush-to-zero setting is the one the build states (`CATENAE_FLUSH_TO_ZERO`, on by default). | at audit, by every recursive stage's `run`, `check::flush_to_zero` |
+| AOU-008 | The host's flush-to-zero setting is the one the build states (`CATENAE_FLUSH_TO_ZERO`, on by default). | at audit, by every recursive stage's `run`, `check::flush_to_zero`; a stage written outside the library checks it by the same function, `flush_to_zero_as_stated` (CAT-COMPILER-005) |
 | AOU-009 | `check_failed` does not return. | every check traps behind its call: a handler that returns stops the program there (CAT-CHECK-006) |
 | AOU-010 | A setter is called between calls, never during one. A handler `play` calls is between two of the chain's calls, and may set a design. | no |
 | AOU-011 | The amalgamation is built with floating-point contraction off. | no |

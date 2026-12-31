@@ -115,14 +115,15 @@ under its own names; the trap and the harness are catenae's, built once.
 ## The proof
 
 catenae's battery builds such a library as one outside it would be (`tests/consumer/`): a
-project of its own, `outside`, with three stages in a namespace opened by the level's word, the
+project of its own, `outside`, with four stages in a namespace opened by the level's word, the
 second a scrub over catenae's `line` that reads back through its own frames, the third with a key
-and a control, an analyzer that counts changes of sign, a function that answers by a transform in
-a second opened by the back ends', and a function of each name catenae's templates call with a
-type of a caller's, which does not compile where a call finds it; its battery through the generic
-harness, the first two stages in a band of catenae's `multiband` beside catenae's gains, two
-compile-fail cases and two whose own runs must be refused, and link cases showing that its
-compiled functions built at one level, or for one choice of back ends, do not link into an image
-built at the other or for another. CTest configures, builds and tests it as
-`consumer.BuildsAndPassesItsTests`, with the toolchain and the options of the build that runs it,
-so it runs on every leg.
+and a control, the fourth a recursion that checks at the audit level that its thread flushes
+subnormals as the build states (@reqref{CAT-COMPILER-005}), an analyzer that counts changes of
+sign, a function that answers by a transform in a second opened by the back ends', and a function
+of each name catenae's templates call with a type of a caller's, which does not compile where a
+call finds it; its battery through the generic harness, the first two stages in a band of
+catenae's `multiband` beside catenae's gains, two compile-fail cases and two whose own runs must
+be refused, and link cases showing that its compiled functions built at one level, or for one
+choice of back ends, do not link into an image built at the other or for another. CTest
+configures, builds and tests it as `consumer.BuildsAndPassesItsTests`, with the toolchain and the
+options of the build that runs it, so it runs on every leg.

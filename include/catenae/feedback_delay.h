@@ -753,7 +753,7 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
                         const control_type* time) const noexcept {
         if constexpr (detail::k_audit_level) {
             check_audit(out.size() >= in.size(), check::index_out_of_range);
-            check_audit(detail::flush_to_zero_as_stated<S>(), check::flush_to_zero);
+            check_audit(flush_to_zero_as_stated<S>(), check::flush_to_zero);
         }
         take_design(st);
         const std::size_t frames = in.size() / Ch;

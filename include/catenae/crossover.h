@@ -73,9 +73,9 @@
 /// | Limits     | steps, in Q4.27 past the port and the kernel, a ramp's tail and level, low corners, quiet tones on |
 /// |            | a constant, peaks, not finite, dry path                                                            |
 ///
-/// Its requirements, @reqref{CAT-CROSSOVER-001} to @reqref{CAT-CROSSOVER-056}, are in
-/// `requirements/crossover.sdoc`, its limits @reqref{CAT-CROSSOVER-033} to
-/// @reqref{CAT-CROSSOVER-047} and from @reqref{CAT-CROSSOVER-051}.
+/// Its requirements, @reqref{CAT-CROSSOVER-001} to @reqref{CAT-CROSSOVER-064}, are in
+/// `requirements/crossover.sdoc`, its limits @reqref{CAT-CROSSOVER-033} to @reqref{CAT-CROSSOVER-047},
+/// @reqref{CAT-CROSSOVER-051} to @reqref{CAT-CROSSOVER-056} and from @reqref{CAT-CROSSOVER-061}.
 //
 // Copyright 2026 Timothy Place
 

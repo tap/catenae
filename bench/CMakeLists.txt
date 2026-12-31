@@ -193,6 +193,16 @@ target_link_libraries(catenae_icount_callmax_design_crossover PRIVATE catenae::t
 catenae_add_icount(callmax_design_crossover_q4_27 icount/design_main.cpp
                    DEFINITIONS CATENAE_DESIGN_CROSSOVER=1 CATENAE_DESIGN_T=catenae::q4_27)
 target_link_libraries(catenae_icount_callmax_design_crossover_q4_27 PRIVATE catenae::trap_handler)
+# And in float at four bands of orders 2 and 3, whose Butterworths have a real pole and whose designer is
+# a unit of its own, and at four of order 16, the longest path of the crossover's rows.
+foreach(_design IN ITEMS pole:2 lr16:3)
+    string(REPLACE ":" ";" _parts "${_design}")
+    list(GET _parts 0 _dname)
+    list(GET _parts 1 _did)
+    catenae_add_icount(callmax_design_crossover_${_dname} icount/design_main.cpp
+                       DEFINITIONS CATENAE_DESIGN_CROSSOVER=${_did})
+    target_link_libraries(catenae_icount_callmax_design_crossover_${_dname} PRIVATE catenae::trap_handler)
+endforeach()
 # And filter_bank_design's from_spec() in float at the shapes the filter bank's rows run.
 catenae_add_icount(callmax_design_filter_bank icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_FILTER_BANK=1)
 target_link_libraries(catenae_icount_callmax_design_filter_bank PRIVATE catenae::trap_handler)
@@ -450,8 +460,12 @@ endforeach()
 
 # The crossover (CQ): the static form, and the moving one at rest and with a new design before every
 # buffer, at 2, 4 and 5 bands of order 4 and 3 of order 8 in stereo float, 2 and 4 of order 4 in
-# mono, the moving one ramping alone at 3 of order 4 and 2 of order 8, and the band sum behind one.
-foreach(_shape IN ITEMS 4:2:2 4:4:2 4:5:2 8:3:2 4:2:1 4:4:1 4:3:2:ramp 8:2:2:ramp)
+# mono, the moving one ramping alone at 3 of order 4 and 2 of order 8, and the band sum behind one. And
+# 4 bands of the other orders in stereo: 2, whose split is a section of Q 1/2 and whose all-pass is of
+# first order; 3, whose split has both kinds of section; 16, as many sections as any; and 8 in the static
+# form alone, which the guide's page reads beside them. A row of an odd order is named bw, for its
+# Butterworth, and of an even one lr, for Linkwitz and Riley.
+foreach(_shape IN ITEMS 4:2:2 4:4:2 4:5:2 8:3:2 4:2:1 4:4:1 4:3:2:ramp 8:2:2:ramp 2:4:2 3:4:2 16:4:2 8:4:2:steps)
     string(REPLACE ":" ";" _parts "${_shape}")
     list(GET _parts 0 _order)
     list(GET _parts 1 _bands)
@@ -459,10 +473,17 @@ foreach(_shape IN ITEMS 4:2:2 4:4:2 4:5:2 8:3:2 4:2:1 4:4:1 4:3:2:ramp 8:2:2:ram
     set(_kinds steps:0 rest:1 ramp:2)
     if(_shape MATCHES "ramp$")
         set(_kinds ramp:2)
+    elseif(_shape MATCHES "steps$")
+        set(_kinds steps:0)
     endif()
-    set(_row lr${_order}_${_bands}_f32)
+    math(EXPR _odd "${_order} % 2")
+    set(_alignment lr)
+    if(_odd)
+        set(_alignment bw)
+    endif()
+    set(_row ${_alignment}${_order}_${_bands}_f32)
     if(_channels EQUAL 1)
-        set(_row lr${_order}_${_bands}_mono_f32)
+        set(_row ${_alignment}${_order}_${_bands}_mono_f32)
     endif()
     foreach(_kind IN LISTS _kinds)
         string(REPLACE ":" ";" _kparts "${_kind}")
@@ -476,9 +497,10 @@ foreach(_shape IN ITEMS 4:2:2 4:4:2 4:5:2 8:3:2 4:2:1 4:4:1 4:3:2:ramp 8:2:2:ram
 endforeach()
 catenae_add_icount(crossover_sum_lr4_4_f32 icount/crossover_main.cpp DEFINITIONS CATENAE_CROSSOVER_SUM=1)
 target_link_libraries(catenae_icount_crossover_sum_lr4_4_f32 PRIVATE catenae::trap_handler)
-# The same in Q4.27, its three states each: 2, 4 and 8 bands of order 4 and 3 of order 8 in stereo and 2
-# of order 4 in mono, 8 because a side of its tree is a function of its own there; and the band sum.
-foreach(_shape IN ITEMS 4:2:2 4:4:2 4:8:2 8:3:2 4:2:1)
+# The same in Q4.27, its three states each: 2, 4 and 8 bands of order 4, 3 of order 8 and 4 of order 16 in
+# stereo and 2 of order 4 in mono, 8 because a side of its tree is a function of its own there; and the
+# band sum.
+foreach(_shape IN ITEMS 4:2:2 4:4:2 4:8:2 8:3:2 4:2:1 16:4:2)
     string(REPLACE ":" ";" _parts "${_shape}")
     list(GET _parts 0 _order)
     list(GET _parts 1 _bands)
@@ -504,7 +526,8 @@ target_link_libraries(catenae_icount_crossover_sum_lr4_4_q4_27 PRIVATE catenae::
 if(NOT _catenae_bare_metal)
     # At rest the moving form is the static one, bit for bit: each pair prints one checksum.
     foreach(_row IN ITEMS lr4_2_f32 lr4_4_f32 lr4_5_f32 lr8_3_f32 lr4_2_mono_f32 lr4_4_mono_f32
-                          lr4_2_q4_27 lr4_4_q4_27 lr4_8_q4_27 lr8_3_q4_27 lr4_2_mono_q4_27)
+                          lr2_4_f32 bw3_4_f32 lr16_4_f32
+                          lr4_2_q4_27 lr4_4_q4_27 lr4_8_q4_27 lr8_3_q4_27 lr4_2_mono_q4_27 lr16_4_q4_27)
         add_test(NAME bench.crossover_at_rest_is_the_static_form_${_row}
                  COMMAND ${CMAKE_COMMAND} -DFIRST=$<TARGET_FILE:catenae_icount_crossover_steps_${_row}>
                          -DSECOND=$<TARGET_FILE:catenae_icount_crossover_rest_${_row}>
@@ -942,6 +965,31 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.ACrossoversDesignerLinksTheMathsLibrary
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --expect-refusal
                      --refuse ${_float_libm} $<TARGET_FILE:catenae_probe_crossover>)
+    # CAT-CROSSOVER-DESIGN-017 at the orders whose Butterworth has a real pole, which the probe does not
+    # hold: a float design of orders 3 and 6 made at run time, and the stage that ramps to it, link no
+    # software double. And an image of orders 4 and 8, and the two probes, of order 4, hold no symbol of
+    # those orders' designer, src/crossover_design_pole.cpp, which the same pattern finds in the first.
+    set(_pole_designer "crossover_designed_with_pole|pole_tree|pole_numbers_of|pole_held_of")
+    foreach(_image IN ITEMS poles:3:6 pairs:4:8)
+        string(REPLACE ":" ";" _parts "${_image}")
+        list(GET _parts 0 _iname)
+        list(GET _parts 1 _first)
+        list(GET _parts 2 _second)
+        add_executable(catenae_gate_crossover_${_iname} link_gate/crossover_designer.cpp)
+        target_compile_definitions(catenae_gate_crossover_${_iname} PRIVATE CATENAE_GATE_CROSSOVER_FIRST=${_first}
+                                                                            CATENAE_GATE_CROSSOVER_SECOND=${_second})
+        target_link_libraries(catenae_gate_crossover_${_iname} PRIVATE catenae_bench_support catenae::trap_handler)
+    endforeach()
+    add_test(NAME link_gate.CrossoverWithARealPoleHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_gate_crossover_poles>)
+    add_test(NAME link_gate.CrossoversOfPairsLinkNoPoleDesigner
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --refuse ${_pole_designer}
+                     $<TARGET_FILE:catenae_gate_crossover_pairs> $<TARGET_FILE:catenae_probe_crossover>
+                     $<TARGET_FILE:catenae_probe_crossover_fixed>)
+    add_test(NAME link_gate.ACrossoverWithARealPoleLinksItsDesigner
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --expect-refusal
+                     --refuse ${_pole_designer} $<TARGET_FILE:catenae_gate_crossover_poles>)
     # CAT-FILTER-BANK-024 and CAT-BAND-METER-011: the filter bank's and the band meter's, the same way;
     # their float designers, which the probe does not hold, link no software double either. The double
     # path is asked of the maths library alone.

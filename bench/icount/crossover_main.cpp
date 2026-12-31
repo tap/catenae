@@ -1,7 +1,7 @@
 /// @file crossover_main.cpp
 /// @brief The crossover in the ratchet: the static form, and the moving one at rest and ramping, at
-/// two to eight bands of order 4 and two and three of order 8, and the band sum behind one, in float
-/// and in Q4.27.
+/// two to eight bands of order 4, two and three of order 8 and four of orders 2, 3 and 16, and the band
+/// sum behind one, in float and in Q4.27.
 //
 // Copyright 2026 Timothy Place
 //
@@ -18,6 +18,8 @@
 //                                                  an octave up and back, over a ramp of the
 //                                                  buffer's 64 frames, so 63 of them ramp and the
 //                                                  last is at rest
+//   ..._bw<O>_<B>_f32                              the same three of an odd order, whose split is the
+//                                                  Butterworth's own and not Linkwitz and Riley's
 //   ..._mono_f32                                   CATENAE_CROSSOVER_CH=1: the same, one channel
 //   catenae_icount_crossover_sum_lr4_4_f32         CATENAE_CROSSOVER_SUM=1: the static form of four
 //                                                  bands of order 4 with a band_sum behind it

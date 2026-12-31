@@ -31,8 +31,8 @@
 /// | Bands      | one stage each, from the lowest up, each of the crossover's channels, format and layout |
 /// | Is         | a chain: its calls, state, workspace, latency and tails are the chain's                 |
 /// | Formats    | float, double and q4_27, as `crossover` and `band_sum` have                             |
-/// | Limits     | the input beside it nulls; bands not aligned sum as they arrive; the chain written out  |
-/// |            | checks the total of the channels alone                                                  |
+/// | Limits     | the input beside it nulls above order 1; bands not aligned sum as they arrive; the      |
+/// |            | chain written out checks the total of the channels alone                                |
 ///
 /// Its requirements, @reqref{CAT-MULTIBAND-001} to @reqref{CAT-MULTIBAND-010}, are in
 /// `requirements/multiband.sdoc`, its limits from @reqref{CAT-MULTIBAND-008}.

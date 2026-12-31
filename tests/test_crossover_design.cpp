@@ -33,6 +33,7 @@
 #include "catenae/svf_design.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/floating_point.h"
+#include "crossover_measures.h"
 #include "crossover_support.h"
 #include "three_bands_tables.h"
 
@@ -43,21 +44,30 @@ namespace {
     using catenae::status;
     using catenae::svf_min_frequency;
     using catenae::svf_numbers;
+    using crossover_support::after_the_practical_tail;
+    using crossover_support::after_the_tail;
     using crossover_support::asked_for;
     using crossover_support::bits_of;
     using crossover_support::closed_form;
     using crossover_support::complex_long;
+    using crossover_support::corners_of_the_range;
     using crossover_support::crossover;
     using crossover_support::crossover_design;
     using crossover_support::crossover_spec;
     using crossover_support::decibels;
+    using crossover_support::departure;
     using crossover_support::differing;
+    using crossover_support::drawn;
     using crossover_support::emulated;
     using crossover_support::every_layout;
+    using crossover_support::excited;
     using crossover_support::filter_of;
     using crossover_support::fits;
     using crossover_support::hertz_of;
+    using crossover_support::in_double;
+    using crossover_support::latency_is_the_closed_forms;
     using crossover_support::layout;
+    using crossover_support::level_range;
     using crossover_support::name_of;
     using crossover_support::over;
     using crossover_support::pi;
@@ -66,11 +76,14 @@ namespace {
     using crossover_support::rate;
     using crossover_support::redesign;
     using crossover_support::residue_of;
-    using crossover_support::rig;
+    using crossover_support::responses;
     using crossover_support::sized;
     using crossover_support::spec_of;
-    using crossover_support::sum_of;
+    using crossover_support::sum_impulse;
+    using crossover_support::summed_at_gains;
     using crossover_support::tone_gains;
+    using crossover_support::tones;
+    using crossover_support::usable;
 
     template <typename S>
     class crossover_design_formats : public ::testing::Test {};
@@ -121,20 +134,6 @@ namespace {
         }
         return made.error() == why ? ::testing::AssertionSuccess()
                                    : ::testing::AssertionFailure() << catenae::status_words(made.error());
-    }
-
-    /// Whether a design's numbers can be used: tails that are counts, the practical one the shorter, a
-    /// residue near nothing and a latency.
-    ::testing::AssertionResult usable(const svf_numbers& n) {
-        const std::size_t most = std::numeric_limits<std::size_t>::max();
-        if (n.tail_frames < most && n.practical_tail_frames > 0 && n.practical_tail_frames < n.tail_frames
-            && residue_of(n.flush_residue) > 0.0 && residue_of(n.flush_residue) < 1e-20 && n.nominal_latency > 0.0f
-            && std::isfinite(n.nominal_latency) && std::isfinite(n.latency_deviation)) {
-            return ::testing::AssertionSuccess();
-        }
-        return ::testing::AssertionFailure()
-               << "tails " << n.tail_frames << " and " << n.practical_tail_frames << ", residue "
-               << residue_of(n.flush_residue) << ", latency " << n.nominal_latency << " and " << n.latency_deviation;
     }
 
     /// Whether two sets of numbers are the same bits.
@@ -195,7 +194,7 @@ namespace {
             SCOPED_TRACE(::testing::Message() << Bands << " bands, order " << Order);
             const auto made = asked_for<crossover<S, 1, Bands, Order, redesign::steps>>({});
             ASSERT_TRUE(made.has_value());
-            EXPECT_TRUE(usable(made->design().numbers()));
+            EXPECT_TRUE(usable(made->design().numbers(), Order));
             ++shapes;
             longest = std::max(longest, made->tail_frames());
         }
@@ -351,39 +350,20 @@ namespace {
 
     // --- What a designer takes and refuses -------------------------------------------------------
 
-    /// The corners of a design of two bands from the lowest S takes to the highest: evenly in the
-    /// logarithm, and then in that of the distance to Nyquist, from a tenth of the rate's half below it.
-    template <typename S>
-    std::vector<S> corners_of_the_range() {
-        const int      steps = sized(400, 20);
-        const double   low   = static_cast<double>(svf_min_frequency<S>);
-        const double   high  = static_cast<double>(crossover_max_frequency<S>);
-        std::vector<S> out;
-        for (int i = 0; i <= steps; ++i) {
-            out.push_back(static_cast<S>(low * std::pow(high / low, static_cast<double>(i) / steps)));
-        }
-        for (int i = 0; i < steps; ++i) {
-            out.push_back(static_cast<S>(0.5 - 0.05 * std::pow((0.5 - high) / 0.05, static_cast<double>(i) / steps)));
-        }
-        out.front()                          = svf_min_frequency<S>;
-        out[static_cast<std::size_t>(steps)] = crossover_max_frequency<S>;
-        return out;
-    }
-
     // @relation(CAT-CROSSOVER-DESIGN-006, scope=function)
     TYPED_TEST(crossover_design_formats, EveryCornerOfTheRangeIsTaken) {
         using sample                      = TypeParam;
         const std::vector<sample> corners = corners_of_the_range<sample>();
         EXPECT_EQ(corners.size(), sized<std::size_t>(801, 41));
         double     largest = 0.0;
-        const auto at      = [&largest](sample corner, const auto& made) {
+        const auto at      = [&largest](sample corner, std::size_t order, const auto& made) {
             ASSERT_TRUE(made.has_value()) << corner;
-            EXPECT_TRUE(usable(made->numbers())) << corner;
+            EXPECT_TRUE(usable(made->numbers(), order)) << corner;
             largest = std::max(largest, residue_of(made->flush_residue()));
         };
         for (const sample corner : corners) {
-            at(corner, crossover_design<sample, 2, 4>::from_spec({{corner}}));
-            at(corner, crossover_design<sample, 2, 8>::from_spec({{corner}}));
+            at(corner, 4, crossover_design<sample, 2, 4>::from_spec({{corner}}));
+            at(corner, 8, crossover_design<sample, 2, 8>::from_spec({{corner}}));
         }
         std::printf("[ crossover design ] corners, %s, 2 bands, orders 4 and 8: %lu an order from the lowest to the "
                     "highest, none refused, the largest residue %.2g\n",
@@ -568,7 +548,7 @@ namespace {
         EXPECT_EQ(differing(k_table<sample, 4>.g(), g), 0U);
     }
 
-    /// That a table of four bands reaches the handler in both forms and at both orders.
+    /// That a table of four bands reaches the handler in both forms, at orders 4 and 8.
     template <typename S>
     void expect_rejected(const std::array<S, 3>& g, const svf_numbers& numbers, const char* what) {
         SCOPED_TRACE(what);
@@ -698,50 +678,6 @@ namespace {
 
     // --- The latency -----------------------------------------------------------------------------
 
-    /// The impulse response of the bands' sum, `frames` frames of it, a buffer at a time.
-    template <typename S, std::size_t Bands, std::size_t Order>
-    std::vector<double> sum_impulse(const crossover_design<S, Bands, Order>& design, std::size_t frames) {
-        constexpr std::size_t                               buffer = 256;
-        rig<crossover<S, 1, Bands, Order, redesign::steps>> mine(design);
-        std::vector<S>                                      in(buffer, S{0});
-        std::vector<S>                                      out(buffer * Bands);
-        std::vector<double>                                 h;
-        h.reserve(frames);
-        in[0] = S{1};
-        while (h.size() < frames) {
-            const std::size_t n = std::min(buffer, frames - h.size());
-            mine.run(in.data(), n, out.data());
-            for (std::size_t i = 0; i < n; ++i) {
-                h.push_back(static_cast<double>(sum_of<Bands>(out.data() + i * Bands)));
-            }
-            in[0] = S{0};
-        }
-        return h;
-    }
-
-    /// The `double` design of a design's own `g`: the stage whose response is read to a double's digits.
-    template <typename S, std::size_t Bands, std::size_t Order>
-    crossover_design<double, Bands, Order> in_double(const crossover_design<S, Bands, Order>& design) {
-        std::array<double, Bands - 1> g{};
-        for (std::size_t s = 0; s + 1 < Bands; ++s) {
-            g[s] = static_cast<double>(design.g()[s]);
-        }
-        return crossover_design<double, Bands, Order>::from_table(g, design.numbers());
-    }
-
-    /// The largest departure from `at_dc` of a delay, a function of tan(w / 2), at the card's points:
-    /// Nyquist, and each `g` times 2^(j / 4), j from -8 to 8.
-    template <typename S, std::size_t Bands, std::size_t Order, typename Delay>
-    double departure(const crossover_design<S, Bands, Order>& design, double at_dc, const Delay& delay) {
-        double worst = std::fabs(delay(1e7) - at_dc);
-        for (const S g : design.g()) {
-            for (int j = -8; j <= 8; ++j) {
-                worst = std::max(worst, std::fabs(delay(static_cast<double>(g) * std::exp2(0.25 * j)) - at_dc));
-            }
-        }
-        return worst;
-    }
-
     /// A design's stated latency against the delay its stage's sum has, and `said` against both.
     template <typename S, std::size_t Bands, std::size_t Order>
     void latency_is_the_stages(layout which, std::size_t frames, catenae::stage_latency said) {
@@ -771,33 +707,6 @@ namespace {
         if constexpr (!emulated) {
             latency_is_the_stages<sample, 4, 8>(layout::wide, 24000, {1058.339600f, 1055.601f});
         }
-    }
-
-    /// The latency a design states against the closed form's delay, at DC and at the card's points.
-    template <typename S, std::size_t Order, std::size_t Bands>
-    void latency_is_the_closed_forms(const std::vector<double>& hertz) {
-        const auto        design = filter_of<S, Bands, Order>(spec_of<S, Bands>(hertz));
-        const closed_form exact(design);
-        const auto        delay = [&exact](double t) {
-            return static_cast<double>(exact.delay_at(static_cast<long double>(t)));
-        };
-        const double at_dc = delay(0.0);
-        const double most  = departure(design, at_dc, delay);
-        const double loose = sizeof(S) == sizeof(float) ? 1e-5 : 1e-6;
-        EXPECT_NEAR(static_cast<double>(design.latency().nominal), at_dc, loose * at_dc)
-            << Bands << " bands from " << hertz.front() << " Hz, order " << Order;
-        EXPECT_NEAR(static_cast<double>(design.latency().deviation), most, 4.0 * loose * most)
-            << Bands << " bands from " << hertz.front() << " Hz, order " << Order;
-    }
-
-    /// `corners` corners drawn from 20 Hz to 23 kHz, evenly in the logarithm, ascending.
-    std::vector<double> drawn(crossover_support::noise& source, std::size_t corners) {
-        std::vector<double> out(corners);
-        for (double& hertz : out) {
-            hertz = 20.0 * std::pow(1150.0, 0.5 * (source.next() + 1.0));
-        }
-        std::sort(out.begin(), out.end());
-        return out;
     }
 
     // @relation(CAT-CROSSOVER-DESIGN-018, CAT-CROSSOVER-DESIGN-019, scope=function)
@@ -869,43 +778,6 @@ namespace {
 
     // --- The tails and the residue ---------------------------------------------------------------
 
-    /// How a crossover is excited before its tail.
-    enum class excited : std::uint8_t { by_a_square, by_its_memory };
-
-    /// The largest value of any band in the 512 frames after a crossover has run its exact tail of zero
-    /// input, over the residue it states: from a square wave at full scale, or from a memory near the
-    /// largest S holds, at which the sections still have room to feed one another.
-    template <typename Stage>
-    double after_the_tail(layout which, excited how, std::size_t& longest) {
-        using form                  = crossover_support::shape_of<Stage>;
-        using sample                = typename form::sample;
-        constexpr std::size_t bands = form::bands;
-        rig<Stage>            mine(filter_of<sample, bands, form::order>(which));
-        if (how == excited::by_a_square) {
-            for (int half = 0; half < 128; ++half) {
-                mine.hold(half % 2 == 0 ? sample{1} : sample{-1}, 32);
-            }
-        }
-        else {
-            const sample big = std::numeric_limits<sample>::max() / sample(16777216);
-            std::size_t  i   = 0;
-            for (sample& value : mine.st.ic[0]) {
-                value = static_cast<sample>(std::cos(0.7 * static_cast<double>(i))) * big;
-                ++i;
-            }
-        }
-        mine.hold(sample{0}, mine.stage.tail_frames());
-        longest           = std::max(longest, mine.stage.tail_frames());
-        const auto   left = mine.run(std::vector<sample>(512, sample{0}));
-        const double most = residue_of(mine.stage.flush_residue());
-        double       top  = 0.0;
-        for (const sample value : left) {
-            const double v = std::fabs(static_cast<double>(value));
-            top            = std::max(top, std::isfinite(v) ? v / most : std::numeric_limits<double>::infinity());
-        }
-        return top;
-    }
-
     // @relation(CAT-CROSSOVER-DESIGN-020, scope=function)
     TYPED_TEST(crossover_design_formats, AfterTheExactTailEveryBandIsWithinTheResidue) {
         using sample = TypeParam;
@@ -936,32 +808,6 @@ namespace {
                 name_of<sample>(), on ? "on" : "off", worst, count(longest));
             EXPECT_LE(worst, 1.0);
         }
-    }
-
-    /// The largest value of any band from the practical tail on, over the response's peak: `frames` past
-    /// it are read.
-    template <typename S, std::size_t Bands, std::size_t Order>
-    double after_the_practical_tail(layout which) {
-        constexpr std::size_t                               buffer = 256;
-        const auto                                          design = filter_of<S, Bands, Order>(which);
-        rig<crossover<S, 1, Bands, Order, redesign::steps>> mine(design);
-        std::vector<S>                                      in(buffer, S{0});
-        std::vector<S>                                      out(buffer * Bands);
-        const std::size_t                                   tail = design.practical_tail_frames();
-        double                                              peak = 0.0;
-        double                                              left = 0.0;
-        in[0]                                                    = S{1};
-        EXPECT_LE(tail, design.tail_frames());
-        for (std::size_t at = 0; at < tail + 2 * buffer; at += buffer) {
-            mine.run(in.data(), buffer, out.data());
-            in[0] = S{0};
-            for (std::size_t i = 0; i < buffer * Bands; ++i) {
-                const double v = std::fabs(static_cast<double>(out[i]));
-                peak           = std::max(peak, v);
-                left           = at + i / Bands >= tail ? std::max(left, v) : left;
-            }
-        }
-        return left / peak;
     }
 
     // @relation(CAT-CROSSOVER-DESIGN-021, scope=function)
@@ -1017,7 +863,7 @@ namespace {
     /// two: for a corner that is the least before it or the least after it, the larger of the two.
     template <typename S, std::size_t Order>
     void the_ends_hold_a_range() {
-        const std::vector<kept> all = over_a_range<S, Order>(20.0, 23520.0, sized<std::size_t>(4001, 101));
+        const std::vector<kept> all = over_a_range<S, Order>(20.0, 23520.0, sized<std::size_t>(20001, 101));
         for (std::size_t k = 0; k < kept_names.size(); ++k) {
             std::vector<double> after(all.size());
             double              least = std::numeric_limits<double>::infinity();
@@ -1034,8 +880,10 @@ namespace {
             std::printf("[ crossover design ] a range, %s, order %lu: the most a corner's %s is over the larger of the "
                         "ends' is %.9f, over every range of %lu corners\n",
                         name_of<S>(), count(Order), kept_names[k], most, count(all.size()));
-            // A last bit of the format is what another maths library may move two neighbours by.
-            EXPECT_LE(most, 1.0 + 1e-6) << kept_names[k] << ", order " << Order;
+            // A last bit of the format is what another maths library may move two neighbours by; and in float the
+            // rounding of a low corner moves the count of a long tail by a few frames of its many thousand.
+            const bool counted = sizeof(S) == sizeof(float) && k < 2;
+            EXPECT_LE(most, 1.0 + (counted ? 2e-4 : 1e-6)) << kept_names[k] << ", order " << Order;
         }
     }
 
@@ -1081,44 +929,6 @@ namespace {
     }
 
     // --- The response ----------------------------------------------------------------------------
-
-    /// `n` tones from `low` to `high` hertz, evenly in the logarithm, in cycles per sample.
-    std::vector<double> tones(std::size_t n, double low, double high) {
-        std::vector<double> out(n);
-        for (std::size_t i = 0; i < n; ++i) {
-            out[i] = low * std::pow(high / low, static_cast<double>(i) / static_cast<double>(n - 1)) / rate;
-        }
-        return out;
-    }
-
-    /// Every band's response at each of `at`, the transform of the static form's impulse response, in
-    /// double over `frames` frames of it.
-    template <std::size_t Bands, std::size_t Order>
-    std::vector<std::array<std::complex<double>, Bands>> responses(const crossover_design<double, Bands, Order>& design,
-                                                                   const std::vector<double>& at, std::size_t frames) {
-        rig<crossover<double, 1, Bands, Order, redesign::steps>> mine(design);
-        std::vector<std::array<std::complex<double>, Bands>>     out(at.size());
-        std::vector<std::complex<double>>                        turn(at.size(), {1.0, 0.0});
-        std::vector<std::complex<double>>                        step;
-        for (const double nu : at) {
-            step.push_back(std::polar(1.0, -2.0 * pi * nu));
-        }
-        std::array<double, Bands> h{};
-        for (std::size_t n = 0; n < frames; ++n) {
-            const double x = n == 0 ? 1.0 : 0.0;
-            mine.run(&x, 1, h.data());
-            for (std::size_t t = 0; t < at.size(); ++t) {
-                const double re = turn[t].real();
-                const double im = turn[t].imag();
-                for (std::size_t b = 0; b < Bands; ++b) {
-                    out[t][b] += std::complex<double>(h[b] * re, h[b] * im);
-                }
-                // Written out: a complex product asks after a not-a-number, which costs more than it.
-                turn[t] = {re * step[t].real() - im * step[t].imag(), re * step[t].imag() + im * step[t].real()};
-            }
-        }
-        return out;
-    }
 
     /// The worst level of a crossover's sum from its input's, in dB, over 36 tones from 20 Hz to 20 kHz
     /// and the four layouts, at every count of `Counts`: in float by tones run through it, each settled
@@ -1253,30 +1063,6 @@ namespace {
             EXPECT_LT(four, most) << "order 4, " << name_of(which);
             EXPECT_LT(eight, most) << "order 8, " << name_of(which);
         }
-    }
-
-    /// The range of a sum's level, in dB, over bands at gains.
-    struct level_range {
-        double low;  ///< the lowest
-        double high; ///< the highest
-    };
-
-    /// The level of the sum of bands an octave apart with a gain on each, over 240 tones from 20 Hz to
-    /// 23.9 kHz: every choice of `a` and `b` but the two that are all alike.
-    template <std::size_t Bands, std::size_t Order>
-    level_range summed_at_gains(const std::vector<std::array<std::complex<double>, Bands>>& bands, double a, double b) {
-        level_range got{1e9, -1e9};
-        for (std::size_t choice = 1; choice + 1 < (std::size_t{1} << Bands); ++choice) {
-            for (const auto& at_tone : bands) {
-                std::complex<double> sum = 0.0;
-                for (std::size_t i = 0; i < Bands; ++i) {
-                    sum += at_tone[i] * (((choice >> i) & 1U) != 0 ? b : a);
-                }
-                const double level = decibels(std::max(std::abs(sum), 1e-300));
-                got                = {std::min(got.low, level), std::max(got.high, level)};
-            }
-        }
-        return got;
     }
 
     template <std::size_t Bands, std::size_t Order>

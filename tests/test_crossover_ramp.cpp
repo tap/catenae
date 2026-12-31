@@ -23,6 +23,7 @@
 #include "catenae/crossover_design.h"
 #include "catenae/stage.h"
 #include "catenae/svf_design.h"
+#include "crossover_measures.h"
 #include "crossover_support.h"
 
 namespace {
@@ -32,126 +33,18 @@ namespace {
     using catenae::q4_27;
     using catenae::redesign;
     using crossover_support::bits_of;
+    using crossover_support::corners;
     using crossover_support::differing;
     using crossover_support::differing_states;
-    using crossover_support::emulated;
     using crossover_support::filter_of;
+    using crossover_support::in_silence;
     using crossover_support::name_of;
-    using crossover_support::noise;
     using crossover_support::noise_of;
+    using crossover_support::quiet;
     using crossover_support::rig;
     using crossover_support::shape;
-    using crossover_support::sized;
-    using crossover_support::spec_of;
-    using crossover_support::value_of;
-
-    /// A ramp worked as the requirement words it, apart from the stage: from the `g` the last frame ran
-    /// to those of `goal`, over `length` frames.
-    template <typename Filter>
-    struct worked_ramp {
-        using gs_type = decltype(std::declval<const Filter&>().g());
-        using value   = typename gs_type::value_type;
-
-        gs_type       from;
-        Filter        goal;
-        std::uint32_t length;
-
-        /// Crossover `s`'s `g` in frame `i`, from 0, before it is held at the lesser of the ramp's ends. In
-        /// Q4.27 the step has 30 more bits than a word and is rounded toward zero, and what is left to go is
-        /// rounded down.
-        value unheld(std::size_t s, std::uint32_t i) const {
-            if constexpr (std::is_integral<value>::value) {
-                constexpr std::int64_t one  = std::int64_t{1} << 30U;
-                const std::int64_t     step = (std::int64_t{goal.g()[s]} - from[s]) * one / std::int64_t{length};
-                const std::int64_t     left = step * std::int64_t{length - 1 - i};
-                const std::int64_t     down = left >= 0 ? left / one : -((one - 1 - left) / one);
-                return static_cast<value>(goal.g()[s] - down);
-            }
-            else {
-                const value step = (goal.g()[s] - from[s]) / static_cast<value>(length);
-                return goal.g()[s] - step * static_cast<value>(length - 1 - i);
-            }
-        }
-
-        /// The `g` frame `i` runs.
-        gs_type at(std::uint32_t i) const {
-            gs_type g{};
-            for (std::size_t s = 0; s < g.size(); ++s) {
-                g[s] = std::max(unheld(s, i), std::min(from[s], goal.g()[s]));
-            }
-            return g;
-        }
-
-        /// The static form's design of frame `i`: the new design's own from the last frame on.
-        Filter filter(std::uint32_t i) const {
-            return i + 1 >= length ? goal : Filter::from_table(at(i), goal.numbers());
-        }
-    };
-
-
-    /// The moving form beside the static one, a frame at a time over one input: how many bits of their
-    /// outputs and memories differ.
-    template <typename Shape>
-    struct side_by_side {
-        using format  = typename Shape::format;
-        using sample  = typename Shape::sample;
-        using filter  = typename Shape::filter;
-        using ramp    = worked_ramp<filter>;
-        using gs_type = typename ramp::gs_type;
-
-        rig<typename Shape::ramps> moving;
-        rig<typename Shape::steps> still;
-        noise                      source{59};
-
-        explicit side_by_side(const filter& at)
-        : moving(at)
-        , still(at) {}
-
-        /// One frame through each, the static form's design `now`.
-        std::size_t frame(const filter& now) {
-            std::array<sample, Shape::ch>                in{};
-            std::array<sample, Shape::ch * Shape::bands> x{};
-            std::array<sample, Shape::ch * Shape::bands> y{};
-            for (sample& v : in) {
-                v = value_of<format>(0.5 * source.next());
-            }
-            still.set(now);
-            moving.run(in.data(), 1, x.data());
-            still.run(in.data(), 1, y.data());
-            return differing(x, y) + differing(moving.st.ic, still.st.ic);
-        }
-
-        std::size_t rest(const filter& at, std::size_t frames) {
-            std::size_t wrong = 0;
-            for (std::size_t i = 0; i < frames; ++i) {
-                wrong += frame(at);
-            }
-            return wrong;
-        }
-
-        /// The first `frames` frames of a ramp, whose count the state is held to.
-        std::size_t run(const ramp& r, std::uint32_t frames) {
-            std::size_t wrong = 0;
-            for (std::uint32_t i = 0; i < frames; ++i) {
-                wrong += frame(r.filter(i));
-                EXPECT_EQ(moving.st.remaining, i + 1 < r.length ? r.length - 1 - i : 0U) << "frame " << i;
-            }
-            return wrong;
-        }
-    };
-
-    /// `Shape`'s design with its lowest corner at `lowest` hertz and each next one `apart` times it.
-    template <typename Shape>
-    typename Shape::filter corners(double lowest, double apart) {
-        std::vector<double> hertz(Shape::splits);
-        double              at = lowest;
-        for (double& hz : hertz) {
-            hz = at;
-            at *= apart;
-        }
-        return filter_of<typename Shape::format, Shape::bands, Shape::order>(
-            spec_of<typename Shape::format, Shape::bands>(hertz));
-    }
+    using crossover_support::side_by_side;
+    using crossover_support::worked_ramp;
 
     /// `design` with the corner of crossover `split` alone `times` what it was.
     template <typename Filter>
@@ -591,63 +484,7 @@ namespace {
         EXPECT_EQ(wrong, 0U);
     }
 
-    /// The most the energy of a first section's memory came to of the frame before's, and the largest value
-    /// of any band at the end.
-    struct quiet {
-        double most = 0.0;
-        double left = 0.0;
-    };
-
-    /// `Stage` over 20,000 frames of silence, a design drawn over the whole range of corners before every
-    /// `every`-th of them and reached over `ramp_frames`, from a memory drawn within `full` full scales.
-    template <typename Stage>
-    void in_silence(std::size_t every, std::uint32_t ramp_frames, double full, quiet& found) {
-        using form            = crossover_support::shape_of<Stage>;
-        using sample          = typename form::sample;
-        using filter          = typename form::filter;
-        constexpr double low  = std::is_same<sample, float>::value ? 3.1416e-4 : 3.1416e-5;
-        constexpr double high = 31.8;
-        noise            source(83);
-        const auto       drawn = [&source] {
-            decltype(std::declval<const filter&>().g()) g{};
-            for (sample& word : g) {
-                word = static_cast<sample>(low * std::pow(high / low, 0.5 * (source.next() + 1.0)));
-            }
-            std::sort(g.begin(), g.end());
-            for (std::size_t s = 1; s < g.size(); ++s) {
-                g[s] = std::max(g[s], g[s - 1] * static_cast<sample>(1.0001));
-            }
-            return filter::from_table(g, {});
-        };
-        rig<Stage> mine(drawn());
-        for (sample& word : mine.st.ic[0]) {
-            word = static_cast<sample>(full * source.next());
-        }
-        const auto energy = [&mine] {
-            const double a = static_cast<double>(mine.st.ic[0][0]);
-            const double b = static_cast<double>(mine.st.ic[0][1]);
-            return a * a + b * b;
-        };
-        std::array<sample, form::bands> out{};
-        const sample                    nothing = sample{0};
-        double                          before  = energy();
-        for (std::size_t n = 0; n < 20000; ++n) {
-            if (n % every == 0) {
-                mine.set(drawn(), ramp_frames);
-            }
-            mine.run(&nothing, 1, out.data());
-            const double now = energy();
-            if (before > 1.0e-30) {
-                found.most = std::max(found.most, now / before);
-            }
-            before = now;
-        }
-        for (const sample v : out) {
-            found.left = std::max(found.left, std::fabs(static_cast<double>(v)));
-        }
-    }
-
-    // Both forms at both orders: the static one's corners new every frame, and the moving one's too, or
+    // Both forms at orders 4 and 8: the static one's corners new every frame, and the moving one's too, or
     // new every seventh over ramps of 100, which none of them ends.
     // @relation(CAT-CROSSOVER-029, scope=function)
     TYPED_TEST(crossover_ramp_silence, NothingRisesHoweverTheCornersMove) {

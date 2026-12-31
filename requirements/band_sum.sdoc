@@ -77,7 +77,8 @@ WHEN: The bands of an input within full scale are added.
 THEN: >>>
 The sum can pass full scale, and nothing holds it, but that Q4.27 ends at 16.0: bands that are each
 at 1 sum to their count, a crossover's at unity come to more than its input's peak
-(CAT-CROSSOVER-045), and a band turned up adds its gain. The stage adds and does not scale.
+(CAT-CROSSOVER-045), past 16.0 in Q4.27 at enough bands (CAT-CROSSOVER-055 and 064), and a band
+turned up adds its gain. The stage adds and does not scale.
 <<<
 RATIONALE: >>>
 A gain of its own would be a level the chain does not show. What follows the sum, where it is a

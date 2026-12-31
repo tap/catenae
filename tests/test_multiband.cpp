@@ -237,6 +237,9 @@ namespace {
         if constexpr (!crossover_support::emulated) {
             left_alone<crossover<q4_27, 1, 2, 8, redesign::steps>>();
             left_alone<crossover<q4_27, 2, 6, 8, redesign::ramps>>();
+            // An odd order, and one whose high side is inverted.
+            left_alone<crossover<float, 2, 3, 3, redesign::ramps>>();
+            left_alone<crossover<double, 1, 4, 2, redesign::steps>>();
         }
     }
 

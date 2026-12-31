@@ -1,9 +1,9 @@
 /// @file three_bands.cpp
 /// @brief The C ABI's section for notebooks/three_bands.ipynb: the bus of examples/three_bands.h, made
 /// from its crossovers, its levels and its dry share; and the crossover alone, one channel in and the
-/// three bands side by side out, at orders 4 and 8 and in double in the form that ramps, and at order 4
-/// in the form that steps; and in fixed point the bus of a q31 programme and the crossover alone in
-/// Q4.27, at order 4 in both forms.
+/// three bands side by side out, at orders 2, 3, 4, 8 and 16 and in double at order 4 in the form that
+/// ramps, and at order 4 in the form that steps; and in fixed point the bus of a q31 programme and the
+/// crossover alone in Q4.27, at order 4 in both forms.
 //
 // Copyright 2026 Timothy Place
 
@@ -51,16 +51,25 @@ namespace catenae_c_types {
         constexpr double lower = 250.0 / 48000.0;
         constexpr double upper = 4000.0 / 48000.0;
 
-        /// A form that ramps, made or moved to over `ramp_frames`.
+        /// A row of the form that ramps, at an order.
         template <typename S, std::size_t Order>
-        catenae::expected<catenae::chain<split<S, Order>>, catenae::status>
-        moving(double lower_corner, double upper_corner, unsigned ramp_frames) noexcept {
-            const auto made = split<S, Order>::from_spec(spec<S>(lower_corner, upper_corner), ramp_frames);
-            if (!made) {
-                return catenae::unexpected(made.error());
+        struct moving {
+            using type = catenae::chain<split<S, Order>>;
+
+            static type shipped() noexcept {
+                return *make(lower, upper, 480);
             }
-            return catenae::chain(*made);
-        }
+
+            /// Crossovers in cycles per sample, reached over `ramp_frames` by a state that runs on.
+            static catenae::expected<type, catenae::status> make(double lower_corner, double upper_corner,
+                                                                 unsigned ramp_frames) noexcept {
+                const auto made = split<S, Order>::from_spec(spec<S>(lower_corner, upper_corner), ramp_frames);
+                if (!made) {
+                    return catenae::unexpected(made.error());
+                }
+                return catenae::chain(*made);
+            }
+        };
 
         /// The form that steps, at order 4.
         template <typename S>
@@ -111,50 +120,22 @@ namespace catenae_c_types {
         }
     };
 
-    /// The crossover alone at order 4, in the form that ramps.
-    struct split_lr4 {
-        using type = catenae::chain<bands::split<float, 4>>;
+    /// The crossover alone in the form that ramps, a Linkwitz-Riley pair of order 2, whose high side it
+    /// inverts.
+    struct split_lr2 : bands::moving<float, 2> {};
 
-        static type shipped() noexcept {
-            return *make(bands::lower, bands::upper, 480);
-        }
+    /// A Butterworth pair of order 3.
+    struct split_bw3 : bands::moving<float, 3> {};
 
-        /// Crossovers in cycles per sample, reached over `ramp_frames` by a state that runs on.
-        static catenae::expected<type, catenae::status> make(double lower, double upper,
-                                                             unsigned ramp_frames) noexcept {
-            return bands::moving<float, 4>(lower, upper, ramp_frames);
-        }
-    };
+    /// Linkwitz-Riley pairs of orders 4, 8 and 16.
+    struct split_lr4 : bands::moving<float, 4> {};
 
-    /// The same at order 8.
-    struct split_lr8 {
-        using type = catenae::chain<bands::split<float, 8>>;
+    struct split_lr8 : bands::moving<float, 8> {};
 
-        static type shipped() noexcept {
-            return *make(bands::lower, bands::upper, 480);
-        }
+    struct split_lr16 : bands::moving<float, 16> {};
 
-        /// Crossovers in cycles per sample, reached over `ramp_frames` by a state that runs on.
-        static catenae::expected<type, catenae::status> make(double lower, double upper,
-                                                             unsigned ramp_frames) noexcept {
-            return bands::moving<float, 8>(lower, upper, ramp_frames);
-        }
-    };
-
-    /// The same at order 4 in double, which the notebook reads the weights of a move from.
-    struct split_lr4_f64 {
-        using type = catenae::chain<bands::split<double, 4>>;
-
-        static type shipped() noexcept {
-            return *make(bands::lower, bands::upper, 480);
-        }
-
-        /// Crossovers in cycles per sample, reached over `ramp_frames` by a state that runs on.
-        static catenae::expected<type, catenae::status> make(double lower, double upper,
-                                                             unsigned ramp_frames) noexcept {
-            return bands::moving<double, 4>(lower, upper, ramp_frames);
-        }
-    };
+    /// Order 4 in double, which the notebook reads the weights of a move from.
+    struct split_lr4_f64 : bands::moving<double, 4> {};
 
     /// The crossover alone at order 4 in the static form.
     struct split_steps {
@@ -209,19 +190,7 @@ namespace catenae_c_types {
     };
 
     /// The crossover alone in Q4.27 at order 4, in the form that ramps.
-    struct split_lr4_q4_27 {
-        using type = catenae::chain<bands::split<catenae::q4_27, 4>>;
-
-        static type shipped() noexcept {
-            return *make(bands::lower, bands::upper, 480);
-        }
-
-        /// Crossovers in cycles per sample, reached over `ramp_frames` by a state that runs on.
-        static catenae::expected<type, catenae::status> make(double lower, double upper,
-                                                             unsigned ramp_frames) noexcept {
-            return bands::moving<catenae::q4_27, 4>(lower, upper, ramp_frames);
-        }
-    };
+    struct split_lr4_q4_27 : bands::moving<catenae::q4_27, 4> {};
 
     /// The same in the static form.
     struct split_steps_q4_27 {

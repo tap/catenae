@@ -89,20 +89,22 @@ namespace {
     using crossover_stage_test::split_name;
     using crossover_support::bits_of;
     using crossover_support::both_forms_meet_the_contract;
+    using crossover_support::channels_are_their_own;
     using crossover_support::crossover;
     using crossover_support::crossover_design;
-    using crossover_support::crossover_meets_the_contract;
     using crossover_support::crossover_spec;
     using crossover_support::differing;
     using crossover_support::differing_states;
     using crossover_support::emulated;
     using crossover_support::filter_of;
+    using crossover_support::is_the_tree_by_hand;
     using crossover_support::layout;
     using crossover_support::meets_the_contract;
     using crossover_support::name_of;
     using crossover_support::noise_of;
     using crossover_support::number_of;
     using crossover_support::over;
+    using crossover_support::pinned;
     using crossover_support::ramped_crossover_design;
     using crossover_support::redesign;
     using crossover_support::rig;
@@ -266,170 +268,12 @@ namespace {
 
     // --- The tree --------------------------------------------------------------------------------
 
-    /// The tree worked by hand, section by section, from the card and the literature: any count of bands
-    /// at order 4 or 8, its shape found as it runs. Its memory is taken in the order it is first met,
-    /// which is the order a state's is promised in.
-    template <typename S>
-    class tree_by_hand {
-      public:
-        tree_by_hand(const std::vector<S>& g, std::size_t order)
-        : m_g(g)
-        , m_pairs(order / 4) {
-            for (std::size_t i = 0; i < m_pairs; ++i) {
-                m_k.push_back(catenae::detail::butterworth_k<S>(order / 2, i)); // the sharpest last
-            }
-        }
-
-        /// One frame of one channel: its bands, the lowest first.
-        std::vector<S> frame(S x) {
-            m_at = 0;
-            std::vector<S> out(m_g.size() + 1);
-            range(0, m_g.size(), x, out);
-            return out;
-        }
-
-        /// Two values a section, in the order the tree meets them.
-        const std::vector<S>& memory() const {
-            return m_memory;
-        }
-
-      private:
-        struct nodes {
-            S low;
-            S high;
-            S all;
-        };
-
-        /// The next section of the tree, at crossover `s` and of pair `i`: a trapezoidal state-variable
-        /// section, its words derived from `g` here.
-        nodes section(std::size_t s, std::size_t i, S x) {
-            if (m_at == m_memory.size()) {
-                m_memory.resize(m_at + 2, S(0));
-            }
-            S&      ic1 = m_memory[m_at];
-            S&      ic2 = m_memory[m_at + 1];
-            const S g   = m_g[s];
-            const S k   = m_k[i];
-            const S a1  = S(1) / (S(1) + g * (g + k));
-            const S a2  = g * a1;
-            const S v3  = x - ic2;
-            const S v1  = a1 * ic1 + a2 * v3;
-            const S v2  = ic2 + g * v1;
-            ic1         = S(2) * v1 - ic1;
-            ic2         = S(2) * v2 - ic2;
-            m_at += 2;
-            return {v2, (x - k * v1) - v2, x - (S(2) * k) * v1};
-        }
-
-        /// The all-pass of crossover `s`: the Butterworth's sections, each once.
-        S allpass(std::size_t s, S x) {
-            for (std::size_t i = 0; i < m_pairs; ++i) {
-                x = section(s, i, x).all;
-            }
-            return x;
-        }
-
-        /// The crossovers `[lo, hi)`: the bands lo to hi of `x`.
-        void range(std::size_t lo, std::size_t hi, S x, std::vector<S>& out) {
-            if (lo == hi) {
-                out[lo] = x;
-                return;
-            }
-            const std::size_t between = hi - lo;
-            const std::size_t mid     = between % 2 == 0 ? lo + between / 2 - 1 : lo + between / 2;
-            const nodes       shared  = section(mid, 0, x);
-            S                 low     = shared.low;
-            S                 high    = shared.high;
-            for (std::size_t j = 1; j < 2 * m_pairs; ++j) {
-                low = section(mid, j % m_pairs, low).low; // the Butterworth twice
-            }
-            for (std::size_t j = 1; j < 2 * m_pairs; ++j) {
-                high = section(mid, j % m_pairs, high).high;
-            }
-            for (std::size_t s = mid + 1; s < hi; ++s) {
-                low = allpass(s, low);
-            }
-            for (std::size_t s = lo; s < mid; ++s) {
-                high = allpass(s, high);
-            }
-            range(lo, mid, low, out);
-            range(mid + 1, hi, high, out);
-        }
-
-        std::vector<S> m_g;
-        std::size_t    m_pairs;
-        std::vector<S> m_k;
-        std::vector<S> m_memory;
-        std::size_t    m_at = 0;
-    };
-
-
-    /// The static form of `Bands` bands against that tree, bit for bit: every band of every frame, and
-    /// then the memory, value by value in its order.
-    template <typename S, std::size_t Bands, std::size_t Order>
-    void is_the_tree_by_hand() {
-        const auto                                          filter = filter_of<S, Bands, Order>(layout::wide);
-        rig<crossover<S, 1, Bands, Order, redesign::steps>> mine(filter);
-        const auto                                          g = filter.g();
-        tree_by_hand<S>                                     hand(std::vector<S>(g.begin(), g.end()), Order);
-        const std::vector<S>                                in  = noise_of<S>(256, 61);
-        const std::vector<S>                                out = mine.run(in);
-        std::size_t                                         bad = 0;
-        for (std::size_t f = 0; f < in.size(); ++f) {
-            bad += differing(hand.frame(in[f]).data(), out.data() + f * Bands, Bands);
-        }
-        EXPECT_EQ(bad, 0U) << name_of<S>() << ", " << Bands << " bands, order " << Order;
-        const auto& memory = mine.st.ic[0];
-        ASSERT_EQ(hand.memory().size(), memory.size());
-        EXPECT_EQ(differing(hand.memory().data(), memory.data(), memory.size()), 0U)
-            << "the memory, " << name_of<S>() << ", " << Bands << " bands, order " << Order;
-    }
-
     // @relation(CAT-CROSSOVER-004, CAT-CROSSOVER-005, scope=function)
     TYPED_TEST(crossover_stage_floating, IsTheTreeWorkedByHand) {
         every_count<4>([](auto n) { is_the_tree_by_hand<TypeParam, decltype(n)::value, 4>(); });
         every_count<8>([](auto n) { is_the_tree_by_hand<TypeParam, decltype(n)::value, 8>(); });
     }
 
-
-    /// Three channels in one stage, at rest and through a new design, against each channel in a stage of
-    /// one.
-    template <typename S, std::size_t Bands, std::size_t Order, redesign Form>
-    void channels_are_their_own() {
-        using sample                     = storage_t<S>;
-        constexpr std::size_t     ch     = 3;
-        constexpr std::size_t     frames = 600;
-        const auto                first  = filter_of<S, Bands, Order>(layout::wide);
-        const auto                second = filter_of<S, Bands, Order>(layout::third);
-        const std::vector<sample> in     = noise_of<S>(frames * ch, 67);
-        const auto                played = [&](auto& mine, const std::vector<sample>& x) -> std::vector<sample> {
-            const std::size_t   half = x.size() / 2;
-            const auto          at   = x.begin() + static_cast<std::ptrdiff_t>(half);
-            std::vector<sample> out  = mine.run(std::vector<sample>(x.begin(), at));
-            mine.set(second, 100);
-            const std::vector<sample> rest = mine.run(std::vector<sample>(at, x.end()));
-            out.insert(out.end(), rest.begin(), rest.end());
-            return out;
-        };
-        rig<crossover<S, ch, Bands, Order, Form>> together(first);
-        const std::vector<sample>                 out = played(together, in);
-        for (std::size_t c = 0; c < ch; ++c) {
-            std::vector<sample> mine(frames);
-            for (std::size_t f = 0; f < frames; ++f) {
-                mine[f] = in[f * ch + c];
-            }
-            rig<crossover<S, 1, Bands, Order, Form>> alone(first);
-            const std::vector<sample>                want = played(alone, mine);
-            std::size_t                              bad  = 0;
-            for (std::size_t f = 0; f < frames; ++f) {
-                for (std::size_t b = 0; b < Bands; ++b) {
-                    bad += bits_of(want[f * Bands + b]) != bits_of(out[(f * Bands + b) * ch + c]) ? std::size_t{1}
-                                                                                                  : std::size_t{0};
-                }
-            }
-            EXPECT_EQ(bad, 0U) << name_of(Form) << ", channel " << c;
-        }
-    }
 
     // @relation(CAT-CROSSOVER-010, scope=function)
     TYPED_TEST(crossover_stage, EachChannelIsAStageOfItsOwn) {
@@ -440,52 +284,6 @@ namespace {
 
 
     // --- The pins --------------------------------------------------------------------------------
-
-    /// The bits of a run: FNV-1a-64 over its sample words, one word a step (a pin).
-    template <typename S>
-    std::uint64_t fingerprint(const std::vector<S>& values) {
-        std::uint64_t h = 0xCBF29CE484222325ull;
-        for (const S v : values) {
-            h ^= bits_of(v);
-            h *= 0x100000001B3ull;
-        }
-        return h;
-    }
-
-    /// The pinned designs' `g`, as literals, so that no maths library is in a pin: B - 1 of a list, taken
-    /// evenly. No corner is so low that a value of the runs is subnormal.
-    template <typename S, std::size_t Bands>
-    typename crossover_design<S, Bands>::gs_type pinned_g(bool second) {
-        constexpr std::array<std::array<double, 15>, 2> lists = {
-            {{{0.03, 0.043, 0.061, 0.087, 0.12, 0.18, 0.25, 0.36, 0.51, 0.73, 1.0, 1.5, 2.1, 3.0, 4.3}},
-             {{0.05, 0.07, 0.1, 0.11, 0.2, 0.21, 0.3, 0.5, 0.52, 0.9, 1.4, 1.6, 2.9, 3.1, 6.5}}}};
-        typename crossover_design<S, Bands>::gs_type g{};
-        for (std::size_t s = 0; s < Bands - 1; ++s) {
-            const double one = lists[second ? 1 : 0][Bands == 2 ? 7 : s * 14 / (Bands - 2)];
-            if constexpr (std::is_same<S, q4_27>::value) {
-                g[s] = static_cast<std::int32_t>(one * 67108864.0 + 0.5); // Q5.26, rounded
-            }
-            else {
-                g[s] = static_cast<S>(one);
-            }
-        }
-        return g;
-    }
-
-    /// One pinned run, 1,024 frames from reset: the first design for 300 and then the second, which the
-    /// moving form ramps to over 400 and rests at for the last 324.
-    template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order, redesign Form>
-    std::uint64_t pinned() {
-        using filter                                   = crossover_design<S, Bands, Order>;
-        constexpr std::size_t                     head = 300 * Ch;
-        const std::vector<storage_t<S>>           in   = noise_of<S>(1024 * Ch, 71);
-        std::vector<storage_t<S>>                 out(in.size() * Bands);
-        rig<crossover<S, Ch, Bands, Order, Form>> mine(filter::from_table(pinned_g<S, Bands>(false), {}));
-        mine.run(in.data(), 300, out.data());
-        mine.set(filter::from_table(pinned_g<S, Bands>(true), {}), 400);
-        mine.run(in.data() + head, 724, out.data() + head * Bands);
-        return fingerprint(out);
-    }
 
     /// One shape in both forms and every format, printed and held to its row.
     template <std::size_t Order, std::size_t Bands, std::size_t Ch>

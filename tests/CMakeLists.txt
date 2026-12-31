@@ -228,12 +228,23 @@ catenae_add_test_image(catenae_tests_crossover
 # test_crossover_design.cpp reads the example's tables (examples/three_bands_tables.h).
 target_include_directories(catenae_tests_crossover PRIVATE support fixtures ../examples)
 
+# The crossover at the orders other than 4 and 8, in float and double: each side and its polarity, the
+# words, the tree worked by hand, the closed form, a ramp's frames, the tails, the pins and the limits of
+# an odd order. An image of its own: beside the battery of orders 4 and 8 they pass the M55's 2 MB of code.
+catenae_add_test_image(catenae_tests_crossover_orders
+    SOURCES
+        test_crossover_orders.cpp
+        test_crossover_orders_forms.cpp
+        test_crossover_orders_limits.cpp)
+
 # The crossover in Q4.27: bit for bit against a model written again from its requirements in 128 bits
 # (crossover_fixed_support.h), its words, its tails and its residue, the exact sum of its bands, and
-# each of its limits played on the input that is worst for it. An image of its own.
+# each of its limits played on the input that is worst for it, orders 4 and 8 in one source and 12 and
+# 16, with their pins, in the other. An image of its own.
 catenae_add_test_image(catenae_tests_crossover_fixed
     SOURCES
-        test_crossover_fixed.cpp)
+        test_crossover_fixed.cpp
+        test_crossover_fixed_orders.cpp)
 
 # The filter bank (CQ): its designs by either fit, the held edge, the two sizes of design and the table a
 # mailbox carries; a band against svf of the same words and against the closed form; the moving form

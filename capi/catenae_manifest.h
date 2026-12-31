@@ -472,17 +472,23 @@
 
 /* notebooks/three_bands.ipynb: the bus of examples/three_bands.h, made from its two crossovers in cycles per
    sample, its three levels, the dry share inside each band and the crossovers' ramp; and the crossover alone,
-   one channel in and three bands out, at orders 4 and 8 and in double in the form that ramps, and at order 4
-   in the form that steps; and in fixed point the bus of a q31 programme, made from its crossovers, its levels
-   and the ramp, and the crossover alone in Q4.27, at order 4 in both forms. */
+   one channel in and three bands out, at orders 2, 3, 4, 8 and 16 and in double at order 4 in the form that
+   ramps, and at order 4 in the form that steps; and in fixed point the bus of a q31 programme, made from its
+   crossovers, its levels and the ramp, and the crossover alone in Q4.27, at order 4 in both forms. */
 #define CATENAE_C_THREE_BANDS(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                          \
     X(three_bands, float, 2, float, 2, 384, 16, 960, 16, 14080, 16, three_bands)                            \
     M(three_bands, make, (double lower, double upper, double low, double mid, double high, double dry,      \
       unsigned ramp_frames), (lower, upper, low, mid, high, dry, ramp_frames))                              \
+    X(split_lr2, float, 1, float, 3, 128, 16, 64, 16, 320, 16, split_lr2)                                   \
+    M(split_lr2, make, (double lower, double upper, unsigned ramp_frames), (lower, upper, ramp_frames))     \
+    X(split_bw3, float, 1, float, 3, 128, 16, 128, 16, 320, 16, split_bw3)                                  \
+    M(split_bw3, make, (double lower, double upper, unsigned ramp_frames), (lower, upper, ramp_frames))     \
     X(split_lr4, float, 1, float, 3, 128, 16, 128, 16, 320, 16, split_lr4)                                  \
     M(split_lr4, make, (double lower, double upper, unsigned ramp_frames), (lower, upper, ramp_frames))     \
     X(split_lr8, float, 1, float, 3, 128, 16, 192, 16, 320, 16, split_lr8)                                  \
     M(split_lr8, make, (double lower, double upper, unsigned ramp_frames), (lower, upper, ramp_frames))     \
+    X(split_lr16, float, 1, float, 3, 128, 16, 320, 16, 320, 16, split_lr16)                                \
+    M(split_lr16, make, (double lower, double upper, unsigned ramp_frames), (lower, upper, ramp_frames))    \
     X(split_lr4_f64, double, 1, double, 3, 128, 16, 192, 16, 576, 16, split_lr4_f64)                        \
     M(split_lr4_f64, make, (double lower, double upper, unsigned ramp_frames), (lower, upper, ramp_frames)) \
     X(split_steps, float, 1, float, 3, 64, 16, 128, 16, 320, 16, split_steps)                               \

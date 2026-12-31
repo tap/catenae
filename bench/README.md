@@ -1544,8 +1544,10 @@ its table and a moving one whose design is made there in float
 (`catenae_probe_crossover`, `link_gate.CrossoverImageHasNoSoftwareDouble`), and the same two in Q4.27,
 the design made by the same designer in float
 (`catenae_probe_crossover_fixed`, `link_gate.CrossoverFixedImageHasNoSoftwareDouble`); an image of both
-forms' audio path alone, in `float` and in Q4.27, links no function of the maths library either
-(`link_gate.CrossoverAudioPathLinksNoMathsLibrary`), and the holder of bands, a static multiband of
+forms' audio path alone, in `float`, an order with a real pole among it, and in Q4.27, links no function
+of the maths library either (`link_gate.CrossoverAudioPathLinksNoMathsLibrary`), and one of two crossovers whose orders have a real
+pole, designed there in float, no software double
+(`link_gate.CrossoverWithARealPoleHasNoSoftwareDouble`), and the holder of bands, a static multiband of
 gains whose crossover is the same table
 (`catenae_probe_multiband`, `link_gate.MultibandImageHasNoSoftwareDouble`), and the filter bank, a
 static one from its table, a bank that ramps and a third-octave analyzer over the same table
@@ -2529,7 +2531,9 @@ code for the call, 640 for the reset and 1,642 for the design.
 row in each of three states: the static form (`steps`), the moving form of the same design at rest
 (`rest`), and the moving form with a new design before every buffer, a third of an octave up and
 back, over a ramp of the buffer's 64 frames (`ramp`), so 63 of a buffer's frames ramp and its last is
-at rest. Two shapes have the ramping row alone.
+at rest. Two shapes have the ramping row alone and one the static form's. A row is named `lr` and its
+order where the order is even, for Linkwitz and Riley, and `bw` where it is odd, for the Butterworth
+its split is.
 
 | Bands | Order | Channels | Scenarios |
 |--:|--:|--:|---|
@@ -2541,7 +2545,16 @@ at rest. Two shapes have the ramping row alone.
 | 4 | 4 | 1 | `crossover_steps_lr4_4_mono_f32`, `crossover_rest_lr4_4_mono_f32`, `crossover_ramp_lr4_4_mono_f32` |
 | 3 | 4 | 2 | `crossover_ramp_lr4_3_f32` |
 | 2 | 8 | 2 | `crossover_ramp_lr8_2_f32` |
+| 4 | 2 | 2 | `crossover_steps_lr2_4_f32`, `crossover_rest_lr2_4_f32`, `crossover_ramp_lr2_4_f32` |
+| 4 | 3 | 2 | `crossover_steps_bw3_4_f32`, `crossover_rest_bw3_4_f32`, `crossover_ramp_bw3_4_f32` |
+| 4 | 16 | 2 | `crossover_steps_lr16_4_f32`, `crossover_rest_lr16_4_f32`, `crossover_ramp_lr16_4_f32` |
+| 4 | 8 | 2 | `crossover_steps_lr8_4_f32` |
 | 4 | 4 | 2 | `crossover_sum_lr4_4_f32`, the static form with a `band_sum` behind it |
+
+Orders 2, 3 and 16 stand for the ones beside 4 and 8, at order 4's four bands so that a frame is
+compared by its order alone: at order 2 a split is one section of Q 1/2 and its all-pass of first
+order, at 3 a split has a section of each order, and 16 has as many sections as any. Order 8 has its
+static form at four bands beside them for the guide's page, which compares the five.
 
 A shape's `rest` over its `steps` is what the comparison of a call and the ramp's memory cost, and its
 `ramp` over its `rest` is what the card states a ramp's cost by, the workload's own noise and fold
@@ -2553,6 +2566,9 @@ first and last value written each buffer into a checksum.
 `crossover_design<float, Bands, Order>::from_spec()` over twelve: two, four and five bands of order 4
 and three of order 8, the lowest crossover at 0.001, 0.05 and 0.2 of the rate and each other 4, 2 and
 1.25 times the one below it. It checks that the lowest crossover's `g` is tan(pi f) within 1e-5 of it.
+`callmax_design_crossover_pole` is the same at four bands of orders 2 and 3, whose designer, the one of
+every order whose Butterworth has a real pole, is a unit of its own
+(`src/crossover_design_pole.cpp`), and `callmax_design_crossover_lr16` at four bands of order 16.
 
 The counts are Bench run [52453364036](https://github.com/tap/catenae/actions/runs/52453364036)'s, `hexagon`'s in packets,
 `callmax_design_crossover`'s Bench run [52806836737](https://github.com/tap/catenae/actions/runs/52806836737)'s. A run reads 64,000 frames.
@@ -2593,18 +2609,21 @@ Each shape's two ratios, `rest` over `steps` and `ramp` over `rest`:
 | 2 bands, order 4, mono | 1.000, 1.28 | 1.010, 1.41 | 1.010, 1.39 | 1.016, 1.76 | 1.017, 2.15 | 1.010, 1.62 |
 | 4 bands, order 4, mono | 1.000, 1.23 | 1.010, 1.35 | 1.010, 1.32 | 1.018, 2.03 | 1.007, 1.61 | 1.009, 1.52 |
 
-At rest the moving form costs at most 1.8 % over the static one (four mono bands on the M55), under the
-3 % the design stops at, and a ramping buffer at most 2.26 times one at rest in stereo (five bands on
-the host) and 2.15 in mono (two on Hexagon), under its 2.44 and 2.25. On the M33 a frame of four stereo
-bands costs 253.2 instructions in the static form, 253.7 at rest and 362.3 ramping, and 273.2 with the
-band sum behind the static one. Each row prints one checksum on the four keys with a fused
-multiply-add, `m4f`, `m33`, `m55` and `hexagon`, and one on `m4-softfp` and the host;
-`callmax_design_crossover` one on `m4-softfp` and `hexagon` and one on the other three Arm keys.
+At rest the moving form costs at most 1.8 % over the static one (four mono bands on the M55), under
+the 3 % the design stops at, and a ramping buffer at most 2.26 times one at rest in stereo (five bands
+on the host) and 2.15 in mono (two on Hexagon), under its 2.44 and 2.25. Those are the figures of
+orders 4 and 8 alone: at order 10, which has no row, four stereo bands ramp at 2.76 times their rest
+on the host, 258,497,030 over 93,607,030 (`crossover_main.cpp` compiled as the row of order 16 is,
+with `-DCATENAE_CROSSOVER_ORDER=10`), the vectoriser's again. On the M33 a frame of four stereo bands
+costs 253.2 instructions in the static form, 253.7 at rest and 362.3 ramping, and 273.2 with the band
+sum behind the static one. Each row prints one checksum on the four keys with a fused multiply-add,
+`m4f`, `m33`, `m55` and `hexagon`, and one on `m4-softfp` and the host; `callmax_design_crossover` one
+on `m4-softfp` and `hexagon` and one on the other three Arm keys.
 
 #### In Q4.27
 
 The same workload in Q4.27 (`CATENAE_CROSSOVER_T`), its noise half of 1.0 at most and each `g` the float
-row's rounded to its word, at four of the shapes and one more, eight bands, where a side of the tree that
+row's rounded to its word, at five of the shapes and one more, eight bands, where a side of the tree that
 still splits at three crossovers or more is a function of its own:
 
 | Bands | Order | Channels | Scenarios |
@@ -2614,6 +2633,7 @@ still splits at three crossovers or more is a function of its own:
 | 8 | 4 | 2 | `crossover_steps_lr4_8_q4_27`, `crossover_rest_lr4_8_q4_27`, `crossover_ramp_lr4_8_q4_27` |
 | 3 | 8 | 2 | `crossover_steps_lr8_3_q4_27`, `crossover_rest_lr8_3_q4_27`, `crossover_ramp_lr8_3_q4_27` |
 | 2 | 4 | 1 | `crossover_steps_lr4_2_mono_q4_27`, `crossover_rest_lr4_2_mono_q4_27`, `crossover_ramp_lr4_2_mono_q4_27` |
+| 4 | 16 | 2 | `crossover_steps_lr16_4_q4_27`, `crossover_rest_lr16_4_q4_27`, `crossover_ramp_lr16_4_q4_27` |
 | 4 | 4 | 2 | `crossover_sum_lr4_4_q4_27`, the static form with a `band_sum` behind it |
 
 The two forms at rest print one checksum here too, and each row runs integers alone and prints one on
@@ -2672,7 +2692,12 @@ one and 8,688 for the designer, the C library's part in it. The link-stage gate 
 `crossover_fixed` holds the same two in Q4.27, with the same four calls: on the M33 a design of 48 bytes
 and a state of 256, 452 bytes of stack for the static call and 676 for the ramping one, static and
 painted, 1,168 static and 1,024 painted for the designer, and 2,192, 4,788 and 9,766 bytes of code
-(`link_gate.CrossoverFixedImageHasNoSoftwareDouble`).
+(`link_gate.CrossoverFixedImageHasNoSoftwareDouble`). Neither probe holds an order whose Butterworth has
+a real pole. An image of two moving crossovers of orders 3 and 6, their designs made on the target in
+`float`, links no software `double` either (`link_gate.CrossoverWithARealPoleHasNoSoftwareDouble`), and
+an image of the same two at orders 4 and 8, and both probes, hold no symbol of the designer those
+orders have (`link_gate.CrossoversOfPairsLinkNoPoleDesigner`), which the same pattern finds in the first
+(`link_gate.ACrossoverWithARealPoleLinksItsDesigner`).
 
 ### The filter bank
 

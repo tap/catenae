@@ -1,0 +1,207 @@
+read by the edges, a step, by turns every 1, centres to 0.4167 of the rate, Q 0.35 to 20, 400 tries and three climbs a node
+1 section , the largest state: 25.47 25.47 25.47; 25.47 from 0.0007078 at Q 20 to 0.004244 at Q 20, 1 frames on
+1 section , the largest port : 64.07 61.99 60.94; 64.07 from 0.2492 at Q 20 to 0.0006034 at Q 0.35, 1 frames on
+2 sections, the largest state: 590.1 889.5 759.6; 889.5 from 0.2289 at Q 20 to 0.1547 at Q 0.35, 1 frames on
+2 sections, the largest joint: 92.3 96.13 96.45; 96.45 from 0.107 at Q 20 to 0.0004167 at Q 0.35, 1 frames on
+2 sections, the largest port : 77.75 93.92 86.05; 93.92 from 0.03178 at Q 20 to 0.0004167 at Q 0.35, 1 frames on
+3 sections, the largest state: 331.6 311.7 274.2; 331.6 from 0.2027 at Q 20 to 0.3181 at Q 0.35, 1 frames on
+3 sections, the largest joint: 94.69 100.5 98.09; 100.5 from 0.1668 at Q 20 to 0.0004167 at Q 0.35, 1 frames on
+3 sections, the largest port : 87.27 89 87.15; 89 from 0.08755 at Q 20 to 0.0004167 at Q 0.35, 1 frames on
+4 sections, the largest state: 1.509e+04 2.302e+04 3.119e+04; 3.119e+04 from 0.2052 at Q 0.352 to 0.2216 at Q 20, 1 frames on
+4 sections, the largest joint: 160 159.7 142.7; 160 from 0.07239 at Q 20 to 0.001574 at Q 0.35, 1 frames on
+4 sections, the largest port : 1.815e+04 2086 2.106e+04; 2.106e+04 from 0.2307 at Q 19.6 to 0.1548 at Q 0.35, 1 frames on
+
+read by the edges, a step, by turns every 6, centres to 0.4167 of the rate, Q 0.35 to 20, 400 tries and three climbs a node
+1 section , the largest state: 25.47 25.47 25.47; 25.47 from 0.0005818 at Q 20 to 0.0004242 at Q 20, 1 frames on
+1 section , the largest port : 61.35 62.23 61.99; 62.23 from 0.194 at Q 20 to 0.0004167 at Q 0.35, 1 frames on
+2 sections, the largest state: 193.8 189.8 194.6; 194.6 from 0.009663 at Q 20 to 0.3298 at Q 0.55, 3 frames on
+2 sections, the largest joint: 92.36 96.07 96.65; 96.65 from 0.1058 at Q 20 to 0.0004167 at Q 0.35, 1 frames on
+2 sections, the largest port : 99.36 137.6 97.33; 137.6 from 0.1584 at Q 20 to 0.003923 at Q 0.35, 1 frames on
+3 sections, the largest state: 280.7 280 281; 281 from 0.009791 at Q 20 to 0.3164 at Q 0.644, 3 frames on
+3 sections, the largest joint: 95.25 102.2 98.05; 102.2 from 0.1717 at Q 20 to 0.0004167 at Q 0.35, 6 frames on
+3 sections, the largest port : 105.5 143.6 76.41; 143.6 from 0.1591 at Q 18.8 to 0.003613 at Q 0.35, 1 frames on
+4 sections, the largest state: 901.3 2375 901.4; 2375 from 0.3143 at Q 17.5 to 0.1556 at Q 0.35, 1 frames on
+4 sections, the largest joint: 697.4 160.8 720.4; 720.4 from 0.3081 at Q 9.55 to 0.1545 at Q 0.35, 1 frames on
+4 sections, the largest port : 283.3 912.6 191.7; 912.6 from 0.3165 at Q 19.4 to 0.155 at Q 0.35, 2 frames on
+
+read by the edges, a step, by turns every 32, centres to 0.4167 of the rate, Q 0.35 to 20, 400 tries and three climbs a node
+1 section , the largest state: 25.47 25.47 25.47; 25.47 from 0.0006191 at Q 20 to 0.003602 at Q 20, 11 frames on
+1 section , the largest port : 64.04 65.24 64.3; 65.24 from 0.194 at Q 20 to 0.0005494 at Q 0.35, 1 frames on
+2 sections, the largest state: 485.9 455 484.1; 485.9 from 0.3645 at Q 20 to 0.155 at Q 0.35, 1 frames on
+2 sections, the largest joint: 251.8 222.9 95.69; 251.8 from 0.3381 at Q 19.9 to 0.1547 at Q 0.35, 1 frames on
+2 sections, the largest port : 96.44 125.2 152.2; 152.2 from 0.2718 at Q 20 to 0.1545 at Q 0.35, 2 frames on
+3 sections, the largest state: 445 440.4 421.7; 445 from 0.4076 at Q 19.9 to 0.1545 at Q 0.35, 1 frames on
+3 sections, the largest joint: 211.4 209.1 101.7; 211.4 from 0.4118 at Q 19.6 to 0.1545 at Q 0.35, 1 frames on
+3 sections, the largest port : 132.4 160.5 134.5; 160.5 from 0.1523 at Q 20 to 0.001781 at Q 0.35, 27 frames on
+4 sections, the largest state: 1453 1410 371.4; 1453 from 0.3482 at Q 19.9 to 0.1547 at Q 0.35, 1 frames on
+4 sections, the largest joint: 710.8 568.7 728.7; 728.7 from 0.223 at Q 19.9 to 0.1548 at Q 0.35, 1 frames on
+4 sections, the largest port : 423.8 181.5 350.1; 423.8 from 0.3488 at Q 20 to 0.1553 at Q 0.35, 2 frames on
+
+read by the edges, a step, by turns every 100, centres to 0.4167 of the rate, Q 0.35 to 20, 400 tries and three climbs a node
+1 section , the largest state: 25.47 25.47 25.47; 25.47 from 0.0009066 at Q 20 to 0.004054 at Q 20, 62 frames on
+1 section , the largest port : 67.87 65.66 67.05; 67.87 from 0.1818 at Q 20 to 0.001238 at Q 0.35, 1 frames on
+2 sections, the largest state: 646.6 721.6 722.9; 722.9 from 0.254 at Q 19.9 to 0.1549 at Q 0.35, 1 frames on
+2 sections, the largest joint: 343.4 327.5 387.7; 387.7 from 0.2537 at Q 20 to 0.1548 at Q 0.35, 1 frames on
+2 sections, the largest port : 188.2 124.2 101.9; 188.2 from 0.3396 at Q 20 to 0.1556 at Q 0.35, 2 frames on
+3 sections, the largest state: 724.1 680.5 724.5; 724.5 from 0.2874 at Q 20 to 0.1548 at Q 0.35, 1 frames on
+3 sections, the largest joint: 384.3 365.6 378.9; 384.3 from 0.3042 at Q 20 to 0.1548 at Q 0.35, 1 frames on
+3 sections, the largest port : 169.2 126 210.7; 210.7 from 0.2777 at Q 20 to 0.1545 at Q 0.35, 2 frames on
+4 sections, the largest state: 1086 1035 1080; 1086 from 0.3603 at Q 20 to 0.1545 at Q 0.35, 1 frames on
+4 sections, the largest joint: 565.2 520.1 560.8; 565.2 from 0.3549 at Q 20 to 0.1546 at Q 0.35, 1 frames on
+4 sections, the largest port : 345.5 311.2 164; 345.5 from 0.3375 at Q 20 to 0.1546 at Q 0.35, 2 frames on
+
+read by the edges, a step, by turns every 480, centres to 0.4167 of the rate, Q 0.35 to 20, 400 tries and three climbs a node
+1 section , the largest state: 25.47 25.47 25.47; 25.47 from 0.000536 at Q 20 to 0.003602 at Q 20, 182 frames on
+1 section , the largest port : 70.16 71.9 70.43; 71.9 from 0.05571 at Q 20 to 0.0004167 at Q 0.35, 1 frames on
+2 sections, the largest state: 664.6 737.3 727.6; 737.3 from 0.05253 at Q 20 to 0.1546 at Q 0.35, 1 frames on
+2 sections, the largest joint: 354.2 393.4 388.3; 393.4 from 0.05243 at Q 20 to 0.1546 at Q 0.35, 1 frames on
+2 sections, the largest port : 191.9 110.9 108; 191.9 from 0.3396 at Q 20 to 0.1556 at Q 0.35, 2 frames on
+3 sections, the largest state: 784.3 911.3 884.5; 911.3 from 0.09274 at Q 20 to 0.1552 at Q 0.35, 1 frames on
+3 sections, the largest joint: 410.6 482.8 465.7; 482.8 from 0.09756 at Q 20 to 0.1548 at Q 0.35, 1 frames on
+3 sections, the largest port : 158.2 271.6 158; 271.6 from 0.1269 at Q 20 to 0.1548 at Q 0.35, 2 frames on
+4 sections, the largest state: 1331 1420 1413; 1420 from 0.0928 at Q 20 to 0.1551 at Q 0.35, 1 frames on
+4 sections, the largest joint: 692.7 730.3 736; 736 from 0.2166 at Q 20 to 0.1545 at Q 0.35, 1 frames on
+4 sections, the largest port : 395.3 207.6 198.5; 395.3 from 0.2886 at Q 20 to 0.1546 at Q 0.35, 2 frames on
+
+read by the edges, over 480 frames, by turns every 480, centres to 0.4167 of the rate, Q 0.35 to 20, 400 tries and three climbs a node
+1 section , the largest state: 25.47 25.47 25.47; 25.47 from 0.001006 at Q 20 to 0.0005807 at Q 20, 100 frames on
+1 section , the largest port : 3.065 3.03 2.905; 3.065 from 0.001239 at Q 20 to 0.0004167 at Q 0.369, 480 frames on
+2 sections, the largest state: 36.02 36.02 36.01; 36.02 from 0.0009571 at Q 20 to 0.0005089 at Q 20, 239 frames on
+2 sections, the largest joint: 16.8 13.72 13.77; 16.8 from 0.0006252 at Q 20 to 0.1546 at Q 0.35, 164 frames on
+2 sections, the largest port : 14.01 15.04 13.77; 15.04 from 0.007332 at Q 20 to 0.0004167 at Q 0.35, 458 frames on
+3 sections, the largest state: 50.68 40.46 40.46; 50.68 from 0.2551 at Q 20 to 0.001017 at Q 0.35, 53 frames on
+3 sections, the largest joint: 15.55 15.63 15.58; 15.63 from 0.0005797 at Q 20 to 0.1547 at Q 0.35, 480 frames on
+3 sections, the largest port : 35.15 35.45 34.82; 35.45 from 0.01035 at Q 20 to 0.0004167 at Q 0.35, 480 frames on
+4 sections, the largest state: 432.3 152.8 462; 462 from 0.155 at Q 0.35 to 0.4167 at Q 19.2, 338 frames on
+4 sections, the largest joint: 43.94 107.9 106.9; 107.9 from 0.1549 at Q 0.35 to 0.4167 at Q 19.5, 253 frames on
+4 sections, the largest port : 171.8 171.8 171.8; 171.8 from 0.0004167 at Q 0.35 to 0.01585 at Q 20, 1 frames on
+
+read by the edges, a step, by turns every 1, centres to 0.4167 of the rate, Q 4.32 to 4.32, 400 tries and three climbs a node
+1 section , the largest state: 7.772 7.428 6.534; 7.772 from 0.04123 at Q 4.32 to 0.4167 at Q 4.32, 1 frames on
+1 section , the largest port : 1.76 1.472 1.45; 1.76 from 0.4167 at Q 4.32 to 0.04 at Q 4.32, 1 frames on
+2 sections, the largest state: 15.5 15.99 15.99; 15.99 from 0.0692 at Q 4.32 to 0.4167 at Q 4.32, 1 frames on
+2 sections, the largest joint: 2.641 2.641 2.558; 2.641 from 0.3016 at Q 4.32 to 0.4167 at Q 4.32, 1 frames on
+2 sections, the largest port : 3.539 3.539 3.473; 3.539 from 0.4167 at Q 4.32 to 0.07827 at Q 4.32, 1 frames on
+3 sections, the largest state: 25.24 25.75 25.24; 25.75 from 0.0736 at Q 4.32 to 0.4167 at Q 4.32, 1 frames on
+3 sections, the largest joint: 2.951 3.014 3.014; 3.014 from 0.1673 at Q 4.32 to 0.4167 at Q 4.32, 1 frames on
+3 sections, the largest port : 5.776 5.776 5.776; 5.776 from 0.4167 at Q 4.32 to 0.07949 at Q 4.32, 1 frames on
+4 sections, the largest state: 41.8 43.55 41.8; 43.55 from 0.07525 at Q 4.32 to 0.4167 at Q 4.32, 1 frames on
+4 sections, the largest joint: 3.062 3.603 3.062; 3.603 from 0.07356 at Q 4.32 to 0.4167 at Q 4.32, 1 frames on
+4 sections, the largest port : 9.576 9.576 9.576; 9.576 from 0.4167 at Q 4.32 to 0.07859 at Q 4.32, 1 frames on
+
+read by the edges, a step, by turns every 32, centres to 0.4167 of the rate, Q 4.32 to 4.32, 400 tries and three climbs a node
+1 section , the largest state: 5.784 5.762 5.544; 5.784 from 0.1014 at Q 4.32 to 0.4167 at Q 4.32, 2 frames on
+1 section , the largest port : 1.565 1.557 1.557; 1.565 from 0.1694 at Q 4.32 to 0.4167 at Q 4.32, 1 frames on
+2 sections, the largest state: 11.26 9.998 9.504; 11.26 from 0.1151 at Q 4.32 to 0.4167 at Q 4.32, 2 frames on
+2 sections, the largest joint: 3.411 3.383 3.383; 3.411 from 0.1852 at Q 4.32 to 0.4167 at Q 4.32, 1 frames on
+2 sections, the largest port : 2.075 2.011 2.013; 2.075 from 0.4167 at Q 4.32 to 0.3435 at Q 4.32, 1 frames on
+3 sections, the largest state: 14.52 12.86 12.31; 14.52 from 0.1289 at Q 4.32 to 0.4167 at Q 4.32, 2 frames on
+3 sections, the largest joint: 4.177 4.177 4.048; 4.177 from 0.181 at Q 4.32 to 0.4167 at Q 4.32, 1 frames on
+3 sections, the largest port : 2.568 2.493 2.568; 2.568 from 0.4167 at Q 4.32 to 0.008775 at Q 4.32, 25 frames on
+4 sections, the largest state: 15.55 13.77 15.52; 15.55 from 0.003818 at Q 4.32 to 0.4167 at Q 4.32, 2 frames on
+4 sections, the largest joint: 4.484 4.317 4.292; 4.484 from 0.2658 at Q 4.32 to 0.4167 at Q 4.32, 1 frames on
+4 sections, the largest port : 2.973 3.009 3.05; 3.05 from 0.4167 at Q 4.32 to 0.1565 at Q 4.32, 2 frames on
+
+read by the centre, a step, by turns every 1, centres to 0.4167 of the rate, Q 0.35 to 20, 400 tries and three climbs a node
+1 section , the largest state: 98.63 98.63 94.84; 98.63 from 0.0004167 at Q 20 to 0.4162 at Q 20, 1 frames on
+1 section , the largest port : 215.2 218.2 211.3; 218.2 from 0.4163 at Q 20 to 0.0004167 at Q 0.35, 1 frames on
+2 sections, the largest state: 136.5 129.3 136.5; 136.5 from 0.0004167 at Q 20 to 0.4167 at Q 20, 1 frames on
+2 sections, the largest joint: 367.3 368.6 363.8; 368.6 from 0.4167 at Q 20 to 0.0004167 at Q 0.35, 1 frames on
+2 sections, the largest port : 368.6 368.6 297.9; 368.6 from 0.4167 at Q 20 to 0.001019 at Q 0.35, 1 frames on
+3 sections, the largest state: 152.7 133.9 152.7; 152.7 from 0.4167 at Q 20 to 0.0004173 at Q 20, 1 frames on
+3 sections, the largest joint: 358.9 362.6 352.7; 362.6 from 0.4167 at Q 20 to 0.0004167 at Q 0.35, 1 frames on
+3 sections, the largest port : 347.7 347.9 346.5; 347.9 from 0.4167 at Q 20 to 0.0004167 at Q 0.35, 1 frames on
+4 sections, the largest state: 266.9 273.9 235.4; 273.9 from 0.002977 at Q 0.35 to 0.4167 at Q 20, 1 frames on
+4 sections, the largest joint: 600.5 531.5 601.1; 601.1 from 0.4167 at Q 20 to 0.001203 at Q 0.35, 1 frames on
+4 sections, the largest port : 688.1 759.8 784.5; 784.5 from 0.4167 at Q 20 to 0.003159 at Q 0.35, 1 frames on
+
+read by the centre, a step, by turns every 6, centres to 0.4167 of the rate, Q 0.35 to 20, 400 tries and three climbs a node
+1 section , the largest state: 98.8 98.78 97.14; 98.8 from 0.4163 at Q 20 to 0.0004167 at Q 19.6, 1 frames on
+1 section , the largest port : 202.8 208.8 184.7; 208.8 from 0.4127 at Q 20 to 0.0004167 at Q 0.35, 1 frames on
+2 sections, the largest state: 136.5 237.5 136.6; 237.5 from 0.4157 at Q 20 to 0.001487 at Q 0.35, 6 frames on
+2 sections, the largest joint: 362.9 364.5 358.3; 364.5 from 0.4163 at Q 20 to 0.0004167 at Q 0.35, 1 frames on
+2 sections, the largest port : 516.2 286.2 385.1; 516.2 from 0.4142 at Q 20 to 0.0009138 at Q 0.35, 1 frames on
+3 sections, the largest state: 152.6 263.9 153.6; 263.9 from 0.4157 at Q 20 to 0.0008853 at Q 0.35, 6 frames on
+3 sections, the largest joint: 370.8 373.9 364.4; 373.9 from 0.4163 at Q 20 to 0.0004167 at Q 0.35, 6 frames on
+3 sections, the largest port : 626.5 557.7 584.1; 626.5 from 0.4146 at Q 20 to 0.0009086 at Q 0.35, 1 frames on
+4 sections, the largest state: 319.5 589.5 526.9; 589.5 from 0.001451 at Q 0.35 to 0.4143 at Q 20, 2 frames on
+4 sections, the largest joint: 595.5 597.1 424.2; 597.1 from 0.4167 at Q 20 to 0.0007905 at Q 0.35, 6 frames on
+4 sections, the largest port : 865.6 1506 1013; 1506 from 0.4135 at Q 20 to 0.001642 at Q 0.35, 1 frames on
+
+read by the centre, a step, by turns every 32, centres to 0.4167 of the rate, Q 0.35 to 20, 400 tries and three climbs a node
+1 section , the largest state: 98.71 88.39 98.08; 98.71 from 0.4163 at Q 20 to 0.0004167 at Q 20, 1 frames on
+1 section , the largest port : 238.1 239.9 234.4; 239.9 from 0.4163 at Q 20 to 0.0004167 at Q 0.35, 1 frames on
+2 sections, the largest state: 235.7 237.5 204.3; 237.5 from 0.4167 at Q 20 to 0.005387 at Q 0.35, 23 frames on
+2 sections, the largest joint: 373.3 374.3 366.8; 374.3 from 0.4167 at Q 20 to 0.0004167 at Q 0.35, 1 frames on
+2 sections, the largest port : 464.2 291.5 463.6; 464.2 from 0.4167 at Q 20 to 0.001221 at Q 0.35, 16 frames on
+3 sections, the largest state: 243.6 152.8 220.2; 243.6 from 0.002819 at Q 0.35 to 0.4167 at Q 20, 2 frames on
+3 sections, the largest joint: 364.7 368 358.5; 368 from 0.4167 at Q 20 to 0.0004167 at Q 0.35, 32 frames on
+3 sections, the largest port : 576.4 576.4 576.4; 576.4 from 0.4167 at Q 20 to 0.002505 at Q 0.35, 1 frames on
+4 sections, the largest state: 647.7 629.1 370.3; 647.7 from 0.0029 at Q 0.35 to 0.4167 at Q 20, 2 frames on
+4 sections, the largest joint: 575.6 575.6 573.7; 575.6 from 0.4167 at Q 20 to 0.001006 at Q 0.35, 32 frames on
+4 sections, the largest port : 1041 370.1 1592; 1592 from 0.4167 at Q 20 to 0.002762 at Q 0.35, 1 frames on
+
+read by the centre, a step, by turns every 100, centres to 0.4167 of the rate, Q 0.35 to 20, 400 tries and three climbs a node
+1 section , the largest state: 96.34 99.22 99.53; 99.53 from 0.4167 at Q 20 to 0.4167 at Q 20, 1 frames on
+1 section , the largest port : 266.7 210.7 264.1; 266.7 from 0.4167 at Q 20 to 0.0005119 at Q 0.35, 1 frames on
+2 sections, the largest state: 232.2 302.6 270.9; 302.6 from 0.4137 at Q 20 to 0.00142 at Q 0.35, 100 frames on
+2 sections, the largest joint: 373.1 324.2 368.5; 373.1 from 0.415 at Q 20 to 0.0004439 at Q 0.35, 1 frames on
+2 sections, the largest port : 452.6 410.1 467.6; 467.6 from 0.413 at Q 20 to 0.001091 at Q 0.35, 47 frames on
+3 sections, the largest state: 363 379.5 244; 379.5 from 0.00148 at Q 0.35 to 0.4121 at Q 20, 2 frames on
+3 sections, the largest joint: 386.6 388 369.2; 388 from 0.4142 at Q 20 to 0.0004167 at Q 0.35, 67 frames on
+3 sections, the largest port : 644 543.1 698.9; 698.9 from 0.4124 at Q 20 to 0.001791 at Q 0.35, 40 frames on
+4 sections, the largest state: 604.5 642.8 671.4; 671.4 from 0.4123 at Q 20 to 0.001691 at Q 0.35, 100 frames on
+4 sections, the largest joint: 556.8 503.8 529.8; 556.8 from 0.4149 at Q 20 to 0.0007338 at Q 0.35, 100 frames on
+4 sections, the largest port : 1167 1039 1212; 1212 from 0.4131 at Q 20 to 0.001025 at Q 0.35, 66 frames on
+
+read by the centre, a step, by turns every 480, centres to 0.4167 of the rate, Q 0.35 to 20, 400 tries and three climbs a node
+1 section , the largest state: 99.52 99.45 99.5; 99.52 from 0.4167 at Q 20 to 0.4167 at Q 20, 1 frames on
+1 section , the largest port : 282.7 264.5 282.2; 282.7 from 0.4167 at Q 20 to 0.0004424 at Q 0.35, 1 frames on
+2 sections, the largest state: 327 350.4 357.4; 357.4 from 0.4167 at Q 20 to 0.2689 at Q 0.35, 1 frames on
+2 sections, the largest joint: 390 379.9 389.4; 390 from 0.4167 at Q 20 to 0.0004424 at Q 0.35, 1 frames on
+2 sections, the largest port : 425 418.1 422.5; 425 from 0.4163 at Q 20 to 0.0007382 at Q 0.35, 59 frames on
+3 sections, the largest state: 497.8 512.9 508.8; 512.9 from 0.4167 at Q 20 to 0.09919 at Q 0.35, 2 frames on
+3 sections, the largest joint: 443.2 420.9 442.4; 443.2 from 0.4167 at Q 20 to 0.0004424 at Q 0.35, 63 frames on
+3 sections, the largest port : 630 585 618; 630 from 0.4162 at Q 20 to 0.0004465 at Q 0.35, 123 frames on
+4 sections, the largest state: 687.9 638.4 679.9; 687.9 from 0.4167 at Q 20 to 0.0004424 at Q 0.35, 392 frames on
+4 sections, the largest joint: 546.9 495.7 542; 546.9 from 0.4167 at Q 20 to 0.0004424 at Q 0.35, 250 frames on
+4 sections, the largest port : 849.7 708.7 798.7; 849.7 from 0.4159 at Q 20 to 0.0004438 at Q 0.35, 153 frames on
+
+read by the centre, over 480 frames, by turns every 480, centres to 0.4167 of the rate, Q 0.35 to 20, 400 tries and three climbs a node
+1 section , the largest state: 99.52 89.1 99.53; 99.53 from 0.4167 at Q 20 to 0.4167 at Q 20, 1 frames on
+1 section , the largest port : 3.065 3.03 2.905; 3.065 from 0.001239 at Q 20 to 0.0004167 at Q 0.369, 480 frames on
+2 sections, the largest state: 137 119.6 137; 137 from 0.4167 at Q 20 to 0.4167 at Q 20, 1 frames on
+2 sections, the largest joint: 7.483 6.746 6.871; 7.483 from 0.00118 at Q 20 to 0.0005975 at Q 0.35, 480 frames on
+2 sections, the largest port : 14.01 10.16 10.25; 14.01 from 0.000457 at Q 0.35 to 0.008365 at Q 18.5, 1 frames on
+3 sections, the largest state: 153.4 142.7 127.3; 153.4 from 0.4167 at Q 20 to 0.4167 at Q 20, 1 frames on
+3 sections, the largest joint: 12.25 12.25 12.42; 12.42 from 0.0004167 at Q 0.35 to 0.00358 at Q 20, 1 frames on
+3 sections, the largest port : 35.16 23.98 34.45; 35.16 from 0.0004167 at Q 0.35 to 0.01136 at Q 19.7, 1 frames on
+4 sections, the largest state: 481.1 474.6 481.1; 481.1 from 0.4167 at Q 20 to 0.0006396 at Q 0.35, 100 frames on
+4 sections, the largest joint: 43.94 24.89 44.44; 44.44 from 0.009975 at Q 19.7 to 0.0004185 at Q 0.35, 480 frames on
+4 sections, the largest port : 171.9 171.9 102.5; 171.9 from 0.0004167 at Q 0.35 to 0.01579 at Q 20, 1 frames on
+
+read by the centre, a step, by turns every 1, centres to 0.4167 of the rate, Q 4.32 to 4.32, 400 tries and three climbs a node
+1 section , the largest state: 21.36 21.36 21.36; 21.36 from 0.0004167 at Q 4.32 to 0.4167 at Q 4.32, 1 frames on
+1 section , the largest port : 4.944 4.944 4.944; 4.944 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1 frames on
+2 sections, the largest state: 27.92 27.92 27.93; 27.93 from 0.0004167 at Q 4.32 to 0.4167 at Q 4.32, 1 frames on
+2 sections, the largest joint: 6.465 6.465 6.465; 6.465 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1 frames on
+2 sections, the largest port : 5.465 5.465 5.465; 5.465 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1 frames on
+3 sections, the largest state: 31.27 31.27 31.27; 31.27 from 0.0004167 at Q 4.32 to 0.4167 at Q 4.32, 1 frames on
+3 sections, the largest joint: 7.239 7.239 7.239; 7.239 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1 frames on
+3 sections, the largest port : 6.056 6.056 6.056; 6.056 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1 frames on
+4 sections, the largest state: 33.92 33.92 33.92; 33.92 from 0.0004167 at Q 4.32 to 0.4167 at Q 4.32, 1 frames on
+4 sections, the largest joint: 7.851 7.851 7.851; 7.851 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1 frames on
+4 sections, the largest port : 6.596 6.596 6.598; 6.598 from 0.4165 at Q 4.32 to 0.0004167 at Q 4.32, 1 frames on
+
+read by the centre, a step, by turns every 32, centres to 0.4167 of the rate, Q 4.32 to 4.32, 400 tries and three climbs a node
+1 section , the largest state: 21.45 21.45 20.92; 21.45 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1 frames on
+1 section , the largest port : 4.968 4.968 4.945; 4.968 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1 frames on
+2 sections, the largest state: 27.98 27.98 27.92; 27.98 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1 frames on
+2 sections, the largest joint: 6.478 6.478 6.478; 6.478 from 0.4167 at Q 4.32 to 0.0004228 at Q 4.32, 1 frames on
+2 sections, the largest port : 5.476 5.476 5.476; 5.476 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1 frames on
+3 sections, the largest state: 31.37 31.37 31.28; 31.37 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1 frames on
+3 sections, the largest joint: 7.261 7.261 7.261; 7.261 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1 frames on
+3 sections, the largest port : 6.073 6.073 6.073; 6.073 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1 frames on
+4 sections, the largest state: 33.95 33.95 33.91; 33.95 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 10 frames on
+4 sections, the largest joint: 7.859 7.859 7.859; 7.859 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 10 frames on
+4 sections, the largest port : 6.618 6.618 6.618; 6.618 from 0.4167 at Q 4.32 to 0.0004167 at Q 4.32, 1 frames on

@@ -1599,6 +1599,11 @@ sections a band and at one (`third_octaves`, `third_octaves_one_section`, `third
 `third_octave_bank_one_section`). The notebook `notebooks/third_octaves.ipynb` measures the bands against
 their formula, tones, white and pink noise and how far a reading wanders, F and S, and the 20 kHz band at
 48 and 44.1 kHz. The guide's page, A real-time analyzer, follows Loudness and true peak.
+Its ninth part is a record, and with it CQ is done: the bank and the meter were modelled in fixed point
+(`docs/sketches/bank_fixed/`, throwaway evidence, `reading.md` what it found) and by the maintainer's choice of
+2026-12-31 are not built in it (the design's MB86). They stay in `float` and `double`, their messages saying to
+convert, which on a core with an FPU costs about a tenth of a bank in Q4.27. The ramp of order 10, 2.76 times its
+rest on the host and with no row, stays as it is (MB87).
 
 ## How to work here
 

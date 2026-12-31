@@ -1,0 +1,6 @@
+Q4.27: a square wave of 1.0 at the corner of a band at 20 kHz, Q 20, then the band's words set to a centre of 70 Hz, Q 0.35, at 48 kHz, and white noise of peak 0.5: the band's peak with no limits, how many frames the port stands at 16.0, and the last of the next 48,000 at which the band is off the one with no limits by over 1e-4, and by over 1e-6, of 1.0; `direct` is the other form
+sections |     peak  pinned    1e-4    1e-6 |  direct: pinned    1e-4    1e-6
+       1 |    141.4     470     470    1057 |               2    3266    4482
+       2 |    372.9     931    1276    2928 |               3    5774    8111
+       3 |    163.7    1136    1273    4597 |               2    8660   12167
+       4 |    519.1    1281    1426    6872 |               5   12242   16874

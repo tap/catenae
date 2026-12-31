@@ -2,12 +2,13 @@
 
 # Bands: a crossover, a holder of bands, a filter bank and a band meter: its design
 
-**Status: decided on 2026-12-28.** Drafted on 2026-12-24 over the maintainer's answers and a throwaway
-sketch, audited on 2026-12-25 (`docs/audits/2026-12-25-multiband-design.md`, 2 major findings among 48),
-revised by his answers of 2026-12-26 and by every finding, and accepted with three more answers (section
-1.4). On 2026-12-30 he read the model of its fixed point and answered its six choices (section 1.5), and
-section 11 is written again by them. It is one decision, *Bands* (MB16), numbered when it lands (D76 is the next free number today),
-its work the milestone CQ (MB18), before C9 (MB17).
+**Status: decided on 2026-12-28.** Drafted on 2026-12-24 over the maintainer's answers and a throwaway sketch,
+audited on 2026-12-25 (`docs/audits/2026-12-25-multiband-design.md`, 2 major findings among 48), revised by his
+answers of 2026-12-26 and by every finding, and accepted with three more answers (section 1.4). On 2026-12-30 he
+read the model of its fixed point and answered its six choices (section 1.5), and section 11 is written again by
+them. On 2026-12-31 he chose that the bank and the meter are not built in fixed point and left the ramp of order
+10 as it is (section 1.6), and with that the work is done. It is one decision, *Bands* (MB16), which
+landed as D76, its work the milestone CQ (MB18), before C9 (MB17).
 
 Section 1 is what the maintainer settled. Section 2 is the scope, the sources and what the work
 changes. Sections 3 to 9 are the design, a part a section, and section 10 its Limits. Section 11 is
@@ -170,6 +171,17 @@ request waited for, and answered its six choices, each as it recommended.
 | MB83 | q15 and q31 are not built: a crossover, its spec, its design and a band sum in either do not compile, and the message says to convert to Q4.27. This closes MB66's second half. |
 | MB84 | A fixed-point Limit speaks of an input of peak 1.0, with the figures for one that fills Q4.27, 16.0, beside it. |
 | MB85 | Orders 12 and 16 in Q4.27 come with the sixth pull request in every shape, a Limit giving the input's peak each holds at rest. |
+
+### 1.6 On 2026-12-31
+
+He was told what the model of the bank and the meter in fixed point found
+(`docs/sketches/bank_fixed/reading.md`), and what order 10 costs as it ramps, and took the
+recommendation on each.
+
+| Row | What was settled |
+|---|---|
+| MB86 | **The filter bank and the band meter are not built in fixed point.** They are in `float` and `double`, and in a fixed-point chain a host converts before them and back after, as their messages say. On a core with an FPU that is about ten times cheaper than a bank in Q4.27: 31 third-octaves of three sections, mono, are 1,639.7 instructions a frame in `float` between two converts on the M4F, and 15,438.5 in Q4.27. Without one Q4.27 is 0.35 of `float`, and still some 745 million instructions a second at 48 kHz (`bank_fixed/out/cost.txt`). This closes MB67. |
+| MB87 | **The ramp of order 10 stays as it is.** Four stereo bands ramp at 2.76 times their rest on the host, past MB43's 2.44; it has no row. |
 
 ## 2. Scope, sources, and what the work changes
 
@@ -1201,8 +1213,8 @@ frames. `refused_band(spec)` says which band. The moving form without its length
 design given to the static form, no band, more than four sections, a format the stage does not have, a
 maker of the other size's design and a mailbox of a design that views do not compile, each in its own
 words (`bank/out/refusals-host.txt`). Of a fixed format they say that a bank is in `float` and `double`,
-so convert before it and back after; they name Q4.27 only from the ninth pull request, if the bank is
-built in it once its model is read (MB67).
+so convert before it and back after, and that stays: neither the bank nor the meter is built in Q4.27
+(MB86).
 
 **The held edge** (MB57, MB73). Read by its edges, a band whose upper edge would pass 0.49 of the rate has
 it held there, its lower edge where the list puts it, wherever it stands in the list, so a list of the
@@ -1657,7 +1669,7 @@ met for an input of peak 1.0 (`room.cpp`, `room-lr12.txt`, `room-lr16.txt`, and 
 
 2, 6, 10 and 14, whose all-pass has a one-pole, and the odd orders need the
 one-pole in fixed point, which has no kernel, and stay in `float` and `double` until a pull request that has a model of
-it. The bank and the meter are the last pull request, after theirs (MB67).
+it. The bank and the meter were modelled too (`docs/sketches/bank_fixed/`) and are not built in fixed point (MB86).
 
 ## 12. The harness, the C ABI and the pages
 
@@ -1844,11 +1856,11 @@ The second run, the bank and the meter:
    output.
 8. **The band meter**, with the analyzer's example, its C ABI section, its notebook and its page, and
    `holds_view` of a `tap`.
-9. **Fixed point**, after its model and his reading of it, which decides whether the bank's message may name
-   Q4.27 (section 8.5).
+9. **Fixed point**, which was to follow its model: the model was made, and the bank and the meter are not built
+   in it (MB86). The pull request is this record and the model, and the message stays as section 8.5 has it.
 
-The two runs share the first pull request alone. After the ninth come the vocoder's design, then the graphic
-equaliser's.
+The two runs share the first pull request alone. After the ninth come the designs of the vocoder and of the graphic
+equaliser, in either order.
 
 ## 16. What would stop the work
 
@@ -1872,6 +1884,7 @@ equaliser's.
   at rest, the harness counted. The loop was left on the figures of section 5.7 (MB43),
   so the count goes to him before the pull request lands. Order 10, which has no row, passes the first: four stereo
   bands ramp at 2.76 times their rest on the host, and at 1.03 with GCC's vectorisers off.
+  **Met, and left as it is** (MB87).
 - A `float` image of a designer that links software `double` on a Cortex-M leg.
 - catedyn's design finding that the holder must carry a control from the start, which would reopen
   MB15 and CAT-CONTROL-008: it goes to him, and the third pull request waits.
@@ -1885,9 +1898,9 @@ equaliser's.
 
 - The revision has not been audited, and nothing was built or counted for Hexagon.
 - No standard and no paper was read against its text (section 2.2). No class is claimed.
-- Nothing of the bank or the meter is modelled in fixed point. The crossover and the band sum are, at orders 4, 8, 12
-  and 16 (`docs/sketches/crossover_fixed/`), its peaks the largest a search met and no bound but at the first
-  frame of a step.
+- The bank and the meter are modelled in fixed point (`docs/sketches/bank_fixed/`) and not built in it (MB86).
+  The crossover and the band sum are both, at orders 4, 8, 12 and 16 (`docs/sketches/crossover_fixed/`), their
+  peaks the largest a search met and no bound but at the first frame of a step.
 - The split of the library's own `svf_frame` was built by the audit's critic in `float` and not in the sketch;
   its two fixed overloads were not.
 - Costs are in `float`. `double` was counted at one shape of the crossover, on the host and the M4F

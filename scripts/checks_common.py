@@ -33,29 +33,54 @@ LIBRARY_DIRS = ("include", "src")
 
 class Tree:
     """What a tree's workshop.toml says. A tree with no such file is read by catenae's, so the
-    battery's small trees are catenae's by default."""
+    battery's small trees are catenae's by default. A name is asked for where a check reads it,
+    so a tree's file holds the names of the checks it runs."""
 
     def __init__(self, root: pathlib.Path, checkouts: dict[str, pathlib.Path] | None = None):
         self.root = root
         own = root / WORKSHOP
-        path = own if own.is_file() else REPO / WORKSHOP
-        with path.open("rb") as f:
-            data = tomllib.load(f)
-        headers, surface, reqs = data["headers"], data["public_surface"], data["requirements"]
-        self.guard_prefix: str = headers["guard_prefix"]
-        self.include_dir: str = headers["include_dir"].rstrip("/")
-        self.umbrella: str = headers["umbrella"]
-        self.namespace_prefix: str = headers["namespace_prefix"]
-        self.public_dirs: tuple[str, ...] = tuple(surface["dirs"])
-        self.guide: str = surface.get("guide", "")
-        self.requirement_prefix: str = reqs["prefix"]
+        self.path = own if own.is_file() else REPO / WORKSHOP
+        with self.path.open("rb") as f:
+            self.data = tomllib.load(f)
+        self.guide: str = self.data.get("public_surface", {}).get("guide", "")
         # Each other prefix a test may cite, with the checkout whose requirements declare it:
         # the file's, relative to its tree, unless the caller names another.
         self.cited: dict[str, pathlib.Path] = {}
-        for entry in reqs.get("cited", []):
-            self.cited[entry["prefix"]] = (path.parent / entry["checkout"]).resolve()
+        for entry in self.data.get("requirements", {}).get("cited", []):
+            self.cited[entry["prefix"]] = (self.path.parent / entry["checkout"]).resolve()
         for prefix, where in (checkouts or {}).items():
             self.cited[prefix] = where.resolve()
+
+    def named(self, section: str, key: str):
+        """A name the running check cannot do without."""
+        try:
+            return self.data[section][key]
+        except KeyError:
+            raise SystemExit(f"{self.path}: no {key} under [{section}], which this check reads") from None
+
+    @property
+    def guard_prefix(self) -> str:
+        return self.named("headers", "guard_prefix")
+
+    @property
+    def include_dir(self) -> str:
+        return self.named("headers", "include_dir").rstrip("/")
+
+    @property
+    def umbrella(self) -> str:
+        return self.named("headers", "umbrella")
+
+    @property
+    def namespace_prefix(self) -> str:
+        return self.named("headers", "namespace_prefix")
+
+    @property
+    def public_dirs(self) -> tuple[str, ...]:
+        return tuple(self.named("public_surface", "dirs"))
+
+    @property
+    def requirement_prefix(self) -> str:
+        return self.named("requirements", "prefix")
 
     @property
     def include_path(self) -> str:

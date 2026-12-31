@@ -99,7 +99,9 @@ jobs:
         run: python3 scripts/check_detail.py
       - name: What holds a transform is in the FFT namespace (CAT-ABI-002)
         if: ${{ !cancelled() }}
-        run: python3 scripts/check_fft_namespace.py
+        run: |
+          python3 scripts/check_fft_namespace.py
+          python3 scripts/check_fft_namespace.py --root tests/consumer
       - name: Raw signed shifts
         if: ${{ !cancelled() }}
         run: python3 scripts/check_shifts.py -p build

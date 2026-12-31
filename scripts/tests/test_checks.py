@@ -433,6 +433,39 @@ class SecondTree(Tree):
         write(moved, {"requirements/more.sdoc": self.SDOC.replace("{uid}", "CAT-STAGE-010")})
         self.assertPasses(run("check_requirements.py", "--root", str(self.tree), "--checkout", f"CAT={moved}"))
 
+    def test_what_holds_a_transform_opens_its_own_fft_namespace(self):
+        opened = "CATEDYN_BEGIN_NAMESPACE\nCATEDYN_BEGIN_FFT_NAMESPACE\nint f();\nCATEDYN_END_FFT_NAMESPACE\n" \
+                 "CATEDYN_END_NAMESPACE\n"
+        plain = "CATEDYN_BEGIN_NAMESPACE\nint f();\nCATEDYN_END_NAMESPACE\n"
+        check = ("check_fft_namespace.py", "--root", str(self.tree))
+        done = run(*check)  # duck.h, which includes catenae/stage.h, holds none
+        self.assertPasses(done)
+        self.assertIn("0 file(s) hold a transform", done.stdout)
+        # catenae's own headers say which are in its FFT namespace, stft.h among them.
+        write(self.tree, {"include/catedyn/tone.h": '#include "catenae/fft.h"\n' + opened,
+                          "include/catedyn/all.h": '#include "catedyn/tone.h"\n',
+                          "src/tone.cpp": '#include "catedyn/all.h"\n' + opened,
+                          "src/loud.cpp": "#include <catenae/stft.h>\n" + opened,
+                          "src/duck.cpp": '#include "catedyn/duck.h"\n' + plain})
+        done = run(*check)
+        self.assertPasses(done)
+        self.assertIn("3 file(s) hold a transform", done.stdout)
+        write(self.tree, {"include/catedyn/tone.h": '#include "catenae/fft.h"\n' + plain,
+                          "src/tone.cpp": '#include "catedyn/all.h"\n' + plain,
+                          "src/loud.cpp": "#include <catenae/stft.h>\n" + opened.replace("CATEDYN_BEGIN_FFT", "CATENAE_BEGIN_FFT")})
+        self.assertRefuses(run(*check), "include/catedyn/tone.h: holds a transform (it includes a header of the FFT "
+                           "namespace) and does not open CATEDYN_BEGIN_FFT_NAMESPACE",
+                           "src/tone.cpp: holds a transform", "src/loud.cpp: holds a transform", "3 finding(s).")
+
+    def test_the_consumers_project_is_a_second_tree(self):
+        self.assertPasses(run("check_fft_namespace.py", "--root", str(SCRIPTS.parent / "tests" / "consumer")))
+
+    def test_a_name_a_check_reads_and_the_file_does_not_hold_is_asked_for(self):
+        write(self.tree, {"workshop.toml": '[headers]\nnamespace_prefix = "CATEDYN_"\n'})
+        done = run("check_guards.py", "--root", str(self.tree))
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("no include_dir under [headers], which this check reads", done.stderr)
+
     def test_its_own_requirements_must_be_cited_and_catenaes_need_not_be(self):
         write(self.tree, {"tests/test_duck.cpp": "// @relation(CAT-STAGE-009, scope=function)\nTEST(duck, Ducks) {}\n"})
         self.assertRefuses(run("check_requirements.py", "--root", str(self.tree)), "CDY-DUCK-001 is cited by no test")

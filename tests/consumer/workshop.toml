@@ -1,8 +1,13 @@
 # Copyright 2026 Timothy Place
 #
-# What catenae's workshop reads of this project when it is measured as a second tree: its size and
-# stack probes (scripts/ceilings.py --root). Its sources are checked as catenae's own, by the root's
-# file; the workshop is catenae's, promised to no one.
+# What catenae's workshop reads of this project as a second tree: the names of its namespace's
+# macros, for what holds a transform (scripts/check_fft_namespace.py --root), and its size and stack
+# probes (scripts/ceilings.py --root). Its sources are otherwise checked as catenae's own, by the
+# root's file; the workshop is catenae's, promised to no one.
+
+[headers]
+include_dir = "include/outside"
+namespace_prefix = "OUTSIDE_"            # OUTSIDE_BEGIN_NAMESPACE, OUTSIDE_BEGIN_FFT_NAMESPACE
 
 [ceilings]
 prefix = "outside"

@@ -38,6 +38,15 @@ under a macro of its own (catenae's `CATENAE_BEGIN_FFT_NAMESPACE` is catenae's a
 #define OUTSIDE_END_FFT_NAMESPACE }
 ```
 
+What of a library holds a transform is easily missed, so catenae's own check of it reads a second tree:
+`scripts/check_fft_namespace.py --root DIR`, run from the checkout, asks of each file under `include/`
+and `src/` that opens the library's namespace and includes a header of catenae's in the FFT namespace,
+or one of its own that does, that it open the library's second namespace too. It takes the macros'
+prefix and the include directory from a `workshop.toml` at the tree's root (`namespace_prefix` and
+`include_dir`, as catenae's own has them), and which of catenae's headers those are from the checkout.
+Like the other source checks that read a second tree by that file, it is catenae's workshop and is
+promised to no one.
+
 ## A stage of its own
 
 A stage of its namespace opts in by specialising `is_stage` in plain `namespace catenae`, and

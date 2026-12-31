@@ -1499,7 +1499,7 @@ rows of the first kind, each with a maker that sets a new design with the state 
 (`three_bands`) and the crossover alone, a channel in and three bands out, at orders 4 and 8, at order 4
 in `double` and at order 4 in the static form (`split_lr4`, `split_lr8`, `split_lr4_f64`,
 `split_steps`). The notebook `notebooks/three_bands.ipynb` measures each band against its formula and
-the sum's flatness, orders 4 and 8 beside each other with the sum's delay, a tone's largest step as the
+the sum's flatness, five orders beside each other with the sum's delay, a tone's largest step as the
 crossovers step and as they ramp, the loudest a move down from 20 kHz can be with the input that reaches
 it, and half the input beside the bands, which cancels, and inside each band, which does not. The
 guide's page, Splitting into bands, follows A filter an LFO sweeps.
@@ -1522,6 +1522,26 @@ CAT-CROSSOVER-DESIGN-027 to 031 (031 a limit), CAT-BAND-SUM-007 and CAT-BAND-NOD
 ratchet's rows are `crossover_*_q4_27`, `multiband_3_q4_27` and `callmax_design_crossover_q4_27`, and the
 probe set is `crossover_fixed`, with `link_gate.CrossoverFixedImageHasNoSoftwareDouble`, their baselines and
 ceilings Bench run 52806836737's.
+Its sixth part is written: the remaining orders. The crossover takes every order from 1 to 16 in `float` and
+`double`, an odd one a Butterworth pair and an even one Linkwitz-Riley, and 4, 8, 12 and 16 in Q4.27, wherever
+its design holds in 512 bytes (at order 16, 14 bands in `float` and Q4.27 and 7 in `double`,
+CAT-CROSSOVER-060). At orders 2, 6, 10 and 14 a side opens with a section of Q 1/2 and the high side is
+inverted; an order with a real pole holds a word more, derived each frame of a ramp. The designer is
+`src/crossover_design.cpp` for the orders of pairs alone and `src/crossover_design_pole.cpp` for the others,
+over `src/crossover_design_parts.h`, so an image of orders 4 and 8, whose code did not move, links nothing of a
+first-order section (`link_gate.CrossoversOfPairsLinkNoPoleDesigner`). An odd order is for two bands: past two
+its neighbours are not a quarter turn apart and gains on them leave their range (CAT-CROSSOVER-061 and 062); at
+order 1 the sum is the input (059). In Q4.27 at rest a band can pass its port from 12 bands of order 12 and 9
+of 16, and the sum from 7 and 6 (063 and 064, limits), searched by `docs/sketches/crossover_fixed/room.cpp`.
+Their battery is an image of its own, `catenae_tests_crossover_orders` (`tests/test_crossover_orders.cpp`,
+`test_crossover_orders_forms.cpp` and `test_crossover_orders_limits.cpp`, over
+`tests/crossover_orders_shapes.h`, its pins `tests/support/crossover_orders_fingerprints.h`), and
+`tests/test_crossover_fixed_orders.cpp` in the fixed-point image; their requirements are CAT-CROSSOVER-057 to
+064 (limits from 061) and CAT-CROSSOVER-DESIGN-032, a limit. The C ABI's section has the splits of orders 2, 3
+and 16, the notebook sets five orders side by side and the page has a section on choosing one. The ratchet's 15
+rows are `crossover_*` at four bands of orders 2, 3 and 16 and of 16 in Q4.27, `crossover_steps_lr8_4_f32`,
+`callmax_design_crossover_pole` and `callmax_design_crossover_lr16`, their baselines from the first Bench run
+that measures them.
 Its seventh part is written: the filter bank, in `float` and `double`.
 `filter_bank<S, Ch, Bands, Sections, Redesign>` (`catenae/filter_bank.h`, over
 `detail/filter_bank_kernel.h`) puts a Butterworth band-pass of one to four sections at each band of a

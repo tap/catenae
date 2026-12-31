@@ -1,0 +1,26 @@
+The other form in Q4.27: 60,000 frames of noise of peak 0.5, then silence: the most the band is, in last bits, over 20,000 frames once a memory has had 30 of its time constants; read by the edges and the centre, 16 centres from 4.17e-4 to 0.489, where its words hold
+sections        Q |  designs      most  centre | designs that never reach 0
+       1     0.35 |       32         5   0.191 | 8
+       1      0.7 |       32         2   0.191 | 8
+       1     1.41 |       32         2   0.119 | 8
+       1     4.32 |       32         1   0.119 | 8
+       1       10 |       32         3   0.119 | 12
+       1       20 |       32         3  0.0464 | 15
+       2     0.35 |       29         1  0.0464 | 9
+       2      0.7 |       31         1  0.0743 | 9
+       2     1.41 |       32         1   0.119 | 8
+       2     4.32 |       32         1   0.119 | 10
+       2       10 |       32         3   0.119 | 14
+       2       20 |       32         3   0.119 | 16
+       3     0.35 |       29         2   0.119 | 9
+       3      0.7 |       30         2   0.119 | 8
+       3     1.41 |       32         2   0.489 | 8
+       3     4.32 |       32         2  0.0743 | 10
+       3       10 |       32         6   0.119 | 14
+       3       20 |       32         5  0.0464 | 18
+       4     0.35 |       28         3  0.0743 | 8
+       4      0.7 |       30         2   0.119 | 8
+       4     1.41 |       32         2   0.489 | 8
+       4     4.32 |       32         4   0.119 | 10
+       4       10 |       32         4  0.0743 | 14
+       4       20 |       32         5   0.119 | 16

@@ -7,7 +7,7 @@
 The examples, the guide and the bench are code a consumer reads as a model, so each
 is written as a consumer writes: against the public headers and the public names alone. In the
 C and C++ sources under examples/, bench/, tests/consumer/ (the project that
-consumes catenae as an outside library would) and tutorial/ (Getting started's programs), and in
+consumes catenae as a library built on it would) and tutorial/ (Getting started's programs), and in
 the fenced code of the guide's pages, this fails on
 
   - an #include of a header under catenae/detail/,
@@ -19,7 +19,7 @@ A comment may name a detail header (a probe says what it measures), and so may t
 prose. The battery and the tools are not read here: a test may reach an internal to pin it, and
 the table generators write the library's own headers.
 
-The directories and the guide are the tree's workshop.toml's, so a library written on catenae
+The directories and the guide are the tree's workshop.toml's, so a library built on catenae
 can hold all its code to catenae's public surface: its library, its tests, its examples and its
 bench, which is stricter than catenae holds its own. The rules are catenae's surface whatever
 the tree.

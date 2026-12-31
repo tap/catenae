@@ -27,9 +27,11 @@ any table. `resample` changes the rate by a compile-time L/M of the form 2^a 3^b
 Nyquist design generated as a constant, `up2` to `down8` name a profile's pins, and
 `oversample` runs a stage at two or four times the rate between them, its latency made a whole
 number of frames, so a dry path lines up with it by type. The dynamics are
-[catedyn](https://github.com/tap/catedyn)'s, a library of their own written on catenae. `fft_fir` runs a long FIR by fast convolution a hop at a time, its output's bits the
-same on every target, from a spectrum made in double or held in ROM, in `float`, `double`, `q31`
-and Q4.27. `tap` puts an analyzer in a chain and passes the audio through, in every format: `peak_meter`
+[catedyn](https://github.com/tap/catedyn)'s, one of catenae's
+[companion libraries](https://tap.github.io/catenae/about.html#companion-libraries). `fft_fir`
+runs a long FIR by fast convolution a hop at a time, its output's bits the same on every target,
+from a spectrum made in double or held in ROM, in `float`, `double`, `q31` and Q4.27. `tap` puts
+an analyzer in a chain and passes the audio through, in every format: `peak_meter`
 and `rms_meter` read each channel over a window of whole hops, `ppm_meter` follows the EBU's peak programme meter,
 `true_peak_meter` reads the waveform between samples by ITU-R BS.1770-4's 4x interpolator,
 `loudness_meter` reports momentary, short-term and gated integrated loudness through the

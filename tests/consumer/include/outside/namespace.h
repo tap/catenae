@@ -3,7 +3,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-// A library written on catenae as one outside it would be (tests/consumer/CMakeLists.txt). Its
+// A library built on catenae, as anyone's would be (tests/consumer/CMakeLists.txt). Its
 // names are in an inline namespace named for catenae's check level, so an object of it built at
 // one level does not link into an image built at the other, as catenae's own do not; and what of
 // it answers by a transform is in a second, named for catenae's FFT back ends, so it does not link

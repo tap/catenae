@@ -11,10 +11,17 @@
 // build of this project is the test that catenae's calls are qualified (CAT-OUTSIDE-006). Each header
 // of this library includes this one, so its chains are formed beside them all. None is defined, and
 // none is ever called. A function of catenae's that comes to take a type of a caller's has its name
-// added here.
+// added here, and a call written with template arguments of a form the four declarations below do
+// not take has a declaration added for it.
+//
+// One kind of the C ABI's rows is formed by no test of this project: the junction row
+// (CATENAE_C_DEFINE_JUNCTION), whose functions take a junction, and this library has none. The
+// calls they make are qualified as the other rows' are, and nothing here fails if one of them is not.
 
 #ifndef CATENAE_TESTS_CONSUMER_INCLUDE_OUTSIDE_NAMES_H
 #define CATENAE_TESTS_CONSUMER_INCLUDE_OUTSIDE_NAMES_H
+
+#include <type_traits>
 
 #include "outside/namespace.h"
 
@@ -33,14 +40,19 @@ struct found_by_lookup {
 };
 
 
-/// A function of this library's named `name`, that a call finds with any arguments, whether its
-/// template arguments are none, types, constants, or a type and then constants.
+/// A function of this library's named `name`, that a call finds with any arguments, whether it is
+/// written with no template argument, with types, with a constant, or with a type and then a
+/// constant: the forms catenae's calls have. Only the second has a pack ahead of what is deduced,
+/// the types a call writes; a call that writes none is the first's, which asks nothing of how an
+/// empty pack is deduced there.
 #define OUTSIDE_NEVER_FOUND(name)                                                                                      \
-    template <typename... Explicit, typename First, typename... Rest>                                                  \
+    template <typename First, typename... Rest>                                                                        \
     typename found_by_lookup<First, Rest...>::type name(const First&, const Rest&...) noexcept;                        \
-    template <auto Constant, auto... Explicit, typename First, typename... Rest>                                       \
+    template <typename... Types, typename First, typename... Rest>                                                     \
     typename found_by_lookup<First, Rest...>::type name(const First&, const Rest&...) noexcept;                        \
-    template <typename Type, auto Constant, auto... Explicit, typename First, typename... Rest>                        \
+    template <auto Constant, typename First, typename... Rest>                                                         \
+    typename found_by_lookup<First, Rest...>::type name(const First&, const Rest&...) noexcept;                        \
+    template <typename Type, auto Constant, typename First, typename... Rest>                                          \
     typename found_by_lookup<First, Rest...>::type name(const First&, const Rest&...) noexcept;
 
 // What the library's headers call: a chain's parts, a control, a stage made, a holder's reset, a

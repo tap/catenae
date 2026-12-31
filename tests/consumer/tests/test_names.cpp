@@ -291,4 +291,17 @@ namespace {
         EXPECT_NEAR(catenae_test::analysis::fit_sine_tracked(tone, 0.25).amplitude, 0.5, 1e-6);
     }
 
+    // The instrument that fits a comb of tones, given a container of its own: three tones as float
+    // holds them, read to float's quantisation.
+    // @relation(CAT-OUTSIDE-006, scope=function)
+    TEST(outside_names, ACombsInstrumentReadsItsContainer) {
+        namespace an                      = catenae_test::analysis;
+        const an::tone_comb          comb = an::tone_comb::pink(3, 1000.0, 8000.0, 0.5);
+        static outside::samples<512> tail{};
+        for (std::size_t i = 0; i < tail.size(); ++i) {
+            tail[i] = static_cast<float>(comb.sample_at(i, 48000.0));
+        }
+        EXPECT_GT(an::program_weighted_snr_db(tail, comb, 48000.0), 90.0);
+    }
+
 } // namespace

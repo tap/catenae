@@ -268,12 +268,12 @@ namespace catenae_test {
             std::size_t                           written = 0;
             if constexpr (k_controls == 0) {
                 static_cast<void>(held);
-                written =
-                    on_audio_path([&]() noexcept { return m_configuration.run(m_state, m_workspace, view, into); });
+                written = catenae_test::on_audio_path(
+                    [&]() noexcept { return m_configuration.run(m_state, m_workspace, view, into); });
             }
             else {
                 fill_controls(from, n, std::make_index_sequence<k_controls>{});
-                written = on_audio_path([&]() noexcept {
+                written = catenae_test::on_audio_path([&]() noexcept {
                     return held ? m_configuration.run_held(m_state, m_workspace, view, into)
                                 : call(view, into, std::make_index_sequence<k_controls>{});
                 });
@@ -459,7 +459,7 @@ namespace catenae_test {
     /// The smallest n with O(kn) = kn L/M for every k up to the horizon, counted frame by frame.
     template <typename Stage, typename Signals = no_controls>
     std::size_t observed_group(const Stage& configuration, std::size_t horizon, const Signals& sig = Signals{}) {
-        const auto unit = counts_by(configuration, 1, horizon, sig);
+        const auto unit = catenae_test::counts_by(configuration, 1, horizon, sig);
         for (std::size_t n = 1; n <= horizon; ++n) {
             bool holds = true;
             for (std::size_t kn = n; kn <= horizon && holds; kn += n) {
@@ -483,7 +483,7 @@ namespace catenae_test {
 
     template <typename Stage, typename Signals = no_controls>
     arrival arrival_at(const Stage& configuration, std::size_t q, std::size_t horizon, const Signals& sig = Signals{}) {
-        const auto by_q  = counts_by(configuration, q, horizon, sig);
+        const auto by_q  = catenae_test::counts_by(configuration, q, horizon, sig);
         arrival    found = {{0, 1}, {0, 1}, 0};
         for (std::size_t call = 1; call < by_q.size(); ++call) {
             const catenae::ratio have{static_cast<std::uint32_t>(by_q[call]), 1};
@@ -533,7 +533,7 @@ namespace catenae_test {
     ::testing::AssertionResult law_holds_at(const Stage& configuration, std::size_t q, std::size_t horizon, bool exact,
                                             const Signals& sig = Signals{}) {
         using traits        = catenae::stage_traits<Stage>;
-        const arrival found = arrival_at(configuration, q, horizon, sig);
+        const arrival found = catenae_test::arrival_at(configuration, q, horizon, sig);
         const auto    bound = bound_at<Stage>(q);
         const auto    print = [](catenae::ratio r) { return std::to_string(r.up) + "/" + std::to_string(r.down); };
         if (found.trail > bound.first || found.lead > bound.second) {
@@ -562,21 +562,21 @@ namespace catenae_test {
         using traits              = catenae::stage_traits<Stage>;
         const std::size_t group   = traits::input_group;
         const std::size_t horizon = group * groups;
-        const std::size_t counted = observed_group(configuration, horizon, sig);
+        const std::size_t counted = catenae_test::observed_group(configuration, horizon, sig);
         if (counted != group) {
             return ::testing::AssertionFailure() << "input_group is " << group << ", counting finds " << counted;
         }
         for (std::size_t q = 1; q <= group; ++q) {
             if (group % q == 0) {
-                const auto at_q = law_holds_at(configuration, q, horizon, exact, sig);
+                const auto at_q = catenae_test::law_holds_at(configuration, q, horizon, exact, sig);
                 if (!at_q) {
                     return at_q;
                 }
             }
         }
-        if (exact && observed_quantum(configuration, horizon, sig) != traits::output_quantum) {
+        if (exact && catenae_test::observed_quantum(configuration, horizon, sig) != traits::output_quantum) {
             return ::testing::AssertionFailure()
-                   << "calls write multiples of " << observed_quantum(configuration, horizon, sig)
+                   << "calls write multiples of " << catenae_test::observed_quantum(configuration, horizon, sig)
                    << ", not of the published output_quantum " << traits::output_quantum;
         }
         return ::testing::AssertionSuccess();
@@ -612,16 +612,17 @@ namespace catenae_test {
         return ::testing::AssertionSuccess();
     }
 
+    template <typename... F, typename... L, std::size_t... K>
+    auto limited_of(const control_signals<F...>& sig, const std::tuple<L...>& limit, std::index_sequence<K...>) {
+        return catenae_test::signals(
+            [f = std::get<K>(sig.functions), l = std::get<K>(limit)](std::size_t i) { return l(f(i)); }...);
+    }
+
     /// The signals `sig` with each value passed through its control's function of `limit`.
     template <typename... F, typename... L>
     auto limited(const control_signals<F...>& sig, const std::tuple<L...>& limit) {
         static_assert(sizeof...(F) == sizeof...(L), "one clamp for each control");
-        return limited_of(sig, limit, std::index_sequence_for<F...>{});
-    }
-
-    template <typename... F, typename... L, std::size_t... K>
-    auto limited_of(const control_signals<F...>& sig, const std::tuple<L...>& limit, std::index_sequence<K...>) {
-        return signals([f = std::get<K>(sig.functions), l = std::get<K>(limit)](std::size_t i) { return l(f(i)); }...);
+        return catenae_test::limited_of(sig, limit, std::index_sequence_for<F...>{});
     }
 
     /// Whether every value of an output is finite.
@@ -659,8 +660,8 @@ namespace catenae_test {
     ::testing::AssertionResult steady_control_is_its_design(const Stage& configuration, const Signals& steady_signals,
                                                             const Reference& reference, double bound,
                                                             std::size_t frames = 1500) {
-        const auto controlled = output_of(configuration, steady_signals, frames, 21, 97);
-        const auto designed   = output_of(reference, no_controls{}, frames, 21, 97);
+        const auto controlled = catenae_test::output_of(configuration, steady_signals, frames, 21, 97);
+        const auto designed   = catenae_test::output_of(reference, no_controls{}, frames, 21, 97);
         if (controlled.size() != designed.size()) {
             return ::testing::AssertionFailure() << "the controlled stage wrote " << controlled.size()
                                                  << " values, the designed one " << designed.size();
@@ -680,7 +681,7 @@ namespace catenae_test {
     template <typename Stage, typename... F, std::size_t... J>
     auto held_after(const control_signals<F...>& sig, std::size_t k, std::index_sequence<J...>) {
         using shape = entry_shape<typename catenae::stage_traits<Stage>::controls>;
-        return signals([f = std::get<J>(sig.functions), k](std::size_t i) {
+        return catenae_test::signals([f = std::get<J>(sig.functions), k](std::size_t i) {
             if constexpr (shape::keys[J]) {
                 return i < k ? f(i) : decltype(f(i)){};
             }
@@ -708,7 +709,7 @@ namespace catenae_test {
             }
         }
         for (const std::size_t k : {std::size_t{1}, frames / 3, frames - 1}) {
-            const auto last = held_after<Stage>(
+            const auto last = catenae_test::held_after<Stage>(
                 moving, k, std::make_index_sequence<std::tuple_size<decltype(moving.functions)>::value>{});
             std::vector<typename driver<Stage>::out_value> held, repeated;
             driver<Stage, Signals>                         h(configuration, 0, moving);
@@ -732,9 +733,9 @@ namespace catenae_test {
     template <typename Stage, typename Signals, typename... L>
     ::testing::AssertionResult wild_control_is_clamped(const Stage& configuration, const Signals& wild,
                                                        const std::tuple<L...>& clamps, std::size_t frames = 1500) {
-        const auto clamped = limited(wild, clamps);
-        const auto raw     = output_of(configuration, wild, frames, 41, 97);
-        const auto tamed   = output_of(configuration, clamped, frames, 41, 97);
+        const auto clamped = catenae_test::limited(wild, clamps);
+        const auto raw     = catenae_test::output_of(configuration, wild, frames, 41, 97);
+        const auto tamed   = catenae_test::output_of(configuration, clamped, frames, 41, 97);
         if (!all_finite(raw)) {
             return ::testing::AssertionFailure() << "a control out of range or not a number made the output not finite";
         }
@@ -764,9 +765,9 @@ namespace catenae_test {
                       std::size_t before, std::size_t after, const Event& event) {
         std::vector<typename driver<Stage>::out_value> out;
         driver<Stage, Signals>                         d(configuration, 0, sig);
-        run_in_calls(d, in, 0, k, before, out);
+        catenae_test::run_in_calls(d, in, 0, k, before, out);
         event(d.configuration(), d.current());
-        run_in_calls(d, in, k, frames, after, out);
+        catenae_test::run_in_calls(d, in, k, frames, after, out);
         return out;
     }
 
@@ -778,10 +779,12 @@ namespace catenae_test {
                                                          std::size_t frames, const Event& event) {
         constexpr std::array<std::size_t, 5> sizes{0, 96, 1, 7, 64};
         for (const std::size_t k : {std::size_t{0}, std::size_t{1}, frames / 3, frames - 1}) {
-            const auto first = output_with_event(configuration, sig, in, frames, k, 0, 0, event);
+            const auto first = catenae_test::output_with_event(configuration, sig, in, frames, k, 0, 0, event);
             for (const std::size_t before : sizes) {
                 for (const std::size_t after : sizes) {
-                    if (!bit_equal(output_with_event(configuration, sig, in, frames, k, before, after, event), first)) {
+                    if (!bit_equal(
+                            catenae_test::output_with_event(configuration, sig, in, frames, k, before, after, event),
+                            first)) {
                         return ::testing::AssertionFailure()
                                << "an event after frame " << k << " gives other bits in calls of " << before
                                << " frames before it and " << after << " after";
@@ -803,9 +806,10 @@ namespace catenae_test {
         ::testing::AssertionResult result = ::testing::AssertionSuccess();
         std::apply(
             [&](const E&... each) {
-                static_cast<void>(((result = event_is_exact_at_a_split(configuration, sig, in, frames, each),
-                                    static_cast<bool>(result))
-                                   && ...));
+                static_cast<void>(
+                    ((result = catenae_test::event_is_exact_at_a_split(configuration, sig, in, frames, each),
+                      static_cast<bool>(result))
+                     && ...));
             },
             events);
         return result;

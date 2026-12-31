@@ -124,7 +124,7 @@ namespace catenae_c_detail {
     template <typename T>
     catenae_c_status configuration(void* p, std::size_t size, T*& out) noexcept {
         const T*               c = nullptr;
-        const catenae_c_status r = configuration(static_cast<const void*>(p), size, c);
+        const catenae_c_status r = catenae_c_detail::configuration(static_cast<const void*>(p), size, c);
         out                      = r == CATENAE_C_OK ? std::launder(static_cast<T*>(p)) : nullptr;
         return r;
     }
@@ -191,9 +191,9 @@ namespace catenae_c_detail {
         using T                  = typename E::type;
         const T*              c  = nullptr;
         catenae::state_of<T>* st = nullptr;
-        catenae_c_status      r  = configuration(configuration_p, configuration_size, c);
+        catenae_c_status      r  = catenae_c_detail::configuration(configuration_p, configuration_size, c);
         if (r == CATENAE_C_OK) {
-            r = storage(state_p, state_size, st);
+            r = catenae_c_detail::storage(state_p, state_size, st);
         }
         if (r == CATENAE_C_OK) {
             c->reset(*st);
@@ -207,9 +207,9 @@ namespace catenae_c_detail {
         using T                        = typename E::type;
         const T*                    c  = nullptr;
         const catenae::state_of<T>* st = nullptr;
-        catenae_c_status            r  = configuration(configuration_p, configuration_size, c);
+        catenae_c_status            r  = catenae_c_detail::configuration(configuration_p, configuration_size, c);
         if (r == CATENAE_C_OK) {
-            r = storage(state_p, state_size, st);
+            r = catenae_c_detail::storage(state_p, state_size, st);
         }
         if (r == CATENAE_C_OK && outputs == nullptr) {
             r = CATENAE_C_NULL;
@@ -232,12 +232,12 @@ namespace catenae_c_detail {
         const T*                  c      = nullptr;
         catenae::state_of<T>*     st     = nullptr;
         catenae::workspace_of<T>* ws     = nullptr;
-        catenae_c_status          r      = configuration(configuration_p, configuration_size, c);
+        catenae_c_status          r      = catenae_c_detail::configuration(configuration_p, configuration_size, c);
         if (r == CATENAE_C_OK) {
-            r = storage(state_p, state_size, st);
+            r = catenae_c_detail::storage(state_p, state_size, st);
         }
         if (r == CATENAE_C_OK) {
-            r = storage(workspace_p, workspace_size, ws);
+            r = catenae_c_detail::storage(workspace_p, workspace_size, ws);
         }
         if (r != CATENAE_C_OK) {
             return r;
@@ -272,7 +272,7 @@ namespace catenae_c_detail {
         if (count != frames) {
             return CATENAE_C_CONTROL_LENGTH;
         }
-        return controls_checked(frames, rest...);
+        return catenae_c_detail::controls_checked(frames, rest...);
     }
 
     /// A chain with controls: process's checks, then each control's, then the entry's call.
@@ -289,12 +289,12 @@ namespace catenae_c_detail {
         const T*                  c      = nullptr;
         catenae::state_of<T>*     st     = nullptr;
         catenae::workspace_of<T>* ws     = nullptr;
-        catenae_c_status          r      = configuration(configuration_p, configuration_size, c);
+        catenae_c_status          r      = catenae_c_detail::configuration(configuration_p, configuration_size, c);
         if (r == CATENAE_C_OK) {
-            r = storage(state_p, state_size, st);
+            r = catenae_c_detail::storage(state_p, state_size, st);
         }
         if (r == CATENAE_C_OK) {
-            r = storage(workspace_p, workspace_size, ws);
+            r = catenae_c_detail::storage(workspace_p, workspace_size, ws);
         }
         if (r != CATENAE_C_OK) {
             return r;
@@ -306,7 +306,7 @@ namespace catenae_c_detail {
             return CATENAE_C_NOT_WHOLE_FRAMES;
         }
         const std::size_t frames = in_values / in_ch;
-        r                        = controls_checked(frames, controls...);
+        r                        = catenae_c_detail::controls_checked(frames, controls...);
         if (r != CATENAE_C_OK) {
             return r;
         }
@@ -336,12 +336,12 @@ namespace catenae_c_detail {
         const T*                  c      = nullptr;
         catenae::state_of<T>*     st     = nullptr;
         catenae::workspace_of<T>* ws     = nullptr;
-        catenae_c_status          r      = configuration(configuration_p, configuration_size, c);
+        catenae_c_status          r      = catenae_c_detail::configuration(configuration_p, configuration_size, c);
         if (r == CATENAE_C_OK) {
-            r = storage(state_p, state_size, st);
+            r = catenae_c_detail::storage(state_p, state_size, st);
         }
         if (r == CATENAE_C_OK) {
-            r = storage(workspace_p, workspace_size, ws);
+            r = catenae_c_detail::storage(workspace_p, workspace_size, ws);
         }
         if (r != CATENAE_C_OK) {
             return r;
@@ -357,7 +357,7 @@ namespace catenae_c_detail {
         if (key_values != frames * KeyValues) {
             return CATENAE_C_KEY_LENGTH;
         }
-        r = controls_checked(frames, controls...);
+        r = catenae_c_detail::controls_checked(frames, controls...);
         if (r != CATENAE_C_OK) {
             return r;
         }
@@ -409,7 +409,7 @@ namespace catenae_c_detail {
         if (count < sizes[i]) {
             return CATENAE_C_BACKING_LENGTH;
         }
-        return backings_checked(sizes, i + 1, rest...);
+        return catenae_c_detail::backings_checked(sizes, i + 1, rest...);
     }
 
     /// A chain that holds a backing: the configuration and state checked, then each backing
@@ -422,12 +422,12 @@ namespace catenae_c_detail {
                       "catenae_c: a backed row's init takes each of its chain's backings, in order");
         const T*              c  = nullptr;
         catenae::state_of<T>* st = nullptr;
-        catenae_c_status      r  = configuration(configuration_p, configuration_size, c);
+        catenae_c_status      r  = catenae_c_detail::configuration(configuration_p, configuration_size, c);
         if (r == CATENAE_C_OK) {
-            r = storage(state_p, state_size, st);
+            r = catenae_c_detail::storage(state_p, state_size, st);
         }
         if (r == CATENAE_C_OK) {
-            r = backings_checked(c->backing_sizes(), 0, backings...);
+            r = catenae_c_detail::backings_checked(c->backing_sizes(), 0, backings...);
         }
         if (r == CATENAE_C_OK) {
             E::reset(*c, *st, backings...);
@@ -441,7 +441,7 @@ namespace catenae_c_detail {
                                    std::size_t count) noexcept {
         using T                = typename E::type;
         const T*         c     = nullptr;
-        catenae_c_status r     = configuration(configuration_p, configuration_size, c);
+        catenae_c_status r     = catenae_c_detail::configuration(configuration_p, configuration_size, c);
         constexpr auto   total = catenae::stage_traits<T>::backings::size;
         if (r == CATENAE_C_OK && sizes == nullptr && count != 0) {
             r = CATENAE_C_NULL;
@@ -499,9 +499,9 @@ namespace catenae_c_detail {
         constexpr std::size_t ch = T::sink_port::values_per_frame;
         const T*              c  = nullptr;
         catenae::state_of<T>* st = nullptr;
-        catenae_c_status      r  = configuration(configuration_p, configuration_size, c);
+        catenae_c_status      r  = catenae_c_detail::configuration(configuration_p, configuration_size, c);
         if (r == CATENAE_C_OK) {
-            r = storage(state_p, state_size, st);
+            r = catenae_c_detail::storage(state_p, state_size, st);
         }
         if (r != CATENAE_C_OK) {
             return r;
@@ -527,9 +527,9 @@ namespace catenae_c_detail {
         constexpr std::size_t ch = T::source_port::values_per_frame;
         const T*              c  = nullptr;
         catenae::state_of<T>* st = nullptr;
-        catenae_c_status      r  = configuration(configuration_p, configuration_size, c);
+        catenae_c_status      r  = catenae_c_detail::configuration(configuration_p, configuration_size, c);
         if (r == CATENAE_C_OK) {
-            r = storage(state_p, state_size, st);
+            r = catenae_c_detail::storage(state_p, state_size, st);
         }
         if (r != CATENAE_C_OK) {
             return r;
@@ -554,9 +554,9 @@ namespace catenae_c_detail {
         using report_t                 = typename T::report_type;
         const T*                    c  = nullptr;
         const catenae::state_of<T>* st = nullptr;
-        catenae_c_status            r  = configuration(configuration_p, configuration_size, c);
+        catenae_c_status            r  = catenae_c_detail::configuration(configuration_p, configuration_size, c);
         if (r == CATENAE_C_OK) {
-            r = storage(state_p, state_size, st);
+            r = catenae_c_detail::storage(state_p, state_size, st);
         }
         if (r == CATENAE_C_OK) {
             r = storage_for(out, out_size, sizeof(report_t), alignof(report_t));
@@ -591,7 +591,7 @@ namespace catenae_c_detail {
     template <typename E, typename V, void (*Set)(typename E::type&, V) noexcept>
     catenae_c_status set(void* configuration_p, std::size_t configuration_size, V value) noexcept {
         typename E::type*      c = nullptr;
-        const catenae_c_status r = configuration(configuration_p, configuration_size, c);
+        const catenae_c_status r = catenae_c_detail::configuration(configuration_p, configuration_size, c);
         if (r == CATENAE_C_OK) {
             Set(*c, value);
         }
@@ -605,9 +605,9 @@ namespace catenae_c_detail {
         using T                        = typename E::type;
         const T*                    c  = nullptr;
         const catenae::state_of<T>* st = nullptr;
-        catenae_c_status            r  = configuration(configuration_p, configuration_size, c);
+        catenae_c_status            r  = catenae_c_detail::configuration(configuration_p, configuration_size, c);
         if (r == CATENAE_C_OK) {
-            r = storage(state_p, state_size, st);
+            r = catenae_c_detail::storage(state_p, state_size, st);
         }
         if (r == CATENAE_C_OK && out == nullptr) {
             r = CATENAE_C_NULL;
@@ -628,9 +628,9 @@ namespace catenae_c_detail {
         using T                  = typename E::type;
         const T*              c  = nullptr;
         catenae::state_of<T>* st = nullptr;
-        catenae_c_status      r  = configuration(configuration_p, configuration_size, c);
+        catenae_c_status      r  = catenae_c_detail::configuration(configuration_p, configuration_size, c);
         if (r == CATENAE_C_OK) {
-            r = storage(state_p, state_size, st);
+            r = catenae_c_detail::storage(state_p, state_size, st);
         }
         if (r == CATENAE_C_OK) {
             Event(*c, *st);
@@ -688,9 +688,9 @@ namespace catenae_c_detail {
     catenae_c_status played_storage(const void* configuration_p, std::size_t configuration_size, void* state_p,
                                     std::size_t state_size, const typename E::type*& c,
                                     played_state_of<E, Capacity>*& st) noexcept {
-        catenae_c_status r = configuration(configuration_p, configuration_size, c);
+        catenae_c_status r = catenae_c_detail::configuration(configuration_p, configuration_size, c);
         if (r == CATENAE_C_OK) {
-            r = storage(state_p, state_size, st);
+            r = catenae_c_detail::storage(state_p, state_size, st);
         }
         return r;
     }
@@ -705,8 +705,8 @@ namespace catenae_c_detail {
                                  std::uint32_t latency_frames) noexcept {
         const typename E::type*       c  = nullptr;
         played_state_of<E, Capacity>* st = nullptr;
-        const catenae_c_status        r =
-            played_storage<E, Capacity>(configuration_p, configuration_size, state_p, state_size, c, st);
+        const catenae_c_status r = catenae_c_detail::played_storage<E, Capacity>(configuration_p, configuration_size,
+                                                                                 state_p, state_size, c, st);
         if (r != CATENAE_C_OK) {
             return r;
         }
@@ -732,9 +732,9 @@ namespace catenae_c_detail {
         using T                                = typename E::type;
         const T*                            c  = nullptr;
         const played_state_of<E, Capacity>* st = nullptr;
-        catenae_c_status                    r  = configuration(configuration_p, configuration_size, c);
+        catenae_c_status                    r = catenae_c_detail::configuration(configuration_p, configuration_size, c);
         if (r == CATENAE_C_OK) {
-            r = storage(state_p, state_size, st);
+            r = catenae_c_detail::storage(state_p, state_size, st);
         }
         if (r == CATENAE_C_OK && outputs == nullptr) {
             r = CATENAE_C_NULL;
@@ -768,10 +768,10 @@ namespace catenae_c_detail {
         const T*                      c      = nullptr;
         played_state_of<E, Capacity>* st     = nullptr;
         catenae::workspace_of<T>*     ws     = nullptr;
-        catenae_c_status              r =
-            played_storage<E, Capacity>(configuration_p, configuration_size, state_p, state_size, c, st);
+        catenae_c_status r = catenae_c_detail::played_storage<E, Capacity>(configuration_p, configuration_size, state_p,
+                                                                           state_size, c, st);
         if (r == CATENAE_C_OK) {
-            r = storage(workspace_p, workspace_size, ws);
+            r = catenae_c_detail::storage(workspace_p, workspace_size, ws);
         }
         if (r != CATENAE_C_OK) {
             return r;
@@ -784,7 +784,7 @@ namespace catenae_c_detail {
             return CATENAE_C_NOT_WHOLE_FRAMES;
         }
         const std::size_t frames = in_values / in_ch;
-        r                        = controls_checked(frames, controls...);
+        r                        = catenae_c_detail::controls_checked(frames, controls...);
         if (r != CATENAE_C_OK) {
             return r;
         }
@@ -826,8 +826,8 @@ namespace catenae_c_detail {
                                  std::uint32_t ticks) noexcept {
         const typename E::type*       c  = nullptr;
         played_state_of<E, Capacity>* st = nullptr;
-        const catenae_c_status        r =
-            played_storage<E, Capacity>(configuration_p, configuration_size, state_p, state_size, c, st);
+        const catenae_c_status r = catenae_c_detail::played_storage<E, Capacity>(configuration_p, configuration_size,
+                                                                                 state_p, state_size, c, st);
         if (r != CATENAE_C_OK) {
             return r;
         }
@@ -836,7 +836,7 @@ namespace catenae_c_detail {
         }
         for (std::size_t i = 0; i < count; ++i) {
             catenae::byte_parser{}.feed(st->parser, bytes[i], [st, ticks](const catenae::packet& p) {
-                stamp_and_push<Capacity>(*st, p, ticks);
+                catenae_c_detail::stamp_and_push<Capacity>(*st, p, ticks);
             });
         }
         return CATENAE_C_OK;
@@ -848,15 +848,16 @@ namespace catenae_c_detail {
                                  std::size_t state_size, const std::uint32_t* words, std::uint32_t ticks) noexcept {
         const typename E::type*       c  = nullptr;
         played_state_of<E, Capacity>* st = nullptr;
-        const catenae_c_status        r =
-            played_storage<E, Capacity>(configuration_p, configuration_size, state_p, state_size, c, st);
+        const catenae_c_status r = catenae_c_detail::played_storage<E, Capacity>(configuration_p, configuration_size,
+                                                                                 state_p, state_size, c, st);
         if (r != CATENAE_C_OK) {
             return r;
         }
         if (words == nullptr) {
             return CATENAE_C_NULL;
         }
-        stamp_and_push<Capacity>(*st, catenae::packet{{words[0], words[1], words[2], words[3]}}, ticks);
+        catenae_c_detail::stamp_and_push<Capacity>(*st, catenae::packet{{words[0], words[1], words[2], words[3]}},
+                                                   ticks);
         return CATENAE_C_OK;
     }
 
@@ -865,7 +866,7 @@ namespace catenae_c_detail {
     template <typename E, std::size_t Capacity, bool Late>
     catenae_c_status played_count(void* state_p, std::size_t state_size, std::uint32_t* count) noexcept {
         played_state_of<E, Capacity>* st = nullptr;
-        const catenae_c_status        r  = storage(state_p, state_size, st);
+        const catenae_c_status        r  = catenae_c_detail::storage(state_p, state_size, st);
         if (r != CATENAE_C_OK) {
             return r;
         }

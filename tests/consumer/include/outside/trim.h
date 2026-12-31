@@ -10,6 +10,7 @@
 #define CATENAE_TESTS_CONSUMER_INCLUDE_OUTSIDE_TRIM_H
 
 #include "catenae/stage.h"
+#include "outside/names.h"
 #include "outside/namespace.h"
 
 OUTSIDE_BEGIN_NAMESPACE

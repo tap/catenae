@@ -199,7 +199,7 @@ class iir_halfband {
             check_audit(out.size() >= outputs_for(st, frames) * Ch, check::index_out_of_range);
             check_audit(st.dphase < k_down && (k_delay == 0 || st.at < k_delay), check::invariant);
             if constexpr (!k_fixed) {
-                check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
+                check_audit(flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
             }
         }
         if constexpr (k_is_decimator) {

@@ -12,7 +12,9 @@ nowhere else (PLAN.md section 11.2, rule 2). The words are the @ref glossary "gl
 A header that defines a stage includes `catenae/stage.h`, which brings what this page names:
 the chain (so that `a | b` composes the stage), the ports, the ratio, the span, these traits,
 the sample formats and their datapaths (`sample_traits`), the checks and the two functions each
-is written in (`check_always` and `check_audit`, @reqref{CAT-CHECK-007}), the three conversions to
+is written in (`check_always` and `check_audit`, @reqref{CAT-CHECK-007}), whether the thread's
+flush-to-zero setting is the one the build states, which a recursive stage checks at the audit level
+(`flush_to_zero_as_stated`, @reqref{CAT-COMPILER-005}; the form is below), the three conversions to
 an integer type (`narrow`, `round_sat` and `clamp_sat`, `catenae/narrow.h`), the shifts of a signed
 value (`shift_left` and `shift_right`, `catenae/shift.h`), a float's fields in its bits
 (`ieee_fields`, `catenae/ieee_fields.h`), `held_t`, what a stage that holds another declares it as
@@ -65,6 +67,23 @@ not to be relied on there: `stage.flush_residue() > 0.0f` is false where the uni
 true where the compiler made it first, which is the compiler's choice. Whether a residue is
 stated is read from its bits, as what holds stages reads it (@reqref{CAT-CHAIN-018}), or in a
 constant expression where the member is static; the library has no call that asks.
+
+**The check of the setting.** A recursive stage's `run` checks at the audit level that its
+thread's flush-to-zero setting is the build's (AOU-008, @reqref{CAT-COMPILER-005}), inside a test
+of the level that is a constant expression:
+
+```cpp
+if constexpr (CATENAE_CHECKS == CATENAE_CHECKS_AUDIT) {
+    catenae::check_audit(catenae::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
+}
+```
+
+`check_audit` tests nothing in a boundary build, but its condition is an argument, evaluated at
+either level (@reqref{CAT-CHECK-007}), and this one reads the control register: without the test of
+the level, the read stays in a boundary build's `run` under a compiler that does not drop it, as
+Clang does not. `CATENAE_CHECKS` and its two values are macros of the generated `catenae/config.h`,
+which every header of catenae's brings; the library's own stages write the same test by a private
+constant.
 
 **The size.** A single stage's configuration is at most 512 bytes, and a larger table is held by
 view (@reqref{CAT-STAGE-007}). What holds stages is as large as they are together, so the limit is

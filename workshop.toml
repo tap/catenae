@@ -9,7 +9,8 @@
 guard_prefix = "CATENAE_"                # check_guards.py: CATENAE_<PATH>_<FILE>_H,
 include_dir = "include/catenae"          # its path taken under this directory
 umbrella = "include/catenae/catenae.h"   # check_umbrella.py: every header of include_dir, once
-namespace_prefix = "CATENAE_"            # check_layout.py: CATENAE_BEGIN_NAMESPACE and the like
+namespace_prefix = "CATENAE_"            # check_layout.py: CATENAE_BEGIN_NAMESPACE and the like, and
+                                         # check_fft_namespace.py: CATENAE_BEGIN_FFT_NAMESPACE
 
 [public_surface]
 # check_detail.py: the code held to catenae's public surface (Getting started's in tutorial/), and the

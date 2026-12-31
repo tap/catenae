@@ -15,6 +15,7 @@
 #include <gtest/gtest.h>
 
 #include "catenae/compiler.h"
+#include "catenae/sample_format.h"
 #include "catenae_test/floating_point.h"
 
 namespace {
@@ -119,8 +120,8 @@ namespace {
     // @relation(CAT-COMPILER-004, scope=function)
     TEST(compiler, TheFlushToZeroBitIsReadAndGovernsSubnormals) {
         const std::uint64_t before = catenae::detail::floating_point_control();
-        EXPECT_TRUE(catenae::detail::flush_to_zero_as_stated<float>()); // the battery set the build's at start-up
-        EXPECT_EQ(catenae::detail::floating_point_control(), before);   // reading writes nothing
+        EXPECT_TRUE(catenae::flush_to_zero_as_stated<float>());       // the battery set the build's at start-up
+        EXPECT_EQ(catenae::detail::floating_point_control(), before); // reading writes nothing
         const float tiny = std::numeric_limits<float>::min();
         {
             const catenae_test::flush_to_zero_scope on(true);
@@ -138,5 +139,50 @@ namespace {
         const std::uint64_t bits = catenae::detail::k_flush_to_zero_bits;
         EXPECT_EQ(catenae::detail::floating_point_control() & bits, before & bits);
     }
+
+    // On a thread with the build's setting, on one with the other, and for a type no bit governs.
+    // @relation(CAT-COMPILER-005, scope=function)
+    TEST(compiler, WhetherTheFlushToZeroSettingIsTheBuildsIsRead) {
+        const catenae_test::flush_to_zero_scope same(CATENAE_FLUSH_TO_ZERO != 0);
+        const std::uint64_t                     before = catenae::detail::floating_point_control();
+        EXPECT_TRUE(catenae::flush_to_zero_as_stated<float>());
+        EXPECT_TRUE(catenae::flush_to_zero_as_stated<double>());
+        EXPECT_TRUE(catenae::flush_to_zero_as_stated<catenae::q31>());
+        EXPECT_EQ(catenae::detail::floating_point_control(), before);
+        const catenae_test::flush_to_zero_scope other(CATENAE_FLUSH_TO_ZERO == 0);
+        EXPECT_EQ(catenae::flush_to_zero_as_stated<float>(), !catenae::detail::k_subnormal_control<float>);
+        EXPECT_EQ(catenae::flush_to_zero_as_stated<double>(), !catenae::detail::k_subnormal_control<double>);
+        EXPECT_TRUE(catenae::flush_to_zero_as_stated<catenae::q31>());
+    }
+
+#if defined(CATENAE_FP_CONTROL_X86_64)
+    // MXCSR has two bits, and one of them alone is neither of the build's two statements: with
+    // FTZ set and DAZ clear, and with DAZ set and FTZ clear, the answer is no, whichever the build
+    // states. The register is written here, as a host writes it, and put back before anything is
+    // judged.
+    // @relation(CAT-COMPILER-005, scope=function)
+    TEST(compiler, OneOfMxcsrsTwoBitsAloneIsNotTheBuildsSetting) {
+        constexpr unsigned int ftz    = 0x8000u;
+        constexpr unsigned int daz    = 0x0040u;
+        const unsigned int     before = _mm_getcsr();
+        const unsigned int     clear  = before & ~(ftz | daz);
+        _mm_setcsr(clear | ftz);
+        const bool ftz_alone_float  = catenae::flush_to_zero_as_stated<float>();
+        const bool ftz_alone_double = catenae::flush_to_zero_as_stated<double>();
+        const bool ftz_alone_fixed  = catenae::flush_to_zero_as_stated<catenae::q31>();
+        _mm_setcsr(clear | daz);
+        const bool daz_alone_float  = catenae::flush_to_zero_as_stated<float>();
+        const bool daz_alone_double = catenae::flush_to_zero_as_stated<double>();
+        const bool daz_alone_fixed  = catenae::flush_to_zero_as_stated<catenae::q31>();
+        _mm_setcsr(before);
+        EXPECT_FALSE(ftz_alone_float);
+        EXPECT_FALSE(ftz_alone_double);
+        EXPECT_TRUE(ftz_alone_fixed); // no bit governs it
+        EXPECT_FALSE(daz_alone_float);
+        EXPECT_FALSE(daz_alone_double);
+        EXPECT_TRUE(daz_alone_fixed);
+        EXPECT_EQ(_mm_getcsr(), before);
+    }
+#endif
 
 } // namespace

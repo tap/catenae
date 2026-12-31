@@ -88,7 +88,7 @@ namespace {
                 run();
             }
         }
-        EXPECT_TRUE(catenae::detail::flush_to_zero_as_stated<float>());
+        EXPECT_TRUE(catenae::flush_to_zero_as_stated<float>());
     }
 
     // @relation(CAT-SCHROEDER-001, scope=function)

@@ -632,7 +632,7 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
     /// The stage of the design `design_type::from_spec(spec)` makes over `loop`, or the designer's
     /// status. Outside the audio path.
     static expected<feedback_delay, status> from_spec(const feedback_delay_spec<S>& spec, const Loop& loop) noexcept {
-        return made<feedback_delay>(design_type::from_spec(spec), loop);
+        return catenae::made<feedback_delay>(design_type::from_spec(spec), loop);
     }
 
     /// Its design.

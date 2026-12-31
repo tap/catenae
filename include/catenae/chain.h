@@ -164,7 +164,7 @@ namespace detail {
 
     template <typename T, typename U, typename... Rest>
     constexpr pack<T, U, Rest...> packed(const T& head, const U& next, const Rest&... rest) noexcept {
-        return pack<T, U, Rest...>{head, packed(next, rest...)};
+        return pack<T, U, Rest...>{head, detail::packed(next, rest...)};
     }
 
     template <std::size_t I, typename... Ts>
@@ -791,7 +791,7 @@ constexpr auto control(const C& values) noexcept {
 /// `channel_strip.process(memory, in, out, key<duck>(voice))`.
 template <typename Stage, typename C>
 constexpr auto key(const C& values) noexcept {
-    return control<Stage, key_kind>(values);
+    return catenae::control<Stage, key_kind>(values);
 }
 
 
@@ -1021,7 +1021,7 @@ namespace detail {
         using entry              = typename backing_entry<I, List>::type;
         constexpr std::size_t at = backing_position<entry, Bs...>();
         if constexpr (at < sizeof...(Bs)) {
-            const auto        given  = packed(bs...);
+            const auto        given  = detail::packed(bs...);
             const auto        values = pack_at<at>::get(given).values();
             const std::size_t used   = values.size() < size ? values.size() : size;
             return {values.data(), used * sizeof(typename entry::value_type)};
@@ -1045,7 +1045,7 @@ namespace detail {
             constexpr std::size_t at = backing_position<entry, Bs...>();
             static_assert(at < sizeof...(Bs), "catenae: a stage of this chain takes a backing the reset does not give");
             if constexpr (at < sizeof...(Bs)) {
-                const auto        given  = packed(bs...);
+                const auto        given  = detail::packed(bs...);
                 const auto        values = pack_at<at>::get(given).values();
                 const std::size_t size   = configuration.backing_size();
                 check_always(values.size() >= size, check::backing_length);
@@ -1218,8 +1218,8 @@ namespace detail {
                 return {};
             }
             else {
-                const auto given = packed(views...);
-                return packed(pack_at<facts::template position<Es>()>::get(given).values()...);
+                const auto given = detail::packed(views...);
+                return detail::packed(pack_at<facts::template position<Es>()>::get(given).values()...);
             }
         }
     };
@@ -2376,7 +2376,7 @@ namespace detail {
 /// `apply_design<0>(m_chain, design)` (CAT-CHAIN-020).
 template <std::size_t I, typename Chain, typename Design>
 constexpr void apply_design(Chain& c, const Design& design) noexcept {
-    detail::give_design(stage<I>(c), design);
+    detail::give_design(catenae::stage<I>(c), design);
 }
 
 
@@ -2384,7 +2384,7 @@ constexpr void apply_design(Chain& c, const Design& design) noexcept {
 /// `apply_design<fader>(m_chain, design)` (CAT-CHAIN-020).
 template <typename T, typename Chain, typename Design>
 constexpr void apply_design(Chain& c, const Design& design) noexcept {
-    detail::give_design(stage<T>(c), design);
+    detail::give_design(catenae::stage<T>(c), design);
 }
 
 
@@ -2403,7 +2403,7 @@ namespace detail {
     template <typename... As, typename... Bs, std::size_t... I, std::size_t... J>
     constexpr chain<As..., Bs...> joined(const chain<As...>& a, const chain<Bs...>& b, std::index_sequence<I...>,
                                          std::index_sequence<J...>) noexcept {
-        return chain<As..., Bs...>(stage<I>(a)..., stage<J>(b)...);
+        return chain<As..., Bs...>(catenae::stage<I>(a)..., catenae::stage<J>(b)...);
     }
 
 } // namespace detail
@@ -2452,7 +2452,7 @@ namespace detail {
     template <std::size_t Chunk, std::size_t Old, typename... Ss, std::size_t... I>
     constexpr chunked_chain<Chunk, Ss...> rechunk_from(const chain_body<Old, Ss...>& c,
                                                        std::index_sequence<I...>) noexcept {
-        return chunked_chain<Chunk, Ss...>(stage<I>(c)...);
+        return chunked_chain<Chunk, Ss...>(catenae::stage<I>(c)...);
     }
 
 } // namespace detail

@@ -52,6 +52,10 @@ given: `catenae::stage<mid>(catenae::stage<1>(mb))`. A stage whose latency is no
 `multiband_of<align::by_caller>(...)`, which delays no band; one that keeps a backing is given it at
 the multiband's reset; and one that takes a key or a control is refused.
 
+What it names its own functions is its own affair (@reqref{CAT-OUTSIDE-006}): catenae's templates call
+their own functions by qualified names, so a `packed`, a `stage` or a `play` of the library's is never
+found through the namespace of a type it gives them. `operator|` alone is found that way, on purpose.
+
 ## An analyzer of its own
 
 An analyzer of its namespace opts in the same way, by specialising `is_analyzer`, and goes in a
@@ -102,12 +106,14 @@ under its own names; the trap and the harness are catenae's, built once.
 ## The proof
 
 catenae's battery builds such a library as one outside it would be (`tests/consumer/`): a
-project of its own, `outside`, with two stages in a namespace opened by the level's word, the
-second a scrub over catenae's `line` that reads back through its own frames, an analyzer that
-counts changes of sign, and a function that answers by a transform in a second opened by the back
-ends', its battery through the generic harness, each of its two stages in a band of catenae's
-`multiband` beside catenae's gains, two compile-fail cases and two whose own runs must be refused,
-and link cases showing that its compiled functions built at one level, or for one choice of back
-ends, do not link into an image built at the other or for another. CTest configures, builds and tests
-it as `consumer.BuildsAndPassesItsTests`, with the toolchain and the options of the build that runs
-it, so it runs on every leg.
+project of its own, `outside`, with three stages in a namespace opened by the level's word, the
+second a scrub over catenae's `line` that reads back through its own frames, the third with a key
+and a control, an analyzer that counts changes of sign, a function that answers by a transform in
+a second opened by the back ends', and a function of each name catenae's templates call with a
+type of a caller's, which does not compile where a call finds it; its battery through the generic
+harness, the first two stages in a band of catenae's `multiband` beside catenae's gains, two
+compile-fail cases and two whose own runs must be refused, and link cases showing that its
+compiled functions built at one level, or for one choice of back ends, do not link into an image
+built at the other or for another. CTest configures, builds and tests it as
+`consumer.BuildsAndPassesItsTests`, with the toolchain and the options of the build that runs it,
+so it runs on every leg.

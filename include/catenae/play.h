@@ -189,7 +189,7 @@ namespace detail {
         static_cast<void>(which);
         static_cast<void>(at);
         static_cast<void>(late);
-        (play_scan<Is>(src, first, latency, frames, done, which, at, late), ...);
+        (detail::play_scan<Is>(src, first, latency, frames, done, which, at, late), ...);
     }
 
     /// The front of queue `which` handed to the handler at `at`, then taken.
@@ -207,7 +207,7 @@ namespace detail {
                 }
                 return;
             }
-            play_take<I + 1>(src, which, at, handle);
+            detail::play_take<I + 1>(src, which, at, handle);
         }
         else {
             static_cast<void>(src);
@@ -260,19 +260,20 @@ namespace detail {
             std::size_t which = n_queues;
             std::size_t at    = frames;
             bool        late  = false;
-            play_earliest(src, first, latency, frames, done, which, at, late, std::index_sequence_for<Queues...>{});
+            detail::play_earliest(src, first, latency, frames, done, which, at, late,
+                                  std::index_sequence_for<Queues...>{});
             if (at > done) {
                 const std::size_t n = at - done;
                 written += chain.run_call(st, ws, in_v::slice(in, done, n),
                                           out_v::slice(out, written, out_v::frames(out) - written),
-                                          play_piece<play_width<Chain, Cs>()>(cs, done, n)...);
+                                          detail::play_piece<play_width<Chain, Cs>()>(cs, done, n)...);
                 done = at;
             }
             if (which == n_queues) {
                 break;
             }
             src.late += late ? 1u : 0u;
-            play_take<0>(src, which, at, handle);
+            detail::play_take<0>(src, which, at, handle);
         }
         clock.end(*src.clock_state, static_cast<std::uint32_t>(frames));
         return written;
@@ -347,8 +348,8 @@ template <typename Chain, typename In, typename Out, typename... Queues, typenam
 auto play(const Chain& chain, memory<typename Chain::state, typename Chain::workspace>& m, const In& in, Out&& out,
           sources_of<Queues...>& src, std::uint32_t ticks, Handle&& handle,
           const Cs&... cs) noexcept -> decltype(chain.process(m.state, m.workspace, in, out, cs...)) {
-    return play(chain, m.state, m.workspace, in, std::forward<Out>(out), src, ticks, std::forward<Handle>(handle),
-                cs...);
+    return catenae::play(chain, m.state, m.workspace, in, std::forward<Out>(out), src, ticks,
+                         std::forward<Handle>(handle), cs...);
 }
 
 

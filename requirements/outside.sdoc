@@ -112,3 +112,25 @@ RATIONALE: >>>
 What a band does is the reader's own, a stage of another library among them, so the holder asks nothing
 of a stage but the contract every stage meets.
 <<<
+
+[REQUIREMENT]
+UID: CAT-OUTSIDE-006
+TITLE: A library's names are its own
+KIND: Promise
+WHEN: >>>
+A library written on catenae declares, in its own namespace, a function or a function template of
+the name of one catenae calls, and gives catenae's templates a type of that namespace: a stage, a
+generator, an analyzer, a stage's name, a container, a queue's item, or a function.
+<<<
+THEN: >>>
+No call that catenae's headers, its test support or its C ABI's definitions make finds that
+function: each such call is of the function catenae declared, whatever the library's takes and
+however well it matches. ``operator|`` is the one that is found through the operands' namespaces, on
+purpose, since that is how two stages join.
+<<<
+RATIONALE: >>>
+An unqualified call in a template also looks in the namespaces of its arguments' types when it is
+instantiated. A library's function of the same name, ``packed`` or ``stage``, would be ambiguous with
+catenae's or, the better match, be called in its place with no error, and a chain would then hold
+what that function returned.
+<<<

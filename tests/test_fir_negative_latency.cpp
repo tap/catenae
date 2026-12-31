@@ -1,7 +1,8 @@
 /// @file test_fir_negative_latency.cpp
 /// @brief A minimum-phase bell that boosts, as an FIR, whose group delay at DC is below 0: the latency fir_any and
 /// fft_fir_any state, in float, double and q31, and what a chain, a rate changer, steady, parallel, each_band,
-/// planar_section and oversample make of it (include/catenae/fir_design.h, fft_fir_design.h).
+/// planar_section and oversample make of it; and what a table's latency may state, under either flush-to-zero
+/// setting of the thread (include/catenae/fir_design.h, fft_fir_design.h).
 //
 // Copyright 2026 Timothy Place
 
@@ -12,6 +13,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
+#include <limits>
 #include <memory>
 #include <type_traits>
 #include <vector>
@@ -20,6 +23,7 @@
 
 #include "catenae/biquad_design.h"
 #include "catenae/chain.h"
+#include "catenae/compiler.h"
 #include "catenae/delay.h"
 #include "catenae/each_band.h"
 #include "catenae/fft_fir.h"
@@ -31,6 +35,8 @@
 #include "catenae/resample.h"
 #include "catenae/sample_format.h"
 #include "catenae/steady.h"
+#include "catenae_test/check_trap.h"
+#include "catenae_test/floating_point.h"
 
 namespace {
 
@@ -376,6 +382,153 @@ namespace {
         std::printf("[ floor ] q31 ramp against its taps' delay: direct %.3g frames, fft_fir %.3g\n", slow, fft);
         EXPECT_NEAR(slow, 0.0, 1e-5);
         EXPECT_NEAR(fft, 0.0, 1e-2);
+    }
+
+    /// The float of these bits, made with no arithmetic and from a value the compiler cannot have read,
+    /// so that what compares it does so when the test runs, in the thread's mode.
+    float of_bits(std::uint32_t bits) noexcept {
+        volatile std::uint32_t held = bits;
+        const std::uint32_t    read = held;
+        float                  x    = 0.0f;
+        std::memcpy(&x, &read, sizeof x);
+        return x;
+    }
+
+    /// A float's bits, read back through a volatile, so that what compares them compares integers: a
+    /// thread that flushes to zero reads a subnormal float as zero.
+    std::uint32_t bits_of(float x) noexcept {
+        std::uint32_t bits = 0;
+        std::memcpy(&bits, &x, sizeof bits);
+        volatile std::uint32_t held = bits;
+        return held;
+    }
+
+    constexpr std::uint32_t k_zero       = 0x00000000U;
+    constexpr std::uint32_t k_below      = 0x80000000U; ///< the sign: alone, -0
+    constexpr std::uint32_t k_least      = 0x00000001U; ///< float's smallest positive value, a subnormal
+    constexpr std::uint32_t k_subnormal  = 0x007FFFFFU; ///< the largest subnormal
+    constexpr std::uint32_t k_normal     = 0x00800000U; ///< the smallest normal value
+    constexpr std::uint32_t k_half       = 0x3F000000U; ///< 0.5
+    constexpr std::uint32_t k_most       = 0x7F7FFFFFU; ///< the largest finite value
+    constexpr std::uint32_t k_infinite   = 0x7F800000U;
+    constexpr std::uint32_t k_not_number = 0x7FC00000U;
+
+    /// What from_table made of a latency: whether it refused the table, and the bits its design states.
+    struct table_outcome {
+        bool          refused;
+        std::uint32_t nominal;
+        std::uint32_t deviation;
+    };
+
+    /// A valid table of three taps, and one of a spectrum's three bins at a hop of 2.
+    constexpr std::array<float, 3>                   k_three      = {0.5f, 0.375f, 0.125f};
+    constexpr std::array<catenae::complex<float>, 3> k_three_bins = {{{0.5f, 0.0f}, {0.25f, -0.25f}, {0.0f, 0.0f}}};
+
+    /// What the direct design of that table states, given this latency.
+    stage_latency direct_states(stage_latency stated) noexcept {
+        return catenae::fir_any_design<float, 3>::from_table(k_three, stated).latency();
+    }
+
+    /// What the spectrum's design states, given it.
+    stage_latency spectrum_states(stage_latency stated) noexcept {
+        return catenae::fft_fir_any_design<float, 3, 2>::from_table(k_three_bins, stated).latency();
+    }
+
+    /// One of the two from_table overloads given a latency by its bits, loaded when the test runs.
+    table_outcome table_of(stage_latency (*states)(stage_latency), std::uint32_t nominal, std::uint32_t deviation) {
+        table_outcome outcome   = {true, 0U, 0U};
+        auto          statement = [&]() {
+            const stage_latency made = states(stage_latency{of_bits(nominal), of_bits(deviation)});
+            outcome                  = {false, bits_of(made.nominal), bits_of(made.deviation)};
+        };
+        if (catenae_test::fails_a_check(&catenae_test::invoke<decltype(statement)>, &statement)) {
+            EXPECT_EQ(static_cast<int>(catenae_test::trap().code), static_cast<int>(catenae::check::table_rejected));
+        }
+        return outcome;
+    }
+
+    constexpr float k_tiny = std::numeric_limits<float>::denorm_min();
+
+    // In a constant the comparison is IEEE's: -0 is accepted, and a subnormal above 0 is a deviation.
+    constexpr auto k_zero_below = catenae::fir_any_design<float, 3>::from_table(k_three, {-0.25f, -0.0f});
+    constexpr auto k_tiny_above = catenae::fir_any_design<float, 3>::from_table(k_three, {-0.25f, k_tiny});
+    static_assert(!(k_tiny_above.latency().deviation < k_tiny) && !(k_tiny_above.latency().deviation > k_tiny),
+                  "a subnormal deviation above 0 is stated as given");
+
+    // What is no latency is refused, and what is one is stated, with the thread's flush-to-zero bits set
+    // and clear: a NaN and an infinity are neither under either, and a deviation that is not subnormal
+    // is read as it is. Each value is loaded from its bits when the test runs.
+    // @relation(CAT-FIR-DESIGN-004, CAT-FFT-FIR-DESIGN-002, scope=function)
+    TEST(fir_table_latency, IsCheckedAlikeWhateverTheFlushToZero) {
+        const std::uint32_t ahead = bits_of(-0.25f);
+        EXPECT_EQ(bits_of(k_zero_below.latency().deviation), 0U) << "a constant's -0 is stated as 0";
+        EXPECT_EQ(bits_of(k_tiny_above.latency().deviation), k_least);
+        for (const bool flushed : {true, false}) {
+            const catenae_test::flush_to_zero_scope scope(flushed);
+            for (const auto states : {&direct_states, &spectrum_states}) {
+                // A nominal latency of either sign, as given, to float's ends and through its subnormals.
+                for (const std::uint32_t nominal :
+                     {ahead, k_zero, k_below, k_least, k_below | k_least, k_subnormal, k_below | k_subnormal, k_normal,
+                      k_below | k_normal, k_most, k_below | k_most}) {
+                    const table_outcome made = table_of(states, nominal, k_half);
+                    EXPECT_FALSE(made.refused) << flushed << " " << nominal;
+                    EXPECT_EQ(made.nominal, nominal) << flushed;
+                    EXPECT_EQ(made.deviation, k_half) << flushed << " " << nominal;
+                }
+                // A deviation above 0 as given; 0 of either sign as 0.
+                for (const std::uint32_t deviation : {k_normal, k_half, k_most}) {
+                    const table_outcome made = table_of(states, ahead, deviation);
+                    EXPECT_FALSE(made.refused) << flushed << " " << deviation;
+                    EXPECT_EQ(made.nominal, ahead) << flushed << " " << deviation;
+                    EXPECT_EQ(made.deviation, deviation) << flushed;
+                }
+                for (const std::uint32_t zero : {k_zero, k_below}) {
+                    const table_outcome made = table_of(states, ahead, zero);
+                    EXPECT_FALSE(made.refused) << flushed << " " << zero;
+                    EXPECT_EQ(made.deviation, 0U) << flushed << " " << zero;
+                }
+                // A nominal latency that is not finite or not a number.
+                for (const std::uint32_t nominal :
+                     {k_infinite, k_below | k_infinite, k_not_number, k_below | k_not_number}) {
+                    EXPECT_TRUE(table_of(states, nominal, k_half).refused) << flushed << " " << nominal;
+                    EXPECT_TRUE(table_of(states, nominal, 0U).refused) << flushed << " " << nominal;
+                }
+                // Such a deviation, and one below 0 that is not subnormal.
+                for (const std::uint32_t deviation :
+                     {k_infinite, k_below | k_infinite, k_not_number, k_below | k_not_number, k_below | k_normal,
+                      k_below | k_half, k_below | k_most}) {
+                    EXPECT_TRUE(table_of(states, ahead, deviation).refused) << flushed << " " << deviation;
+                    EXPECT_TRUE(table_of(states, k_half, deviation).refused) << flushed << " " << deviation;
+                }
+            }
+        }
+    }
+
+    // A subnormal deviation is what the thread that makes the design reads. Where it flushes subnormals
+    // to zero that is zero, of either sign: the table is accepted and the design states 0. Where it does
+    // not, one below 0 is refused and one above 0 is stated as given. No design states one below 0.
+    // @relation(CAT-FIR-DESIGN-006, CAT-FFT-FIR-DESIGN-005, scope=function)
+    TEST(fir_table_latency, ASubnormalDeviationIsWhatTheThreadReads) {
+        const std::uint32_t ahead = bits_of(-0.25f);
+        for (const bool flushed : {true, false}) {
+            const catenae_test::flush_to_zero_scope scope(flushed);
+            // Where a control bit governs float both settings are run; elsewhere neither flushes.
+            const bool reads_zero = catenae::detail::subnormals_flushed<float>();
+            EXPECT_EQ(reads_zero, flushed && catenae::detail::k_subnormal_control<float>);
+            for (const auto states : {&direct_states, &spectrum_states}) {
+                for (const std::uint32_t nominal : {ahead, k_half}) {
+                    for (const std::uint32_t subnormal : {k_least, k_subnormal}) {
+                        const table_outcome above = table_of(states, nominal, subnormal);
+                        EXPECT_FALSE(above.refused) << flushed << " " << subnormal;
+                        EXPECT_EQ(above.nominal, nominal) << flushed << " " << subnormal;
+                        EXPECT_EQ(above.deviation, reads_zero ? k_zero : subnormal) << flushed;
+                        const table_outcome below = table_of(states, nominal, k_below | subnormal);
+                        EXPECT_EQ(below.refused, !reads_zero) << flushed << " " << subnormal;
+                        EXPECT_EQ(below.deviation, 0U) << flushed << " " << subnormal;
+                    }
+                }
+            }
+        }
     }
 
 } // namespace

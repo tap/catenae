@@ -36,9 +36,11 @@
 /// | Storage   | `from_spec(spec)` by value; `from_spec(spec, table, workspace)` into the caller's table, a view   |
 /// | Table     | `from_table`: taps finite and, at linear phase, symmetric or antisymmetric exactly                |
 /// | Latency   | (Taps - 1) / 2 frames at linear phase; else as stated: finite, of either sign                     |
+/// | Deviation | 0 at linear phase; else as stated, finite and not below 0; one read as zero is stated as 0        |
 /// | Formats   | float, double, q15, q31, Q4.27                                                                    |
+/// | Limits    | a subnormal deviation, on a thread that flushes to zero, is accepted of either sign, as zero      |
 ///
-/// Its requirements, @reqref{CAT-FIR-DESIGN-001} to @reqref{CAT-FIR-DESIGN-005}, are in
+/// Its requirements, @reqref{CAT-FIR-DESIGN-001} to @reqref{CAT-FIR-DESIGN-006}, are in
 /// `requirements/fir_design.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -360,9 +362,18 @@ namespace detail {
     }
 
     /// Whether a latency is one a table may state: its nominal finite, of either sign, and its
-    /// deviation finite and not negative (false for a NaN).
+    /// deviation finite and not below 0 (false for a NaN), as the comparison reads them. A thread
+    /// that flushes subnormals to zero reads a subnormal deviation as zero, of either sign, so one
+    /// below 0 passes on it; its bits would tell, which a constant expression cannot read.
     constexpr bool fir_latency_ok(stage_latency latency) noexcept {
         return fir_finite(latency.nominal) && fir_finite(latency.deviation) && latency.deviation >= 0.0f;
+    }
+
+    /// The latency a table's design states: the nominal as given, and the deviation as given where
+    /// the same comparison reads it above 0 and otherwise 0, so that no design states one below 0:
+    /// -0 anywhere, and a subnormal of either sign on a thread that flushes subnormals to zero.
+    constexpr stage_latency fir_latency_stated(stage_latency latency) noexcept {
+        return {latency.nominal, latency.deviation > 0.0f ? latency.deviation : 0.0f};
     }
 
     /// What a design stores beside its taps: nothing for linear phase, whose latency is
@@ -466,14 +477,15 @@ class fir_design : private detail::fir_stored_latency<Phase> {
 
     /// Any FIR from its taps and the latency its generator measured, checked: finite taps, a
     /// finite nominal latency, negative where the group delay is, and a deviation finite and not
-    /// negative.
+    /// below 0. A deviation the comparison reads as zero is stated as 0: -0, and at run time, on a
+    /// thread that flushes subnormals to zero, a subnormal of either sign.
     static constexpr fir_design from_table(const table_holder& taps, stage_latency latency) noexcept {
         static_assert(Phase == fir_phase::any,
                       "catenae: a linear-phase design's latency is its type's: from_table(taps)");
         check_always(detail::fir_table_ok<coefficient_type, Taps>(taps.data(), false)
                          && detail::fir_latency_ok(latency),
                      check::table_rejected);
-        return fir_design(taps, latency);
+        return fir_design(taps, detail::fir_latency_stated(latency));
     }
 
     /// h[0] to h[Taps - 1].

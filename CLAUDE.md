@@ -1621,7 +1621,13 @@ chain, `latency_before<T>()`, `steady`, `parallel`, `each_band`, `planar_section
 scale and compare the number in `float` as it is, and `tests/test_fir_negative_latency.cpp`, in
 `catenae_tests_each_band`, holds each to it over such a bell, whose delay is taken from its taps and,
 through the two stages, a chain and `steady`, measured on a ramp, which comes out ahead by it, in
-`float` and `double`, and through the two stages in q31.
+`float` and `double`, and through the two stages in q31. A table's design states its deviation as
+given where the comparison reads it above 0 and otherwise 0, so none states one below 0, and what
+is refused is refused under either flush-to-zero setting, but for a subnormal deviation below 0: a
+constant and a thread that does not flush refuse it, and a thread that flushes reads it as zero and
+accepts it, a limit of each design (CAT-FIR-DESIGN-006, CAT-FFT-FIR-DESIGN-005), since a constant
+expression cannot read a float's bits in C++17 and the library has one code path; the same file
+runs both settings, each value loaded from its bits.
 
 ## How to work here
 

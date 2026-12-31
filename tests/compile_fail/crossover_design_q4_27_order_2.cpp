@@ -2,8 +2,8 @@
 //
 // A crossover's design in Q4.27 at order 2, 12 dB an octave.
 // @relation(CAT-CROSSOVER-DESIGN-016, scope=line)
-// Expect: catenae: a crossover in Q4.27 is of order 4 or 8, 24 or 48 dB an octave: the library has no other there yet
-// Never: catenae: a crossover is of order 4 or 8
+// Expect: catenae: a crossover in Q4\.27 is of order 4, 8, 12 or 16, 24 to 96 dB an octave: the other orders are
+// Never: order is 1 to 16|no matching function
 
 #include <cstddef>
 
@@ -16,6 +16,10 @@ namespace cf {
 #else
     constexpr std::size_t k_order = 2;
 #endif
-    static_assert(sizeof(catenae::crossover_design<catenae::q4_27, 3, k_order>) > 0, "the type is formed");
+    using design = catenae::crossover_design<catenae::q4_27, 3, k_order>;
+
+    inline auto make(const design::spec_type& spec) {
+        return design::from_spec(spec);
+    }
 
 } // namespace cf

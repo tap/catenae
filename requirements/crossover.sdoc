@@ -11,12 +11,15 @@ STATEMENT: >>>
 What ``crossover`` (``include/catenae/crossover.h``) promises: where its bands lie, that they sum to
 its input through one all-pass, each band against its closed form, its static form and its moving
 one, how a ramp runs, starts and lands, and what a listener or a host meets at its limits. The
-library builds orders 4 and 8, in ``float``, ``double`` and Q4.27, and a promise that names neither
-an order nor a format is of each, and of both forms where it names no form. In Q4.27 a "last bit" is
-the sample's, and 1.0 is a sixteenth of what the format holds. A frequency in hertz is at a rate of
-48 kHz, and bands "at unity" are bands left as the crossover writes them. The numbers quoted are the
-ones the battery prints on the hosted Linux leg (GCC 13, glibc),
-``build/tests/catenae_tests_crossover`` and, in Q4.27,
+library builds orders 1 to 16 in ``float`` and ``double``, and 4, 8, 12 and 16 in Q4.27; a promise
+that names neither an order nor a format is of each, and of both forms where it names no form. An
+even order is Linkwitz and Riley's and an odd one Butterworth's (CAT-CROSSOVER-057), and what is
+promised of one kind alone says so. A promise over many layouts and tones is measured the widest at
+orders 4 and 8, and at the others over the shapes it names. In Q4.27 a "last bit" is the sample's,
+and 1.0 is a sixteenth of what the format holds. A frequency in hertz is at a rate of 48 kHz, and
+bands "at unity" are bands left as the crossover writes them. The numbers quoted are the ones the
+battery prints on the hosted Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_crossover``, at
+the orders other than 4 and 8 ``build/tests/catenae_tests_crossover_orders`` and, in Q4.27,
 ``build/tests/catenae_tests_crossover_fixed``, but where a sentence says that a search found one:
 that search is the design's (``docs/design/multiband.md``, 10.1, and in Q4.27
 ``docs/sketches/crossover_fixed/reading.md``).
@@ -54,12 +57,14 @@ TITLE: What a design and a state hold
 KIND: Promise
 WHEN: A crossover's design and its state are formed.
 THEN: >>>
-The design is at most 512 bytes: every count of bands to 16 in ``float`` and Q4.27, and in
-``double`` 16 at order 4 and, at order 8 where ``std::size_t`` is 64 bits, 13 in the static form and
-12 in the moving one. The state holds two values a section a channel, a channel's sections numbering
-3, 7, 11, 16, 21, 26, 31, 37 and 43 at 2 to 10 bands of order 4 and 7, 16, 25, 36, 47, 58, 69, 82
-and 95 at order 8; the moving form's holds besides each crossover's goal and step, in ``float`` and
-``double`` its floor, and a count of frames. In Q4.27 a value and a step are 64 bits.
+The design is at most 512 bytes, which bounds its count of bands at some orders (CAT-CROSSOVER-060).
+The state holds two values a section a channel, and one in a section of first order: as many values
+a side as the order. At 2 to 10 bands a channel's sections number 1 to 9 at order 1; 1, 3, 5, 8, 11,
+14, 17, 21 and 25 at order 2; 3, 7, 11, 16, 21, 26, 31, 37 and 43 at orders 3 and 4; 5, 11, 17, 24,
+31, 38, 45, 53 and 61 at order 5; 5, 12, 19, 28, 37, 46, 55, 66 and 77 at order 6; and 7, 16, 25,
+36, 47, 58, 69, 82 and 95 at orders 7 and 8; the moving form's holds besides each crossover's goal
+and step, in ``float`` and ``double`` its floor, and a count of frames. In Q4.27 a value and a step
+are 64 bits.
 <<<
 RATIONALE: >>>
 The count is what a crossover costs, in memory and in time. The all-passes that keep the bands in
@@ -76,8 +81,8 @@ THEN: >>>
 A range of crossovers is split at its middle one, the lower of the two where the range is even; the
 low side then passes the all-pass of each crossover of the range above that one, ascending, and the
 high side that of each below it, ascending; and each side is split likewise until no crossover is
-left. A side is a Linkwitz-Riley half, the Butterworth low-pass or high-pass of half the order
-twice, and an all-pass is the sum of the two sides of its crossover. Each band is the frame that
+left. A side is the crossover's low-pass or its high-pass (CAT-CROSSOVER-057), and an all-pass is the
+sum of the two sides of its crossover. Each band is the frame that
 this gives, worked section by section, bit for bit with contraction off.
 <<<
 RATIONALE: >>>
@@ -109,8 +114,10 @@ THEN: >>>
 The level of the sum is the input's at every frequency: over 36 tones from 20 Hz to 20 kHz and 2 to
 10 bands, an octave apart, a third of an octave apart about 1 kHz and up from 22.4 Hz, and spread
 from 40 Hz to 12 kHz, within 0.005 dB in ``float``, 0.000798 dB being the most met at order 4 and
-0.000925 at order 8, and within 1e-5 dB in ``double``. Over the layouts whose response has settled
-before it is measured ``double`` is within 1e-11 dB.
+0.000925 at order 8, and within 1e-5 dB in ``double``; and at the other orders, over 12 tones and
+four bands far apart and a third of an octave apart, within 0.002 dB in ``float``, 0.00103 dB the
+most met, at order 12. Over the layouts whose response has settled before it is measured ``double``
+is within 1e-11 dB.
 <<<
 RATIONALE: >>>
 It is what a multiband stage stands on: with its bands left alone it changes no level. The sum is
@@ -121,11 +128,16 @@ not the input, whose phase an all-pass turns (CAT-CROSSOVER-046).
 UID: CAT-CROSSOVER-007
 TITLE: Each band is its closed form
 KIND: Promise
-WHEN: A tone runs through a crossover at rest, of 2, 3, 5 or 8 bands.
+WHEN: >>>
+A tone runs through a crossover at rest, of 2, 3, 5 or 8 bands of order 4 or 8, or of three or four
+of another.
+<<<
 THEN: >>>
 Each band's gain and phase, and the sum's, are those of the tree over the Butterworth's polynomials
-and the bilinear transform at the design's ``g``, as a complex number within 1e-4 in ``float``,
-2.93e-5 at the most at order 4 and 3.81e-5 at order 8, and within 1e-12 in ``double``.
+and the bilinear transform at the design's ``g``, as a complex number within 1e-4 in ``float`` at
+orders 4 and 8, 2.93e-5 and 3.81e-5 at the most, and within 2e-4 at the others, 1.27e-4 at order 12
+the most met, with a tone of 25 Hz under a corner of 40; and within 1e-12 in ``double`` at every
+one.
 <<<
 RATIONALE: >>>
 A sum can be flat while the bands are wrong, two faults cancelling, so the bands are held one by
@@ -134,21 +146,30 @@ one, to a formula that shares no code with the kernel.
 
 [REQUIREMENT]
 UID: CAT-CROSSOVER-008
-TITLE: The bands are in phase
+TITLE: The bands of an even order are in phase
 KIND: Promise
-WHEN: Two neighbouring bands of a crossover are compared at the frequency they cross at.
+WHEN: Two neighbouring bands of a crossover of even order are compared at the frequency they cross at.
 THEN: >>>
 They are 6.02 dB under the input where the other crossovers are far, and in phase: of four bands,
-spread, an octave apart and a third of an octave apart, neighbours stand within 0.003 degrees of
-each other in ``float``, 0.00251 the most met, within 1e-10 in ``double``, and within 0.0002 in
-Q4.27, 0.0000607 the most met.
+from 40 Hz to 12 kHz, an octave apart and a third of an octave apart about 1 kHz, neighbours stand
+within 0.003 degrees of each other in ``float`` at orders 4 and 8, 0.00251 the most met, and within
+0.008 at the other even ones, 0.00724 the most, within 1e-10 in ``double``, and within 0.0002 in
+Q4.27, 0.0000607 the most met at orders 4 and 8 and 0.0000762 at 12 and 16.
+<<<
+RATIONALE: >>>
+The words are rounded, and what is left is their rounding, which counts for more the lower and the
+nearer the corners: a third of an octave apart from 22.4 Hz it came to 0.0076 in ``float`` and 0.0016
+in Q4.27. CAT-CROSSOVER-058 is an odd order's.
 <<<
 
 [REQUIREMENT]
 UID: CAT-CROSSOVER-009
 TITLE: Gains on the bands
 KIND: Promise
-WHEN: The bands of a crossover are each given a gain from a to b, neither below 0, and added.
+WHEN: >>>
+The bands of a crossover of even order, or the two of one of any order, are each given a gain from a
+to b, neither below 0, and added.
+<<<
 THEN: >>>
 The level of the sum is between a and b at every frequency, to rounding: with each band at 0 or 12
 dB, every choice, at 2 to 4 bands an octave apart and over 20 Hz to 23.9 kHz, it is between 0 and 12
@@ -157,8 +178,10 @@ dB, and in Q4.27 within 1e-5.
 <<<
 RATIONALE: >>>
 Bands in phase add as magnitudes do, so a gain that moves in one band makes no peak or notch at its
-edge. Crossing at 1 kHz with one side 12 dB up, the sum is 7.93 dB up there and its phase is the
-all-pass's.
+edge. Crossing at 1 kHz with one side 12 dB up, the sum of an even order is 7.93 dB up there and its
+phase is the all-pass's. Two bands a quarter turn apart add as the sides of a right angle do, which is
+between the gains too: an odd order's sum is 9.26 dB up there, and its phase stands up to 36.8 degrees
+off the all-pass's. CAT-CROSSOVER-062 is more bands of an odd order.
 <<<
 
 [REQUIREMENT]
@@ -175,7 +198,8 @@ KIND: Promise
 WHEN: The library's stage runs the battery's inputs over the battery's designs, at rest and through a ramp.
 THEN: >>>
 Every value of every band is the bits of the battery's pins
-(``tests/support/crossover_fingerprints.h``), on every target the battery runs on.
+(``tests/support/crossover_fingerprints.h`` and ``crossover_orders_fingerprints.h``), on every
+target the battery runs on.
 <<<
 RATIONALE: >>>
 The limits of this document are far wider than a last bit, so none says that a kernel rewritten kept
@@ -234,8 +258,9 @@ THEN: >>>
 Each crossover's ``g`` in frame i of the ramp, from 0, is ``goal - step x (L - 1 - i)``, ``step``
 being ``(goal - from) / L`` and ``from`` the ``g`` the last frame ran, and not under the lesser of
 ``from`` and ``goal``. It is worked from the goal in every frame and accumulated in none. Each
-frame's ``a1`` and ``a2`` are derived from its ``g``, with one division a crossover at order 4 and
-two at order 8. Q4.27's law is CAT-CROSSOVER-049.
+frame's other words are derived from its ``g``, with one division a crossover at order 4, two at
+order 8 and one for each section that has words of its own at the others, eight at the most, at
+order 15. Q4.27's law is CAT-CROSSOVER-049.
 <<<
 RATIONALE: >>>
 A word that is accumulated drifts, and misses its goal by more the longer the ramp. A word derived
@@ -407,9 +432,9 @@ holds, its corners new in every frame, or new in every seventh over ramps of 100
 the range.
 <<<
 THEN: >>>
-The energy of its first section's memory, the sum of the squares of its two values, is in no frame
-above the frame before's, to the rounding of S; the sections after it come to rest after it, and
-after 20,000 frames every band is under 1e-20.
+The energy of its first section's memory, the sum of the squares of its two values, or the square of
+its one at an odd order, is in no frame above the frame before's, to the rounding of S; the sections
+after it come to rest after it, and after 20,000 frames every band is under 1e-20.
 <<<
 RATIONALE: >>>
 The section's damping holds at every ``g``, so no sequence of corners can feed it. It is a statement
@@ -427,7 +452,8 @@ multiplications and, in a ramp, divisions, in S or in Q4.27 in integers. On the 
 ``link_gate.CrossoverAudioPathLinksNoMathsLibrary`` holds an image of both forms' audio path in both
 formats to that, and ``link_gate.CrossoverImageHasNoSoftwareDouble`` and
 ``link_gate.CrossoverFixedImageHasNoSoftwareDouble`` one of each format with the designer to no
-software double.
+software double, as ``link_gate.CrossoverWithARealPoleHasNoSoftwareDouble`` does one of orders 3 and
+6.
 <<<
 
 [REQUIREMENT]
@@ -498,7 +524,8 @@ The sum can come to many full scales. To 1 kHz in ``float``, under the input of 
 worst for the move, it comes to 90.65 at order 4 and 164.40 at order 8 by a step from 0.49 of the
 rate, to 5.06 and 14.22 over 64 frames and to 3.65 and 4.87 over 480; and from 20 kHz to 11.46 and
 20.28 by a step and to 3.46 and 4.72 over 64 frames. A crossover at rest at 1 kHz comes to 3.36 and
-4.26.
+4.26. The higher the order the louder: the step from 0.49 of the rate comes to 60.60 at order 2 and to
+288.0 at 16. At order 1 no move is, the sum being the input (CAT-CROSSOVER-059).
 <<<
 RATIONALE: >>>
 A section's memory at rest grows with the ``g`` of its corner, and a low corner gives it back over
@@ -519,12 +546,16 @@ THEN: >>>
 The largest sum under any input is near the louder of the two filters' at rest, and not under it. To
 0.0208 of the rate, over 64 frames from 20 kHz at 44.1 kHz it is 3.54 at order 4 and 5.05 at order
 8, 1.05 and 1.19 times that rest; from the highest corner of a rate of 32 kHz, 15,680 Hz, at order 8
-it is 14.22 over 64 frames, 3.14 times, and 4.87 over 480, 1.07 times.
+it is 14.22 over 64 frames, 3.14 times, and 4.87 over 480, 1.07 times. The higher orders are further
+from their rests: over 64 frames from 20 kHz at 44.1 kHz order 10 comes to 1.36 times, 15 to 1.85
+and 16 to 1.69, to 0.047, 0.033 and 0.044 of the rate; and from the highest corner to 0.0208 over
+480 frames 15 and 16 come to 1.16 and 1.13 times, where 64 frames leave order 16 at 10.55.
 <<<
 RATIONALE: >>>
 What a rate changes is the corner as a fraction of it, so the two lengths are in frames. A search
 over goals from 0.0001 of the rate to 0.49 found at most 1.07 and 1.24 times over 64 frames from
-such a corner, and 1.04 and 1.10 over 480 from any.
+such a corner at orders 4 and 8, and 1.04 and 1.10 over 480 from any; and over every order 1.85 and
+1.43, both at 15, orders 1 to 10 within 1.36 and 1.17.
 <<<
 
 [REQUIREMENT]
@@ -538,7 +569,9 @@ of more bands a step is louder, and 64 frames are too few from lower down: the l
 from the highest corner is 594.8 at ten bands of order 4 and 1,081.7 at ten of order 8. Over 480
 frames, from a corner above 0.2083 of the rate, 10 kHz at 48 kHz, the most met is 9.21 at four bands
 of order 4 and 19.05 at ten, 1.32 and 1.71 times the louder rest, and at ten of order 8 46.14, 3.2
-times it: no length tried brought every such move near its rest.
+times it: no length tried brought every such move near its rest. Nor at the highest orders: in
+Q4.27's words, over 480 frames, the sum comes to 478.4 in a move of 16 bands of order 12 and to 579.2
+in one of 14 of order 16.
 <<<
 RATIONALE: >>>
 Every crossover adds its memory to the sum, and the corners that crowd at one end add it at one
@@ -595,9 +628,9 @@ KIND: Limit
 WHEN: A ``float`` crossover has a corner at the bottom of the range and its input is a constant.
 THEN: >>>
 The bands' sum settles off the constant: with one crossover at 5 Hz by 0.0012 dB at order 4 and
-0.0041 at order 8, and with corners a third of an octave apart from 5 Hz by 0.0104 at ten bands of
-order 4 and 0.0115 at thirteen. It does not where the lowest corner is 31.5 Hz: ten bands of order 4
-an octave apart are within 0.0001 dB.
+0.0041 at 8 and 0.0044 at 16, and with corners a third of an octave apart from 5 Hz by 0.0104 at ten
+bands of order 4 and 0.0115 at thirteen. It does not where the lowest corner is 31.5 Hz: ten bands
+of order 4 an octave apart are within 0.0001 dB.
 <<<
 RATIONALE: >>>
 A section's gain at DC is made of words whose sum rounds, and at a low corner the rounding is a
@@ -672,10 +705,11 @@ TITLE: A dry signal beside the bands
 KIND: Limit
 WHEN: The bands' sum is mixed with the crossover's own input.
 THEN: >>>
-The two are not in phase, and the mix has notches where the all-pass has turned by half a turn. Half
-and half, with two bands crossing at 1 kHz, order 4 has one at 1,000 Hz, 1.893 octaves wide at -3 dB
-and more than 100 dB deep, and order 8 two, at 569 and 1,753 Hz. A dry signal that is the plain sum
-of the bands before anything is done to them has their phase, and the mix is flat.
+Above order 1 the two are not in phase, and the mix has notches where the all-pass has turned by half
+a turn; at order 1 the sum is the input and nothing cancels (CAT-CROSSOVER-059). Half and half, with
+two bands crossing at 1 kHz, order 4 has one at 1,000 Hz, 1.893 octaves wide at -3 dB and more than
+100 dB deep, and order 8 two, at 569 and 1,753 Hz. A dry signal that is the plain sum of the bands
+before anything is done to them has their phase, and the mix is flat.
 <<<
 RATIONALE: >>>
 So a dry and wet control of a multiband stage is made inside the bands, or from their sum, and never
@@ -753,24 +787,25 @@ KIND: Limit
 WHEN: A Q4.27 crossover at rest near the top of its range is sent to low corners in one step.
 THEN: >>>
 The band's port is passed first. It ends at 16.0, and for an input within 1.0 one step passes it
-from two bands at either order: from the highest corner to the lowest, under the input that is worst
-for the high band, that band would come to 101.0 at order 4 and 189.9 at order 8, and is held at
-16.0, with its sign, in 1,335 frames and in 2,410. The kernel holds nothing there, and in every
-other frame the bands are within 0.016 of ``double``'s. The kernel's own limits are 180 full scales
-for a value of the memory and 64 for what a section hands the next, 2,880 and 1,024 in units of 1.0,
-and what passes one is held there with its sign. For an input within 1.0 one step was met to make
-1,133.5 of a value handed on at 12 bands of order 4 and 1,093.9 at 7 of order 8. In both the bands
-stood at their ports as it was lost, and were no further off than that; CAT-CROSSOVER-052 has a loss
-that is heard after it. Over a ramp of 480 frames the moves of two bands and of 12 hold nothing, in
-the kernel or at a port, but with more bands a port can be passed there too: one of seven of order 8
-comes to 19.8 and is held.
+from two bands at any order it has: at orders 4 and 8, from the highest corner to the lowest, under
+the input that is worst for the high band, that band would come to 101.0 at order 4 and 189.9 at
+order 8, and is held at 16.0, with its sign, in 1,335 frames and in 2,410. The kernel holds nothing
+there, and in every other frame the bands are within 0.016 of ``double``'s. The kernel's own limits
+are 180 full scales for a value of the memory and 64 for what a section hands the next, 2,880 and
+1,024 in units of 1.0, and what passes one is held there with its sign. For an input within 1.0 one
+step was met to make 1,133.5 of a value handed on at 12 bands of order 4 and 1,093.9 at 7 of order
+8. In both the bands stood at their ports as it was lost, and were no further off than that;
+CAT-CROSSOVER-052 has a loss that is heard after it. Over a ramp of 480 frames these moves of two
+bands and of 12 hold nothing, in the kernel or at a port, but with more bands a port can be passed
+there too: another of 12 of order 4 comes to 16.26 and one of seven of order 8 to 19.8, and each is
+held.
 <<<
 RATIONALE: >>>
 A section's memory at rest grows with the ``g`` of its corner. The figures are a search's over old
 and new corners, the largest met and no bound: at 11 bands of order 4 it met 1,022.2 and at 6 of
 order 8 889.7. From 20 kHz a step of two bands was met to make 12.8 of a band at order 4 and 23.5 at
-order 8. Over 480 frames from the highest corner a band was met to come to 15.9 at 12 bands of order
-4 and 16.4 at 13, and to 14.4 at 6 of order 8. ``float`` holds such a move, and is as loud
+order 8. Over 480 frames from the highest corner a band was met to come to 14.7 at 11 bands of order
+4 and 16.7 at 13, and to 14.5 at 6 of order 8. ``float`` holds such a move, and is as loud
 (CAT-CROSSOVER-037).
 <<<
 
@@ -824,15 +859,17 @@ A host that moves corners while a signal runs takes the moving form.
 UID: CAT-CROSSOVER-055
 TITLE: At rest the bands of order 8 can sum past 16.0
 KIND: Limit
-WHEN: The bands of a Q4.27 crossover at rest are added at unity, its input within 1.0.
+WHEN: The bands of a Q4.27 crossover of order 4 or 8 at rest are added at unity, its input within 1.0.
 THEN: >>>
 From ten bands at order 8 the sum can pass 16.0, and is held there: ten at 4.8 Hz to 5.1 kHz come to
-16.63 while no band passes 2.9. For an input that fills the format it can from two bands at either
-order, two at 1 kHz coming to 3.36 times the input's peak at order 4 and 4.26 at order 8.
+16.63 while no band passes 2.9. No band was met to pass it: the largest is 14.73, at 16 bands of
+order 8. For an input that fills the format the sum can from two bands at either of the two, two at
+1 kHz coming to 3.36 times the input's peak at order 4 and 4.26 at order 8.
 <<<
 RATIONALE: >>>
-CAT-CROSSOVER-045's peaks, in a format that ends. The search over corners met 15.75 at nine bands of
-order 8, and at order 4 no more than 15.40, at 16 bands.
+CAT-CROSSOVER-045's peaks, in a format that ends. The search over corners met 15.91 at nine bands of
+order 8, 21.84 at 16, and at order 4 no more than 15.45, at 16 bands. CAT-CROSSOVER-064 has orders
+12 and 16.
 <<<
 
 [REQUIREMENT]
@@ -843,8 +880,168 @@ WHEN: A Q4.27 crossover runs beside ``double`` over the same words, at rest and 
 THEN: >>>
 A band is within 0.51 of the last bit of ``double``'s, its one rounding, and so the plain sum is off
 by up to half a last bit a band: 0.999 at two bands of white noise, 1.857 at four, 3.754 at ten and
-4.777 at 16. The words are rounded too, which moves a corner: against the closed form of the words
-the sum's level is within 8.2e-06 dB from 2 to 10 bands from 40 Hz to 12 kHz, and 0.0005 dB at 0.49
-of the rate with one crossover of order 8 there. A tone of 20 Hz at -120 dBFS on a constant of 0.5,
-which ``float`` loses (CAT-CROSSOVER-043), is 0.013 dB low through four bands of order 4.
+4.777 at 16, and as much at orders 12 and 16, 4.378 at 14 bands of order 16. The words are rounded
+too, which moves a corner: against the closed form of the words the sum's level is, from 2 to 10 bands
+from 40 Hz to 12 kHz, within 1e-05 dB at orders 4 and 8, 8.4e-06 the most met, and within 2e-05 at 12
+and 16, 1.38e-05 the most; and 0.0005 dB at 0.49 of the rate with one crossover of order 8 there,
+0.0010 with one of order 12 and 0.0015 with one of 16. A tone of 20 Hz at -120 dBFS on a constant of
+0.5, which ``float`` loses (CAT-CROSSOVER-043), is 0.013 dB low through four bands of order 4.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-057
+TITLE: The sides of each order
+KIND: Promise
+WHEN: A crossover of order 1 to 16 is formed.
+THEN: >>>
+At an even order each side of a crossover is the Butterworth low-pass or high-pass of half the order,
+run twice, Linkwitz and Riley's, and the high side is inverted at 2, 6, 10 and 14. At an odd one each
+is the Butterworth of that order, run once, and neither is inverted. The two sides sum to an all-pass
+at every one. A real pole is a section of first order, and the two of an order whose half is odd one
+section of Q 1/2 that both sides share.
+<<<
+RATIONALE: >>>
+The square of an odd Butterworth's high side stands half a turn from the low one's at every frequency.
+Without the inversion the two would cancel where they cross, and two bands of orders 2, 6, 10 and 14
+would have a notch where they are flat.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-058
+TITLE: Two bands of an odd order
+KIND: Promise
+WHEN: The two bands of a crossover of odd order are compared at the frequency they cross at.
+THEN: >>>
+Each is 3.01 dB under the input and they stand a quarter turn apart: from 300 Hz up within 0.001
+degrees of it in ``float``, 0.00051 the most met, and within 1e-10 at any corner in ``double``. A
+lower corner's words are coarser in ``float``: at 20 Hz it is within 0.015 degrees, 0.0098 the most
+met, at order 13.
+<<<
+RATIONALE: >>>
+So their powers add to the input's and not their magnitudes: two bands of an odd order, each left
+alone, sum to an all-pass as an even order's do, but the bands are not in phase.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-059
+TITLE: At order 1 the sum is the input
+KIND: Promise
+WHEN: The bands of a crossover of order 1 are added, at rest or in a ramp.
+THEN: >>>
+The sum is the input itself, in value: for an input within 0.5, at rest and in a ramp of 64 frames or
+more, it is within 2.4e-7 of it in ``float`` and 4.5e-16 in ``double``, 5.96e-8 and 1.11e-16 the most
+met at four bands and 1.79e-7 and 3.33e-16 at 16. A jump or a shorter ramp down from the top of the
+range leaves bands many times the input, which cancel in the sum all but for their own rounding: from
+0.49 of the rate to 30 Hz it is within 4e-6 and 6e-15 at four bands and 1e-5 and 2.5e-14 at 16. Its
+latency is 0 with a deviation of 0, whatever its corners.
+<<<
+RATIONALE: >>>
+A side of first order is the input less the other side, so no all-pass is left, and the input beside
+the bands cancels nowhere (CAT-CROSSOVER-046). It is not the input's bits: each band is rounded, and
+a sum of rounded bands is not the number they were taken from.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-060
+TITLE: The most bands of each order
+KIND: Promise
+WHEN: A crossover's count of bands is chosen, where ``std::size_t`` is 64 bits.
+THEN: >>>
+A design of 512 bytes holds 16 bands in ``float`` in both forms at orders 1 to 6, 8 and 10, but for
+15 in the moving form at 10; at 7, 9, 11, 12, 13, 14, 15 and 16 it holds 16, 13, 11, 16, 9, 13, 8
+and 14 in the static form and 15, 12, 10, 16, 9, 12, 8 and 14 in the moving one. In ``double`` it
+holds 16 at orders 1 to 4, but for 15 in the moving form at 2 and 3; from 5 to 16 it holds 11, 11,
+8, 13, 7, 8, 6, 9, 5, 7, 4 and 7 in the static form and 10, 10, 8, 12, 6, 8, 5, 9, 5, 6, 4 and 7 in
+the moving one. A target whose ``std::size_t`` is 32 bits holds as many or a few more. One band more
+does not compile (CAT-CROSSOVER-032).
+<<<
+RATIONALE: >>>
+A crossover's words are 2 at order 1, 4 at 2 and 3, 3 at 4, 6 at 5 and 6, 8 at 7, 5 at 8, and up to 16
+at 15, so the orders with no real pole hold the most.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-061
+TITLE: More than two bands of an odd order are not a quarter turn apart
+KIND: Limit
+WHEN: >>>
+Neighbouring bands of a crossover of three bands or more, of an odd order, are compared where they
+cross.
+<<<
+THEN: >>>
+They are neither in phase nor a quarter turn apart, and the nearer the crossovers and the lower the
+order the further off: of four bands an octave apart neighbours stand up to 53.2 degrees from a
+quarter turn at order 1, 14.35 at 3, 3.62 at 5 and 0.91 at 7, and a third of an octave apart 76.9,
+53.1, 35.0 and 22.5.
+<<<
+RATIONALE: >>>
+A neighbour's all-pass is the sum of its two sides, and another crossover's side that a band passes
+and its neighbour does not turns the two apart. At an even order each side has the phase of the
+all-pass, so nothing does.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-062
+TITLE: At an odd order gains on more than two bands are not the sum's bounds
+KIND: Limit
+WHEN: Three bands or more of a crossover of odd order are each given a gain and added.
+THEN: >>>
+The sum can be below the least gain or above the largest. With each band at 0 or 12 dB, every
+choice, bands an octave apart, over 20 Hz to 23.9 kHz, it goes from -2.24 to +12.82 dB at three
+bands of order 1 and from -7.87 to +13.21 at four, from -1.26 to +12.43 and -3.35 to +12.67 at order
+3, and from -0.15 to +12.04 and -0.20 to +12.05 at order 7.
+<<<
+RATIONALE: >>>
+Bands that are past a quarter turn apart take from one another (CAT-CROSSOVER-061). An even order is
+the one for gains that move band by band (CAT-CROSSOVER-009).
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-063
+TITLE: Orders 12 and 16 pass a port over 480 frames, and the kernel by one step, at fewer bands
+KIND: Limit
+WHEN: >>>
+A Q4.27 crossover of order 12 or 16, its input within 1.0, moves from near the top of its range to low
+corners in one step or over 480 frames.
+<<<
+THEN: >>>
+One step passes a band's port from two bands: under its worst input the high band would come to 279.9
+at order 12 and 369.3 at order 16, and is held at 16.0, with its sign, in 1,662 frames and in 5,214,
+while the kernel holds nothing. Inputs within 0.057 and 0.043 keep it. What the kernel holds, 1,024,
+is passed from five bands of order 12, at 1,054.3, and four of order 16, at 1,056.8, the bands at
+their ports as it is lost. Over 480 frames no band was met to pass its port at up to four bands of
+order 12 and three of order 16, and one band more does: 18.7 at five of order 12 and 20.7 at four of
+order 16, held in 65 frames and in 153, which inputs within 0.85 and 0.77 keep. The kernel holds
+nothing in either.
+<<<
+RATIONALE: >>>
+The figures are a search's, the largest met and no bound: over 480 frames a band came to 14.0 at four
+bands of order 12 and 12.6 at three of order 16, and to 436 at 16 bands and 538 at 14, and the sum
+passes 16.0 from four bands of either. A longer ramp helps and is no cure at many bands: over 1,920
+frames 37.7 and 45.8 were met there. CAT-CROSSOVER-051 has orders 4 and 8.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-064
+TITLE: At rest the bands of orders 12 and 16, and their sum, can pass 16.0
+KIND: Limit
+WHEN: A Q4.27 crossover of order 12 or 16 is at rest, its bands read as they are or added at unity.
+THEN: >>>
+Within 1.0 a band can pass its port, and be held there, from 12 bands at order 12 and nine at order
+16, and the sum can pass 16.0 from seven and six. The largest met at the most bands are 18.6 of a
+band and 26.7 of the sum at 16 bands of order 12, and 20.5 and 28.4 at 14 of order 16.
+
+An input whose peak is at most the figure below was not met to pass, the counts of bands ascending
+from two: at order 12, for a band, 3.23, 2.12, 1.78, 1.56, 1.40, 1.33, 1.22, 1.15, 1.09, 1.04, 0.99,
+0.95, 0.91, 0.89, 0.86, and for the sum, 2.77, 1.69, 1.38, 1.18, 1.05, 0.95, 0.88, 0.82, 0.78, 0.73,
+0.70, 0.67, 0.64, 0.62, 0.60; and at order 16, for a band, 2.81, 1.87, 1.53, 1.36, 1.21, 1.13, 1.05,
+0.99, 0.93, 0.89, 0.84, 0.81, 0.78, and for the sum, 2.38, 1.48, 1.21, 1.04, 0.92, 0.84, 0.77, 0.72,
+0.68, 0.64, 0.61, 0.58, 0.56.
+<<<
+RATIONALE: >>>
+The figures are 16.0 over the largest a search over corners met, and no bound. The worst corners are
+in two crowds, one at the lowest and one high up, or spread for the sum, and the input that is worst
+for them is long: some 200,000 frames, and 17,000 with the lower crowd at 0.002 of the rate, where a
+band of 14 still comes to 16.56 and the sum to 21.55. No input within 1.0 was met to pass what the
+kernel holds at rest; one that fills the format can, from ten bands of order 12 and five of order 16.
 <<<

@@ -19,7 +19,9 @@ shift
     climb-cycle-caps-lr8 climb-cycle-ramp-lr4 climb-cycle-ramp-lr8 step-lr4 step-lr8 held held-turn first-lr4 \
     first-lr8 caps-lr4 caps-lr8 ramp-lr4 ramp-lr8 turn-lr4 turn-lr8 witness play-lr4 play-lr8 error ramped \
     flat quiet settle tails cost cost-ipa mutants rest-lr12 rest-lr16 climb-step-lr12 climb-step-lr16 \
-    step-lr12 step-lr16 ramp-lr12 error-lr12 error-lr16 tails-lr12 tails-lr16
+    step-lr12 step-lr16 ramp-lr12 error-lr12 error-lr16 tails-lr12 tails-lr16 climb-ramp-lr12 climb-ramp-lr16 \
+    climb-caps-lr12 climb-caps-lr16 room-lr12 room-lr16 room-step-lr12 room-step-lr16 room-ramp-lr12 room-ramp-lr16 \
+    room-long-lr12 room-long-lr16 room-short-lr12 room-short-lr16 room-lr4 room-lr8
 counts="2 3 4 5 6 7 8 9 10 11 12 13 14 15 16"
 export OPENBLAS_NUM_THREADS=1
 mkdir -p "$here/out"
@@ -86,6 +88,8 @@ EOF
 }
 for name in "$@"; do
     order=${name##*-lr}
+    # What a design of 512 bytes holds: 16 bands, and 14 at order 16.
+    case $order in 16) held="2 3 4 5 6 7 8 9 10 11 12 13 14" few="3 5 9 14" ;; *) held=$counts few="4 7 10 16" ;; esac
     case $name in
     agree) set -- ./agree.sh "$bin" ;;
     words | exact | reciprocal) set -- python3 model.py "$name" ;;
@@ -93,6 +97,22 @@ for name in "$@"; do
     rest-*) set -- "$bin/rest" "$order" 60 ;;
     climb-step-lr[48]) set -- "$bin/climb" "$order" 0 0.49 1000 64000 $counts ;;
     climb-step-*) set -- "$bin/climb" "$order" 0 0.49 500 32000 $counts ;;
+    climb-caps-lr1[26]) set -- sh -c "for h in 0.4167 0.4535; do '$bin/climb' $order 0 \$h 125 1000 $held
+        '$bin/climb' $order 480 \$h 25 50 $held; done" ;;
+    climb-ramp-lr1[26]) set -- "$bin/climb" "$order" 480 0.49 50 400 $held ;;
+    room-lr4) set -- "$bin/room" rest 4 2048 12 15 16 ;;
+    room-lr8) set -- "$bin/room" rest 8 2048 6 8 9 10 14 16 ;;
+    room-lr*) set -- "$bin/room" rest "$order" 4096 $held ;;
+    room-step-*) set -- "$bin/room" moves "$order" 0 $held "@out/climb-step-lr$order.txt" ;;
+    room-ramp-*) set -- "$bin/room" moves "$order" 480 $held "@out/climb-ramp-lr$order.txt" ;;
+    room-long-*) set -- "$bin/room" moves "$order" 1920 $few "@out/climb-ramp-lr$order.txt" ;;
+    # The worst of each order with its low corners at 0.001 of the rate and at 0.002, for a shorter input.
+    room-short-lr12) set -- sh -c "for l in '210829 210830 210831 210832 210833 210834 210835 210836' \
+        '421663 421664 421665 421666 421667 421668 421669 421670'; do '$bin/room' at 12 0 \$l \
+        2135402368 2135408768 2135415168 2135421568 2135427968 2135434368 2135440768; done" ;;
+    room-short-lr16) set -- sh -c "for l in '210829 210830 210831 210832 210833 210834 210835' \
+        '421663 421664 421665 421666 421667 421668 421669'; do '$bin/room' at 16 0 \$l \
+        2135408768 2135415168 2135421568 2135427968 2135434368 2135440768; done" ;;
     climb-caps-*) set -- sh -c "'$bin/climb' $order 0 0.4167 500 32000 $counts
         '$bin/climb' $order 0 0.4535 125 8000 $counts" ;;
     climb-cycle-lr*) set -- "cycles_lr$order" ;;

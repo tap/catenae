@@ -41,8 +41,8 @@ UID: CAT-MULTIBAND-002
 TITLE: Bands left alone
 KIND: Promise
 WHEN: >>>
-Every band's stage is a gain of 1, at 2, 3, 4, 5 and 8 bands, orders 4 and 8, in either form of the
-crossover.
+Every band's stage is a gain of 1, at 2, 3, 4, 5 and 8 bands of orders 4 and 8, or at three of order 3
+or four of order 2, in either form of the crossover.
 <<<
 THEN: >>>
 The output is that of ``crossover | band_sum``, bit for bit, under any split and to the last frame of
@@ -141,9 +141,9 @@ the stage inside each band does not: in ``double``, with the stages at unity, it
 dB, and beside a stage 48 frames late too, where ``parallel`` holds it back.
 <<<
 RATIONALE: >>>
-The multiband's sum is its input through an all-pass and not its input. Inside a band the dry signal
-has been turned by the same phase as the processed one, so a host that blends or bypasses under a
-signal does it there.
+The multiband's sum is its input through an all-pass and not its input, but at order 1, where it is
+the input and nothing cancels (CAT-CROSSOVER-059). Inside a band the dry signal has been turned by
+the same phase as the processed one, so a host that blends or bypasses under a signal does it there.
 <<<
 
 [REQUIREMENT]

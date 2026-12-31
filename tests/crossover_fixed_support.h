@@ -467,6 +467,77 @@ namespace crossover_fixed_support {
         return weights;
     }
 
+    // --- A band by its path alone ------------------------------------------------------------------
+
+    /// A section a band passes, and the node of it the next one reads.
+    struct passed {
+        section_words w;
+        takes         node;
+    };
+
+    /// The sections band `band` passes in the tree at these `g`: at each split its side's, and then the
+    /// all-pass of each crossover the other side goes on to split at. `g.size() + 1` is the bands' sum, the
+    /// all-passes of every crossover in a row (CAT-CROSSOVER-006).
+    inline std::vector<passed> path_of(std::size_t order, const std::vector<std::int64_t>& g, std::size_t band) {
+        const std::vector<section_words> words = words_of(order, g);
+        const std::size_t                pairs = order / 4;
+        std::vector<passed>              out;
+        const auto                       allpasses = [&](std::size_t lo, std::size_t hi) {
+            for (std::size_t p = lo * pairs; p < hi * pairs; ++p) {
+                out.push_back({words[p], takes::allpass});
+            }
+        };
+        std::size_t lo = 0;
+        std::size_t hi = g.size();
+        if (band > g.size()) {
+            allpasses(lo, hi);
+            return out;
+        }
+        while (lo != hi) {
+            const std::size_t mid = lo + (hi - lo - 1) / 2;
+            const bool        low = band <= mid;
+            for (std::size_t j = 0; j < 2 * pairs; ++j) {
+                out.push_back({words[mid * pairs + j % pairs], low ? takes::low : takes::high});
+            }
+            allpasses(low ? mid + 1 : lo, low ? hi : mid);
+            lo = low ? lo : mid + 1;
+            hi = low ? mid : hi;
+        }
+        return out;
+    }
+
+    /// `weights_at_rest` of a band or of the sum by the sections it passes, some tens where a tree has
+    /// some hundreds, for as many frames as leave no value of its memory above 1e-9 of the input.
+    inline std::vector<double> weights_along(const std::vector<passed>& path) {
+        std::vector<memory<double>> memories(path.size());
+        std::vector<double>         weights;
+        account                     unread{};
+        for (double left = 1.0; left > 1e-9;) {
+            for (int n = 0; n < 256; ++n) {
+                double x = weights.empty() ? 1.0 : 0.0;
+                for (std::size_t i = 0; i < path.size(); ++i) {
+                    x = node_of(path[i].w, advance(path[i].w, memories[i], x, unread), path[i].node, unread);
+                }
+                weights.push_back(x);
+            }
+            left = 0.0;
+            for (const memory<double>& m : memories) {
+                left = std::max({left, std::fabs(m.ic1), std::fabs(m.ic2)});
+            }
+        }
+        std::reverse(weights.begin(), weights.end());
+        return weights;
+    }
+
+    /// What the magnitudes of an input's weights come to: the most any input within 1.0 makes.
+    inline double worst_of(const std::vector<double>& weights) {
+        double sum = 0.0;
+        for (const double w : weights) {
+            sum += std::fabs(w);
+        }
+        return sum;
+    }
+
 } // namespace crossover_fixed_support
 
 #endif // CATENAE_TESTS_CROSSOVER_FIXED_SUPPORT_H

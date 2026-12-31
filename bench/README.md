@@ -1544,8 +1544,10 @@ its table and a moving one whose design is made there in float
 (`catenae_probe_crossover`, `link_gate.CrossoverImageHasNoSoftwareDouble`), and the same two in Q4.27,
 the design made by the same designer in float
 (`catenae_probe_crossover_fixed`, `link_gate.CrossoverFixedImageHasNoSoftwareDouble`); an image of both
-forms' audio path alone, in `float` and in Q4.27, links no function of the maths library either
-(`link_gate.CrossoverAudioPathLinksNoMathsLibrary`), and the holder of bands, a static multiband of
+forms' audio path alone, in `float`, an order with a real pole among it, and in Q4.27, links no function
+of the maths library either (`link_gate.CrossoverAudioPathLinksNoMathsLibrary`), and one of two crossovers whose orders have a real
+pole, designed there in float, no software double
+(`link_gate.CrossoverWithARealPoleHasNoSoftwareDouble`), and the holder of bands, a static multiband of
 gains whose crossover is the same table
 (`catenae_probe_multiband`, `link_gate.MultibandImageHasNoSoftwareDouble`), and the filter bank, a
 static one from its table, a bank that ramps and a third-octave analyzer over the same table
@@ -1662,6 +1664,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: the four `band_meter_*_f32` scenarios, every key; `ceilings.json`: the probe set `filter_bank` again, every key but `host` | Bench run [52704125502](https://github.com/tap/catenae/actions/runs/52704125502) at `805f0eb4`, 2026-12-30 (pull request 186): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The band meter's first counts, which failed that run's gates for want of a record and are recorded as measured, and the probe's image with the analyzer as a fourth call; nothing else failed. Every other count is the last run's above, and every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.FilterBankImageHasNoSoftwareDouble` and `link_gate.FilterBankDoublePathLinksNoMathsLibrary` among its tests |
 | `baselines.json`: `exchange_turns`, every key, and the five `callmax_exchange_*` scenarios, every key but `host` | Bench run [52761743734](https://github.com/tap/catenae/actions/runs/52761743734) at `64a24574`, 2026-12-30 (on demand on the exchange's branch): its `measured-<key>.json` artifacts, the counts copied. The exchange's first counts, which failed that run's gates for want of a record and are recorded as measured; nothing else failed |
 | `baselines.json`: the 16 `crossover_*_q4_27` scenarios and `multiband_3_q4_27`, every key, and `callmax_design_crossover_q4_27` and `callmax_design_crossover` again, every key but `host`; `ceilings.json`: the probe set `crossover_fixed`, and the probe set `crossover` again, every key but `host` | Bench run [52806836737](https://github.com/tap/catenae/actions/runs/52806836737) at `dcd66ea5`, 2026-12-30 (pull request 189): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The crossover's first counts and figures in Q4.27, which failed that run's gates for want of a record and are recorded as measured; nothing else failed. The designer, in float still, now makes either format's words, and `callmax_design_crossover` moved by -0.12 % to +1.23 % and the probe `crossover`'s designer by at most 64 bytes a figure, each within its margin, recorded so that the two formats' figures are one run's. Every other count within the tolerance of its record, the records kept (the largest `host`'s `feedback_delay_glide_f32` at +2.88 % and `m55`'s at +2.86 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.CrossoverFixedImageHasNoSoftwareDouble` among its tests |
+| `baselines.json`: the nine `crossover_*_f32` scenarios of orders 2, 3 and 16, `crossover_steps_lr8_4_f32` and the three `crossover_*_lr16_4_q4_27`, every key, and `callmax_design_crossover_pole` and `callmax_design_crossover_lr16`, every key but `host` | Bench run [52916046627](https://github.com/tap/catenae/actions/runs/52916046627) at `5d4582a7`, 2026-12-31 (pull request 191): its `measured-<key>.json` artifacts, the counts copied. The crossover's other orders, their first counts, which failed that run's gates for want of a record and are recorded as measured; nothing else failed. Every other count within the tolerance of its record, the records kept (the largest `host`'s `feedback_delay_glide_f32` at +2.88 % and `m55`'s at +2.86 %), every figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -2529,7 +2532,9 @@ code for the call, 640 for the reset and 1,642 for the design.
 row in each of three states: the static form (`steps`), the moving form of the same design at rest
 (`rest`), and the moving form with a new design before every buffer, a third of an octave up and
 back, over a ramp of the buffer's 64 frames (`ramp`), so 63 of a buffer's frames ramp and its last is
-at rest. Two shapes have the ramping row alone.
+at rest. Two shapes have the ramping row alone and one the static form's. A row is named `lr` and its
+order where the order is even, for Linkwitz and Riley, and `bw` where it is odd, for the Butterworth
+its split is.
 
 | Bands | Order | Channels | Scenarios |
 |--:|--:|--:|---|
@@ -2541,7 +2546,16 @@ at rest. Two shapes have the ramping row alone.
 | 4 | 4 | 1 | `crossover_steps_lr4_4_mono_f32`, `crossover_rest_lr4_4_mono_f32`, `crossover_ramp_lr4_4_mono_f32` |
 | 3 | 4 | 2 | `crossover_ramp_lr4_3_f32` |
 | 2 | 8 | 2 | `crossover_ramp_lr8_2_f32` |
+| 4 | 2 | 2 | `crossover_steps_lr2_4_f32`, `crossover_rest_lr2_4_f32`, `crossover_ramp_lr2_4_f32` |
+| 4 | 3 | 2 | `crossover_steps_bw3_4_f32`, `crossover_rest_bw3_4_f32`, `crossover_ramp_bw3_4_f32` |
+| 4 | 16 | 2 | `crossover_steps_lr16_4_f32`, `crossover_rest_lr16_4_f32`, `crossover_ramp_lr16_4_f32` |
+| 4 | 8 | 2 | `crossover_steps_lr8_4_f32` |
 | 4 | 4 | 2 | `crossover_sum_lr4_4_f32`, the static form with a `band_sum` behind it |
+
+Orders 2, 3 and 16 stand for the ones beside 4 and 8, at order 4's four bands so that a frame is
+compared by its order alone: at order 2 a split is one section of Q 1/2 and its all-pass of first
+order, at 3 a split has a section of each order, and 16 has as many sections as any. Order 8 has its
+static form at four bands beside them for the guide's page, which compares the five.
 
 A shape's `rest` over its `steps` is what the comparison of a call and the ramp's memory cost, and its
 `ramp` over its `rest` is what the card states a ramp's cost by, the workload's own noise and fold
@@ -2553,9 +2567,13 @@ first and last value written each buffer into a checksum.
 `crossover_design<float, Bands, Order>::from_spec()` over twelve: two, four and five bands of order 4
 and three of order 8, the lowest crossover at 0.001, 0.05 and 0.2 of the rate and each other 4, 2 and
 1.25 times the one below it. It checks that the lowest crossover's `g` is tan(pi f) within 1e-5 of it.
+`callmax_design_crossover_pole` is the same at four bands of orders 2 and 3, whose designer, the one of
+every order whose Butterworth has a real pole, is a unit of its own
+(`src/crossover_design_pole.cpp`), and `callmax_design_crossover_lr16` at four bands of order 16.
 
 The counts are Bench run [52453364036](https://github.com/tap/catenae/actions/runs/52453364036)'s, `hexagon`'s in packets,
-`callmax_design_crossover`'s Bench run [52806836737](https://github.com/tap/catenae/actions/runs/52806836737)'s. A run reads 64,000 frames.
+`callmax_design_crossover`'s Bench run [52806836737](https://github.com/tap/catenae/actions/runs/52806836737)'s, and orders 2, 3 and
+16's, `crossover_steps_lr8_4_f32`'s and the other two designers' Bench run [52916046627](https://github.com/tap/catenae/actions/runs/52916046627)'s. A run reads 64,000 frames.
 
 | Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
 |---|--:|--:|--:|--:|--:|--:|
@@ -2580,7 +2598,19 @@ The counts are Bench run [52453364036](https://github.com/tap/catenae/actions/ru
 | `crossover_ramp_lr4_3_f32` | 555,990,375 | 13,209,425 | 13,462,431 | 20,333,436 | 7,891,642 | 23,133,034 |
 | `crossover_ramp_lr8_2_f32` | 534,059,987 | 12,402,263 | 12,658,268 | 22,412,269 | 7,561,641 | 33,898,034 |
 | `crossover_sum_lr4_4_f32` | 791,002,350 | 17,212,773 | 17,487,779 | 17,040,781 | 8,376,083 | 35,187,034 |
+| `crossover_steps_lr2_4_f32` | 308,731,875 | 7,922,538 | 8,177,543 | 7,821,546 | 4,022,208 | 13,295,031 |
+| `crossover_rest_lr2_4_f32` | 308,819,904 | 7,982,570 | 8,249,575 | 7,896,576 | 4,049,218 | 13,378,038 |
+| `crossover_ramp_lr2_4_f32` | 423,079,407 | 11,032,570 | 11,245,575 | 11,588,576 | 7,688,622 | 19,156,038 |
+| `crossover_steps_bw3_4_f32` | 621,293,164 | 13,993,680 | 14,247,717 | 13,920,720 | 7,123,283 | 27,758,031 |
+| `crossover_rest_bw3_4_f32` | 621,329,186 | 14,020,711 | 14,275,743 | 13,958,749 | 7,150,293 | 27,790,032 |
+| `crossover_ramp_bw3_4_f32` | 742,175,450 | 20,765,632 | 20,839,632 | 23,296,637 | 11,051,697 | 30,825,032 |
+| `crossover_steps_lr16_4_f32` | 3,526,778,936 | 94,055,028 | 94,570,033 | 94,314,036 | 43,823,810 | 150,202,031 |
+| `crossover_rest_lr16_4_f32` | 3,526,818,965 | 94,105,059 | 94,620,064 | 94,364,067 | 43,850,819 | 150,245,031 |
+| `crossover_ramp_lr16_4_f32` | 3,815,831,844 | 96,428,059 | 102,616,064 | 102,486,067 | 49,817,823 | 154,611,031 |
+| `crossover_steps_lr8_4_f32` | 1,688,302,749 | 41,936,748 | 42,200,753 | 41,944,756 | 17,987,460 | 76,761,031 |
 | `callmax_design_crossover` | 1,036,741 | 46,833 | 45,814 | 44,531 | 55,813 |  |
+| `callmax_design_crossover_pole` | 495,773 | 30,120 | 29,607 | 31,436 | 32,930 |  |
+| `callmax_design_crossover_lr16` | 2,202,123 | 89,582 | 86,496 | 83,344 | 105,807 |  |
 
 Each shape's two ratios, `rest` over `steps` and `ramp` over `rest`:
 
@@ -2592,19 +2622,27 @@ Each shape's two ratios, `rest` over `steps` and `ramp` over `rest`:
 | 3 bands, order 8, stereo | 1.000, 1.10 | 1.001, 1.27 | 1.001, 1.26 | 1.001, 1.44 | 1.002, 1.34 | 1.005, 2.22 |
 | 2 bands, order 4, mono | 1.000, 1.28 | 1.010, 1.41 | 1.010, 1.39 | 1.016, 1.76 | 1.017, 2.15 | 1.010, 1.62 |
 | 4 bands, order 4, mono | 1.000, 1.23 | 1.010, 1.35 | 1.010, 1.32 | 1.018, 2.03 | 1.007, 1.61 | 1.009, 1.52 |
+| 4 bands, order 2, stereo | 1.000, 1.37 | 1.008, 1.38 | 1.009, 1.36 | 1.010, 1.47 | 1.007, 1.90 | 1.006, 1.43 |
+| 4 bands, order 3, stereo | 1.000, 1.19 | 1.002, 1.48 | 1.002, 1.46 | 1.003, 1.67 | 1.004, 1.55 | 1.001, 1.11 |
+| 4 bands, order 16, stereo | 1.000, 1.08 | 1.001, 1.02 | 1.001, 1.08 | 1.001, 1.09 | 1.001, 1.14 | 1.000, 1.03 |
 
-At rest the moving form costs at most 1.8 % over the static one (four mono bands on the M55), under the
-3 % the design stops at, and a ramping buffer at most 2.26 times one at rest in stereo (five bands on
-the host) and 2.15 in mono (two on Hexagon), under its 2.44 and 2.25. On the M33 a frame of four stereo
-bands costs 253.2 instructions in the static form, 253.7 at rest and 362.3 ramping, and 273.2 with the
-band sum behind the static one. Each row prints one checksum on the four keys with a fused
-multiply-add, `m4f`, `m33`, `m55` and `hexagon`, and one on `m4-softfp` and the host;
-`callmax_design_crossover` one on `m4-softfp` and `hexagon` and one on the other three Arm keys.
+At rest the moving form costs at most 1.8 % over the static one (four mono bands on the M55), under
+the 3 % the design stops at, and a ramping buffer at most 2.26 times one at rest in stereo (five bands
+on the host) and 2.15 in mono (two on Hexagon), under its 2.44 and 2.25. Those are the figures of
+the shapes with a row: at order 10, which has none, four stereo bands ramp at 2.76 times their rest
+on the host, 258,497,030 over 93,607,030 (`crossover_main.cpp` compiled as the row of order 16 is,
+with `-DCATENAE_CROSSOVER_ORDER=10`), the vectoriser's again. On the M33 a frame of four stereo bands
+costs 253.2 instructions in the static form, 253.7 at rest and 362.3 ramping, and 273.2 with the band
+sum behind the static one; in the static form the four cost 127.8 at order 2, 222.6 at order 3, 659.4 at
+order 8 and 1,477.7 at order 16. Each row prints one checksum on `m4-softfp` and the host and one on the
+four keys with a fused multiply-add, `m4f`, `m33`, `m55` and `hexagon`, but at orders 2 and 3, where
+`hexagon` prints one of its own. Each of the three designers' rows prints one on `m4-softfp` and `hexagon`
+and one on the other three Arm keys.
 
 #### In Q4.27
 
 The same workload in Q4.27 (`CATENAE_CROSSOVER_T`), its noise half of 1.0 at most and each `g` the float
-row's rounded to its word, at four of the shapes and one more, eight bands, where a side of the tree that
+row's rounded to its word, at five of the shapes and one more, eight bands, where a side of the tree that
 still splits at three crossovers or more is a function of its own:
 
 | Bands | Order | Channels | Scenarios |
@@ -2614,6 +2652,7 @@ still splits at three crossovers or more is a function of its own:
 | 8 | 4 | 2 | `crossover_steps_lr4_8_q4_27`, `crossover_rest_lr4_8_q4_27`, `crossover_ramp_lr4_8_q4_27` |
 | 3 | 8 | 2 | `crossover_steps_lr8_3_q4_27`, `crossover_rest_lr8_3_q4_27`, `crossover_ramp_lr8_3_q4_27` |
 | 2 | 4 | 1 | `crossover_steps_lr4_2_mono_q4_27`, `crossover_rest_lr4_2_mono_q4_27`, `crossover_ramp_lr4_2_mono_q4_27` |
+| 4 | 16 | 2 | `crossover_steps_lr16_4_q4_27`, `crossover_rest_lr16_4_q4_27`, `crossover_ramp_lr16_4_q4_27` |
 | 4 | 4 | 2 | `crossover_sum_lr4_4_q4_27`, the static form with a `band_sum` behind it |
 
 The two forms at rest print one checksum here too, and each row runs integers alone and prints one on
@@ -2626,7 +2665,8 @@ residue. It checks the lowest crossover's `g`, read from its Q5.26 word, by the 
 prints one checksum on `m4f`, `m33` and `m55` and another on `m4-softfp` and `hexagon`: its numbers are
 float's.
 
-The counts are Bench run [52806836737](https://github.com/tap/catenae/actions/runs/52806836737)'s, `hexagon`'s in packets. A run reads 64,000 frames.
+The counts are Bench run [52806836737](https://github.com/tap/catenae/actions/runs/52806836737)'s, order 16's Bench run
+[52916046627](https://github.com/tap/catenae/actions/runs/52916046627)'s, `hexagon`'s in packets. A run reads 64,000 frames.
 
 | Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
 |---|--:|--:|--:|--:|--:|--:|
@@ -2645,6 +2685,9 @@ The counts are Bench run [52806836737](https://github.com/tap/catenae/actions/ru
 | `crossover_steps_lr4_2_mono_q4_27` | 37,163,880 | 37,676,891 | 37,676,896 | 38,507,899 | 12,585,029 | 29,772,031 |
 | `crossover_rest_lr4_2_mono_q4_27` | 37,229,895 | 37,742,906 | 37,742,911 | 38,571,912 | 12,609,033 | 29,819,032 |
 | `crossover_ramp_lr4_2_mono_q4_27` | 44,500,393 | 45,265,404 | 44,727,408 | 47,165,912 | 22,950,437 | 33,711,032 |
+| `crossover_steps_lr16_4_q4_27` | 1,205,545,852 | 1,205,196,033 | 1,201,866,395 | 1,311,933,447 | 417,109,485 | 1,032,989,031 |
+| `crossover_rest_lr16_4_q4_27` | 1,205,091,873 | 1,204,422,944 | 1,200,198,667 | 1,305,940,230 | 417,134,491 | 1,035,734,031 |
+| `crossover_ramp_lr16_4_q4_27` | 1,307,638,387 | 1,314,718,425 | 1,307,525,424 | 1,428,897,436 | 490,368,495 | 1,086,791,030 |
 | `crossover_sum_lr4_4_q4_27` | 265,162,058 | 270,536,962 | 270,987,265 | 282,836,260 | 91,943,456 | 205,250,034 |
 | `callmax_design_crossover_q4_27` | 1,016,363 | 49,044 | 47,934 | 46,947 | 58,159 |  |
 
@@ -2657,8 +2700,9 @@ Each shape's two ratios, `rest` over `steps` and `ramp` over `rest`:
 | 8 bands, order 4, stereo | 1.0001, 1.08 | 1.0001, 1.08 | 1.0001, 1.08 | 1.0001, 1.08 | 1.0001, 1.37 | 1.0001, 1.06 |
 | 3 bands, order 8, stereo | 1.0001, 1.08 | 1.0001, 1.09 | 1.0001, 1.10 | 1.0001, 1.14 | 1.0002, 1.25 | 1.0002, 1.07 |
 | 2 bands, order 4, mono | 1.0018, 1.20 | 1.0018, 1.20 | 1.0018, 1.19 | 1.0017, 1.22 | 1.0019, 1.82 | 1.0016, 1.13 |
+| 4 bands, order 16, stereo | 0.9996, 1.09 | 0.9994, 1.09 | 0.9986, 1.09 | 0.9954, 1.09 | 1.0001, 1.18 | 1.0027, 1.05 |
 
-At rest the moving form costs at most 0.19 % over the static one (two mono bands on Hexagon), and a
+At rest the moving form costs at most 0.27 % over the static one (four bands of order 16 on the host), and a
 ramping buffer at most 1.82 times one at rest in mono and 1.45 in stereo (two bands on Hexagon). On the
 M33 a frame of four stereo bands costs 4,188.1 instructions in the static form, 4,189.0 at rest and
 4,621.5 ramping, at rest 16.5 times `float`'s there and 0.34 of `float`'s on the soft-float M4.
@@ -2672,7 +2716,12 @@ one and 8,688 for the designer, the C library's part in it. The link-stage gate 
 `crossover_fixed` holds the same two in Q4.27, with the same four calls: on the M33 a design of 48 bytes
 and a state of 256, 452 bytes of stack for the static call and 676 for the ramping one, static and
 painted, 1,168 static and 1,024 painted for the designer, and 2,192, 4,788 and 9,766 bytes of code
-(`link_gate.CrossoverFixedImageHasNoSoftwareDouble`).
+(`link_gate.CrossoverFixedImageHasNoSoftwareDouble`). Neither probe holds an order whose Butterworth has
+a real pole. An image of two moving crossovers of orders 3 and 6, their designs made on the target in
+`float`, links no software `double` either (`link_gate.CrossoverWithARealPoleHasNoSoftwareDouble`), and
+an image of the same two at orders 4 and 8, and both probes, hold no symbol of the designer those
+orders have (`link_gate.CrossoversOfPairsLinkNoPoleDesigner`), which the same pattern finds in the first
+(`link_gate.ACrossoverWithARealPoleLinksItsDesigner`).
 
 ### The filter bank
 

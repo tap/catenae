@@ -25,6 +25,7 @@
 #include "catenae/crossover.h"
 #include "catenae/crossover_design.h"
 #include "catenae/stage.h"
+#include "crossover_measures.h"
 #include "crossover_support.h"
 
 namespace {
@@ -46,12 +47,14 @@ namespace {
     using crossover_support::loudest_move;
     using crossover_support::noise;
     using crossover_support::noise_of;
+    using crossover_support::past_the_deviation;
     using crossover_support::pi;
     using crossover_support::rate;
     using crossover_support::rig;
     using crossover_support::sized;
     using crossover_support::spec_of;
     using crossover_support::sum_of;
+    using crossover_support::tail_over_decay;
 
     unsigned long count(std::size_t n) {
         return static_cast<unsigned long>(n);
@@ -105,21 +108,26 @@ namespace {
         held(std::integral_constant<std::size_t, 8>{}, 3475.0, 3046.0, 3754.0);
     }
 
-    /// The most the delay of the sum of a design of `hertz` departs from its nominal between two octaves
-    /// either side of each corner, 64 points to the octave, and at Nyquist, over its reported deviation.
-    template <std::size_t Bands, std::size_t Order>
-    double past_the_deviation(const std::vector<double>& hertz) {
-        const auto        design = at_hertz<float, Bands, Order>(hertz);
-        const closed_form exact(design);
-        const long double at_dc = exact.delay_at(0.0L);
-        long double       most  = std::fabs(exact.delay_at(1.0e7L) - at_dc);
-        for (const long double g : exact.g()) {
-            for (int j = -128; j <= 128; ++j) {
-                most = std::max(most,
-                                std::fabs(exact.delay_at(g * std::exp2(static_cast<long double>(j) / 64.0L)) - at_dc));
-            }
-        }
-        return static_cast<double>(most) / static_cast<double>(design.latency().deviation);
+    // Two bands at the orders with a section of Q 1/2, whose two poles are one: about a quarter of the rate
+    // the practical tail is longer than at 0.24 of it and at 0.26.
+    // @relation(CAT-CROSSOVER-DESIGN-023, scope=function)
+    TEST(CrossoverDesignLimits, AtFourOrdersADesignOfTwoBandsBetweenTwoReportsMore) {
+        const auto held = [](auto order, double ends, double between) {
+            constexpr std::size_t Order = order.value;
+            const auto            tail  = [](double hertz) -> double {
+                return static_cast<double>(at_hertz<float, 2, Order>({hertz}).practical_tail_frames());
+            };
+            std::printf(
+                "[ crossover ] limit, a design between, 2 bands of order %lu: practical tails of %.0f, %.0f and "
+                "%.0f frames at 0.24, 0.2499 and 0.26 of the rate\n",
+                count(Order), tail(11520.0), tail(11995.2), tail(12480.0));
+            EXPECT_NEAR(tail(11520.0), ends, 1.0);
+            EXPECT_NEAR(tail(12480.0), ends, 1.0);
+            EXPECT_NEAR(tail(11995.2), between, 2.0);
+        };
+        held(std::integral_constant<std::size_t, 6>{}, 56.0, 64.0);
+        held(std::integral_constant<std::size_t, 10>{}, 111.0, 124.0);
+        held(std::integral_constant<std::size_t, 14>{}, 178.0, 196.0);
     }
 
     /// The four layouts at 3 and 4 bands and 25 drawn from 20 Hz to 22 kHz at each of 2, 3, 4 and 8: 108.
@@ -156,6 +164,12 @@ namespace {
     TEST(CrossoverDesignLimits, TheDelayDepartsMoreBetweenTheDeviationsPoints) {
         const double four  = most_past_the_deviation<4>();
         const double eight = most_past_the_deviation<8>();
+        // Two corners more than four octaves apart: between them no point is stated, and the delay is least.
+        std::printf("[ crossover ] limit, the deviation's points: 480 and 23,520 Hz, %.4f times it at order 4, %.4f "
+                    "at 8\n",
+                    past_the_deviation<3, 4>({480.0, 23520.0}), past_the_deviation<3, 8>({480.0, 23520.0}));
+        EXPECT_NEAR((past_the_deviation<3, 4>({480.0, 23520.0})), 1.0689, 0.0002);
+        EXPECT_NEAR((past_the_deviation<3, 8>({480.0, 23520.0})), 1.0666, 0.0002);
         std::printf("[ crossover ] limit, the deviation's points: %.4f times it between them at order 4, %.4f at 8\n",
                     four, eight);
         EXPECT_LT(four, 1.0083);
@@ -180,37 +194,6 @@ namespace {
         held(at_hertz<float, 2, 4>({23520.0}), 0.044, 54.118, 0.006);
         held(at_hertz<float, 2, 8>({23520.0}), 0.082, 123.304, 0.012);
         EXPECT_NEAR(static_cast<double>(closed_form(at_hertz<float, 2, 4>({20000.0})).delay_at(1.0e7L)), 5.278, 0.0006);
-    }
-
-    /// A crossover's practical tail over the frames its impulse's response takes to fall 120 dB below its
-    /// peak, in every band.
-    template <std::size_t Bands, std::size_t Order>
-    double tail_over_decay(layout which, double stated, double measured) {
-        const auto                                              design = filter_of<float, Bands, Order>(which);
-        const std::size_t                                       tail   = design.practical_tail_frames();
-        rig<crossover<float, 1, Bands, Order, redesign::steps>> mine(design);
-        std::vector<float>                                      peaks(tail + 64);
-        std::array<float, Bands>                                out{};
-        float                                                   peak = 0.0F;
-        for (std::size_t n = 0; n < peaks.size(); ++n) {
-            const float x = n == 0 ? 1.0F : 0.0F;
-            mine.run(&x, 1, out.data());
-            for (const float v : out) {
-                peaks[n] = std::max(peaks[n], std::fabs(v));
-            }
-            peak = std::max(peak, peaks[n]);
-        }
-        std::size_t last = 0;
-        for (std::size_t n = 0; n < peaks.size(); ++n) {
-            last = static_cast<double>(peaks[n]) > 1.0e-6 * static_cast<double>(peak) ? n + 1 : last;
-        }
-        const double ratio = static_cast<double>(tail) / static_cast<double>(last);
-        std::printf(
-            "[ crossover ] limit, the practical tail: %lu bands, order %lu, '%s': %lu frames for %lu, %.2f times\n",
-            count(Bands), count(Order), name_of(which), count(tail), count(last), ratio);
-        EXPECT_NEAR(static_cast<double>(tail), stated, 1.0 + 1.0e-4 * stated);
-        EXPECT_NEAR(static_cast<double>(last), measured, 1.0 + 1.0e-3 * measured);
-        return ratio;
     }
 
     // @relation(CAT-CROSSOVER-DESIGN-025, scope=function)
@@ -697,6 +680,7 @@ namespace {
         EXPECT_NEAR((held_at<2, 4>(5.0, 1.0)), 0.0012, 0.0001);
         EXPECT_NEAR((held_at<2, 8>(5.0, 1.0)), 0.0041, 0.0001);
 #if !defined(CATENAE_TEST_EMULATED) // ten bands and thirteen are more code than a board has room for
+        EXPECT_NEAR((held_at<2, 16>(5.0, 1.0)), 0.0044, 0.0001);
         EXPECT_NEAR((held_at<10, 4>(5.0, 1.0 / 3.0)), 0.0104, 0.0001);
         EXPECT_NEAR((held_at<13, 4>(5.0, 1.0 / 3.0)), 0.0115, 0.0001);
         EXPECT_LT((held_at<10, 4>(31.5, 1.0)), 0.0001);

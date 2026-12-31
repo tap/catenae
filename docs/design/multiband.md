@@ -431,11 +431,21 @@ sign; the sketch takes the one that is not inverted (MB45).
 
 (`seam/README.md`, section 4; pinned at every order by `the_lists_have_the_counts_the_orders_ask`.)
 
-LR4 and LR8 land first (MB4). Orders 2, 6, 10 and 14 have two first-order
+LR4 and LR8 landed first (MB4), and every other order with the sixth pull request. Orders 2, 6, 10 and 14 have two first-order
 sections at one corner a side, which one second-order section of Q 1/2 stands for (MB44), though their
 all-pass keeps its one-pole: at LR2 211.1 instructions a frame against 257.3 with g++, and 0.000101 dB
 of flatness against 1.16e-05 (`crossover/out/paired-poles.txt`). The sketch builds and tests every
-order. Until one lands it does not compile, with a message that names those that do.
+order. In Q4.27 one with no kernel does not compile, with a message that names those that do.
+
+The most bands a design of 512 bytes holds, where the pointer is of 64 bits (CAT-CROSSOVER-060): 16 at every order
+in Q4.27 but 14 at order 16, and
+
+| Order | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `float`, static | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 13 | 16 | 11 | 16 | 9 | 13 | 8 | 14 |
+| `float`, ramping | 16 | 16 | 16 | 16 | 16 | 16 | 15 | 16 | 12 | 15 | 10 | 16 | 9 | 12 | 8 | 14 |
+| `double`, static | 16 | 16 | 16 | 16 | 11 | 11 | 8 | 13 | 7 | 8 | 6 | 9 | 5 | 7 | 4 | 7 |
+| `double`, ramping | 16 | 15 | 15 | 16 | 10 | 10 | 8 | 12 | 6 | 8 | 5 | 9 | 5 | 6 | 4 | 7 |
 
 ### 5.3 The tree
 
@@ -660,8 +670,8 @@ the range reports, and that is not always the lowest corner's: from 10 to 20 kHz
 the lowest's at LR4 and 5.76 at LR8, the practical tail 2.07 and 1.96, and the deviation 5.48 and 3.41
 (`still.txt`, F, for all of this). With two bands of LR4 or LR8 it is the larger of what the range's two
 ends report: no corner between any two of 4,001 from 20 Hz to 23,520 reports more. With more bands it is
-not, nor with two at orders 2 and 6, whose practical tail stands up to 1.006 and 1.146 times the larger
-end's between them. Four bands of LR4 moved from 252, 8,147 and 13,224 Hz to 291, 11,860 and 20,000 report
+not, nor with two at orders 2, 6, 10 and 14, whose practical tail stands up to 1.013, 1.164, 1.118 and 1.107
+times the larger end's between them in `float` (CAT-CROSSOVER-DESIGN-022 and 023). Four bands of LR4 moved from 252, 8,147 and 13,224 Hz to 291, 11,860 and 20,000 report
 practical tails of 1,369 and 1,131 frames at the ends and 1,549 on the way. Over ranges drawn at three,
 four, six and ten bands, 4,420 to 5,910 at a shape, a design between reported up to 1.22 times the larger
 end's practical tail, 1.04 times its exact one and 1.02 times its deviation, and up to 1.18 times the
@@ -1360,11 +1370,11 @@ writes the test.
 | One count of frames serves every crossover | A design that moves one crossover starts the others' ramps again: an upper one sent at frame 0 over 4,800 frames, the lower sent at 2,400, lands at 7,200. Under a design every 64 frames, a knob from 200 to 4,000 Hz in a second, the crossover runs behind by up to 0.037 octaves with 480 frames and 0.373 with 4,800. (`motion.txt`, D and E) | Owed, 2 |
 | A tone near a moving crossover moves in level | An octave at 1 kHz over 480 frames: from +0.43 to -0.22 dB at LR4 and from +1.53 to -0.73 dB at LR8, over 49 tones (`model/out/q6_motion.txt`) | Owed, 2 |
 | At an odd order past two bands the sum leaves the range of the bands' gains | Each band at 0 or 12 dB, order 1's sum runs from -2.24 to +12.82 dB at three bands and -7.87 to +13.21 at four, order 3's from -1.26 to +12.43 and -3.35 to +12.67, order 7's from -0.15 to +12.04 and -0.20 to +12.05. Two bands, and every even order, stay within 0 and 12. (`still.txt`, A, and the test's own, which scans finer) | `CrossoverLimits.AtAnOddOrderPastTwoBandsTheSumLeavesTheGainsRange` |
-| At an odd order the bands are not in phase | At 4 bands an octave apart neighbours stand 53.2, 14.3, 3.62 and 0.91 degrees off a quarter turn at orders 1, 3, 5 and 7; a third of an octave apart 76.9, 53.1, 35.0 and 22.5 | `CrossoverResponse.TheBandsArePhasedAsTheirOrderIs` |
-| Order 1's sum is its input in value and not in bits, and its latency of 0 is no band's own delay | 833 of 49,152 frames differ, by at most 2.980e-08 (`seam/out/tests-host-g++-boundary.txt`); the lowest band is 202.0045 frames late at 4 bands from 40 Hz | `CrossoverResponse.AtOrderOneTheSumIsTheInput`, `CrossoverNumbers.TheLatencyIsTheSumsDelay` |
-| The latency's deviation is over stated points | Between them the delay departs by up to 1.0715 times it, at order 13, over 108 layouts an order: the largest tried, not a bound. And with a high corner it is of the delay at Nyquist: LR4 at 20 kHz states 0.379 frames and 6.182 of deviation, 5.278 being the delay at Nyquist, and at the highest corner 0.044 and 54.118 (`still.txt`, B) | `CrossoverResponse.TheLatencyIsTheSumsDelayAtEveryOrder` |
+| At an odd order the bands are not in phase | At 4 bands an octave apart neighbours stand 53.24, 14.35, 3.62 and 0.91 degrees off a quarter turn at orders 1, 3, 5 and 7; a third of an octave apart 76.9, 53.1, 35.0 and 22.5 | `CrossoverResponse.TheBandsArePhasedAsTheirOrderIs` |
+| Order 1's sum is its input in value and not in bits, and its latency of 0 is no band's own delay | At rest, and in a ramp of 64 frames or more, within 2.4e-07 in `float` and 4.5e-16 in `double` for an input within 0.5. A jump or a shorter ramp down from the top leaves bands many times the input, rounded as numbers of that size: 6.82e-06 and 1.75e-14 at 16 bands (CAT-CROSSOVER-059). The lowest band is 202.0045 frames late at 4 bands from 40 Hz | `CrossoverResponse.AtOrderOneTheSumIsTheInput`, `CrossoverNumbers.TheLatencyIsTheSumsDelay` |
+| The latency's deviation is over stated points | Between them the delay departs by up to 1.088 times it, at order 11 with three corners by 11 Hz (CAT-CROSSOVER-DESIGN-024): the largest tried, not a bound. At orders 3, 7, 11 and 15 the deviation can stand above the delay at DC, 1.088 to 1.783 times it at four bands from 40 Hz to 12 kHz (019). And with a high corner it is of the delay at Nyquist: LR4 at 20 kHz states 0.379 frames and 6.182 of deviation, 5.278 being the delay at Nyquist, and at the highest corner 0.044 and 54.118 (`still.txt`, B) | `CrossoverResponse.TheLatencyIsTheSumsDelayAtEveryOrder` |
 | A ramp's frames are the static form of their words only with contraction off | With fused arithmetic (`-ffp-contract=fast -march=haswell`) a frame inside a ramp differs in 119 of 198 shapes under clang and in 3 under g++, where a ramp's last frame does in 1 (`rest-loop.txt`) | No test: the battery is built with contraction off. The program is `crossover/rest_probe.cpp`, and the library says it in a sentence of the card. |
-| The practical tail is a bound | 1.23 to 8.11 times what an impulse takes to fall 120 dB, over 21 shapes | `CrossoverResponse.ThePracticalTailCoversTheDecay` |
+| The practical tail is a bound | 1.06 to 16.72 times what an impulse takes to fall 120 dB, over every order (CAT-CROSSOVER-DESIGN-025) | `CrossoverResponse.ThePracticalTailCoversTheDecay` |
 | A low corner in `float` | Two bands crossing at 5 Hz leave the sum of a constant 0.0012, 0.0041 and 0.0044 dB off at LR4, LR8 and LR16, and ten to thirteen of LR4 a third of an octave apart from there up to 0.0115 (`still.txt`, C) | `CrossoverNumbers.ALowCornerInFloatHoldsAConstantLess` |
 | A constant stalls short in `float` | At 20 Hz an LR4 rests 83.5 dB under a constant short of it, at 100 Hz 101.7 dB (`model/out/q7_limits.txt`, `kernel_check.txt`) | Owed, 2 |
 | A quiet low tone on a constant is lost in `float` | On a constant of 0.5 a tone of 20 Hz through four LR4 bands, the lowest crossing at 100 Hz, is 0.137 dB low at -80 dBFS and 10.683 at -100; at -60 dBFS, or with no constant, within 0.005 dB. Ten octave bands, the lowest crossing at 45 Hz, lose 0.253 at -80 and 44.7 at -100 at LR4, 0.242 and 78.4 at LR8 (`motion.txt`, F). At -100 two bands crossing at 1 kHz lose 0.29, and four of LR4 crossing at 100, 200 and 400 Hz 52.36 (`still.txt`, C) | Owed, 2 |
@@ -1558,12 +1568,15 @@ The headroom, first, of a design at rest (`rest-lr4.txt`, `rest-lr8.txt`):
 
 | | LR4 | LR8 |
 |---|---|---|
-| A band's port, 2 to 16 bands | 9.4 | 14.1 |
-| A state, 2 to 16 bands | 65.9 | 146.3 |
-| What one section hands the next | 9.5 | 14.1 |
+| A band's port, 2 to 16 bands | 9.96 | 14.73 |
+| A state, 2 to 16 bands | 69.0 | 146.3 |
+| What one section hands the next | 9.95 | 14.73 |
 | The bands' sum, 4 bands | 7.5 | 9.7 |
-| The bands' sum, 10 bands | 12.2 | 16.6 |
-| The bands' sum, 16 bands | 15.4 | 21.6 |
+| The bands' sum, 10 bands | 12.2 | 16.92 |
+| The bands' sum, 16 bands | 15.45 | 21.84 |
+
+All but the sums at 4 bands and LR4's at 10 are a later and longer search's (`room-lr4.txt`, `room-lr8.txt`;
+CAT-CROSSOVER-055).
 
 `svf`'s fixed kernel saturates its states at 180 of the format's full scales in q31 and Q4.27 and at 45 in q15, and
 what one section hands the next at 64 and 16. In Q4.27 a signal within 1.0 has sixteen times those, 2,880 and
@@ -1588,14 +1601,15 @@ port, which ends at 16.0, is passed sooner: from two bands at either order for a
 for 1,335 frames in a move played at LR4 and 2,410 at LR8, where every joint and state is whole
 (`crossover_fixed_limits.AStepFromTheTopPassesTheKernelsLimits`). The page says to ramp over 480 frames, which holds
 nothing in the kernel; a port it can still pass with more bands, 19.8 at seven of LR8 (the same tests). The Limit gives one step's figures, says that steps closer than 128 frames add up, and
-names no count of bands as safe. From 20 kHz at 48 kHz or lower one step was not met passing for a signal
+names no count of bands as safe. A longer search has 12 bands of LR4 pass the port over 480 frames too, 16.26, where 11
+were not met passing (CAT-CROSSOVER-051). From 20 kHz at 48 kHz or lower one step was not met passing for a signal
 within 1.0 (`caps-lr4.txt`, `caps-lr8.txt`).
 
 By format:
 
 - **Q4.27** has 16 full scales at a port for a signal within 1.0, which hold at rest every band measured. This is
-  what catedyn asks (MB24). The sum of LR8 can pass them on the worst input from 10 bands, 16.6 there, and
-  LR8's at 9 bands, 15.75, and LR4's at 16, 15.4, are too near to promise. Such a shape is made, with a Limit (MC39,
+  what catedyn asks (MB24). The sum of LR8 can pass them on the worst input from 10 bands, 16.92 there, and
+  LR8's at 9 bands, 15.91, and LR4's at 16, 15.45, are too near to promise. Such a shape is made, with a Limit (MC39,
   in catedyn's design).
 - **q15 and q31** have one full scale at a port, and a band passes it in every layout run, up to 14 times. So they
   are not built (MB83): a crossover, its spec, its design and a band sum in either do not compile, and the message
@@ -1628,8 +1642,20 @@ of the last bit; the bands sum flat within 0.0007 dB, where `float`'s do within 
 0.5 passes within 0.02 dB, where `float` loses 7 dB or all of it; and silence reaches 0. It is dear: four stereo bands of LR4 at rest
 take 4,177 instructions a frame on the M4F, 16.8 times `float`'s. An M4 with no FPU takes a third of `float`'s.
 
-Orders 12 and 16 need no one-pole either, and come in Q4.27 with the sixth in every shape, a Limit giving the
-input's peak each holds at rest (MB85); 2, 6, 10 and 14, whose all-pass has a one-pole, and the odd orders need the
+Orders 12 and 16 need no one-pole either, and came in Q4.27 with the sixth in every shape that 512 bytes hold, 14 bands
+at the most at order 16, a Limit giving the input's peak each holds at rest (MB85, CAT-CROSSOVER-064). The largest
+met for an input of peak 1.0 (`room.cpp`, `room-lr12.txt`, `room-lr16.txt`, and a second search's in
+`tests/support/crossover_fixed_peaks.h`, which the battery plays):
+
+| | LR12 | LR16 |
+|---|---|---|
+| A band passes 16.0 at rest | from 12 bands, 16.13 | from 9, 16.07 |
+| The sum passes it | from 7, 16.70 | from 6, 17.36 |
+| The most, a band and the sum | 18.57 and 26.65, at 16 bands | 20.49 and 28.36, at 14 |
+| Over 480 frames from the top a band passes it | at 5 bands, 18.7 | at 4, 20.7 |
+| One step from the top passes the kernel's limits | from 5 bands | from 4 |
+
+2, 6, 10 and 14, whose all-pass has a one-pole, and the odd orders need the
 one-pole in fixed point, which has no kernel, and stay in `float` and `double` until a pull request that has a model of
 it. The bank and the meter are the last pull request, after theirs (MB67).
 
@@ -1641,7 +1667,7 @@ it. The bank and the meter are the last pull request, after theirs (MB67).
 |---|---|---|---|
 | `bands.h`, `redesign.h` | `requirements/bands.sdoc`, `redesign.sdoc` | CAT-BANDS, CAT-REDESIGN | `catenae_tests_crossover` |
 | `splits_into_bands.h` | `splits_into_bands.sdoc` | CAT-SPLITS-INTO-BANDS | `catenae_tests_crossover`, and the holder's use of it in `catenae_tests_each_band` |
-| `crossover_design.h`, `crossover.h` | `crossover_design.sdoc`, `crossover.sdoc` | CAT-CROSSOVER-DESIGN, CAT-CROSSOVER | `catenae_tests_crossover` |
+| `crossover_design.h`, `crossover.h` | `crossover_design.sdoc`, `crossover.sdoc` | CAT-CROSSOVER-DESIGN, CAT-CROSSOVER | `catenae_tests_crossover`; `catenae_tests_crossover_orders` for the orders beside 4 and 8, and `catenae_tests_crossover_fixed` for Q4.27 |
 | `band_sum.h` | `band_sum.sdoc` | CAT-BAND-SUM | `catenae_tests_crossover` |
 | `each_band.h`, `multiband.h` | `each_band.sdoc`, `multiband.sdoc` | CAT-EACH-BAND, CAT-MULTIBAND | `catenae_tests_each_band` |
 | `filter_bank_design.h`, `filter_bank.h`, `band_meter.h` | `filter_bank_design.sdoc`, `filter_bank.sdoc`, `band_meter.sdoc` | CAT-FILTER-BANK-DESIGN, CAT-FILTER-BANK, CAT-BAND-METER | `catenae_tests_filter_bank` |
@@ -1666,10 +1692,10 @@ Rows, each at the ratchet's 1,000 buffers of 64 frames, and in a chain, where th
 
 | Program | Rows |
 |---|---|
-| `bench/icount/crossover_main.cpp` | The static form, and the moving one at rest and ramping: 2, 4 and 5 bands LR4 and 3 LR8, stereo `float`; the first two mono besides; the moving one ramping alone, 3 bands LR4 and 2 LR8; the band sum behind one |
+| `bench/icount/crossover_main.cpp` | The static form, and the moving one at rest and ramping: 2, 4 and 5 bands LR4 and 3 LR8, stereo `float`; the first two mono besides; the moving one ramping alone, 3 bands LR4 and 2 LR8; the band sum behind one. With the sixth pull request, at 4 bands, orders 2, 3 and 16 and order 16 in Q4.27, each static, at rest and ramping, and order 8 static |
 | `bench/icount/multiband_main.cpp` | `each_band` of 4 and 8 gains; a multiband of 3 and 5 bands of gains |
 | `bench/icount/filter_bank_main.cpp` | 10 octave and 31 third-octave bands, one and three sections; the moving form at rest and ramping, 10 bands of one section and 31 of three, mono; the meter over them |
-| `bench/icount/design_main.cpp` | `callmax_design_crossover`, `callmax_design_filter_bank` |
+| `bench/icount/design_main.cpp` | `callmax_design_crossover`, `callmax_design_filter_bank`; and `callmax_design_crossover_pole` and `_lr16` |
 
 Five bands LR4 and three LR8 are there because a ramp costs most in them on the host, 2.23 and 2.24 times
 its rest, and three LR4 because it does on the M55, 2.44 (section 5.7). Hexagon's first figures are the
@@ -1704,7 +1730,7 @@ the meter is read by an `R` row.
 |---|---|---|
 | Example | `examples/three_bands.h` and `.cpp`: a multiband of three gains with a dry gain inside each band, its crossovers moved by a host between calls | `examples/third_octaves.h` and `.cpp`: the 31-band analyzer in a `tap`, F and S |
 | C ABI section | `capi/three_bands.cpp` | `capi/third_octaves.cpp` |
-| Notebook | `notebooks/three_bands.ipynb`: the bands and their flat sum, orders side by side, the click against the ramp, the dry path's null and the way that works | `notebooks/third_octaves.ipynb`: the bands on the standard centres, noise and tones read, the ballistics |
+| Notebook | `notebooks/three_bands.ipynb`: the bands and their flat sum, orders 2, 3, 4, 8 and 16 side by side, an odd order past two bands, the click against the ramp, the dry path's null and the way that works | `notebooks/third_octaves.ipynb`: the bands on the standard centres, noise and tones read, the ballistics |
 | Guide page | Splitting into bands, after A filter an LFO sweeps | A real-time analyzer, after the meters' page |
 
 The pages are written by D53's rule, each in the change that brings its code. The first stands before A
@@ -1804,7 +1830,7 @@ The first run, the crossover and the holder:
 5. **Fixed point**, after its model and the maintainer's reading of it: Q4.27 at LR4 and LR8, the static
    form and then the ramp; from here q15's and q31's message says to convert to Q4.27, and they are not
    built (MB83).
-6. **The remaining orders**, with the one-pole section: orders 1 to 16 in `float` and `double`, their
+6. **The remaining orders** (written), with the one-pole section: orders 1 to 16 in `float` and `double`, their
    Limits, and the page's paragraph on them, and orders 12 and 16 in Q4.27, which need no one-pole, in every
    shape (MB85). catedyn's even orders but 4 and 8 come from here. It means its Q4.27 for
    every even order it offers (MC3, MC14), so 2, 6, 10 and 14 there wait for the one-pole in fixed point, a
@@ -1834,6 +1860,7 @@ equaliser's.
   on any leg, all of which build with contraction off, in `float`, `double` and Q4.27 (MB81). The two forms
   are then two filters, and the static one is no oracle.
 - A moving form at rest costing more than 3 % over the static form at 64 frames in a chain on any key.
+  At orders 1 to 16 the library's most is 2.28 %, order 1 at four mono bands on the M55, on the five keys counted here.
   As counted, the sketch's most is 2.33 % for the crossover, in a multiband on
   the M33, and 2.43 % for the bank, on the M55. In Q4.27 the model counts the stage called bare, at most 0.3 %
   over on every Cortex-M key and on the host 7.7 % in mono and 5.7 % in stereo at two bands, or 0.2 % where GCC
@@ -1843,7 +1870,8 @@ equaliser's.
 - A crossover's ramp above 2.44 times its rest in stereo or 2.25 in mono, in a chain, at a shape that has a
   row, on Hexagon or on a compiler not counted here, by the same count: a call of 64 frames with the ramp's last
   at rest, the harness counted. The loop was left on the figures of section 5.7 (MB43),
-  so the count goes to him before the pull request lands.
+  so the count goes to him before the pull request lands. Order 10, which has no row, passes the first: four stereo
+  bands ramp at 2.76 times their rest on the host, and at 1.03 with GCC's vectorisers off.
 - A `float` image of a designer that links software `double` on a Cortex-M leg.
 - catedyn's design finding that the holder must carry a control from the start, which would reopen
   MB15 and CAT-CONTROL-008: it goes to him, and the third pull request waits.

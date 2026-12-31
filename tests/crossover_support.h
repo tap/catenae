@@ -1,7 +1,8 @@
 /// @file crossover_support.h
 /// @brief What the crossover's batteries share: shapes and layouts of corners, makers of both
 /// forms, a stage held with its state, comparisons bit for bit, the response a crossover has in
-/// exact arithmetic, a tone's gain by least squares, and the loudest input a crossover is given.
+/// exact arithmetic, the tree worked by hand, a ramp worked frame by frame, a pin's run, a tone's gain
+/// by least squares, and the loudest input a crossover is given.
 //
 // Copyright 2026 Timothy Place
 //
@@ -466,21 +467,379 @@ namespace crossover_support {
         return sums;
     }
 
+    // --- The tree, worked by hand ----------------------------------------------------------------
+
+    /// The tree worked by hand, section by section, from the card and the literature: any count of bands
+    /// at any order, its shape found as it runs. Its memory is taken in the order it is first met, which is
+    /// the order a state's is promised in.
+    template <typename S>
+    class tree_by_hand {
+      public:
+        tree_by_hand(const std::vector<S>& g, std::size_t order)
+        : m_g(g)
+        , m_inverted(order % 4 == 2) {
+            const std::size_t n = order % 2 != 0 ? order : order / 2; // the Butterworth's order
+            std::vector<S>    pairs;                                  // its pairs' k, the sharpest last
+            for (std::size_t i = 0; i < n / 2; ++i) {
+                pairs.push_back(catenae::detail::butterworth_k<S>(n, i));
+            }
+            if (n % 2 != 0) {
+                m_side.push_back(order % 2 != 0 ? S(0) : S(2)); // the real pole, or two of them as a pair of Q 1/2
+            }
+            for (std::size_t run = 0; run < (order % 2 != 0 ? std::size_t{1} : std::size_t{2}); ++run) {
+                m_side.insert(m_side.end(), pairs.begin(), pairs.end());
+            }
+            if (m_inverted) {
+                m_allpass.push_back(S(0));
+            }
+            for (std::size_t i = 0; i < pairs.size(); ++i) {
+                // At an odd order 1 + s^N is 0 at every other pole, which is no part of the all-pass: at a
+                // pole s^N is -1 or 1.
+                const double angle =
+                    0.5 * pi + pi * static_cast<double>(2 * (pairs.size() - 1 - i) + 1) / static_cast<double>(2 * n);
+                if (order % 2 == 0 || std::cos(static_cast<double>(n) * angle) > 0.0) {
+                    m_allpass.push_back(pairs[i]);
+                }
+            }
+        }
+
+        /// One frame of one channel: its bands, the lowest first.
+        std::vector<S> frame(S x) {
+            m_at       = 0;
+            m_sections = 0;
+            std::vector<S> out(m_g.size() + 1);
+            range(0, m_g.size(), x, out);
+            return out;
+        }
+
+        /// One value a first-order section and two a second-order one, in the order the tree meets them.
+        const std::vector<S>& memory() const {
+            return m_memory;
+        }
+
+        /// How many sections the last frame ran.
+        std::size_t sections() const {
+            return m_sections;
+        }
+
+      private:
+        struct nodes {
+            S low;
+            S high;
+            S all;
+        };
+
+        /// The next section of the tree, at crossover `s`: trapezoidal, its words derived from `g` here, of
+        /// second order with this `k` or, with none, of first.
+        nodes section(std::size_t s, S k, S x) {
+            const bool        first  = !(k > S(0));
+            const std::size_t values = first ? 1 : 2;
+            ++m_sections;
+            if (m_at == m_memory.size()) {
+                m_memory.resize(m_at + values, S(0));
+            }
+            S&      ic1 = m_memory[m_at];
+            S&      ic2 = m_memory[m_at + values - 1];
+            const S g   = m_g[s];
+            m_at += values;
+            if (first) {
+                const S big = g / (S(1) + g);
+                const S v   = big * (x - ic1);
+                const S low = v + ic1;
+                ic1         = low + v;
+                return {low, x - low, low - (x - low)};
+            }
+            const S a1 = S(1) / (S(1) + g * (g + k));
+            const S a2 = g * a1;
+            const S v3 = x - ic2;
+            const S v1 = a1 * ic1 + a2 * v3;
+            const S v2 = ic2 + g * v1;
+            ic1        = S(2) * v1 - ic1;
+            ic2        = S(2) * v2 - ic2;
+            return {v2, (x - k * v1) - v2, x - (S(2) * k) * v1};
+        }
+
+        /// The all-pass of crossover `s`: its sections, each once.
+        S allpass(std::size_t s, S x) {
+            for (const S k : m_allpass) {
+                x = section(s, k, x).all;
+            }
+            return x;
+        }
+
+        /// The crossovers `[lo, hi)`: the bands lo to hi of `x`.
+        void range(std::size_t lo, std::size_t hi, S x, std::vector<S>& out) {
+            if (lo == hi) {
+                out[lo] = x;
+                return;
+            }
+            const std::size_t between = hi - lo;
+            const std::size_t mid     = between % 2 == 0 ? lo + between / 2 - 1 : lo + between / 2;
+            const nodes       shared  = section(mid, m_side.front(), x);
+            S                 low     = shared.low;
+            S                 high    = shared.high;
+            for (std::size_t j = 1; j < m_side.size(); ++j) {
+                low = section(mid, m_side[j], low).low;
+            }
+            for (std::size_t j = 1; j < m_side.size(); ++j) {
+                high = section(mid, m_side[j], high).high;
+            }
+            high = m_inverted ? -high : high;
+            for (std::size_t s = mid + 1; s < hi; ++s) {
+                low = allpass(s, low);
+            }
+            for (std::size_t s = lo; s < mid; ++s) {
+                high = allpass(s, high);
+            }
+            range(lo, mid, low, out);
+            range(mid + 1, hi, high, out);
+        }
+
+        std::vector<S> m_g;
+        bool           m_inverted;
+        std::vector<S> m_side;    ///< each section's k, 0 of a first-order one
+        std::vector<S> m_allpass; ///< the same
+        std::vector<S> m_memory;
+        std::size_t    m_at       = 0;
+        std::size_t    m_sections = 0;
+    };
+
+
+    /// The static form of `Bands` bands against that tree, bit for bit: every band of every frame, and
+    /// then the memory, value by value in its order.
+    template <typename S, std::size_t Bands, std::size_t Order>
+    void is_the_tree_by_hand() {
+        const auto                                          filter = filter_of<S, Bands, Order>(layout::wide);
+        rig<crossover<S, 1, Bands, Order, redesign::steps>> mine(filter);
+        const auto                                          g = filter.g();
+        tree_by_hand<S>                                     hand(std::vector<S>(g.begin(), g.end()), Order);
+        const std::vector<S>                                in  = noise_of<S>(256, 61);
+        const std::vector<S>                                out = mine.run(in);
+        std::size_t                                         bad = 0;
+        for (std::size_t f = 0; f < in.size(); ++f) {
+            bad += differing(hand.frame(in[f]).data(), out.data() + f * Bands, Bands);
+        }
+        EXPECT_EQ(bad, 0U) << name_of<S>() << ", " << Bands << " bands, order " << Order;
+        const auto& memory = mine.st.ic[0];
+        ASSERT_EQ(hand.memory().size(), memory.size());
+        EXPECT_EQ(differing(hand.memory().data(), memory.data(), memory.size()), 0U)
+            << "the memory, " << name_of<S>() << ", " << Bands << " bands, order " << Order;
+    }
+
+    // --- A ramp, worked ---------------------------------------------------------------------------
+
+    /// A ramp worked as the requirement words it, apart from the stage: from the `g` the last frame ran
+    /// to those of `goal`, over `length` frames.
+    template <typename Filter>
+    struct worked_ramp {
+        using gs_type = decltype(std::declval<const Filter&>().g());
+        using value   = typename gs_type::value_type;
+
+        gs_type       from;
+        Filter        goal;
+        std::uint32_t length;
+
+        /// Crossover `s`'s `g` in frame `i`, from 0, before it is held at the lesser of the ramp's ends. In
+        /// Q4.27 the step has 30 more bits than a word and is rounded toward zero, and what is left to go is
+        /// rounded down.
+        value unheld(std::size_t s, std::uint32_t i) const {
+            if constexpr (std::is_integral<value>::value) {
+                constexpr std::int64_t one  = std::int64_t{1} << 30U;
+                const std::int64_t     step = (std::int64_t{goal.g()[s]} - from[s]) * one / std::int64_t{length};
+                const std::int64_t     left = step * std::int64_t{length - 1 - i};
+                const std::int64_t     down = left >= 0 ? left / one : -((one - 1 - left) / one);
+                return static_cast<value>(goal.g()[s] - down);
+            }
+            else {
+                const value step = (goal.g()[s] - from[s]) / static_cast<value>(length);
+                return goal.g()[s] - step * static_cast<value>(length - 1 - i);
+            }
+        }
+
+        /// The `g` frame `i` runs.
+        gs_type at(std::uint32_t i) const {
+            gs_type g{};
+            for (std::size_t s = 0; s < g.size(); ++s) {
+                g[s] = std::max(unheld(s, i), std::min(from[s], goal.g()[s]));
+            }
+            return g;
+        }
+
+        /// The static form's design of frame `i`: the new design's own from the last frame on.
+        Filter filter(std::uint32_t i) const {
+            return i + 1 >= length ? goal : Filter::from_table(at(i), goal.numbers());
+        }
+    };
+
+
+    /// The moving form beside the static one, a frame at a time over one input: how many bits of their
+    /// outputs and memories differ.
+    template <typename Shape>
+    struct side_by_side {
+        using format  = typename Shape::format;
+        using sample  = typename Shape::sample;
+        using filter  = typename Shape::filter;
+        using ramp    = worked_ramp<filter>;
+        using gs_type = typename ramp::gs_type;
+
+        rig<typename Shape::ramps> moving;
+        rig<typename Shape::steps> still;
+        noise                      source{59};
+
+        explicit side_by_side(const filter& at)
+        : moving(at)
+        , still(at) {}
+
+        /// One frame through each, the static form's design `now`.
+        std::size_t frame(const filter& now) {
+            std::array<sample, Shape::ch>                in{};
+            std::array<sample, Shape::ch * Shape::bands> x{};
+            std::array<sample, Shape::ch * Shape::bands> y{};
+            for (sample& v : in) {
+                v = value_of<format>(0.5 * source.next());
+            }
+            still.set(now);
+            moving.run(in.data(), 1, x.data());
+            still.run(in.data(), 1, y.data());
+            return differing(x, y) + differing(moving.st.ic, still.st.ic);
+        }
+
+        std::size_t rest(const filter& at, std::size_t frames) {
+            std::size_t wrong = 0;
+            for (std::size_t i = 0; i < frames; ++i) {
+                wrong += frame(at);
+            }
+            return wrong;
+        }
+
+        /// The first `frames` frames of a ramp, whose count the state is held to.
+        std::size_t run(const ramp& r, std::uint32_t frames) {
+            std::size_t wrong = 0;
+            for (std::uint32_t i = 0; i < frames; ++i) {
+                wrong += frame(r.filter(i));
+                EXPECT_EQ(moving.st.remaining, i + 1 < r.length ? r.length - 1 - i : 0U) << "frame " << i;
+            }
+            return wrong;
+        }
+    };
+
+    /// Three channels in one stage, at rest and through a new design, against each channel in a stage of
+    /// one.
+    template <typename S, std::size_t Bands, std::size_t Order, redesign Form>
+    void channels_are_their_own() {
+        using sample                     = storage_t<S>;
+        constexpr std::size_t     ch     = 3;
+        constexpr std::size_t     frames = 600;
+        const auto                first  = filter_of<S, Bands, Order>(layout::wide);
+        const auto                second = filter_of<S, Bands, Order>(layout::third);
+        const std::vector<sample> in     = noise_of<S>(frames * ch, 67);
+        const auto                played = [&](auto& mine, const std::vector<sample>& x) -> std::vector<sample> {
+            const std::size_t   half = x.size() / 2;
+            const auto          at   = x.begin() + static_cast<std::ptrdiff_t>(half);
+            std::vector<sample> out  = mine.run(std::vector<sample>(x.begin(), at));
+            mine.set(second, 100);
+            const std::vector<sample> rest = mine.run(std::vector<sample>(at, x.end()));
+            out.insert(out.end(), rest.begin(), rest.end());
+            return out;
+        };
+        rig<crossover<S, ch, Bands, Order, Form>> together(first);
+        const std::vector<sample>                 out = played(together, in);
+        for (std::size_t c = 0; c < ch; ++c) {
+            std::vector<sample> mine(frames);
+            for (std::size_t f = 0; f < frames; ++f) {
+                mine[f] = in[f * ch + c];
+            }
+            rig<crossover<S, 1, Bands, Order, Form>> alone(first);
+            const std::vector<sample>                want = played(alone, mine);
+            std::size_t                              bad  = 0;
+            for (std::size_t f = 0; f < frames; ++f) {
+                for (std::size_t b = 0; b < Bands; ++b) {
+                    bad += bits_of(want[f * Bands + b]) != bits_of(out[(f * Bands + b) * ch + c]) ? std::size_t{1}
+                                                                                                  : std::size_t{0};
+                }
+            }
+            EXPECT_EQ(bad, 0U) << name_of(Form) << ", channel " << c;
+        }
+    }
+
+    /// `Shape`'s design with its lowest corner at `lowest` hertz and each next one `apart` times it.
+    template <typename Shape>
+    typename Shape::filter corners(double lowest, double apart) {
+        std::vector<double> hertz(Shape::splits);
+        double              at = lowest;
+        for (double& hz : hertz) {
+            hz = at;
+            at *= apart;
+        }
+        return filter_of<typename Shape::format, Shape::bands, Shape::order>(
+            spec_of<typename Shape::format, Shape::bands>(hertz));
+    }
+
+    // --- What a pin is of ------------------------------------------------------------------------
+
+    /// The bits of a run: FNV-1a-64 over its sample words, one word a step (a pin).
+    template <typename S>
+    std::uint64_t fingerprint(const std::vector<S>& values) {
+        std::uint64_t h = 0xCBF29CE484222325ull;
+        for (const S v : values) {
+            h ^= bits_of(v);
+            h *= 0x100000001B3ull;
+        }
+        return h;
+    }
+
+    /// The pinned designs' `g`, as literals, so that no maths library is in a pin: B - 1 of a list, taken
+    /// evenly. No corner is so low that a value of the runs is subnormal.
+    template <typename S, std::size_t Bands>
+    typename crossover_design<S, Bands>::gs_type pinned_g(bool second) {
+        constexpr std::array<std::array<double, 15>, 2> lists = {
+            {{{0.03, 0.043, 0.061, 0.087, 0.12, 0.18, 0.25, 0.36, 0.51, 0.73, 1.0, 1.5, 2.1, 3.0, 4.3}},
+             {{0.05, 0.07, 0.1, 0.11, 0.2, 0.21, 0.3, 0.5, 0.52, 0.9, 1.4, 1.6, 2.9, 3.1, 6.5}}}};
+        typename crossover_design<S, Bands>::gs_type g{};
+        for (std::size_t s = 0; s < Bands - 1; ++s) {
+            const double one = lists[second ? 1 : 0][Bands == 2 ? 7 : s * 14 / (Bands - 2)];
+            if constexpr (std::is_same<S, catenae::q4_27>::value) {
+                g[s] = static_cast<std::int32_t>(one * 67108864.0 + 0.5); // Q5.26, rounded
+            }
+            else {
+                g[s] = static_cast<S>(one);
+            }
+        }
+        return g;
+    }
+
+    /// One pinned run, 1,024 frames from reset: the first design for 300 and then the second, which the
+    /// moving form ramps to over 400 and rests at for the last 324.
+    template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order, redesign Form>
+    std::uint64_t pinned() {
+        using filter                                   = crossover_design<S, Bands, Order>;
+        constexpr std::size_t                     head = 300 * Ch;
+        const std::vector<storage_t<S>>           in   = noise_of<S>(1024 * Ch, 71);
+        std::vector<storage_t<S>>                 out(in.size() * Bands);
+        rig<crossover<S, Ch, Bands, Order, Form>> mine(filter::from_table(pinned_g<S, Bands>(false), {}));
+        mine.run(in.data(), 300, out.data());
+        mine.set(filter::from_table(pinned_g<S, Bands>(true), {}), 400);
+        mine.run(in.data() + head, 724, out.data() + head * Bands);
+        return fingerprint(out);
+    }
+
     // --- The closed form -------------------------------------------------------------------------
 
     using complex_long = std::complex<long double>;
 
     /// The response the bands of a crossover have in exact arithmetic. A crossover of `g` is, at a tone
-    /// of `nu` cycles per sample, the analogue prototype at s = j tan(pi nu) / g. A split of order 2n, n
-    /// even, is the Butterworth of order n twice each side, whose high side at s is its low side at 1/s,
-    /// and the two sides sum to an all-pass; a range is split at its middle crossover, the smaller half
-    /// below it, and a side that does not pass a split passes that split's sum.
+    /// of `nu` cycles per sample, the analogue prototype at s = j tan(pi nu) / g. With B_n the
+    /// Butterworth's polynomial of order n, a split of even order 2n is 1 / B_n(s)^2 and
+    /// (-s^2)^n / B_n(s)^2, Linkwitz and Riley's, its high side inverted where n is odd; one of odd order
+    /// N is 1 / B_N(s) and s^N / B_N(s), Butterworth's. The two sides sum to an all-pass; a range is split
+    /// at its middle crossover, the smaller half below it, and a side that does not pass a split passes
+    /// that split's sum.
     class closed_form {
       public:
         closed_form(std::vector<long double> g, std::size_t order)
         : m_g(std::move(g))
         , m_order(order) {
-            EXPECT_TRUE(order == 4 || order == 8) << order;
+            EXPECT_TRUE(order >= 1 && order <= 16) << order;
         }
 
         /// The one of a design's `g` words, at any corners the format rounded them to.
@@ -513,44 +872,77 @@ namespace crossover_support {
             return out;
         }
 
-        /// The sum's group delay in frames where tan(pi nu) is `t`, 0 at DC and 1e7 as good as Nyquist: a
-        /// split's all-pass is B(-s) / B(s), whose delay is twice the Butterworth's.
+        /// The sum's group delay in frames where tan(pi nu) is `t`, 0 at DC and 1e7 as good as Nyquist. An
+        /// even order's all-pass is B(-s) / B(s), whose delay is twice the Butterworth's. An odd one's is
+        /// (1 + s^N) / B(s), whose delay is the Butterworth's less what the numerator's phase, the arc
+        /// tangent of x^N with the sign of j^N / j, turns by.
         long double delay_at(long double t) const {
             long double frames = 0.0L;
             for (const long double g : m_g) {
-                const long double x = t / g;
+                const long double x     = t / g;
+                const long double scale = (1.0L + t * t) / g; // of a phase's derivative in x, twice over
                 for (std::size_t i = 0; i < pairs(); ++i) {
                     const long double k = damping(i);
                     const long double d = (1.0L - x * x) * (1.0L - x * x) + k * k * x * x;
-                    frames += (1.0L + t * t) / g * k * (1.0L + x * x) / d;
+                    frames += scale * k * (1.0L + x * x) / d * (is_odd() ? 0.5L : 1.0L);
+                }
+                if (has_pole()) {
+                    frames += scale / (1.0L + x * x) * (is_odd() ? 0.5L : 1.0L);
+                }
+                if (is_odd()) {
+                    // x^(N - 1) / (1 + x^2N), over its largest power where that would pass the type's range.
+                    const auto        n = static_cast<long double>(m_order);
+                    const long double y = x > 1.0L ? 1.0L / x : x;
+                    const long double turn =
+                        std::pow(y, x > 1.0L ? n + 1.0L : n - 1.0L) / (1.0L + std::pow(y, 2.0L * n));
+                    frames -= scale * 0.5L * n * turn * (m_order % 4 == 1 ? 1.0L : -1.0L);
                 }
             }
             return frames;
         }
 
       private:
+        bool is_odd() const {
+            return m_order % 2 != 0;
+        }
+
+        /// The order of the Butterworth a side runs, once or twice.
+        std::size_t prototype() const {
+            return is_odd() ? m_order : m_order / 2;
+        }
+
         std::size_t pairs() const {
-            return m_order / 4;
+            return prototype() / 2;
+        }
+
+        bool has_pole() const {
+            return prototype() % 2 != 0;
         }
 
         /// The Butterworth's s^2 + k s + 1, its `k` of pair `i`.
         long double damping(std::size_t i) const {
-            return 2.0L * std::sin(pi_long * static_cast<long double>(2 * i + 1) / static_cast<long double>(m_order));
+            return 2.0L
+                   * std::sin(pi_long * static_cast<long double>(2 * i + 1)
+                              / static_cast<long double>(2 * prototype()));
         }
 
         /// The low side's response at s = j x.
         complex_long low(long double x) const {
-            complex_long out(1.0L);
+            complex_long once(1.0L);
             for (std::size_t i = 0; i < pairs(); ++i) {
-                const complex_long section = complex_long(1.0L) / complex_long(1.0L - x * x, damping(i) * x);
-                out *= section * section;
+                once /= complex_long(1.0L - x * x, damping(i) * x);
             }
-            return out;
+            if (has_pole()) {
+                once /= complex_long(1.0L, x);
+            }
+            return is_odd() ? once : once * once;
         }
 
-        /// The high side's: s^2n over the same is the low side's at 1 / s = j (-1 / x), and 0 at DC.
+        /// The high side's: B is the same read from either end, so s^n / B(s) is 1 / B(1 / s), the low side's
+        /// at 1 / s = j (-1 / x), and 0 at DC; inverted at 2, 6, 10 and 14.
         complex_long high(long double x) const {
-            return x > 0.0L ? low(-1.0L / x) : complex_long(0.0L);
+            const complex_long side = x > 0.0L ? low(-1.0L / x) : complex_long(0.0L);
+            return m_order % 4 == 2 ? -side : side;
         }
 
         void walk(std::size_t lo, std::size_t hi, complex_long x, long double t, std::vector<complex_long>& out) const {
@@ -635,6 +1027,44 @@ namespace crossover_support {
             gains[j] = fitted(j) / fitted(Bands + 1);
         }
         return gains;
+    }
+
+    /// `n` tones from `low` to `high` hertz, evenly in the logarithm, in cycles per sample.
+    inline std::vector<double> tones(std::size_t n, double low, double high) {
+        std::vector<double> out(n);
+        for (std::size_t i = 0; i < n; ++i) {
+            out[i] = low * std::pow(high / low, static_cast<double>(i) / static_cast<double>(n - 1)) / rate;
+        }
+        return out;
+    }
+
+    /// Every band's response at each of `at`, the transform of the static form's impulse response, in
+    /// double over `frames` frames of it.
+    template <std::size_t Bands, std::size_t Order>
+    std::vector<std::array<std::complex<double>, Bands>> responses(const crossover_design<double, Bands, Order>& design,
+                                                                   const std::vector<double>& at, std::size_t frames) {
+        rig<crossover<double, 1, Bands, Order, redesign::steps>> mine(design);
+        std::vector<std::array<std::complex<double>, Bands>>     out(at.size());
+        std::vector<std::complex<double>>                        turn(at.size(), {1.0, 0.0});
+        std::vector<std::complex<double>>                        step;
+        for (const double nu : at) {
+            step.push_back(std::polar(1.0, -2.0 * pi * nu));
+        }
+        std::array<double, Bands> h{};
+        for (std::size_t n = 0; n < frames; ++n) {
+            const double x = n == 0 ? 1.0 : 0.0;
+            mine.run(&x, 1, h.data());
+            for (std::size_t t = 0; t < at.size(); ++t) {
+                const double re = turn[t].real();
+                const double im = turn[t].imag();
+                for (std::size_t b = 0; b < Bands; ++b) {
+                    out[t][b] += std::complex<double>(h[b] * re, h[b] * im);
+                }
+                // Written out: a complex product asks after a not-a-number, which costs more than it.
+                turn[t] = {re * step[t].real() - im * step[t].imag(), re * step[t].imag() + im * step[t].real()};
+            }
+        }
+        return out;
     }
 
     /// The group delay in frames, at `nu` cycles per sample, of an impulse response: the real part of the

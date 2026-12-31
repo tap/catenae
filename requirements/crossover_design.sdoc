@@ -11,10 +11,12 @@ STATEMENT: >>>
 What a crossover's designs (``include/catenae/crossover_design.h``) promise: what a spec holds and
 is by default, the words its designer makes of it and what it refuses, a table's check, the length
 of a ramp, which is always written, and the latency, the tails and the residue a design states, with
-what those numbers do not say. The library builds orders 4 and 8, in ``float``, ``double`` and
-Q4.27, and a promise that names neither an order nor a format is of each. A frequency in hertz is at
+what those numbers do not say. The library builds orders 1 to 16 in ``float`` and
+``double``, and 4, 8, 12 and 16 in Q4.27, and a promise that names neither an order nor a format is of
+each. A frequency in hertz is at
 a rate of 48 kHz. The numbers quoted are the ones the battery prints on the hosted Linux leg (GCC
-13, glibc), ``build/tests/catenae_tests_crossover`` and, in Q4.27,
+13, glibc), ``build/tests/catenae_tests_crossover``, at the orders other than 4 and 8
+``build/tests/catenae_tests_crossover_orders`` and, in Q4.27,
 ``build/tests/catenae_tests_crossover_fixed``, but where a sentence says that a search found one:
 that search is the design's (``docs/design/multiband.md``, 5.6 and 10.1).
 <<<
@@ -45,7 +47,8 @@ THEN: >>>
 It is the crossovers of Bands bands whose centres stand log-evenly from 100 Hz to 10 kHz at a rate
 of 48 kHz: two bands cross at 1 kHz, and four at 215.4, 1,000 and 4,641.6 Hz. Its designer makes it
 at each order and count of bands whose design is within 512 bytes, and the numbers of that design
-are usable: tails that are counts, the practical one the shorter, and a residue under 1e-20.
+are usable: tails that are counts, the practical one the shorter, a residue under 1e-20, and a latency
+and a deviation that are finite and above 0, or both 0 at order 1.
 <<<
 RATIONALE: >>>
 A default is made as written or it is a trap, and the count of bands that a caller types is not one
@@ -75,13 +78,16 @@ KIND: Promise
 WHEN: ``crossover_design<S, Bands, Order>::from_spec(spec)`` makes a design in ``float`` or ``double``.
 THEN: >>>
 ``words()`` holds, for each crossover from the lowest up, its ``g``, tan(pi f) as the designers of
-``svf`` make it in S, and then ``a1`` and ``a2`` for each pair of poles of the Butterworth of half
-the order, as ``svf`` derives them from that ``g`` and the pair's ``k``, the sharpest pair last, bit
-for bit: three words a crossover at order 4 and five at order 8. ``g()`` is the ``g`` alone. The
-``k`` are constants of the order, in no design.
+``svf`` make it in S; then, where the order's Butterworth has a real pole, at every odd order and at
+2, 6, 10 and 14, ``g / (1 + g)``; then ``a1`` and ``a2`` for each of its pairs of poles, as ``svf``
+derives them from that ``g`` and the pair's ``k``, the sharpest pair last; and at 2, 6, 10 and 14
+the ``a1`` and ``a2`` of ``k`` 2 after them, bit for bit. The Butterworth is of the order where that
+is odd and of half of it where it is even, so a crossover's words are 2, 4, 4, 3, 6, 6, 8, 5, 10, 8,
+12, 7, 14, 10, 16 and 9 at orders 1 to 16. ``g()`` is the ``g`` alone. The ``k`` are constants of
+the order, in no design.
 <<<
 RATIONALE: >>>
-A split's two sides and its all-pass are the same pair or pairs of poles read at other nodes, so a
+A split's two sides and its all-pass are the same poles read at other nodes, so a
 crossover needs one set of words however many bands pass it.
 <<<
 
@@ -253,13 +259,13 @@ KIND: Promise
 WHEN: >>>
 A crossover, its spec or its design is formed in a fixed-point format that is not Q4.27, in a type
 that is no format, of one band or of more than 16; or a crossover or its design at order 0, at one
-above 16, or at an order from 1 to 16 that is not 4 or 8.
+above 16; or one in Q4.27 at an order from 1 to 16 that is not 4, 8, 12 or 16.
 <<<
 THEN: >>>
 It does not compile, each with its own message: q15's and q31's says to convert to ``q4_27`` before
-the crossover and back after its bands, and an order the library does not have says which it has, in
-Q4.27 as in ``float`` and ``double``. A ``multiband`` of a refused crossover prints that message and
-adds none of its own.
+the crossover and back after its bands, an order past the ends says that it is 1 to 16, and one
+Q4.27 does not have says which it has and that the others are ``float``'s and ``double``'s. A
+``multiband`` of a refused crossover prints that message and adds none of its own.
 <<<
 
 [REQUIREMENT]
@@ -269,9 +275,10 @@ KIND: Promise
 WHEN: An image links ``from_spec()`` of a crossover in ``float`` or Q4.27, and the stage that runs the design.
 THEN: >>>
 It links no software double and no double-precision function of the maths library, on a core with no
-double-precision unit: ``link_gate.CrossoverImageHasNoSoftwareDouble`` in ``float`` and
-``link_gate.CrossoverFixedImageHasNoSoftwareDouble`` in Q4.27 hold an image to it on the Cortex-M
-legs.
+double-precision unit: ``link_gate.CrossoverImageHasNoSoftwareDouble`` in ``float``,
+``link_gate.CrossoverWithARealPoleHasNoSoftwareDouble`` in ``float`` at orders 3 and 6, whose designer
+is a unit of its own, and ``link_gate.CrossoverFixedImageHasNoSoftwareDouble`` in Q4.27 hold an image
+to it on the Cortex-M legs.
 <<<
 RATIONALE: >>>
 The numbers are nearly all of a design's cost, and in ``double`` a Cortex-M would pay for them in
@@ -288,7 +295,7 @@ It is the group delay at DC of the plain sum of its bands, in frames, not rounde
 10^5 the delay the stage's impulse response has there. Three bands that cross at 891.3 and 1,122.0 Hz
 state 43.439770 frames at order 4 where the response has 43.439768, and four bands from 40 Hz to 12
 kHz 1058.339600 at order 8 where it has 1058.339597, in ``double``; ``float``'s are within 1.3e-4 of
-them.
+them. At order 1, whose sum is the input, it is 0 (CAT-CROSSOVER-DESIGN-032).
 <<<
 RATIONALE: >>>
 The sum is one all-pass, the product of the crossovers' own, so its delay is the sum of theirs. A
@@ -304,7 +311,9 @@ THEN: >>>
 It is the largest departure of the sum's group delay from the nominal at the card's points: Nyquist,
 and each crossover's ``g`` times 2^(j/4), j from -8 to 8, as tan(w / 2). It agrees with the delay
 worked from the Butterworth's poles there: 43.253139 frames for the three bands above and 1055.601
-for the four.
+for the four. At orders 3, 7, 11 and 15 it can be above the nominal, the delay rising past twice its
+value at DC near a crossover: four bands from 40 Hz to 12 kHz state 1.088, 1.409, 1.633 and 1.783
+times it.
 <<<
 
 [REQUIREMENT]
@@ -320,7 +329,9 @@ THEN: Every value of every band is within ``flush_residue()`` of 0 from then on.
 RATIONALE: >>>
 The longest band's numbers are stated for all of them, so a flush of a chain that holds a crossover
 ends with no band sounding. In ``double`` the residue is under ``float``'s smallest normal number
-and is stated as ``float``'s smallest positive one, as every stage's is.
+and is stated as ``float``'s smallest positive one, as every stage's is. It is a bound and no
+measure of what is left, a few hundredths of it over four bands at order 1 and less at the others,
+so the battery pins the number stated beside.
 <<<
 
 [REQUIREMENT]
@@ -338,14 +349,15 @@ UID: CAT-CROSSOVER-DESIGN-022
 TITLE: One set of numbers for a range, at two bands
 KIND: Promise
 WHEN: >>>
-A host keeps one set of numbers for every design of two bands in ``float`` or ``double`` whose
-corner is in a range, any from 20 Hz to 23,520 Hz.
+A host keeps one set of numbers for every design of two bands in ``float`` or ``double``, of an order
+from 1 to 16 that is not 2, 6, 10 or 14, whose corner is in a range, any from 20 Hz to 23,520 Hz.
 <<<
 THEN: >>>
 The larger of what the range's two ends report, of each number apart, is at least what any design in
 it reports: the practical tail, the exact one, the residue and the deviation, in ``float`` and in
-``double``. No corner of 4,001 evenly spaced in the logarithm reports more than the larger of two
-others about it.
+``double``; but in ``float`` the two tails can be more by a few frames, less than 2 in 10,000, where a
+low corner's are long: 5 frames of 143,298 at order 15 and 20.5 Hz. No corner of 20,001 evenly
+spaced in the logarithm reports more than that over the larger of two others about it.
 <<<
 RATIONALE: >>>
 The lowest corner's numbers alone do not do: in ``float``, from 10 to 20 kHz, the largest residue is 4.78 times the
@@ -356,18 +368,25 @@ one 2.22 and 1.98 and the deviation 5.48 and 3.41. A host that turns a knob read
 
 [REQUIREMENT]
 UID: CAT-CROSSOVER-DESIGN-023
-TITLE: With more bands a design between reports more
+TITLE: With more bands, or at four orders, a design between reports more
 KIND: Limit
 WHEN: >>>
-A design of three bands or more moves between two others, every corner evenly in the logarithm, and
-a host keeps the larger of what the two ends report.
+A design of three bands or more, or of two at order 2, 6, 10 or 14, moves between two others, every
+corner evenly in the logarithm, and a host keeps the larger of what the two ends report.
 <<<
 THEN: >>>
 A design on the way can report more. Four bands of order 4 moved from 252, 8,146.8 and 13,223.9 Hz
 to 290.9, 11,859.6 and 20,000 Hz have practical tails of 1,369 and 1,131 frames at the ends and of
-1,549 at 0.2917 of the way; at order 8 they are 3,475 and 3,046, and 3,754.
+1,549 at 0.2917 of the way; at order 8 they are 3,475 and 3,046, and 3,754. Two bands in ``float``
+have practical tails of 56 frames at order 6, 111 at 10 and 178 at 14, with their corner at 0.24 or
+0.26 of the rate, and of 64, 124 and 196 at 0.2499.
 <<<
 RATIONALE: >>>
+At those orders a side has a section of Q 1/2, whose two poles are one. They pass 0 at a quarter of
+the rate, and the bound is longer there than on either side. Over
+4,001 corners it came to 1.17 times the larger end's practical tail and 1.02 times its exact one, and
+at order 2 in ``float`` to 1.02 times its residue at the lowest corners.
+
 The tail is of a band's whole path, whose sections' decays may stand nearer to one another between
 the ends than at either. A search over 4,420 to 5,910 moves at each of three, four, six and ten
 bands found up to 1.22 times the larger end's practical tail, 1.04 times its exact one and 1.02
@@ -381,11 +400,14 @@ TITLE: The deviation is over stated points
 KIND: Limit
 WHEN: ``latency().deviation`` is read as the most the sum's delay departs from the nominal.
 THEN: >>>
-Between the card's points the delay departs by a little more: by up to 1.0082 times the deviation at
-order 4 and 1.0105 at order 8, over 64 points to the octave of 108 layouts an order, the largest
-tried and no bound. And with a corner high up it is of the top of the spectrum: one crossover at 20
-kHz states 0.379 frames and a deviation of 6.182 at order 4, the delay at Nyquist being 5.278, and
-0.700 and 14.495 at order 8; at 23,520 Hz 0.044 and 54.118, and 0.082 and 123.304.
+Between the card's points the delay departs by more. Over 108 layouts an order, 64 points to the
+octave, it does by up to 1.0082 times the deviation at order 4 and 1.0105 at order 8; and by 1.0689
+and 1.0666 with two crossovers at 480 and 23,520 Hz, more than four octaves apart, between which no
+point is stated. These are the largest tried and no bound: a search over every order met 1.088, at
+order 11 with corners at 10.69, 12.23 and 12.23 Hz. And with a corner high up it is of the top of
+the spectrum: one crossover at 20 kHz states 0.379 frames and a deviation of 6.182 at order 4, the
+delay at Nyquist being 5.278, and 0.700 and 14.495 at order 8; at 23,520 Hz 0.044 and 54.118, and
+0.082 and 123.304.
 <<<
 
 [REQUIREMENT]
@@ -397,7 +419,10 @@ THEN: >>>
 It is a bound over each band's cascade and grows with its sections: 1.46 to 5.88 times the frames an
 impulse's response takes to fall 120 dB below its peak, over eleven shapes. Two bands of order 4 at
 692.8 Hz state 313 frames for 214, four from 40 Hz to 12 kHz 7,832 for 3,271, and ten over that
-range at order 8 41,338 for 7,036.
+range at order 8 41,338 for 7,036. The least met over every order is 1.06 times them, two bands of
+order 1 at 6,355 Hz, 17 for 16. High orders and corners far apart make it large: 14 bands of order 16
+from 40 Hz to 12 kHz state 193,830 for 15,267, 12.70 times, and eight of order 15 from 10 Hz to
+23.5 kHz 900,133 for 53,831, 16.72 times, the largest tried and no bound.
 <<<
 
 [REQUIREMENT]
@@ -424,10 +449,12 @@ THEN: >>>
 Its words are integers of 32 bits, as many as ``float``'s has. A ``g`` is Q5.26: a spec's is the
 tangent of its corner worked in ``float`` and rounded once to the nearest. The ``k`` of the order
 are ``2 sin(pi / 4)`` at order 4, 94906266, and ``2 sin(3 pi / 8)`` and ``2 sin(pi / 8)`` at order
-8, 124001012 and 51362901. ``a1`` and ``a2`` are Q1.30, derived from ``g`` and ``k`` in integers:
-with ``d = 2^52 + g (g + k)`` and ``r = floor(2^50 / floor(d / 2^32))``, ``a1`` is ``floor(r (2^83 -
-d r) / 2^82)``, which is never above ``1 / (1 + g (g + k))`` and at most 1.0008 of its last bit
-under it, and ``a2`` is ``g a1`` rounded half up.
+8, 124001012 and 51362901; at order 12 they are 129644370, 94906266 and 34738104, and at order 16
+131638772, 111597962, 74567374 and 26184580, ``2 sin((2 j - 1) pi / Order)`` with j from a quarter
+of the order down to 1. ``a1`` and ``a2`` are Q1.30, derived from ``g`` and ``k`` in integers: with
+``d = 2^52 + g (g + k)`` and ``r = floor(2^50 / floor(d / 2^32))``, ``a1`` is ``floor(r (2^83 - d r)
+/ 2^82)``, which is never above ``1 / (1 + g (g + k))`` and at most 1.0008 of its last bit under it,
+and ``a2`` is ``g a1`` rounded half up.
 <<<
 RATIONALE: >>>
 One division of 32 bits a pair, and a step of Newton's, is what a frame of a ramp can pay for, and a
@@ -469,11 +496,14 @@ memory anywhere within what the kernel holds.
 <<<
 THEN: >>>
 Every value of every band is within ``flush_residue()`` of 0 from then on, a whole number of the
-sample's last bits: 0 at two and eight bands an octave apart from 45 Hz, a third apart about 1 kHz
-and from 40 Hz to 12 kHz, and a third apart from 22.4 Hz, where eight bands of order 8 alone leave
-2. The exact tail is the frames in which a value of 180 full scales falls to a 1,024th of the last
-bit: 4,364 for two bands of order 4 at 100 Hz and 90,840 at the lowest corner, and 9,212 and 191,837
-at order 8. The practical tail is ``float``'s to a frame or a part in 1,000.
+sample's last bits. At orders 4 and 8 it is 0 at two and eight bands an octave apart from 45 Hz, a
+third apart about 1 kHz and from 40 Hz to 12 kHz, and a third apart from 22.4 Hz, where eight bands
+of order 8 alone leave 2; at order 12 those four layouts leave 0 at two bands and 2, 0, 1 and 16 at
+seven, and at order 16 1, 0, 0 and 1 at two and 19, 1, 8 and 149 at six. The exact tail is the
+frames in which a value of 180 full scales falls to a 1,024th of the last bit: 4,364 for two bands
+of order 4 at 100 Hz and 90,840 at the lowest corner, 9,212 and 191,837 at order 8, 15,417 and
+321,142 at order 12, and 22,987 and 478,958 at order 16. The practical tail is ``float``'s to a
+frame or a part in 1,000.
 <<<
 RATIONALE: >>>
 A flush ends with the bands silent, where ``float`` ends under a stated number that is not zero.
@@ -487,5 +517,21 @@ WHEN: ``flush_residue()`` of a Q4.27 design is read as what a band is left at.
 THEN: >>>
 It is the most the kernel's roundings could hold a band at and no value a run came to: it is 1 last
 bit for one crossover of order 8 at the lowest corner and 6 for three a third of an octave apart
-from there, and every run of either design from a memory filled at random, four of each, left 0.
+from there, and every run of either design from a memory filled at random, four of each, left 0. The
+steeper orders' is larger, 4 for one crossover of order 12 at the lowest corner and 14 for one of
+order 16, and a run of each of those, and of six and seven bands, left 0 too.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-032
+TITLE: The latency of order 1 is of no band
+KIND: Limit
+WHEN: ``latency()`` of a crossover of order 1 is read as the time its bands are late.
+THEN: >>>
+It is 0, the sum's, and the bands are not on time: of four bands from 40 Hz to 12 kHz the lowest is
+202.00 frames late at DC.
+<<<
+RATIONALE: >>>
+At every order the latency is the sum's (CAT-CROSSOVER-DESIGN-018); at this one the sum is the
+input, so the number says nothing at all of what a stage in a band meets.
 <<<

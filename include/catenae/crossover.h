@@ -3,45 +3,47 @@
 /// that steps to a new design and a form that ramps to one.
 ///
 /// Its input's Ch channels leave as Bands bands side by side, band b's channel c the output's channel
-/// `b * Ch + c`, the lowest first. Each of its Bands - 1 crossovers is a Linkwitz-Riley pair of
-/// `Order`, 6 dB an octave a step (Linkwitz, "Active Crossover Networks for Noncoincident Drivers",
-/// J. Audio Eng. Soc. 24(1), 1976; Lipshitz and Vanderkooy, "In-Phase Crossover Network Design",
-/// 34(11), 1986). A range of crossovers is split at its middle one and each side is passed through
-/// the all-passes of the crossovers the other goes on to split at (D'Appolito, "Active Realization of
-/// Multiway All-Pass Crossover Systems", 35(4), 1987), so the bands are in phase at every frequency,
-/// their plain sum, `band_sum`, is one all-pass, and with gains on the bands the sum stays within the
-/// gains' range. The input beside that sum is not in phase with it: a dry signal is taken inside the
-/// bands. Its sections are `svf`'s, which hold a low corner in `float`, and nothing on the audio path
-/// calls the maths library.
+/// `b * Ch + c`, the lowest first. Each of its Bands - 1 crossovers is a pair of `Order`, 1 to 16, 6 dB
+/// an octave a step: Linkwitz and Riley's at an even order (Linkwitz, "Active Crossover Networks for
+/// Noncoincident Drivers", J. Audio Eng. Soc. 24(1), 1976; Lipshitz and Vanderkooy, "In-Phase Crossover
+/// Network Design", 34(11), 1986), its high side inverted at 2, 6, 10 and 14, and Butterworth's at an
+/// odd one (Garde, "All-Pass Crossover Systems", 28(9), 1980). A range of crossovers is split at its
+/// middle one and each side passes the all-passes of the crossovers the other goes on to split at
+/// (D'Appolito, "Active Realization of Multiway All-Pass Crossover Systems", 35(4), 1987), so the
+/// bands' plain sum, `band_sum`, is one all-pass, at order 1 the input. At an even order the bands are
+/// in phase at every frequency and, with gains on them, the sum stays within the gains' range; at an
+/// odd one two bands are a quarter turn apart and stay there too, but more can leave it. Above order 1
+/// the input is not in phase with the sum: a dry signal is taken inside the bands. The sections are
+/// `svf`'s, which hold a low corner in `float`, and nothing on the audio path calls the maths library.
 ///
 /// `redesign::steps` is the static form. Its design is a `crossover_design`, it rests at zero, a call
 /// compares nothing, and a design set between calls runs from the next frame over the memory the old
-/// one left, which clicks: and that memory grows with the `g` of the corner that left it, so a step
-/// down from near the top is loud. `redesign::ramps`, the default, is the moving form. Its design is
-/// a `ramped_crossover_design`, whose length is always written, 0 for a jump. Each crossover's `g`
-/// moves linearly from the one the last frame ran to the new design's, computed from the goal and the
-/// frames left and never accumulated, and each frame derives its other words from it, two divisions a
-/// crossover at order 8 and one at 4. A ramp starts in the first call of a frame or more whose
-/// design's `g` are new, so a design set and replaced before a frame ran is never ramped from, but
-/// for the one the stage was reset at; one count of frames serves every crossover, so moving one
-/// starts the others' ramps again from where they are; a length alone starts nothing; a state whose
-/// `g` is not finite jumps; and a ramp's last frame is one at rest. At rest it is the static form bit
-/// for bit, with contraction off. A crossover that moves from high up is ramped: with two bands over
-/// 64 frames from a corner at or under 0.4535 of the rate, 20 kHz at 44.1 kHz, and 480 from above it;
-/// with more, over 480 from any corner above 0.2083, 10 kHz at 48 kHz, and 64 from lower.
+/// one left, which clicks, and loudly in a step down from near the top, since that memory grows with
+/// the corner's `g`. `redesign::ramps`, the default, is the moving form. Its design is a
+/// `ramped_crossover_design`, whose length is always written, 0 for a jump. Each crossover's `g` moves
+/// linearly from the one the last frame ran to the new design's, and each frame derives its other words
+/// from it by one division a crossover at order 4, two at 8 and at most eight, at 15. A ramp starts in
+/// the first call of a frame or more whose design's `g` are new, so a design set and replaced before a
+/// frame ran is never ramped from, but for the one the stage was reset at; one count of frames serves
+/// every crossover, so moving one starts the others' ramps again from where they are; a length alone
+/// starts nothing; a state whose `g` is not finite jumps; and a ramp's last frame is one at rest. At
+/// rest it is the static form bit for bit, with contraction off. A crossover that moves from high up is
+/// ramped: with two bands over 64 frames from a corner at or under 0.4535 of the rate, 20 kHz at 44.1
+/// kHz, and 480 from above it; with more, over 480 from any corner above 0.2083, 10 kHz at 48 kHz, and
+/// 64 from lower, though no length tried brings every move of many bands from the top near its rest.
 ///
-/// In Q4.27 the tree is the same over `svf`'s fixed kernel: 64-bit states, 24 bits below the
-/// sample's last, each node summed exactly and rounded once, each band rounded once at its port,
-/// which ends at 16.0. A step from the top to low corners passes the port first, from 2 bands at
-/// either order for an input within 1.0: a band is held there with its sign, 1,335 frames in a move
-/// played at order 4 and 2,410 at 8. The kernel holds a state at 180 full scales of 16.0 and what a
-/// section hands the next at 64, which no design measured passes at rest. A step can, from 12 bands
-/// at order 4 and 7 at 8 within 1.0 and from 2 for an input that fills the format, and steps under
-/// 128 frames apart add up; what is lost there can leave the bands wrong, not wrapped, until the
-/// memory has died away. Over 480 frames of ramp no move measured within 1.0 passes what the kernel
-/// holds, nor, with at most 12 bands at order 4 and 6 at 8, the port. At rest order 8's bands can
-/// sum past 16.0, from 10 of them within 1.0; for an input that fills the format a band can pass
-/// its port, and the sum 16.0, from 2 bands at either order.
+/// In Q4.27 the tree is the same over `svf`'s fixed kernel: 64-bit states, 24 bits below the sample's
+/// last, each node summed exactly and rounded once, each band rounded once at its port, which ends at
+/// 16.0. A step from the top to low corners passes the port first, from 2 bands at any order for an
+/// input within 1.0: a band is held there with its sign, 1,335 frames in a move played at order 4 and
+/// 2,410 at 8. The kernel holds a state at 180 full scales of 16.0 and what a section hands the next at
+/// 64, which no design measured passes at rest within 1.0. A step can, from 12, 7, 5 and 4 bands at
+/// orders 4, 8, 12 and 16, and from 2 for an input that fills the format, and steps under 128 frames
+/// apart add up; what is lost there can leave the bands wrong, not wrapped, until the memory has died
+/// away. Over 480 frames of ramp no move measured within 1.0 at orders 4 and 8 passes what the kernel
+/// holds, nor, with at most 11 and 6 bands, the port. At rest within 1.0 a band can pass the port from
+/// 12 bands at order 12 and 9 at 16, and the sum 16.0 from 10, 7 and 6 at 8, 12 and 16; for an input
+/// that fills the format both can from 2 bands at any order.
 ///
 /// It assumes that `in` and `out` do not overlap, that `set_design()` is called between calls of
 /// `run`, and, in `float` and `double`, that the host's flush-to-zero setting is the one the build
@@ -52,26 +54,28 @@
 /// |------------|----------------------------------------------------------------------------------------------------|
 /// | Ports      | `port<S, Ch>` in, `port<S, Bands * Ch>` out, band b's channel c at `b * Ch + c`; not in place      |
 /// | Ratio      | 1:1, input group 1                                                                                 |
-/// | Bands      | 2 to 16, in a design of at most 512 bytes: in double at order 8, 13, and 12 if ramping at 64 bits |
-/// | Orders     | 4 and 8                                                                                            |
+/// | Orders     | 1 to 16 in float and double; 4, 8, 12 and 16 in q4_27                                              |
+/// | Bands      | 2 to 16, in a design of at most 512 bytes. At orders 7 to 16 in float 16, 16, 13, 16, 11, 16, 9,   |
+/// |            | 13, 8 and 14 at most; at 5 to 16 in double 11, 11, 8, 13, 7, 8, 6, 9, 5, 7, 4 and 7; in q4_27 14   |
+/// |            | at 16; ramping with 64-bit pointers, 15 at 2 and 3 in double and one fewer in some of these        |
 /// | Configured | `steps`: a `crossover_design`; `ramps`: a `ramped_crossover_design`; `set_design()` between calls  |
-/// | State      | two values a section a channel; `ramps` adds each crossover's goal, step and, in floating point,   |
-/// |            | floor, and a count                                                                                 |
+/// | State      | two values a second-order section and one a first-order one, a channel; `ramps` adds each          |
+/// |            | crossover's goal, step and, in floating point, floor, and a count                                  |
 /// | Rest       | `steps`: at zero; `ramps`: at its design with no ramp running, by `reset`                          |
 /// | Workspace  | none                                                                                               |
 /// | Sum        | the bands added from band 0 up are the input through one all-pass                                  |
-/// | Ramp       | linear in `g`, `goal - step x frames left`; its last frame is the design's own                     |
+/// | Ramp       | linear in `g`, `goal - step x frames left`, never accumulated; its last frame is the design's own  |
 /// | Latency    | not exact: the sum's delay at DC, and its largest departure, the design's                          |
 /// | Tail       | the design's, in either form; a running ramp is in neither                                         |
-/// | Cost       | a call of 64 frames, all but its last ramping, is at most 2.44 times one at rest in stereo and     |
-/// |            | 2.25 in mono, in a chain with the harness counted; the vectoriser's; float's                       |
+/// | Cost       | at orders 4 and 8 in float a call of 64 frames, all but its last ramping, is at most 2.44 times    |
+/// |            | one at rest in stereo and 2.25 in mono, in a chain with the harness counted; the vectoriser's      |
 /// | Formats    | float, double and q4_27; a q15 or q31 chain converts to q4_27 and back                             |
 /// | Limits     | steps, in Q4.27 past the port and the kernel, a ramp's tail and level, low corners, quiet tones on |
 /// |            | a constant, peaks, not finite, dry path                                                            |
 ///
-/// Its requirements, @reqref{CAT-CROSSOVER-001} to @reqref{CAT-CROSSOVER-056}, are in
-/// `requirements/crossover.sdoc`, its limits @reqref{CAT-CROSSOVER-033} to
-/// @reqref{CAT-CROSSOVER-047} and from @reqref{CAT-CROSSOVER-051}.
+/// Its requirements, @reqref{CAT-CROSSOVER-001} to @reqref{CAT-CROSSOVER-064}, are in
+/// `requirements/crossover.sdoc`, its limits @reqref{CAT-CROSSOVER-033} to @reqref{CAT-CROSSOVER-047},
+/// @reqref{CAT-CROSSOVER-051} to @reqref{CAT-CROSSOVER-056} and from @reqref{CAT-CROSSOVER-061}.
 //
 // Copyright 2026 Timothy Place
 
@@ -106,6 +110,16 @@ namespace detail {
         static constexpr bool has_exact_latency = false; ///< a recursion delays each frequency its own way
     };
 
+    /// The bound on a design's size, in a type of its own as every other refusal is: where an assertion
+    /// within the class fails, Clang adds four messages of the chain that holds it.
+    template <std::size_t Bytes>
+    struct crossover_size_check {
+        static_assert(Bytes <= max_configuration_bytes,
+                      "catenae: a crossover's design is at most 512 bytes: fewer bands, a lower order, or float");
+
+        static constexpr bool k_made = true; ///< named so that the assertion above is made
+    };
+
     /// The audit level's checks of a call.
     template <typename S, std::size_t Ch, std::size_t Bands>
     inline void crossover_call(span<const storage_t<S>> in, span<storage_t<S>> out) noexcept {
@@ -129,7 +143,7 @@ namespace detail {
         typename Kernel::gs_type                     step;      ///< a frame's change of it
         typename Kernel::gs_type                     floor;     ///< the lower of the ramp's two ends
         std::uint32_t                                remaining; ///< frames of ramp left
-        std::array<typename Kernel::memory_type, Ch> ic;        ///< two values a section, in the tree's order
+        std::array<typename Kernel::memory_type, Ch> ic;        ///< the sections' values, in the tree's order
     };
 
     /// In fixed point a word of the ramp never leaves its two ends, so no lower one is held.
@@ -138,7 +152,7 @@ namespace detail {
         typename Kernel::gs_type                     goal;      ///< each crossover's `g`, at or going to
         std::array<std::int64_t, Kernel::k_splits>   step;      ///< a frame's change, 30 fraction bits
         std::uint32_t                                remaining; ///< frames of ramp left
-        std::array<typename Kernel::memory_type, Ch> ic;        ///< two values a section, in the tree's order
+        std::array<typename Kernel::memory_type, Ch> ic;        ///< the sections' values, in the tree's order
     };
 
 } // namespace detail
@@ -168,11 +182,10 @@ class crossover<S, Ch, Bands, Order, redesign::steps> : public detail::crossover
 
     /// Each channel's memory.
     struct state {
-        std::array<typename kernel_type::memory_type, Ch> ic; ///< two values a section, in the tree's order
+        std::array<typename kernel_type::memory_type, Ch> ic; ///< the sections' values, in the tree's order
     };
 
-    static_assert(sizeof(design_type) <= max_configuration_bytes,
-                  "catenae: a crossover's design is at most 512 bytes: fewer bands, a lower order, or float");
+    static_assert(detail::crossover_size_check<sizeof(design_type)>::k_made, "catenae: a crossover's design");
 
     /// A crossover of `design`.
     explicit constexpr crossover(const design_type& design) noexcept
@@ -274,8 +287,7 @@ class crossover<S, Ch, Bands, Order, redesign::ramps> : public detail::crossover
     /// Where each `g` is going, how far it has to go, and each channel's memory.
     using state = detail::crossover_ramp_state<kernel_type, Ch>;
 
-    static_assert(sizeof(design_type) <= max_configuration_bytes,
-                  "catenae: a crossover's design is at most 512 bytes: fewer bands, a lower order, or float");
+    static_assert(detail::crossover_size_check<sizeof(design_type)>::k_made, "catenae: a crossover's design");
 
     /// A crossover of `design`.
     explicit constexpr crossover(const design_type& design) noexcept
@@ -424,6 +436,12 @@ class crossover<S, Ch, Bands, Order, redesign::ramps> : public detail::crossover
 
 template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order, redesign Redesign>
 struct is_stage<crossover<S, Ch, Bands, Order, Redesign>> : std::true_type {};
+
+/// One past 512 bytes is refused above, which says how to have fewer: the traits would say it again and
+/// speak of a table held by view, which a crossover has none of.
+template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order, redesign Redesign>
+struct is_size_exempt<crossover<S, Ch, Bands, Order, Redesign>>
+: std::bool_constant<(sizeof(crossover<S, Ch, Bands, Order, Redesign>) > max_configuration_bytes)> {};
 
 template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order, redesign Redesign>
 struct splits_into_bands<crossover<S, Ch, Bands, Order, Redesign>> : std::integral_constant<std::size_t, Bands> {};

@@ -1206,12 +1206,27 @@ namespace {
         const flushing_as_built flushing;
         constexpr double        lower = 250.0 / 48000.0;
         constexpr double        upper = 4000.0 / 48000.0;
+        using lr2                     = catenae::crossover<float, 1, 3, 2>;
+        using bw3                     = catenae::crossover<float, 1, 3, 3>;
         using lr4                     = catenae::crossover<float, 1, 3, 4>;
         using lr8                     = catenae::crossover<float, 1, 3, 8>;
+        using lr16                    = catenae::crossover<float, 1, 3, 16>;
         using lr4_f64                 = catenae::crossover<double, 1, 3, 4>;
         using steps                   = catenae::crossover<float, 1, 3, 4, catenae::redesign::steps>;
         constexpr catenae::crossover_spec<float, 3> first{{static_cast<float>(lower), static_cast<float>(upper)}};
         constexpr catenae::crossover_spec<float, 3> next{{0.025f, 0.1875f}};
+        expect_its_crossover<lr2, float>({catenae_c_split_lr2_layout, catenae_c_split_lr2_configuration_copy,
+                                          catenae_c_split_lr2_init, catenae_c_split_lr2_process},
+                                         *lr2::from_spec(first, 480), *lr2::from_spec(next, 100),
+                                         [](void* c, std::size_t size, double lo, double hi) {
+                                             return catenae_c_split_lr2_make(c, size, lo, hi, 100u);
+                                         });
+        expect_its_crossover<bw3, float>({catenae_c_split_bw3_layout, catenae_c_split_bw3_configuration_copy,
+                                          catenae_c_split_bw3_init, catenae_c_split_bw3_process},
+                                         *bw3::from_spec(first, 480), *bw3::from_spec(next, 100),
+                                         [](void* c, std::size_t size, double lo, double hi) {
+                                             return catenae_c_split_bw3_make(c, size, lo, hi, 100u);
+                                         });
         expect_its_crossover<lr4, float>({catenae_c_split_lr4_layout, catenae_c_split_lr4_configuration_copy,
                                           catenae_c_split_lr4_init, catenae_c_split_lr4_process},
                                          *lr4::from_spec(first, 480), *lr4::from_spec(next, 100),
@@ -1224,6 +1239,12 @@ namespace {
                                          [](void* c, std::size_t size, double lo, double hi) {
                                              return catenae_c_split_lr8_make(c, size, lo, hi, 100u);
                                          });
+        expect_its_crossover<lr16, float>({catenae_c_split_lr16_layout, catenae_c_split_lr16_configuration_copy,
+                                           catenae_c_split_lr16_init, catenae_c_split_lr16_process},
+                                          *lr16::from_spec(first, 480), *lr16::from_spec(next, 100),
+                                          [](void* c, std::size_t size, double lo, double hi) {
+                                              return catenae_c_split_lr16_make(c, size, lo, hi, 100u);
+                                          });
         expect_its_crossover<lr4_f64, double>(
             {catenae_c_split_lr4_f64_layout, catenae_c_split_lr4_f64_configuration_copy, catenae_c_split_lr4_f64_init,
              catenae_c_split_lr4_f64_process},

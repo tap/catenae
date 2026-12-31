@@ -52,6 +52,11 @@
 //                                                 1.25 times the one below it
 //   catenae_icount_callmax_design_crossover_q4_27 the same in Q4.27, whose designer works in float
 //                                                 and derives a1 and a2 in integers
+//   catenae_icount_callmax_design_crossover_pole  CATENAE_DESIGN_CROSSOVER=2: four bands of orders
+//                                                 2 and 3, whose designer is the one of the orders
+//                                                 with a real pole, at the same corners
+//   catenae_icount_callmax_design_crossover_lr16  CATENAE_DESIGN_CROSSOVER=3: four bands of order
+//                                                 16, the longest path a crossover's rows run
 //   catenae_icount_callmax_design_filter_bank     CATENAE_DESIGN_FILTER_BANK=1: filter_bank_design's
 //                                                 from_spec() of the standard's ten octave bands and
 //                                                 of its 31 third-octaves at 48 kHz, by their edges,
@@ -281,10 +286,17 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     constexpr std::array<float, 3>  ratios = {4.0f, 2.0f, 1.25f};
     constexpr std::array<double, 3> gs     = {0.0031416029890561563, 0.15838444032453627, 0.7265425280053609};
     for (std::size_t i = 0; i < fs.size(); ++i) {
+#if CATENAE_DESIGN_CROSSOVER == 2
+        hash = made_and_folded<4, 2>(hash, fs[i], ratios[i], gs[i]);
+        hash = made_and_folded<4, 3>(hash, fs[i], ratios[i], gs[i]);
+#elif CATENAE_DESIGN_CROSSOVER == 3
+        hash = made_and_folded<4, 16>(hash, fs[i], ratios[i], gs[i]);
+#else
         hash = made_and_folded<2, 4>(hash, fs[i], ratios[i], gs[i]);
         hash = made_and_folded<4, 4>(hash, fs[i], ratios[i], gs[i]);
         hash = made_and_folded<5, 4>(hash, fs[i], ratios[i], gs[i]);
         hash = made_and_folded<3, 8>(hash, fs[i], ratios[i], gs[i]);
+#endif
     }
 #elif CATENAE_DESIGN_FILTER_BANK
     constexpr auto   octaves   = *catenae::at_rate<design_format>(*catenae::standard_bands<10>(31.5f, 16000.0f), 48000);

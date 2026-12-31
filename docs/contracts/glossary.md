@@ -136,5 +136,7 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 | Word | Meaning |
 |---|---|
 | **check level** | How much the library checks as it runs, chosen when it is built: `boundary`, where a caller's buffers enter, always on; `audit`, the library's own promises as well (D27). |
+| **library built on catenae** | A library of stages, generators, analyzers or chains of its own, anyone's, that meets catenae's public contracts and uses nothing private to it. What the build offers one is the reference's page of that name. |
+| **companion library** | A library built on catenae that catenae's maintainer keeps beside it, one subject to each. catenae needs none of them, and the guide's About page lists them. Always written with both words. |
 | **pin** | A value the repository holds and the battery compares the library's own output with: a number, a design's tap count, or a fingerprint (FNV-1a-64 over an output's words) where the promise is of exact bits. A stage that *reproduces its pin* gives those bits. A pin moves only in a change that means to move the numbers. |
 <!-- ANCHOR_END: words -->

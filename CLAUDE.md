@@ -1604,6 +1604,13 @@ Its ninth part is a record, and with it CQ is done: the bank and the meter were 
 2026-12-31 are not built in it (the design's MB86). They stay in `float` and `double`, their messages saying to
 convert, which on a core with an FPU costs about a tenth of a bank in Q4.27. The ramp of order 10, 2.76 times its
 rest on the host and with no row, stays as it is (MB87).
+**The companion libraries** (D77, the maintainer's choices of 2026-12-31). *A library built on
+catenae* is anyone's; a *companion library* is one the maintainer keeps beside it, one subject to
+each: catedyn, cat-af, catinuum and cateq (`tap/Cateq`, lowercase in prose). The guide's About page
+lists them, the glossary has both words, and `docs/design/breakout.md`'s rule 7 is worded *catenae
+needs no library built on it*. Equalizers are cateq's, the graphic one that D76 deferred with them,
+and no code of catenae's moved. Earlier text in this file, `PLAN.md`'s dated rows and the records
+keep the words they were written in; new text uses these.
 **A negative latency for an FIR of any phase** (the maintainer's choice of 2026-12-31): such an FIR may
 state a nominal latency below 0. `fir_any_design::from_table()` and `fft_fir_any_design::from_table()`
 take any finite nominal latency, as a biquad's and an `svf`'s tables did, and still refuse one that is

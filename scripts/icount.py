@@ -18,7 +18,7 @@ beyond the tolerance fails, an improvement beyond it fails too (the baseline mus
 re-recorded so the gate stays tight), and so do a scenario with no baseline and a baseline
 with no binary. --update rewrites the key's entry to exactly the measured scenarios. --prefix
 gates the binaries of another prefix the same way, against the baselines it is given: a library
-written on catenae counts its own workloads with this script (docs/design/breakout.md, E16).
+built on catenae counts its own workloads with this script (docs/design/breakout.md, E16).
 
 What a count is. Under QEMU, the whole run's executed instructions, start-up included; for a
 callmax_* scenario, the most executed between one pair of tools/probe/call_marker.h's markers

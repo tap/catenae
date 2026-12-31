@@ -159,8 +159,8 @@
  * thread's flush-to-zero as the build states it.
  *
  * Its statuses, layouts and macros are catenae_c_abi.h's, and its entries' declarations
- * catenae_c_entries.h's over catenae_manifest.h under the prefix catenae_c_; a second library
- * written on catenae expands a manifest of its own under a prefix of its own the same way.
+ * catenae_c_entries.h's over catenae_manifest.h under the prefix catenae_c_; a library
+ * built on catenae expands a manifest of its own under a prefix of its own the same way.
  */
 #ifndef CATENAE_CAPI_CATENAE_C_H
 #define CATENAE_CAPI_CATENAE_C_H

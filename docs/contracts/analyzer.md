@@ -38,7 +38,7 @@ An analyzer's results do not depend on the calls that brought its input
 (@reqref{CAT-ANALYZER-007}). A call that spans several hops completes several results, and only
 the last is there to read, which `results_ready` says; a caller that wants every result calls with
 a hop at most. The generic tests that hold an analyzer to these, `catenae_test/analyzer_harness.h`,
-are offered to a library outside catenae (@ref outside_contract).
+are offered to a library built on catenae (@ref outside_contract).
 
 ## Requirements
 

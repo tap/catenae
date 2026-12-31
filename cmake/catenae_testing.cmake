@@ -1,7 +1,7 @@
 # Copyright 2026 Timothy Place
 #
 # The test support catenae offers a project that builds it (PLAN.md D66): what its own battery is
-# built with, for a library written on catenae to test itself the same way. Each piece is public
+# built with, for a library built on catenae to test itself the same way. Each piece is public
 # and provisional, outside the freeze of the public surface, and has had one consumer
 # (tests/consumer). It is here where CATENAE_TEST_SUPPORT is on: catenae's battery turns it on,
 # and a project that adds catenae as a subdirectory sets it before doing so.

@@ -60,6 +60,23 @@ is in the guide today. Each one shows a constraint:
 The contents list other pages between these. Each takes one subject, such as filters,
 meters or the converters.
 
+## Companion libraries
+
+catenae stops at the operations audio systems share: filters, rate conversion, transforms,
+meters, and the chains and junctions that carry them. A subject of its own lives in a
+companion library, which catenae's maintainer keeps beside it. Each one is built on
+catenae's public surface alone, and catenae needs none of them.
+
+| Companion library | Its subject |
+|---|---|
+| [catedyn](https://github.com/tap/catedyn) | Dynamics: a compressor, a look-ahead limiter, an expander, a gate, a leveler, a multiband compressor and a broadcast chain. |
+| [cat-af](https://github.com/tap/cat-af) | Adaptive cancellation, of echo and of feedback. |
+| [catinuum](https://github.com/tap/catinuum) | Pitch and time. So far it has a pitch detector, which is an analyzer. |
+| [cateq](https://github.com/tap/Cateq) | Equalizers. Nothing of it is built yet. |
+
+A library of your own has the same way in, and no other.
+[A library built on catenae](api/outside_contract.html) says what a build offers its author.
+
 ## Every listing is compiled
 
 No code in this guide is typed into a page. Every listing is included from an example

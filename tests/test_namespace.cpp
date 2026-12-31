@@ -1,5 +1,5 @@
 /// @file test_namespace.cpp
-/// @brief The check level's word and the FFT back ends' (namespace.h): what a library written on
+/// @brief The check level's word and the FFT back ends' (namespace.h): what a library built on
 /// catenae opens its inline namespaces with.
 //
 // Copyright 2026 Timothy Place

@@ -1613,7 +1613,8 @@ Nothing downstream needed a change: a
 chain, `latency_before<T>()`, `steady`, `parallel`, `each_band`, `planar_section` and `oversample` add,
 scale and compare the number in `float` as it is, and `tests/test_fir_negative_latency.cpp`, in
 `catenae_tests_each_band`, holds each to it over such a bell, whose delay is taken from its taps and,
-through the two stages, a chain and `steady`, measured on a ramp, which comes out ahead by it.
+through the two stages, a chain and `steady`, measured on a ramp, which comes out ahead by it, in
+`float` and `double`, and through the two stages in q31.
 
 ## How to work here
 

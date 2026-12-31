@@ -1,7 +1,7 @@
 /// @file test_fir_negative_latency.cpp
 /// @brief A minimum-phase bell that boosts, as an FIR, whose group delay at DC is below 0: the latency fir_any and
-/// fft_fir_any state, and what a chain, a rate changer, steady, parallel, each_band, planar_section and
-/// oversample make of it (include/catenae/fir_design.h, fft_fir_design.h).
+/// fft_fir_any state, in float, double and q31, and what a chain, a rate changer, steady, parallel, each_band,
+/// planar_section and oversample make of it (include/catenae/fir_design.h, fft_fir_design.h).
 //
 // Copyright 2026 Timothy Place
 
@@ -10,6 +10,8 @@
 #include <cmath>
 #include <complex>
 #include <cstddef>
+#include <cstdint>
+#include <cstdio>
 #include <memory>
 #include <type_traits>
 #include <vector>
@@ -27,6 +29,7 @@
 #include "catenae/parallel.h"
 #include "catenae/planar_section.h"
 #include "catenae/resample.h"
+#include "catenae/sample_format.h"
 #include "catenae/steady.h"
 
 namespace {
@@ -37,8 +40,17 @@ namespace {
     using catenae::align;
     using catenae::stage_latency;
 
+    /// One tap of a format's design: its own value in float and double, a Q1.30 integer in q31.
     template <typename S>
-    using taps_t = std::array<S, k_taps>;
+    using tap_t = typename catenae::fir_design<S, k_taps, catenae::fir_phase::any>::coefficient_type;
+
+    /// The taps, by the type of one.
+    template <typename T>
+    using taps_t = std::array<T, k_taps>;
+
+    /// What a tap of 1 is: 1, or Q1.30's 2^30.
+    template <typename T>
+    constexpr double k_tap_one = std::is_floating_point<T>::value ? 1.0 : 1073741824.0;
 
     template <typename S>
     using direct = catenae::fir_any<S, 1, k_taps>;
@@ -57,45 +69,50 @@ namespace {
     }
 
     /// Its impulse response, cut at the taps: the recursion in double, each tap rounded once.
-    template <typename S>
-    taps_t<S> response(double gain_db) {
+    template <typename T>
+    taps_t<T> response(double gain_db) {
         const auto c = bell<double>(gain_db).table()[0];
-        taps_t<S>  h{};
+        taps_t<T>  h{};
         double     before = 0.0;
         double     last   = 0.0;
         for (std::size_t n = 0; n < k_taps; ++n) {
             const double y = (n < 3 ? c[n] : 0.0) - c[3] * last - c[4] * before;
             before         = last;
             last           = y;
-            h[n]           = static_cast<S>(y);
+            if constexpr (std::is_floating_point<T>::value) {
+                h[n] = static_cast<T>(y);
+            }
+            else {
+                h[n] = static_cast<T>(std::llround(y * k_tap_one<T>));
+            }
         }
         return h;
     }
 
     /// The taps' sum: their gain at DC.
-    template <typename S>
-    double dc_gain(const taps_t<S>& h) {
+    template <typename T>
+    double dc_gain(const taps_t<T>& h) {
         double sum = 0.0;
-        for (const S v : h) {
+        for (const T v : h) {
             sum += static_cast<double>(v);
         }
-        return sum;
+        return sum / k_tap_one<T>;
     }
 
     /// The group delay at DC, sum n h / sum h.
-    template <typename S>
-    double dc_delay(const taps_t<S>& h) {
+    template <typename T>
+    double dc_delay(const taps_t<T>& h) {
         double moment = 0.0;
         for (std::size_t n = 0; n < k_taps; ++n) {
             moment += static_cast<double>(n) * static_cast<double>(h[n]);
         }
-        return moment / dc_gain(h);
+        return moment / (dc_gain(h) * k_tap_one<T>);
     }
 
     /// The latency a generator measures from the taps: the group delay at DC, and how far it departs
     /// from that at 65 frequencies to Nyquist, where the response is within 3 dB of its peak.
-    template <typename S>
-    stage_latency measured(const taps_t<S>& h) {
+    template <typename T>
+    stage_latency measured(const taps_t<T>& h) {
         constexpr double       k_pi = 3.14159265358979323846;
         std::array<double, 65> magnitude{};
         std::array<double, 65> delay{};
@@ -131,16 +148,16 @@ namespace {
         using direct_design = typename direct<S>::design_type;
         using fast_design   = typename fast<S>::design_type;
 
-        taps_t<S>                                   taps;
+        taps_t<tap_t<S>>                            taps;
         stage_latency                               stated;
         direct_design                               design;
         std::vector<typename fast_design::bin_type> bins;
         std::vector<catenae::complex<double>>       work;
 
         explicit boost(double gain_db)
-        : taps(response<S>(gain_db))
+        : taps(response<tap_t<S>>(gain_db))
         , stated(measured(taps))
-        , design(direct_design::from_table(catenae::table_view<S, k_taps>(taps), stated))
+        , design(direct_design::from_table(catenae::table_view<tap_t<S>, k_taps>(taps), stated))
         , bins(fast_design::bins)
         , work(fast_design::workspace_size) {}
 
@@ -159,17 +176,20 @@ namespace {
         }
     };
 
-    /// How late a ramp comes out of a mono 1:1 chain, by its last frame, its gain at DC `gain`: once the
-    /// taps are full, a filter's output of n is gain (n - d), d its group delay at DC.
+    /// How late a ramp to `peak` comes out of a mono 1:1 chain, by its last frame, its gain at DC `gain`:
+    /// once the taps are full, a filter's output of n is gain (n - d), d its group delay at DC. In fixed
+    /// point each frame of the ramp is an integer exactly.
     template <typename Chain>
-    double ramp_delay(const Chain& c, double gain) {
+    double ramp_delay(const Chain& c, double gain, double peak = 1.0) {
+        using format                   = typename Chain::input_port::format;
         using value                    = typename Chain::input_port::value_type;
         constexpr std::size_t k_frames = 4 * k_hop;
+        const double          scale    = peak * std::ldexp(1.0, catenae::format_traits<format>::fraction_bits);
         const auto            mem      = std::make_unique<catenae::memory_of<Chain>>();
         c.reset(mem->state);
         std::vector<value> in(k_frames);
         for (std::size_t n = 0; n < k_frames; ++n) {
-            in[n] = static_cast<value>(static_cast<double>(n) / static_cast<double>(k_frames));
+            in[n] = static_cast<value>(static_cast<double>(n) / static_cast<double>(k_frames) * scale);
         }
         std::vector<value> out(k_frames);
         std::size_t        written = 0;
@@ -178,7 +198,7 @@ namespace {
                                  catenae::span<value>(out.data() + written, k_frames - written));
         }
         EXPECT_EQ(written, k_frames);
-        const double last = static_cast<double>(out[k_frames - 1]) * static_cast<double>(k_frames) / gain;
+        const double last = static_cast<double>(out[k_frames - 1]) / scale * static_cast<double>(k_frames) / gain;
         return static_cast<double>(k_frames - 1) - last;
     }
 
@@ -321,6 +341,41 @@ namespace {
         const catenae::oversample<2, direct<v>> inside{stage};
         EXPECT_FLOAT_EQ(inside.latency().nominal, 19.0f + 0.5f * b.stated.nominal);
         EXPECT_FLOAT_EQ(inside.latency().deviation, 0.5f * b.stated.deviation);
+    }
+
+    // In q31, whose taps are Q1.30 and whose spectrum is Q2.29: the table's design and the spectrum's
+    // state the delay of the taps as rounded, below 0, and a ramp to half of full scale comes out
+    // ahead by it through both stages.
+    // @relation(CAT-FIR-DESIGN-004, CAT-FFT-FIR-DESIGN-001, CAT-FFT-FIR-DESIGN-002, scope=function)
+    TEST(fir_negative_latency_fixed, Q31StatesAndShowsTheSame) {
+        using v           = catenae::q31;
+        using design_type = fast<v>::design_type;
+        using bin_type    = design_type::bin_type;
+        boost<v>     b(9.0);
+        const double delay = dc_delay(b.taps);
+        const double gain  = dc_gain(b.taps);
+        EXPECT_LT(delay, -4.0);
+        EXPECT_NEAR(delay, static_cast<double>(bell<double>(9.0).latency().nominal), 1e-4);
+        const direct<v> stage(b.design);
+        EXPECT_FLOAT_EQ(stage.latency().nominal, static_cast<float>(delay));
+        EXPECT_FLOAT_EQ(stage.latency().deviation, b.stated.deviation);
+        const auto made = b.spectrum();
+        EXPECT_FLOAT_EQ(made.latency().nominal, static_cast<float>(delay));
+        EXPECT_FLOAT_EQ(made.latency().deviation, b.stated.deviation);
+        const catenae::span<bin_type, design_type::bins>       written(b.bins.data(), design_type::bins);
+        const catenae::table_view<bin_type, design_type::bins> table(written);
+        EXPECT_FLOAT_EQ(design_type::from_table(table, b.stated).latency().nominal, static_cast<float>(delay));
+        const fast<v> hops(made);
+        EXPECT_FLOAT_EQ(hops.latency().nominal, static_cast<float>(delay));
+
+        // The ramp rises by 2^20 a frame, so the direct form's one rounding is 1e-6 of a frame. The fast
+        // form's floor is its transforms': x86-64 measures 3.3e-5 of a frame on the own engine, and the
+        // bound a back end's floor is held to at this hop, -136 dBFS rms, is 3.2e-4.
+        const double slow = ramp_delay(catenae::chain(stage), gain, 0.5) - delay;
+        const double fft  = ramp_delay(catenae::chain(hops), gain, 0.5) - delay;
+        std::printf("[ floor ] q31 ramp against its taps' delay: direct %.3g frames, fft_fir %.3g\n", slow, fft);
+        EXPECT_NEAR(slow, 0.0, 1e-5);
+        EXPECT_NEAR(fft, 0.0, 1e-2);
     }
 
 } // namespace

@@ -1627,7 +1627,8 @@ is refused is refused under either flush-to-zero setting, but for a subnormal de
 constant and a thread that does not flush refuse it, and a thread that flushes reads it as zero and
 accepts it, a limit of each design (CAT-FIR-DESIGN-006, CAT-FFT-FIR-DESIGN-005), since a constant
 expression cannot read a float's bits in C++17 and the library has one code path; the same file
-runs both settings, each value loaded from its bits.
+runs both settings, each value loaded from its bits. A holder's latency is finite where each sum and
+rate conversion along the way is representable in `float` (CAT-CHAIN-008).
 
 ## How to work here
 

@@ -5,7 +5,7 @@
  * Copyright 2026 Timothy Place
  *
  * catenae_c.h is catenae's library: these, and its manifest expanded under the prefix catenae_c_.
- * A second library written on catenae expands a manifest of its own under a prefix of its own, by
+ * A library built on catenae expands a manifest of its own under a prefix of its own, by
  * catenae_c_entries.h (it says how); its statuses and layouts are these, so a caller of both reads
  * one set. The machinery is catenae's workshop, promised to no one.
  */

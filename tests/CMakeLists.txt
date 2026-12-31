@@ -730,7 +730,7 @@ endif()
 add_subdirectory(compile_fail)
 add_subdirectory(link)
 
-# A library written on catenae, as one outside it would be (tests/consumer): a project of its own
+# A library built on catenae, as anyone's would be (tests/consumer): a project of its own
 # that adds this checkout as a subdirectory and tests itself with the test support. CTest
 # configures it, builds it and runs its tests, with this build's toolchain and choices and the
 # GoogleTest this build fetched. Coverage and the realtime sanitizer are not passed on: their

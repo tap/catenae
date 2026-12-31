@@ -1,6 +1,6 @@
 # Copyright 2026 Timothy Place
 #
-# A library written on catenae as one outside it would be: a project of its own, `outside`, that
+# A library built on catenae, as anyone's would be: a project of its own, `outside`, that
 # adds a catenae checkout as a subdirectory and is tested with the test support catenae offers
 # (cmake/catenae_testing.cmake). catenae's battery configures, builds and tests it
 # (tests/CMakeLists.txt, consumer.BuildsAndPassesItsTests), so that the offer is tried as such a
@@ -13,7 +13,7 @@
 cmake_minimum_required(VERSION 3.25)
 project(outside LANGUAGES CXX)
 
-set(CATENAE_ROOT "" CACHE PATH "the catenae checkout this library is written on")
+set(CATENAE_ROOT "" CACHE PATH "the catenae checkout this library is built on")
 if(NOT EXISTS "${CATENAE_ROOT}/CMakeLists.txt")
     message(FATAL_ERROR "CATENAE_ROOT names no catenae checkout (got '${CATENAE_ROOT}')")
 endif()

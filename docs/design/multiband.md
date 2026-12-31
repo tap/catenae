@@ -81,7 +81,7 @@ context."
 | MB11 | No fewer bands at run time: `Bands` is the type's alone. |
 | MB12 | A real-time analyzer is a full-rate filter bank: `band_meter` over `filter_bank` on IEC 61260-1's base-10 centres, a mean square a band with F and S, read as every analyzer is. No IEC class is claimed until the mask is read. A multirate form is the follow-up. |
 | MB13 | The vocoder is a design of its own after the bank, where its home and the key into bands are decided. This work makes sure `filter_bank` can express it: a Q a band, 24 bands, a design that steps. |
-| MB14 | The graphic equaliser is a design of its own, later, after the crossover and the bank and once the patent is read. This milestone ships the makers of band centres. |
+| MB14 | The graphic equaliser is a design of its own, later, after the crossover and the bank and once the patent is read. This milestone ships the makers of band centres. *(Since 2026-12-31 its home is cateq, a companion library, and the patent's reading goes with it: `PLAN.md`, D77.)* |
 | MB15 | A key into a band comes with catedyn's design. The holder refuses keys and controls at first, as `parallel` does. |
 | MB16 | One decision and one design, in two runs of pull requests: the crossover and the holder, then the bank and the meter. |
 | MB17 | Before C9, all of it. |
@@ -208,7 +208,7 @@ each with its home:
 |---|---|
 | The multiband compressor | catedyn's own design, beside this one (MB1, MB19) |
 | The vocoder | A design of its own after the bank (MB13). `docs/design/key.md` section 3.8 leaves room for it. |
-| The graphic equaliser | A design of its own (MB14) |
+| The graphic equaliser | A design of its own (MB14), cateq's (D77) |
 | A key or a control into a band | Later: catedyn's compressor takes none, and the key's form, one in the bands' own layout, is designed with its ducker (MB15) |
 | A linear-phase crossover | catenae's roadmap after CQ (MB22) |
 | A multirate analyzer | The follow-up of `band_meter` (MB12) |
@@ -1796,7 +1796,7 @@ Each row keeps its words until the pull request that changes the header or the p
 | CAT-MAILBOX-004 and CAT-TABLE-VIEW-003; `docs/contracts/mailbox.md`, on views; `docs/contracts/analyzer.md` | A chain, `steady<>` and `parallel<>` hold a view when a stage does; nothing of a `tap`; the analyzer's page does not say it | A bank's two designs, the bank and the meter's design and meter hold a view where the table is past 512 bytes, in the seventh and eighth pull requests; and a `tap` when its analyzer does, in the eighth, which the analyzer's page says (MB69) |
 | `docs/contracts/mailbox.md`, "A table design", the same paragraph of `PLAN.md` 6.3, `mailbox.h`'s comment, `table_view.h`'s two and CAT-MAILBOX-004's reason | A table design "is replaced through an acknowledgement" | A second way, in the seventh pull request (MB59): a table that owns its words, as `filter_bank_table` does, crosses by value, and the audio thread copies it into the storage its design views and sets the design, between calls. It stands beside the acknowledgement, or beside D74's `exchange<T>` where that has landed. The refusal's message keeps the opening that `mailbox_holds_view.cpp` pins and names both ways (`bank/mailbox_words.patch`). |
 | `PLAN.md` section 10 | No row | CQ's, and C9's row says that it waits for CQ and for catedyn's first pull request on the holder (MB17, MB23) |
-| `PLAN.md` section 13 | The deferred designs | With these: a linear-phase crossover (MB22), a multirate analyzer (MB12), the vocoder (MB13), the graphic equaliser (MB14), and a key into a band, one in the bands' own layout, with the ducker (MB15) |
+| `PLAN.md` section 13 | The deferred designs | With these: a linear-phase crossover (MB22), a multirate analyzer (MB12), the vocoder (MB13), the graphic equaliser (MB14; since D77 cateq's, and not deferred there), and a key into a band, one in the bands' own layout, with the ducker (MB15) |
 | `CLAUDE.md` | "No band split is asked of catenae", and the roadmap's order | A paragraph on CQ that says what amends them |
 | `docs/design/breakout_names.md` | Its table excuses the files that name the dynamics, and its search finds `taps.md` and `schroeder.md` today | A row for each of the two and for this document, in the first pull request |
 | catedyn's `PLAN.md`, Y11 and section 8 | The multiband compressor fourth | catedyn's own change, by its own decision (MB19). |
@@ -1859,8 +1859,8 @@ The second run, the bank and the meter:
 9. **Fixed point**, which was to follow its model: the model was made, and the bank and the meter are not built
    in it (MB86). The pull request is this record and the model, and the message stays as section 8.5 has it.
 
-The two runs share the first pull request alone. After the ninth come the designs of the vocoder and of the graphic
-equaliser, in either order.
+The two runs share the first pull request alone. After the ninth comes the vocoder's design; the
+graphic equaliser's is cateq's (D77).
 
 ## 16. What would stop the work
 

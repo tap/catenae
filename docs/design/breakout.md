@@ -107,7 +107,7 @@ by how hard it is. In catenae's words it reads (E24):
 > specialised processing builds on it, with stages, generators, analyzers and chains of its own.
 
 The note's test for a borderline component is whether it would serve someone with no interest
-in the outside library's subject. Applied to this tree it does not sort cleanly: a limiter and
+in that library's subject. Applied to this tree it does not sort cleanly: a limiter and
 a leveler serve nearly every output path, and it does not say why a loudness meter stays. So
 there is a second test beside it (E22), and the line is a choice of where catenae stops, not a
 fact about the components:
@@ -134,26 +134,27 @@ Seven rules follow. The first six are the note's; the seventh is this plan's (E2
 2. **A borderline component is asked the two questions above.** A clear answer to either
    places it; where they disagree the maintainer chooses, and the choice is recorded, as E22
    records `limiter`'s and `agc`'s.
-3. **An outside library is a library, not a mechanism.** There is no registration, no base
+3. **A library built on catenae is a library, not a mechanism.** There is no registration, no base
    class it must derive from and no header for extensions: it meets the public contracts.
    Whatever a stage needs of the contracts and cannot reach is a defect of catenae's public
    surface, mended there, in general terms, for any author. One thing the language asks of
    another namespace: catenae's `|` is found by argument-dependent lookup only for a type with
-   a catenae type among its bases or arguments, so a library outside writes
+   a catenae type among its bases or arguments, so such a library writes
    `using catenae::operator|;` in its namespace (`checks adl`).
 4. **Shared mathematics is not shared meaning.** catenae offers the smallest primitive that is
    general (a logarithm, a shift), not a detector with a general name. A meter and a dynamics
    stage's detector may compute alike and still be two things, each with its own contract and,
    in fixed point, its own rounding.
-5. **An outside library may write its own kernels.** Its public interface meets the contracts;
+5. **A library built on catenae may write its own kernels.** Its public interface meets the contracts;
    how it gets its bits is its own.
 6. **It may ship chains**, not stages alone: a composition is expertise, and belongs with the
    subject. A band split made of catenae's sections is one (E12). By D76 the crossover, the
    filter bank, the holder of bands and the meter are catenae's, and the multiband compressor on
    them is catedyn's.
-7. **catenae names no outside library.** No header, test, example, requirement, guide page or
-   record of catenae's needs catedyn in order to build, pass or be read. Its prose may say
-   that catedyn exists.
+7. **catenae needs no library built on it.** No header, test, example, requirement, guide page or
+   record of catenae's needs one in order to build, pass or be read. Its prose may say that they
+   exist, and the guide's About page lists the companion libraries. (Until D77 of 2026-12-31 this
+   read *catenae names no outside library*, as E25 has it.)
 
 What remains is catenae, not a core: it is whole without the dynamics.
 

@@ -4,7 +4,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-// catenae's by default. A second library written on catenae compiles this file over its own
+// catenae's by default. A library built on catenae compiles this file over its own
 // manifest, naming four macros: CATENAE_C_HEADER, its header (a string); CATENAE_C_LIBRARY_PREFIX,
 // its prefix; CATENAE_C_LIBRARY_MANIFEST, its manifest's macro; and CATENAE_C_LIBRARY_NAME, its
 // name (a string), which its build string gives before catenae's.

@@ -1,0 +1,21 @@
+model.py as it is                            of 144 the bank's bits differ in   0, the meter's in   0, the other form's in   0
+a state held at 181/256 of its word          of 144 the bank's bits differ in  16, the meter's in   6, the other form's in   0
+a joint held at 65/256                       of 144 the bank's bits differ in  10, the meter's in   5, the other form's in   0
+v1 rounded down                              of 144 the bank's bits differ in 144, the meter's in   3, the other form's in   0
+g v1 rounded down                            of 144 the bank's bits differ in 144, the meter's in   3, the other form's in   0
+a joint rounded down                         of 144 the bank's bits differ in 104, the meter's in   0, the other form's in   0
+a sample rounded twice                       of 144 the bank's bits differ in  25, the meter's in   0, the other form's in   0
+a sample not saturated                       of 144 the bank's bits differ in  56, the meter's in  31, the other form's in   0
+the scale ahead of the section               of 144 the bank's bits differ in 144, the meter's in 135, the other form's in   1
+a1 with no Newton step                       of 144 the bank's bits differ in 137, the meter's in 122, the other form's in   0
+a2 rounded down                              of 144 the bank's bits differ in 123, the meter's in 102, the other form's in   0
+the ramp's step rounded to minus infinity    of 144 the bank's bits differ in  31, the meter's in   0, the other form's in   0
+a frame of ramp too few                      of 144 the bank's bits differ in 103, the meter's in   0, the other form's in   0
+only g ramped                                of 144 the bank's bits differ in 103, the meter's in   0, the other form's in   0
+a level whose step is rounded                of 144 the bank's bits differ in   0, the meter's in 136, the other form's in   0
+a level's gap from all its bits              of 144 the bank's bits differ in   0, the meter's in 136, the other form's in   0
+the meter in q31's kernel                    of 144 the bank's bits differ in   0, the meter's in 142, the other form's in   0
+the other form's rounding not fed back       of 144 the bank's bits differ in   0, the meter's in   0, the other form's in 144
+its double zero always at 0                  of 144 the bank's bits differ in   3, the meter's in   3, the other form's in 109
+its joints not saturated                     of 144 the bank's bits differ in  80, the meter's in  80, the other form's in  94
+its input two frames ago, one ago            of 144 the bank's bits differ in   0, the meter's in   0, the other form's in 144

@@ -1,0 +1,11 @@
+Bands of 40 centres from 1e-4 to 0.4999 of the rate by 40 Qs from 1/16 to 100, evenly in the logarithm: how many the library's float designer accepts, and of those how many the fixed words refuse, and how many of the rest the other form's
+ read by sections  accepted |    a pair's scale even | a pair's scale as float has it
+                            |   a corner     a scale |   a corner a scale | the other form
+  centre        1      1600 |          0           0 |          0           0 |      0
+  centre        2      1347 |          3           0 |          3         165 |    131
+  centre        3      1267 |          3           0 |          3         165 |    152
+  centre        4      1190 |          3           0 |          3         165 |    169
+   edges        1      1331 |          0           0 |          0           0 |      0
+   edges        2      1347 |          0          23 |          0         217 |    185   the scales refused, even: centres 0.0292 to 0.135, Q 0.0625 to 0.133
+   edges        3      1195 |          0           0 |          0         137 |    118
+   edges        4      1209 |          0          23 |          0         217 |    215   the scales refused, even: centres 0.0292 to 0.135, Q 0.0625 to 0.133

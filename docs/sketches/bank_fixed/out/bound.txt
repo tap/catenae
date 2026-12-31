@@ -1,0 +1,10 @@
+What the roundings can hold a band's output at, of the sample's last bit, the most over 20 centres from 1.05e-4 to 0.489 and 12 Qs from 1/16 to 100, where the words hold the band
+  read sections  designs |   Q4.27, q31       q15 |   centre | Q
+centre        1      240 |      0.00162      26.6 | 0.000105 | 0.0625
+centre        2      191 |     0.000574      9.41 | 0.000105 | 51.1
+centre        3      171 |      0.00105      17.2 | 0.000105 | 26.1
+centre        4      170 |      0.00166      27.2 | 0.000105 | 26.1
+ edges        1      210 |     0.000912      14.9 | 0.000105 | 0.122
+ edges        2      196 |     0.000574      9.41 | 0.000105 | 51.1
+ edges        3      166 |      0.00105      17.2 | 0.000105 | 26.1
+ edges        4      176 |      0.00166      27.2 | 0.000105 | 26.1

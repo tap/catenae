@@ -107,8 +107,8 @@
 /// |            | 300 and 230 at two, three and four sections (bank/README.md, "How loud a band is on the  |
 /// |            | way")                                                                                    |
 ///
-/// Of `catenae::detail` it names `svf_damped`, `svf_finite`, `k_svf_max_ramp_frames`, `k_audit_level`
-/// and `flush_to_zero_as_stated`, with the seam's names.
+/// Of `catenae::detail` it names `svf_damped`, `svf_finite`, `k_svf_max_ramp_frames` and
+/// `k_audit_level`, with the seam's names; `flush_to_zero_as_stated` is the library's own, public.
 
 #ifndef SKETCH_FILTER_BANK_H
 #define SKETCH_FILTER_BANK_H
@@ -791,7 +791,7 @@ namespace sketch {
             const std::size_t frames = in.size() / Ch;
             if constexpr (catenae::detail::k_audit_level) {
                 catenae::check_audit(out.size() >= frames * (Bands * Ch), catenae::check::index_out_of_range);
-                catenae::check_audit(catenae::detail::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
+                catenae::check_audit(catenae::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
             }
             detail::bank_rest<redesign::steps, S, Ch, Bands, Sections>(m_design.data(), st.ic, in.data(), out.data(),
                                                                        frames);
@@ -910,7 +910,7 @@ namespace sketch {
             const std::size_t frames = in.size() / Ch;
             if constexpr (catenae::detail::k_audit_level) {
                 catenae::check_audit(out.size() >= frames * (Bands * Ch), catenae::check::index_out_of_range);
-                catenae::check_audit(catenae::detail::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
+                catenae::check_audit(catenae::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
             }
             if (frames == 0) {
                 return 0;

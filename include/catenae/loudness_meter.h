@@ -190,7 +190,7 @@ class loudness_meter {
     /// Each frame through each channel's filter into the hop; the results at its end.
     void analyze(state& st, span<const value_type> in) const noexcept {
         if constexpr (detail::k_audit_level && !k_fixed) {
-            check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
+            check_audit(flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
         }
         const typename design_type::table_type rows   = m_design.table();
         const std::size_t                      frames = in.size() / Ch;

@@ -82,7 +82,7 @@ namespace catenae_test {
             return ::testing::AssertionFailure() << a.size() << " results against " << b.size();
         }
         for (std::size_t i = 0; i < a.size(); ++i) {
-            if (!same_bits(a[i], b[i])) {
+            if (!catenae_test::same_bits(a[i], b[i])) {
                 return ::testing::AssertionFailure() << "result " << i << " differs";
             }
         }
@@ -170,7 +170,7 @@ namespace catenae_test {
         /// Analyzes n frames of the input from frame `from`.
         void analyze(const std::vector<value_type>& in, std::size_t from, std::size_t n) noexcept {
             const catenae::span<const value_type> view(in.data() + (from * per_frame), n * per_frame);
-            on_audio_path([&]() noexcept { m_analyzer.analyze(*m_state, view); });
+            catenae_test::on_audio_path([&]() noexcept { m_analyzer.analyze(*m_state, view); });
         }
 
         std::uint32_t ready() const noexcept {
@@ -246,7 +246,7 @@ namespace catenae_test {
         std::size_t               at = 0;
         for (std::size_t call = 0; call <= sizes.size(); ++call) {
             const bool counts_agree = zero.ready() == garbage.ready();
-            if (!counts_agree || !bit_equal(zero.reading(read), garbage.reading(read))) {
+            if (!counts_agree || !catenae_test::bit_equal(zero.reading(read), garbage.reading(read))) {
                 return ::testing::AssertionFailure()
                        << "a state reset over bytes of " << fill << " and one reset over zero differ after " << at
                        << " frames" << (counts_agree ? reading_hint<Analyzer, Read>() : "");
@@ -274,11 +274,11 @@ namespace catenae_test {
         const auto        silence = decltype(noise)(noise.size());
         const auto        sizes   = splits(frames, Analyzer::hop_frames, 62);
         for (const unsigned fill : {0xA5u, 0x5Au, 0x7Fu, 0xFFu}) {
-            const auto over_noise = storage_is_ignored(analyzer, noise, sizes, fill, read);
+            const auto over_noise = catenae_test::storage_is_ignored(analyzer, noise, sizes, fill, read);
             if (!over_noise) {
                 return ::testing::AssertionFailure() << "over noise, " << over_noise.message();
             }
-            const auto over_silence = storage_is_ignored(analyzer, silence, sizes, fill, read);
+            const auto over_silence = catenae_test::storage_is_ignored(analyzer, silence, sizes, fill, read);
             if (!over_silence) {
                 return ::testing::AssertionFailure() << "over silence, " << over_silence.message();
             }
@@ -377,7 +377,7 @@ namespace catenae_test {
                 d.analyze(in, at, n);
                 at += n;
                 const bool in_count = d.ready() < results.size();
-                if (!in_count || !bit_equal(d.reading(read), results[d.ready()])) {
+                if (!in_count || !catenae_test::bit_equal(d.reading(read), results[d.ready()])) {
                     return ::testing::AssertionFailure()
                            << "in calls of up to " << largest[pattern] << " frames, the result read after " << at
                            << " frames is not the one calls of a hop give"

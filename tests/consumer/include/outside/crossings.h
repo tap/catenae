@@ -14,6 +14,7 @@
 
 #include "catenae/analyzer_traits.h"
 #include "catenae/stage.h"
+#include "outside/names.h"
 #include "outside/namespace.h"
 
 OUTSIDE_BEGIN_NAMESPACE

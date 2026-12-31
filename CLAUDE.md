@@ -1611,6 +1611,20 @@ lists them, the glossary has both words, and `docs/design/breakout.md`'s rule 7 
 needs no library built on it*. Equalizers are cateq's, the graphic one that D76 deferred with them,
 and no code of catenae's moved. Earlier text in this file, `PLAN.md`'s dated rows and the records
 keep the words they were written in; new text uses these.
+**What a library built on catenae meets** (the maintainer's choices of 2026-12-31), three things.
+Each call that a type of a caller's can send through argument-dependent lookup is qualified, in the
+headers, the test support and the C ABI's definitions, `operator|` alone found by lookup on purpose
+(CAT-OUTSIDE-006, issue 166): a new such call is written qualified, and its name is added to
+`tests/consumer/include/outside/names.h`, whose functions of those names do not compile where a call
+finds one. `scripts/check_fft_namespace.py --root` reads a second tree by its `workshop.toml`: a file
+that opens the tree's namespace and includes a header of catenae's through which `fft.h` is included,
+the umbrella among them, opens that tree's own FFT namespace; the check reads the includes and the
+macros alone, not what stands between them, and not a namespace opened by hand
+(`docs/contracts/outside.md`). And `flush_to_zero_as_stated<S>()` is `catenae::`'s (`compiler.h`,
+CAT-COMPILER-005), out of `detail`, so a recursive stage of such a library checks its thread's setting
+at the audit level as the library's do, inside `if constexpr (CATENAE_CHECKS == CATENAE_CHECKS_AUDIT)`,
+since a check's condition is evaluated at either level and this one reads the control register; the
+consumer's `outside::settle` does.
 **A negative latency for an FIR of any phase** (the maintainer's choice of 2026-12-31): such an FIR may
 state a nominal latency below 0. `fir_any_design::from_table()` and `fft_fir_any_design::from_table()`
 take any finite nominal latency, as a biquad's and an `svf`'s tables did, and still refuse one that is
@@ -1720,7 +1734,7 @@ python3 scripts/check_layout.py                              # STYLE.md 2: blank
 python3 scripts/check_slots.py                               # CAT-MAILBOX-003, DEV-013
 python3 scripts/check_umbrella.py                            # catenae/catenae.h names every public header
 python3 scripts/check_detail.py                              # no catenae::detail in examples, guide or bench
-python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what holds a transform says so
+python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what holds a transform says so (--root)
 python3 scripts/check_suppressions.py                        # D31, against docs/deviations.md
 python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and the markers
 python3 scripts/check_budgets.py                             # the length budgets

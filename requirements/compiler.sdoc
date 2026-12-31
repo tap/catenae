@@ -10,7 +10,7 @@ IMPORT_FROM_FILE: catenae.sgra
 STATEMENT: >>>
 What the compiler extensions (``include/catenae/compiler.h``) promise: constant initialisation
 required of a static, atomic operations on plain 32-bit words, and a reading of the thread's
-flush-to-zero setting, each spelled in one place.
+flush-to-zero setting and of whether it is the build's, each spelled in one place.
 <<<
 
 [REQUIREMENT]
@@ -70,6 +70,27 @@ does (software float, Hexagon). Nothing in catenae writes the register; the host
 <<<
 RATIONALE: >>>
 The library assumes the host's setting is the one the build states (``CATENAE_FLUSH_TO_ZERO``)
-and checks it at the audit level by this reading; the setting is the host's, so the library only
+and checks it at the audit level by this reading (CAT-COMPILER-005); the setting is the host's, so the library only
 reads it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPILER-005
+TITLE: The setting is the one the build states
+KIND: Promise
+WHEN: >>>
+``catenae::flush_to_zero_as_stated<S>()`` is called on a thread, by a stage of catenae's or by one
+of a library built on catenae.
+<<<
+THEN: >>>
+It is true where the thread's flush-to-zero setting is the one the build states
+(``CATENAE_FLUSH_TO_ZERO``: on, both of MXCSR's bits or the register's one set; off, none), and
+where no control register governs S's arithmetic; otherwise it is false. It reads the register and
+writes nothing.
+<<<
+RATIONALE: >>>
+A recursion's residue is stated under the build's setting, and on a thread with the other its tail
+can run in subnormals. A stage of a library built on catenae makes the same assumption, and by this
+it makes the same check at the audit level, with ``check_audit`` and ``check::flush_to_zero``, naming
+nothing of ``catenae::detail``.
 <<<

@@ -168,7 +168,7 @@ namespace catenae_test {
         /// fit_sine over any range.
         template <typename R, typename = decltype(std::declval<const R&>().data())>
         sine_fit fit_sine(const R& x, double freq_norm, int exponent = 0) {
-            return fit_sine(as_view(x), freq_norm, exponent);
+            return fit_sine(analysis::as_view(x), freq_norm, exponent);
         }
 
         /// Like fit_sine, but refines the frequency first, in four rounds that compare the fitted
@@ -195,7 +195,7 @@ namespace catenae_test {
         /// fit_sine_tracked over any range.
         template <typename R, typename = decltype(std::declval<const R&>().data())>
         sine_fit fit_sine_tracked(const R& x, double freq_norm_guess, int exponent = 0) {
-            return fit_sine_tracked(as_view(x), freq_norm_guess, exponent);
+            return fit_sine_tracked(analysis::as_view(x), freq_norm_guess, exponent);
         }
 
         /// A fitted sine's power over its residual's, in dB.
@@ -381,7 +381,7 @@ namespace catenae_test {
         /// over the window grows with its frequency, and a joint fit at the pooled ratio; twice.
         template <typename R>
         double program_weighted_snr_db(const R& tail, const tone_comb& comb, double fs_out) {
-            const auto          ts = as_view(tail);
+            const auto          ts = analysis::as_view(tail);
             std::vector<double> work(ts.size);
             for (std::size_t i = 0; i < ts.size; ++i) {
                 work[i] = to_fraction(ts[i]);

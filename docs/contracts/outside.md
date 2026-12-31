@@ -61,11 +61,14 @@ prefix and the include directory from a `workshop.toml` at the tree's root (`nam
 Like the other source checks that read a second tree by that file, it is catenae's workshop and is
 promised to no one.
 
-What it reads is a file's includes and the two macros, and no more. The umbrella, `catenae/catenae.h`,
-includes every header, `fft.h` among them, so a file that includes it is held to the rule whatever it
-uses: a file that holds no transform includes the headers it uses. Which declarations stand between
-the second namespace's macros is not read, so a file that opens it around one function and keeps a
-class that holds a transform beside it passes. And a namespace opened by hand is not read: a file that
+What it reads is a file's includes and the two macros, and no more. A macro is read wherever it stands in
+the code, and an include by its path however that is written, to the file beside the one that includes it
+or under the tree's `include/`; an include that only another include directory of the build finds, or
+whose header a macro names, is not followed. The umbrella, `catenae/catenae.h`, includes every header,
+`fft.h` among them, so a file that includes it is held to the rule whatever it uses: a file that holds no
+transform includes the headers it uses. Which declarations stand between the second namespace's macros is
+not read, so a file that opens it around one function and keeps a class that holds a transform beside it
+passes. And a namespace opened by hand, or through a macro of another name, is not read: a file that
 writes `namespace outside {` where the library's macro would stand is held to nothing, and one that
 writes `inline namespace CATENAE_FFT_NAMESPACE {` in the macro's place is refused.
 

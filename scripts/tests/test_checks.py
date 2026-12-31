@@ -493,6 +493,103 @@ class SecondTree(Tree):
                                           "CATEDYN_END_NAMESPACE\n"})
         self.assertRefuses(run(*check), "src/half.cpp: holds a transform", "1 finding(s).")
 
+    def test_an_include_is_followed_however_its_path_is_written(self):
+        check = ("check_fft_namespace.py", "--root", str(self.tree))
+        plain = "CATEDYN_BEGIN_NAMESPACE\nstruct processor { catenae::fft_plan<float> plan; };\nCATEDYN_END_NAMESPACE\n"
+        refused = "include/catedyn/detail/processor.h: holds a transform (it includes a header of the FFT " \
+                  "namespace) and does not open CATEDYN_BEGIN_FFT_NAMESPACE\n1 finding(s).\n"
+        # A header of the tree's own that includes fft.h and opens nothing, reached from a directory below it.
+        ours = ('"catedyn/transform.h"', '"../transform.h"', '"./../transform.h"', '"..//transform.h"',
+                '"..\\transform.h"', '"../../catedyn/transform.h"', '"../detail/../transform.h"',
+                "<catedyn/./transform.h>", "<catedyn//transform.h>", "<catedyn/detail/../transform.h>",
+                '"include/catedyn/transform.h"')
+        write(self.tree, {"include/catedyn/transform.h": "#include <catenae/fft.h>\n"})
+        for include in ours:
+            with self.subTest(include=include):
+                write(self.tree, {"include/catedyn/detail/processor.h": f"#include {include}\n" + plain})
+                done = run(*check)
+                self.assertEqual((done.returncode, done.stdout), (1, refused), done.stderr)
+        # A header of catenae's, by its own path however written and by a longer path to it.
+        theirs = ('"catenae/fft.h"', '"catenae/./fft.h"', '"catenae//fft.h"', '"catenae\\fft.h"',
+                  "<catenae/detail/../fft.h>", '"../../../../catenae/include/catenae/fft.h"',
+                  '"/opt/catenae/include/catenae/fft.h"')
+        for include in theirs:
+            with self.subTest(include=include):
+                write(self.tree, {"include/catedyn/detail/processor.h": f"#include {include}\n" + plain})
+                done = run(*check)
+                self.assertEqual((done.returncode, done.stdout), (1, refused), done.stderr)
+        # A directive on a continued line, and one behind a comment, are directives.
+        for directive in ('#include \\\n    "../transform.h"', '/* its plan */ # /* of */ include "../transform.h"'):
+            with self.subTest(directive=directive):
+                write(self.tree, {"include/catedyn/detail/processor.h": directive + "\n" + plain})
+                done = run(*check)
+                self.assertEqual((done.returncode, done.stdout), (1, refused), done.stderr)
+        # A path that leads elsewhere holds nothing, nor does a header outside the namespace. And what is not
+        # read: a file that only another include directory of the build would find, and a header a macro names.
+        for include in ('"../../transform.h"', '"catenae/detail/../stage.h"', '"catenae/fft.hpp"', '"transform.h"',
+                        'HEADER\n#define HEADER "catenae/fft.h"'):
+            with self.subTest(include=include):
+                write(self.tree, {"include/catedyn/detail/processor.h": f"#include {include}\n" + plain})
+                done = run(*check)
+                self.assertPasses(done)
+                self.assertIn("0 file(s) hold a transform", done.stdout)
+
+    def test_a_macro_is_read_wherever_it_stands_in_the_code(self):
+        check = ("check_fft_namespace.py", "--root", str(self.tree))
+        rest = "\nstruct processor { catenae::fft_plan<float> plan; };\nCATEDYN_END_NAMESPACE\n"
+        refused = "src/processor.cpp: holds a transform (it includes a header of the FFT namespace) and does not " \
+                  "open CATEDYN_BEGIN_FFT_NAMESPACE\n1 finding(s).\n"
+        # The first macro at the margin, indented, and behind a comment or other code on its line.
+        for opening in ("CATEDYN_BEGIN_NAMESPACE", "  CATEDYN_BEGIN_NAMESPACE", "\tCATEDYN_BEGIN_NAMESPACE",
+                        "/* its names */ CATEDYN_BEGIN_NAMESPACE", "struct before; CATEDYN_BEGIN_NAMESPACE",
+                        'extern "C++" { CATEDYN_BEGIN_NAMESPACE', "CATEDYN_BEGIN_NAMESPACE struct after;",
+                        "    CATEDYN_BEGIN_NAMESPACE // and CATEDYN_BEGIN_FFT_NAMESPACE is not opened",
+                        'CATEDYN_BEGIN_NAMESPACE\nconst char* said = "CATEDYN_BEGIN_FFT_NAMESPACE";',
+                        "CATEDYN_BEGIN_NAMESPACE\n/*\nCATEDYN_BEGIN_FFT_NAMESPACE\n*/",
+                        "CATEDYN_BEGIN_NAMESPACE\n#define SECOND \\\n    CATEDYN_BEGIN_FFT_NAMESPACE",
+                        "CATEDYN_BEGIN_NAMESPACE\nCATEDYN_BEGIN_FFT_NAMESPACE_OF_ANOTHER_NAME"):
+            with self.subTest(opening=opening):
+                write(self.tree, {"src/processor.cpp": '#include "catenae/fft.h"\n' + opening + rest})
+                done = run(*check)
+                self.assertEqual((done.returncode, done.stdout), (1, refused), done.stderr)
+        # The second macro wherever it stands in turn.
+        for opening in ("CATEDYN_BEGIN_NAMESPACE\nCATEDYN_BEGIN_FFT_NAMESPACE",
+                        "  CATEDYN_BEGIN_NAMESPACE\n    CATEDYN_BEGIN_FFT_NAMESPACE",
+                        "CATEDYN_BEGIN_NAMESPACE CATEDYN_BEGIN_FFT_NAMESPACE",
+                        "CATEDYN_BEGIN_NAMESPACE\nnamespace detail { CATEDYN_BEGIN_FFT_NAMESPACE }"):
+            with self.subTest(opening=opening):
+                write(self.tree, {"src/processor.cpp": '#include "catenae/fft.h"\n' + opening + rest})
+                done = run(*check)
+                self.assertPasses(done)
+                self.assertIn("1 file(s) hold a transform", done.stdout)
+        # Where the first macro is no code the file opens no namespace of the tree's and is held to nothing.
+        for opening in ("// CATEDYN_BEGIN_NAMESPACE", "/* CATEDYN_BEGIN_NAMESPACE\n*/",
+                        'const char* said = "CATEDYN_BEGIN_NAMESPACE";',
+                        "#define CATEDYN_BEGIN_NAMESPACE namespace catedyn {",
+                        "#define OPEN \\\n    CATEDYN_BEGIN_NAMESPACE\nOPEN", "CATEDYN_BEGIN_NAMESPACE_OF_ANOTHER_NAME"):
+            with self.subTest(opening=opening):
+                write(self.tree, {"src/processor.cpp": '#include "catenae/fft.h"\n' + opening + rest})
+                done = run(*check)
+                self.assertPasses(done)
+                self.assertIn("0 file(s) hold a transform", done.stdout)
+
+    def test_the_consumers_layout_is_held_by_each_spelling(self):
+        consumer = SCRIPTS.parent / "tests" / "consumer"
+        tree = self.root / "outside"
+        write(tree, {"workshop.toml": (consumer / "workshop.toml").read_text(),
+                     "include/outside/namespace.h": (consumer / "include/outside/namespace.h").read_text(),
+                     "include/outside/transform.h": "#include <catenae/fft.h>\n"})
+        refused = "include/outside/detail/processor.h: holds a transform (it includes a header of the FFT " \
+                  "namespace) and does not open OUTSIDE_BEGIN_FFT_NAMESPACE\n1 finding(s).\n"
+        for include, margin in (("outside/transform.h", ""), ("../transform.h", ""), ("outside/transform.h", "  "),
+                                ("../transform.h", "  ")):
+            with self.subTest(include=include, margin=margin):
+                write(tree, {"include/outside/detail/processor.h":
+                             f'#include "outside/namespace.h"\n#include "{include}"\n{margin}OUTSIDE_BEGIN_NAMESPACE\n'
+                             "struct processor { catenae::fft_plan<float> plan; };\nOUTSIDE_END_NAMESPACE\n"})
+                done = run("check_fft_namespace.py", "--root", str(tree))
+                self.assertEqual((done.returncode, done.stdout), (1, refused), done.stderr)
+
     def test_the_consumers_project_is_a_second_tree(self):
         self.assertPasses(run("check_fft_namespace.py", "--root", str(SCRIPTS.parent / "tests" / "consumer")))
 
@@ -733,6 +830,25 @@ class FftNamespace(Tree):
         self.assertRefuses(run("check_fft_namespace.py", "--root", str(self.root)),
                            "include/catenae/stft.h: holds a transform", "src/denoise.cpp: holds a transform",
                            "2 finding(s).")
+
+
+    def test_a_path_with_a_segment_to_take_back_and_an_indented_macro_are_read(self):
+        outside = "  CATENAE_BEGIN_NAMESPACE\nclass denoise;\n  CATENAE_END_NAMESPACE\n"
+        write(self.root, {"include/catenae/fft.h": self.FFT,
+                          "src/fft_plan.h": '#include "../include/catenae/./fft.h"\n',
+                          "src/handler/denoise.cpp": '#include "../fft_plan.h"\n' + outside,
+                          "src/handler/window.cpp": '#include <catenae//fft.h>\n' + outside,
+                          "src/handler/gain.cpp": '#include "../../fft_plan.h"\n' + outside})
+        self.assertRefuses(run("check_fft_namespace.py", "--root", str(self.root)),
+                           "src/handler/denoise.cpp: holds a transform", "src/handler/window.cpp: holds a transform",
+                           "2 finding(s).")
+        inside = "\tCATENAE_BEGIN_NAMESPACE\nnamespace detail { CATENAE_BEGIN_FFT_NAMESPACE\nclass denoise;\n" \
+                 "CATENAE_END_FFT_NAMESPACE }\nCATENAE_END_NAMESPACE\n"
+        write(self.root, {"src/handler/denoise.cpp": '#include "../fft_plan.h"\n' + inside,
+                          "src/handler/window.cpp": '#include <catenae//fft.h>\n' + inside})
+        done = run("check_fft_namespace.py", "--root", str(self.root))
+        self.assertPasses(done)
+        self.assertIn("3 file(s) hold a transform", done.stdout)
 
 
 class SteadyFigure(unittest.TestCase):

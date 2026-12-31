@@ -932,7 +932,7 @@ namespace sketch {
             const std::size_t frames = in.size() / Ch;
             if constexpr (catenae::detail::k_audit_level) {
                 catenae::check_audit(out.size() >= frames * Bands * Ch, catenae::check::index_out_of_range);
-                catenae::check_audit(catenae::detail::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
+                catenae::check_audit(catenae::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
             }
             kernel::template rest<Ch, detail::resting_loop_of<redesign::steps>>(m_design.words(), st.ic, in.data(),
                                                                                 out.data(), frames);
@@ -1037,7 +1037,7 @@ namespace sketch {
             const std::size_t frames = in.size() / Ch;
             if constexpr (catenae::detail::k_audit_level) {
                 catenae::check_audit(out.size() >= frames * Bands * Ch, catenae::check::index_out_of_range);
-                catenae::check_audit(catenae::detail::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
+                catenae::check_audit(catenae::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
             }
             if (frames == 0) {
                 return 0;

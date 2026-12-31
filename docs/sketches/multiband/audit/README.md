@@ -43,4 +43,5 @@ its other records among them, is at that commit: `git show 4df664a:docs/sketches
 
 The library is not kept. The audit read the sketch over catenae's `main` at `1cad190`; the programs are
 built over the checkout they are in, or the one `CATENAE_ROOT` names, such as a worktree at `4df664a`
-where a later library no longer builds them.
+where a later library no longer builds them. `18ede9ba` is the last commit of the library that
+`../as_audited/` builds against: `flush_to_zero_as_stated` left `catenae::detail` after it.

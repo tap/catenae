@@ -412,6 +412,9 @@ namespace {
         static_assert(same(sym.latency().nominal, 2.0f) && same(anti.latency().nominal, 1.5f), "(Taps - 1) / 2");
         constexpr auto any = catenae::fir_any_design<float, 3>::from_table(k_minimum_phase, {0.75f, 0.5f});
         static_assert(same(any.latency().nominal, 0.75f) && same(any.latency().deviation, 0.5f), "the generator's");
+        // A group delay below 0, as a minimum-phase boost's is at DC.
+        constexpr auto ahead = catenae::fir_any_design<float, 3>::from_table(k_minimum_phase, {-4.125f, 8.5f});
+        static_assert(same(ahead.latency().nominal, -4.125f) && same(ahead.latency().deviation, 8.5f), "as stated");
         constexpr std::array<std::int16_t, 3> q = {-32768, 0, -32768};
         static_cast<void>(catenae::fir_design<catenae::q15, 3>::from_table(q));
         // A zero centre is its own negation: antisymmetric at an odd count too.
@@ -434,17 +437,21 @@ namespace {
         std::array<std::int16_t, 3> q = {-32768, 0, 32767};
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
                              static_cast<void>(catenae::fir_design<catenae::q15, 3>::from_table(q)));
-        // Any FIR: its taps finite, its latency finite and not negative.
-        using any3                = catenae::fir_any_design<float, 3>;
-        std::array<float, 3> free = {0.5f, 0.375f, 0.125f};
+        // Any FIR: its taps finite, its nominal latency finite, its deviation finite and not negative.
+        using any3                  = catenae::fir_any_design<float, 3>;
+        std::array<float, 3> free   = {0.5f, 0.375f, 0.125f};
+        constexpr float      k_inf  = std::numeric_limits<float>::infinity();
+        constexpr float      k_nan  = std::numeric_limits<float>::quiet_NaN();
+        constexpr float      k_most = std::numeric_limits<float>::max();
         CATENAE_EXPECT_NO_CHECK(static_cast<void>(any3::from_table(free, {0.75f, 0.0f})));
-        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(any3::from_table(free, {-0.5f, 0.0f})));
-        CATENAE_EXPECT_CHECK(
-            catenae::check::table_rejected,
-            static_cast<void>(any3::from_table(free, {0.75f, std::numeric_limits<float>::infinity()})));
-        CATENAE_EXPECT_CHECK(
-            catenae::check::table_rejected,
-            static_cast<void>(any3::from_table(free, {std::numeric_limits<float>::quiet_NaN(), 0.0f})));
+        CATENAE_EXPECT_NO_CHECK(static_cast<void>(any3::from_table(free, {-0.5f, 0.0f})));
+        CATENAE_EXPECT_NO_CHECK(static_cast<void>(any3::from_table(free, {-k_most, k_most})));
+        for (const catenae::stage_latency refused :
+             {catenae::stage_latency{k_nan, 0.0f}, catenae::stage_latency{k_inf, 0.0f},
+              catenae::stage_latency{-k_inf, 0.0f}, catenae::stage_latency{-0.5f, -0.25f},
+              catenae::stage_latency{0.75f, k_nan}, catenae::stage_latency{0.75f, k_inf}}) {
+            CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(any3::from_table(free, refused)));
+        }
         free[2] = std::numeric_limits<float>::quiet_NaN();
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(any3::from_table(free, {0.75f, 0.0f})));
     }

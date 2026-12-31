@@ -1599,6 +1599,15 @@ sections a band and at one (`third_octaves`, `third_octaves_one_section`, `third
 `third_octave_bank_one_section`). The notebook `notebooks/third_octaves.ipynb` measures the bands against
 their formula, tones, white and pink noise and how far a reading wanders, F and S, and the 20 kHz band at
 48 and 44.1 kHz. The guide's page, A real-time analyzer, follows Loudness and true peak.
+And an FIR of any phase may state a latency below 0, the maintainer's choice of 2026-12-31.
+`fir_any_design::from_table()` and `fft_fir_any_design::from_table()` take any finite nominal latency,
+as a biquad's and an `svf`'s tables did, and still refuse one that is not finite and a deviation that is
+negative or not finite (CAT-FIR-DESIGN-004, CAT-FFT-FIR-DESIGN-002): a minimum-phase FIR of a bell that
+boosts has a negative group delay at DC, which both had refused. Nothing downstream needed a change: a
+chain, `latency_before<T>()`, `steady`, `parallel`, `each_band`, `planar_section` and `oversample` add,
+scale and compare the number in `float` as it is, and `tests/test_fir_negative_latency.cpp`, in
+`catenae_tests_each_band`, holds each to it over such a bell, whose delay is taken from its taps and,
+through the two stages, a chain and `steady`, measured on a ramp, which comes out ahead by it.
 
 ## How to work here
 

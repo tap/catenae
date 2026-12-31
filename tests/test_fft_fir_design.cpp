@@ -187,9 +187,16 @@ namespace {
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(d::from_table(t)));
         t[1].re = 0.25f;
         EXPECT_FLOAT_EQ(ad::from_table(t, {1.0f, 0.5f}).latency().deviation, 0.5f);
-        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(ad::from_table(t, {-1.0f, 0.0f})));
-        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
-                             static_cast<void>(ad::from_table(t, {std::numeric_limits<float>::infinity(), 0.0f})));
+        // The nominal latency is finite, of either sign; the deviation finite and not negative.
+        constexpr float k_inf = std::numeric_limits<float>::infinity();
+        constexpr float k_nan = std::numeric_limits<float>::quiet_NaN();
+        EXPECT_FLOAT_EQ(ad::from_table(t, {-1.0f, 0.0f}).latency().nominal, -1.0f);
+        for (const catenae::stage_latency refused :
+             {catenae::stage_latency{k_nan, 0.0f}, catenae::stage_latency{k_inf, 0.0f},
+              catenae::stage_latency{-k_inf, 0.0f}, catenae::stage_latency{-1.0f, -0.25f},
+              catenae::stage_latency{1.0f, k_nan}, catenae::stage_latency{1.0f, k_inf}}) {
+            CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(ad::from_table(t, refused)));
+        }
     }
 
     // @relation(CAT-FFT-FIR-DESIGN-003, scope=function)

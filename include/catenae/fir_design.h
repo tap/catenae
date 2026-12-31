@@ -5,7 +5,8 @@
 /// coefficient type, made only by `from_spec()` or `from_table()`, held by value while it fits 512
 /// bytes and otherwise viewed (`table_view`). At `fir_phase::linear` h is symmetric or
 /// antisymmetric, a delay of exactly (Taps - 1) / 2 frames; at `fir_phase::any`
-/// (`fir_any_design`) it is any h, with the latency its generator states. `from_spec()` takes the
+/// (`fir_any_design`) it is any h, with the latency its generator states, a group delay and so of
+/// either sign: a minimum-phase bell that boosts has one below 0 at DC. `from_spec()` takes the
 /// ideal response's impulse response times a Kaiser window, its beta from the attenuation (Kaiser
 /// 1974; Oppenheim and Schafer, 3rd ed., 7.5-7.6): `fir_lowpass{cutoff, attenuation_db}` at unity
 /// gain at DC, `fir_highpass` delta less the low-pass, `fir_bandpass{low, high, attenuation_db}`
@@ -34,6 +35,7 @@
 /// | Taps      | symmetric bit for bit; q15, q31 and Q4.27 in Q1.14 or Q1.30, the row sum preserved                |
 /// | Storage   | `from_spec(spec)` by value; `from_spec(spec, table, workspace)` into the caller's table, a view   |
 /// | Table     | `from_table`: taps finite and, at linear phase, symmetric or antisymmetric exactly                |
+/// | Latency   | (Taps - 1) / 2 frames at linear phase; else as stated: finite, of either sign                     |
 /// | Formats   | float, double, q15, q31, Q4.27                                                                    |
 ///
 /// Its requirements, @reqref{CAT-FIR-DESIGN-001} to @reqref{CAT-FIR-DESIGN-005}, are in
@@ -357,6 +359,12 @@ namespace detail {
         return finite && (!linear || symmetric || antisymmetric);
     }
 
+    /// Whether a latency is one a table may state: its nominal finite, of either sign, and its
+    /// deviation finite and not negative (false for a NaN).
+    constexpr bool fir_latency_ok(stage_latency latency) noexcept {
+        return fir_finite(latency.nominal) && fir_finite(latency.deviation) && latency.deviation >= 0.0f;
+    }
+
     /// What a design stores beside its taps: nothing for linear phase, whose latency is
     /// its type's.
     template <fir_phase Phase>
@@ -456,14 +464,14 @@ class fir_design : private detail::fir_stored_latency<Phase> {
         return fir_design(taps, made_latency());
     }
 
-    /// Any FIR from its taps and the latency its generator measured, checked: finite
-    /// taps, a latency finite and not negative.
+    /// Any FIR from its taps and the latency its generator measured, checked: finite taps, a
+    /// finite nominal latency, negative where the group delay is, and a deviation finite and not
+    /// negative.
     static constexpr fir_design from_table(const table_holder& taps, stage_latency latency) noexcept {
         static_assert(Phase == fir_phase::any,
                       "catenae: a linear-phase design's latency is its type's: from_table(taps)");
-        check_always(detail::fir_table_ok<coefficient_type, Taps>(taps.data(), false) && latency.nominal >= 0.0f
-                         && latency.deviation >= 0.0f && latency.nominal <= std::numeric_limits<float>::max()
-                         && latency.deviation <= std::numeric_limits<float>::max(),
+        check_always(detail::fir_table_ok<coefficient_type, Taps>(taps.data(), false)
+                         && detail::fir_latency_ok(latency),
                      check::table_rejected);
         return fir_design(taps, latency);
     }

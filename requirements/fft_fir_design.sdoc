@@ -37,11 +37,13 @@ KIND: Promise
 WHEN: ``from_table`` is given a spectrum, as a constant or at run time.
 THEN: >>>
 It accepts a table whose parts are finite and whose DC and Nyquist bins have zero imaginary parts,
-bit for bit, and refuses any other: in a constant it does not compile, at run time
-``check::table_rejected``.
+bit for bit, and, for ``fft_fir_any_design``, a nominal latency that is finite, of either sign, with a
+deviation finite and not negative; it refuses any other: in a constant it does not compile, at run
+time ``check::table_rejected``.
 <<<
 RATIONALE: >>>
-A real filter's DC and Nyquist bins are real. That a spectrum is of linear-phase taps is its
+The latency is held to what an FIR design's is (CAT-FIR-DESIGN-004), so a design made from taps and
+one from a table state the same. A real filter's DC and Nyquist bins are real. That a spectrum is of linear-phase taps is its
 generator's promise (``tools/tablegen``'s, checked by CTest): no check without the maths library
 can see it.
 <<<

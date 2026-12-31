@@ -79,8 +79,8 @@ UID: CAT-COMPILER-005
 TITLE: The setting is the one the build states
 KIND: Promise
 WHEN: >>>
-``catenae::flush_to_zero_as_stated<S>()`` is called on a thread, by a stage of the library's or by
-one written outside it.
+``catenae::flush_to_zero_as_stated<S>()`` is called on a thread, by a stage of catenae's or by one
+of a library built on catenae.
 <<<
 THEN: >>>
 It is true where the thread's flush-to-zero setting is the one the build states
@@ -90,7 +90,7 @@ writes nothing.
 <<<
 RATIONALE: >>>
 A recursion's residue is stated under the build's setting, and on a thread with the other its tail
-can run in subnormals. A stage outside the library makes the same assumption, and by this it makes the
-same check at the audit level, with ``check_audit`` and ``check::flush_to_zero``, naming nothing of
-``catenae::detail``.
+can run in subnormals. A stage of a library built on catenae makes the same assumption, and by this
+it makes the same check at the audit level, with ``check_audit`` and ``check::flush_to_zero``, naming
+nothing of ``catenae::detail``.
 <<<

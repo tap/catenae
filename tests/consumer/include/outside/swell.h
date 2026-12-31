@@ -3,7 +3,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-// What a library written on catenae needs and finds public to read a second signal and to take a
+// What a library built on catenae needs and finds public to read a second signal and to take a
 // value every frame: the key's and the control's contracts through catenae/stage.h.
 
 #ifndef CATENAE_TESTS_CONSUMER_INCLUDE_OUTSIDE_SWELL_H

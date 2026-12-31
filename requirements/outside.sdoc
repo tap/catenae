@@ -118,7 +118,7 @@ UID: CAT-OUTSIDE-006
 TITLE: A library's names are its own
 KIND: Promise
 WHEN: >>>
-A library written on catenae declares, in its own namespace, a function or a function template of
+A library built on catenae declares, in its own namespace, a function or a function template of
 the name of one catenae calls, and gives catenae's templates a type of that namespace: a stage, a
 generator, an analyzer, a stage's name, a container, a queue's item, or a function.
 <<<

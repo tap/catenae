@@ -2,24 +2,27 @@
 
 # The reading of a design, a caller's rows, and cuts of any order: a design
 
-**Status: written on 2026-12-31 and audited the same day
-(`docs/audits/2026-12-31-filter-surface-design.md`: 37 findings, 4 major). It is revised by every
-finding that needed no choice of the maintainer's
-(`docs/audits/2026-12-31-filter-surface-design-response.md`). Not decided. Nothing in the library
-has changed for it.** It is one design for three pieces of work (FD2): a public reading of a
-design's response and group delay at any frequency; a designer that takes a caller's own rows; and
-low and high cuts of 6 to 48 dB an octave in both `biquad` and `svf` (issue 170). Section 1 is
-what the maintainer settled. Everything after it is a proposal, and section 6 lists each choice
-that is his.
+**Status: decided on 2026-12-31. It is D78 of `PLAN.md` section 1, numbered when it lands, and its
+work is the rest of the milestone CE, all of it before C9 (Q28). It was written and audited that day
+(`docs/audits/2026-12-31-filter-surface-design.md`: 37 findings, 4 major) and revised by every
+finding (`docs/audits/2026-12-31-filter-surface-design-response.md`). The maintainer then answered
+its 32 questions, 30 as recommended, one moot and one his own choice, and asked for it to be built.
+Nothing in the library has changed for it.** It is one design for three pieces of work (FD2): a
+public reading of a design's response and group delay at any frequency; a designer that takes a
+caller's own rows; and low and high cuts of 6 to 48 dB an octave in both `biquad` and `svf` (issue
+170).
 
-It is written over `c5ced9b9`, two commits behind `main`, which its branch takes before it is
-decided. Each number comes from a throwaway sketch, `docs/sketches/filter-surface/`, whose
-`README.md` files have every command. A name in parentheses is the kept output a number is copied
-from: (`r/honest`) is `response/honest.txt`, `w/` is `rows/`, `c/` is `cuts/` and `a/` is
-`audit/`. Frequencies are in cycles per sample unless said, and lengths in frames. "M4F" is the
-Cortex-M4 with its FPU under QEMU, counted in instructions.
+Section 1 is what the maintainer settled before it was written, sections 2 to 5 the design, his
+choices marked as (Q16), and section 6 the record of his answers. Where this document and
+`PLAN.md` disagree, `PLAN.md` is right.
 
-## 1. What the maintainer settled on 2026-12-31
+It was written over `c5ced9b9`. Each number comes from a throwaway sketch,
+`docs/sketches/filter-surface/`, whose `README.md` files have every command. A name in parentheses
+is the kept output a number is copied from: (`r/honest`) is `response/honest.txt`, `w/` is `rows/`,
+`c/` is `cuts/` and `a/` is `audit/`. Frequencies are in cycles per sample unless said, and lengths
+in frames. "M4F" is the Cortex-M4 with its FPU under QEMU, counted in instructions.
+
+## 1. What the maintainer settled before the design, on 2026-12-31
 
 | Row | What was settled |
 |---|---|
@@ -30,7 +33,7 @@ Cortex-M4 with its FPU under QEMU, counted in instructions.
 | FD5 | A designer from a drawn curve to FIR taps is catenae's, later, designed when first needed. Not this work. |
 | FD6 | Every addition is worded for any author. catenae needs no library built on it (docs/design/breakout.md, section 2, rule 7, as catenae's D77 words it in pull request 194): no header, requirement or test names cateq. Prose may say that companion libraries exist. |
 
-Nothing else in this document is his.
+Steps 1 and 2 are merged, pull requests 195 and 196, step 2 with the rule section 4.3 quotes.
 
 ## 2. The reading
 
@@ -52,7 +55,8 @@ kHz, in `float`:
 
 With an impulse of 1e-3 the `biquad` peaking stage gives 5.42 dB: its answer changes with its
 input's level, which no reading can state. The reader's card states the three apart, and a page
-that sets the two families side by side draws the stage's measured output beside the reading.
+that sets the two families side by side draws the stage's measured output beside the reading. Such
+a `float` biquad is still made, its Limit amended (Q3).
 
 ### 2.2 The surface
 
@@ -66,8 +70,9 @@ response_at(controlled, at_control(c), frequency);    // and group_delay_at
 ```
 
 `R` is `float` or `double`, the frequency's type, read in and returned. `complex<R>` is
-`sample_format.h`'s. Decibels are the caller's line, with a floor and no square taken in `float`.
-Two stages in a chain multiply by `in_series`, and their delays add.
+`sample_format.h`'s. Decibels are the caller's line, with a floor and no square taken in `float`
+(Q9). Two stages in a chain multiply by `in_series`, and their delays add. The reader's sums are
+compensated (Q10).
 
 | Design | How it is read (`r/checks`) |
 |---|---|
@@ -75,9 +80,9 @@ Two stages in a chain multiply by `in_series`, and their delays add.
 | `svf_design` | the denominator from the held `a1` and `a2`; the numerator's middle term exactly 0 where the row's own `m0 k + m1` is 0, in fixed point too |
 | `ramped_biquad_design` | its goal |
 | `gain_design` | its level at every frequency, a delay of 0 |
-| `fir_design` | the taps' sum by Horner's rule; the delay from the taps |
-| `fft_fir_design`, in a header of its own | its bins, interpolated, within 1.06e-6 in `float` and 2.33e-15 in `double` of the taps' own sum; the response alone |
-| `svf_controlled_design` | at a control of a type of its own, `at_control(c)`; two bare numbers do not compile |
+| `fir_design` | the taps' sum by Horner's rule; the delay from the taps (Q13) |
+| `fft_fir_design`, in a header of its own | its bins, interpolated, within 1.06e-6 in `float` and 2.33e-15 in `double` of the taps' own sum, at any frequency, the cost on its card; the response alone (Q12) |
+| `svf_controlled_design` | at a control of a type of its own, `at_control(c)` (Q14); two bare numbers do not compile |
 
 **Two headers.** `fft_fir_design.h` reaches `fft.h`, so a header that reads it holds a transform
 (CAT-ABI-002), and so would every file that includes it. So the FFT FIR's reading is
@@ -88,8 +93,8 @@ and for a second tree by step 1's script (`a/README`).
 A stage, a chain or a design not listed does not compile, by a message of the library's.
 
 **A frequency.** Any finite one is read, folded onto 0 to 1/2, signed, so a `float` sweep whose
-end rounds to 0.500000119 reads Nyquist. One that is not finite is Q11's: the sketch stops the
-program by a check.
+end rounds to 0.500000119 reads Nyquist. One that is not finite returns a response that is not a
+number (Q11), where the sketch stops the program by a check.
 
 **A zero on the unit circle** has the delay's limit: a mean of 64 reads 31.5 at its zeros
 (`r/checks`). The sketch takes the limit where the numerator is at most `8 eps` of the quadratic's
@@ -98,8 +103,8 @@ step under `b0` reads 9.52631 where the words' delay is -3.02e7, and a first-ord
 half a frame off at 1e-30 (`a/reading_edges`). The library's test is scaled to take the limit on
 the circle alone, and where a product underflows. Not prototyped.
 
-**The nominal latency** of a design is the reading's bits in the type its designer scans in:
-`double` for a biquad, its own type for an svf.
+**The nominal latency** of a design is the reading's bits, the delay of the words it holds (Q2),
+in the type its designer scans in: `double` for a biquad, its own type for an svf (Q8).
 
 The reader compiles in `static_assert`s under g++ 13 and clang++-18 at C++17, 20 and 23.
 
@@ -144,10 +149,11 @@ defects in what ships:
 `response/mend.patch` (8 files) gives one private scan, `src/latency_scan.h`, over the reader's
 kernel: 65 points about each section's denominator's corner, more on its skirt, at its peak and
 about its numerator's corner; DC and Nyquist; and each edge of the band, where the power gain is
-at least 0.4921875 of its largest, by 24 bisections. `biquad_design` (the cookbook, Butterworth,
-K-weighting) reads the rows it holds, in `double`; `svf_design` its held words in its own type.
-The `float` and `double` biquad residue becomes the larger of 256 and a bound made from the held
-rows.
+at least 0.4921875 of its largest, by 24 bisections, one floor for every family (Q4, Q5).
+`biquad_design` (the cookbook, Butterworth, K-weighting) reads the rows it holds, in `double`;
+`svf_design` its held words in its own type (Q8). The `float` and `double` biquad residue becomes
+the larger of 256 and a bound made from the held rows, once that bound is proved or run far wider
+(Q6).
 
 **As audited that scan was wrong where a section's poles are real and far apart**, which the
 sketch's designs, of Q 0.0625 and over, did not reach. Of 384 cookbook designs at Q 0.5 to 0.001,
@@ -173,7 +179,7 @@ cookbook takes 0.052 of what it did (295,640,990 to 15,379,471) and in q31 0.185
 `float` 2.044 times (394,953 to 807,416), since the scan makes each run's next point again at
 every step to stay inside 512 bytes of stack. The revised scan costs the host 1.008 times more for
 the cookbook, 1.083 for the svf and 1.104 for a q31 Butterworth of order 8
-(`a/design-time-roots`).
+(`a/design-time-roots`). The mend's pull request tunes the scan for the svf (Q7).
 
 The mend writes again the tables that state such a number (five headers of `examples/`, four files
 of `bench/`), the ten tests' pins, the two cards that state the 1,025 points (`biquad_design.h`,
@@ -182,18 +188,20 @@ cites it.
 
 ## 4. A caller's rows
 
-`rows/rows.patch`, over the mend, adds two specs of rows, on the design and on the stage, and one
-of taps, which is Q29's.
+`rows/rows.patch`, over the mend, adds two aggregates of rows, on the design and on the stage. Its
+third, of an FIR's taps, is section 4.5's.
 
 ```cpp
 biquad_rows<Sections>{rows, reference_frequency, band}                // {b0, b1, b2, a1, a2}, in double
 svf_rows<S, Sections>{rows, reference_frequency, band, ramp_frames}   // {g, k, m0, m1, m2}, in the designer's type
-Design::from_spec(rows);                  // latency, tails and residue worked out
-Design::from_spec(rows, stage_latency);   // the latency stated by an author who knows it
+Design::from_rows(rows);                  // latency, tails and residue worked out
+Design::from_rows(rows, stage_latency);   // the latency stated by an author who knows it
 ```
 
-The entry's name is Q16's. Each returns the design or a status. A default spec of rows passes its
-input, read at 0. `band` is a `latency_band { everywhere, passband }` (`catenae/latency_band.h`).
+The entry is `from_rows()`, a named factory (Q16); the patch spells it `from_spec(rows)`, and no
+number depends on the name. Each returns the design or a status. Default rows pass their input,
+read at 0. `band` is a `latency_band { everywhere, passband }` (`catenae/latency_band.h`), its
+default `everywhere` (Q15).
 
 **A design that stops the program one call later.** As audited the entries make designs whose
 exact tail is `SIZE_MAX`: a `double` row whose `a2` is one step under 1, and a `float` svf's rows
@@ -216,11 +224,12 @@ As audited the deviation depended on how first-order factors are paired into row
 high shelves paired far apart stated 0.8375 of the search, and under the revised scan 0.9998
 (`a/scan-roots`).
 
-`everywhere` reads the points whose gain is at least a millionth of the largest. Fixed-point words
-need the floor (`w/words`): a q31 low-pass at 0.05 holds a numerator of 21564312, 43128625 and
+`everywhere` reads the points whose gain is at least a millionth of the largest (Q17). Fixed-point
+words need the floor (`w/words`): a q31 low-pass at 0.05 holds a numerator of 21564312, 43128625 and
 21564313, whose delay at Nyquist, where its gain is 0, is 2.156431e7 frames. With no floor that is
 its deviation (`a/no_floor`), and with the floor 4.3346, or 4.3522 under the revised scan. A
-nominal asked at that Nyquist is still 2.156431e7, which is true of the words.
+nominal asked at that Nyquist is still 2.156431e7, which is true of the words, and the card says
+so (Q18).
 
 ### 4.2 The low-frequency guard
 
@@ -237,14 +246,14 @@ past the format's end. 1p keeps `float` rows whose words are off: a bell of +6 d
 differs by 1.593 dB; and of 20,000 rows of two real poles, one far under the format's lowest
 frequency, it keeps every one, the `float` design over 3 dB from the `double` one in 314 and 14.74
 dB at worst (`a/guard_poles`). Form 2 keeps designs 51.869 dB off in `float`, and sees nothing in
-q15. No form both refuses every such case and keeps every design made today. The patch compiles
-1p.
+q15. No form both refuses every such case and keeps every design made today. The guard is 1p,
+which the patch compiles (Q19).
 
 ### 4.3 The tails, the round trip and the statuses
 
 In `double` the tail search alone is short of the slowest pole's own decay in up to 57 of 300
 designs with poles 1e-4 to 1e-7 inside the circle (`w/tail`). The larger of the two is never
-short.
+short, and is `double`'s exact tail (Q21).
 
 The rows of `from_spec()`'s own designs, given back as rows, return the same design bit for bit
 (`w/roundtrip`): the cookbook in five formats, padded with an idle row, with the latency stated,
@@ -266,22 +275,22 @@ step 2's rule, in every entry.
 ### 4.4 What a rows designer costs
 
 The worst of eight designs of one row at `-O3` on the M4F, with the text the entry adds at `-Os`
-and the software-double routines it links (`w/cost-m4f`): `from_spec(biquad_rows<1>)` in `float`
+and the software-double routines it links (`w/cost-m4f`): the entry over `biquad_rows<1>` in `float`
 1,464,108 instructions, 29,724 bytes and 25 routines, and in q31 4,018,577; of `svf_rows` in
 `float` 47,285, 11,340 and none of its own, and in q31 1,392,078 and 16;
 `biquad_design<float>::from_table()` 107, 340 and none. A `float` path for biquad rows, a
 prototype beside the library, costs 64,520 and 7,372 and links none of its own. Over the held
 words of 1,870 `float` cookbook designs its nominal is at most 4.19 frames from the `double`
 path's, and its tails are not the `double` path's: the tail search in `float` gives "without end"
-where `double` gives a count in 432 (`w/float`). Four `float` biquad rows cost 6,400,475.
+where `double` gives a count in 432 (`w/float`). Four `float` biquad rows cost 6,400,475. Biquad
+rows are in `double` alone in this work (Q20).
 
-### 4.5 The FIR's taps, if Q29 keeps them
+### 4.5 The FIR's taps, which are not this work
 
-As audited `fir_taps` is not a spec by the contract: `fir_taps<4>{}` does not compile, it has no
-setters, it views the caller's taps where `holds_view` is false of it, and its entry makes only a
-design held by value, 64 taps and not 256 (`a/taps_spec`). If it stays, it owns its taps or is a
-`from_taps()`, and follows step 2 for a negative latency. A mean of 64 in `float` and q15 reports
-{31.5, 2.2e-11} (`w/fir`).
+FIR taps wait for the later designer (Q29, FD5). As audited `fir_taps` is not a spec by the
+contract: `fir_taps<4>{}` does not compile, it has no setters, it views the caller's taps where
+`holds_view` is false of it, and its entry makes only a design held by value, 64 taps and not 256
+(`a/taps_spec`). A mean of 64 in `float` and q15 reports {31.5, 2.2e-11} (`w/fir`).
 
 ## 5. The cuts
 
@@ -292,13 +301,14 @@ design held by value, 64 taps and not 256 (`a/taps_spec`). If it stays, it owns 
 - **The order in the type.** `butterworth_design<S, Order>` and `butterworth<S, Ch, Order>` take
   every order from 1 to 16, as `(Order + 1) / 2` sections, an odd order's first-order section a
   plain row, `{b0, b1, 0, a1, 0}`, first. `svf` takes 1 to 4 sections, so 3 beside 1, 2 and 4
-  (Q30: D58 has 1, 2 or 4), and `svf_rows` follows it.
+  (Q30), and `svf_rows` follows it.
 - **The order in the spec.** `butterworth_spec` and `svf_spec` each have `order`, 0 for the type's
   own. An order from 1 to the type's makes a Butterworth of that order, the sections it does not
   need passing their input; one above the type's is `out_of_range`. The `biquad`'s idle row is the
   plain `{1, 0, 0, 0, 0}`, in fixed point `{2^30, 0, 0, 0, 0}`; the `svf`'s is `{g, 2, 1, 0, 0}`.
 - **The same words.** `butterworth_spec` gains `response`, a
-  `butterworth_response { lowpass, highpass }`, `svf_response`'s names for the two.
+  `butterworth_response { lowpass, highpass }`, `svf_response`'s names for the two. The specs stay
+  two (Q27).
 - **Idle rows are not counted in a tail, and fixed-point scaling is the active rows' alone.**
 
 Today's designs keep their bits: 4,064 designs made and 1,036 refused print the same bytes over
@@ -306,9 +316,9 @@ either tree (`c/same_bits`), and 339 tests of four battery images pass (`c/batte
 asked in the spec has the tails of its own type in each of 656 designs (`c/tails`).
 
 In `float` and `double` its output is its own type's in value **with contraction off**, as the
-battery is built; a flushed tail's -0 can come out as +0. Under a caller's contraction the two
-types are two programs. The `biquad`'s were the same in the sketch's five builds
-(`c/idle_exact_*`) and differ in two more: at rest in `double` by 8.76e-13 under
+battery is built; a flushed tail's -0 can come out as +0, which the promise excepts (Q25). Under a
+caller's contraction the two types are two programs. The `biquad`'s were the same in the sketch's
+five builds (`c/idle_exact_*`) and differ in two more: at rest in `double` by 8.76e-13 under
 `g++ -O3 -march=haswell -ffp-contract=fast`, and through a ramp in `float` by 8.7e-4 of full scale
 under `clang++-18` with the same flags, today's ramp and `ahead` alike (`a/idle_exact_more`). The
 `svf`'s differ by one last bit under `clang++-18 -mfma -ffp-contract=fast`
@@ -351,6 +361,8 @@ section 5.1's two more:
 | A design set at every buffer of 64 frames, a constant | at most 1.3e-4 over six cases, against 75.99 today (`a/every_buffer`) |
 | What it moves | every `float` and `double` ramp's bits; a jump is three frames and no longer `biquad`'s; 16 of 76 tests of `catenae_tests_ramped_biquad` fail, each pinning today's ramp (`c/battery_variants`) |
 
+So the `float` and `double` ramp becomes `ahead`, in a pull request of its own (Q23).
+
 A first-order cut written as two poles, one cancelled, loses 56 dB of `float`'s accuracy at 20 Hz
 (`c/accuracy20`), so the first-order row stays plain.
 
@@ -358,9 +370,11 @@ A first-order cut written as two poles, one cancelled, loses 56 dB of `float`'s 
 own type by one of the last bit (`c/svf_last_bit_long`): in q15, one frame in about 2,050 of one
 case of orders 2, 4, 5 and 6; in q31, 3 of 469,762,048 frames; in Q4.27, 5.
 `cuts/svf_unrounded.patch` hands an idle section's input on unrounded: no frame differs, and a
-type of two sections costs up to 19 % more in q31 (`c/counts_m4f_variants`).
+type of two sections costs up to 19 % more in q31 (`c/counts_m4f_variants`). The difference is a
+Limit, and the patch is not taken (Q24).
 
-**With an order** (`c/meaning`) `q` is not read, and `resonance` scales the sharpest pair's 1/Q:
+**With an order** (`c/meaning`) `q` is not read, and both specs say so (Q26); `resonance` scales
+the sharpest pair's 1/Q:
 at 0.5 every order but 1, which has no pair, is +3.010 dB at the corner. A response that is no cut
 is then `unsupported`.
 
@@ -369,7 +383,8 @@ is then `unsupported`.
 The costs are of a high-pass at 1 kHz of 48 kHz, in instructions a stereo frame on the M4F
 (`c/counts_m4f`); on the host a `float` order 8 at rest is 179.1 and 186.3 (`c/counts_host`).
 Three numbers in a cell are orders 2, 4 and 8, each in its own type. Sections 2.1, 2.3, 4.4 and
-5.2 hold the rest. The table recommends neither family.
+5.2 hold the rest. The table recommends neither family (FD3), and the guide and the two families'
+cards written before it are reread by that rule (Q32).
 
 | | `biquad` | `svf` |
 |---|---|---|
@@ -394,80 +409,93 @@ Three numbers in a cell are orders 2, 4 and 8, each in its own type. Sections 2.
 The ends of the range mirror at 0.4999. The cuts' designers were counted before the mend (section
 3).
 
-## 6. Questions for the maintainer
+## 6. The maintainer's answers of 2026-12-31
 
-Each recommendation is this document's. What sections 2 to 5 propose and no question covers stands
-or falls with the design. The settled rows a proposal rewords: D56 (Q23), D58 (Q8, Q30), D64
-(Q16), `PLAN.md` 3.3 (Q9) and FD2 (Q31).
+The maintainer answered each question in an interview on 2026-12-31 and decided the design the
+same day: it is to be built, in section 7's order, under the key CE. The last column is his
+answer: thirty are the document's recommendation, Q22 is moot, and *Q28 is his own choice over the
+recommendation*, which was the mend and the ramp alone. They reword D56 (Q23), D58 (Q8, Q30),
+`PLAN.md` 3.3 (Q9) and FD2's count (Q31), each keeping its words until the pull request that
+changes the header it describes.
 
-| | The choice, and its options | What was measured | Recommended |
+| | The choice, and its options | What was measured | Chosen |
 |---|---|---|---|
-| Q1 | Is the mend made, and before 1.0? | Section 3's two defects | Yes: the freeze would otherwise fix those numbers. |
-| Q2 | Whose delay a design states: (a) its held words'; (b) a `float` design keeps the `double` design's. | (a): no `double` nominal moves; 129 of 1,440 `float` biquad nominals move by over a tenth, the largest 283,642.5 to 1,122, all at corners under 1e-3 (`r/moved`) | (a) |
-| Q3 | A `float` biquad at a corner under about 1e-3, whose Limit is CAT-BIQUAD-DESIGN-011: amend it; add a refusal; or withdraw it. | 4.22 dB held where 12 was asked and the stage gives 9.56. A refusal by form 2 at 0.5 dB takes 426 of 2,268 `float` designs made today | Amend it, with a test that measures the stage. No refusal. |
-| Q4 | The deviation's points: the scan, or 1,025 uniform points. | Section 3 | The scan, as revised. |
-| Q5 | The deviation's band: one floor for every family, or each family's own. | One floor moves a Butterworth's deviation by up to 1.05 % in `double` and 37.3 % in `float`, the K-weighting's by 3.1e-4 (`r/moved`) | One floor. |
-| Q6 | The `float` and `double` biquad residue: the constant, or the larger of it and a bound from the rows. | Section 3; the bound is not proved | The bound, proved or run far wider first; CAT-BIQUAD-015 withdrawn. |
-| Q7 | svf's designer at twice its instructions in `float`: accept; tune the scan; or keep svf's own walk. | Section 3 | Tune it in the mend's pull request. |
-| Q8 | A designer reads a biquad's rows in `double` and an svf's in its own type; or both in `double`. | In its own type a `float` svf's nominal leaves D58's closed form by up to 0.33 %. In `double` its designer would link software double | As the patch has it. |
-| Q9 | The reader's shape: free functions or members; `response_at` and `group_delay_at`, or 3.3's `group_delay`; `catenae::complex<R>` or `std::complex`; decibels the caller's or a function. | No public header includes `<complex>`; a `float` reading links no maths library | Free functions, the `_at` names, `catenae::complex<R>`, decibels the caller's. |
+| Q1 | Whether the mend is made, and before 1.0. | Section 3's two defects | Made, before 1.0. |
+| Q2 | Whose delay a design states: (a) its held words'; (b) a `float` design keeps the `double` design's. | (a): no `double` nominal moves; 129 of 1,440 `float` biquad nominals move by over a tenth, the largest 283,642.5 to 1,122, all at corners under 1e-3 (`r/moved`) | (a). |
+| Q3 | A `float` biquad at a corner under about 1e-3, whose Limit is CAT-BIQUAD-DESIGN-011: amend it; add a refusal; or withdraw it. | 4.22 dB held where 12 was asked and the stage gives 9.56. A refusal by form 2 at 0.5 dB takes 426 of 2,268 `float` designs made today | Amended, with the measured numbers and a test that measures the stage. No refusal. |
+| Q4 | The deviation's points: the scan, or 1,025 uniform points. | Section 3 | The scan, as the audit revised it. |
+| Q5 | The deviation's band: one floor for every family, or each family's own. | One floor moves a Butterworth's deviation by up to 1.05 % in `double` and 37.3 % in `float`, the K-weighting's by 3.1e-4 (`r/moved`) | One floor, the band rule, for every family. |
+| Q6 | The `float` and `double` biquad residue: the constant, or the larger of it and a bound from the rows. | Section 3; the bound is not proved | The larger, once the bound is proved or run over far more designs; CAT-BIQUAD-015 is then withdrawn. |
+| Q7 | svf's designer at twice its instructions in `float`: accept; tune the scan; or keep svf's own walk. | Section 3 | Tuned in the mend's pull request, so that svf's `float` designer does not double. |
+| Q8 | A designer reads a biquad's rows in `double` and an svf's in its own type; or both in `double`. | In its own type a `float` svf's nominal leaves D58's closed form by up to 0.33 %. In `double` its designer would link software double | As the patch has it. It rewords D58 by up to 0.33 % of a `float` svf's stated delay. |
+| Q9 | The reader's shape: free functions or members; `response_at` and `group_delay_at`, or 3.3's `group_delay`; `catenae::complex<R>` or `std::complex`; decibels the caller's or a function. | No public header includes `<complex>`; a `float` reading links no maths library | Free functions, the `_at` names, `catenae::complex<R>`, decibels the caller's. `PLAN.md` 3.3's passage is reworded. |
 | Q10 | The reader's sums: compensated or plain. | 151 against 96 instructions; 3.27e-06 dB against 3.86e-4 on merged first-order sections (`r/sums`) | Compensated. |
-| Q11 | A frequency outside 0 to 1/2: fold, or refuse. One not finite: (a) a check that stops the program; (b) a response that is not a number; (c) read as 0. | Folded, a sweep's end 0.500000119 reads Nyquist. The sketch has (a); `check::argument_out_of_range` is worded for a stage's own function | Fold; and (b): the reader takes no buffer of a caller's and stays a constant expression. |
-| Q12 | `fft_fir_design`: read at any frequency; at its bins only; or left out. | Section 2.3 | At any frequency, the cost on its card; no group delay. |
+| Q11 | A frequency outside 0 to 1/2: fold, or refuse. One not finite: (a) a check that stops the program; (b) a response that is not a number; (c) read as 0. | Folded, a sweep's end 0.500000119 reads Nyquist. The sketch has (a); `check::argument_out_of_range` is worded for a stage's own function | Folded; and (b), a response that is not a number. |
+| Q12 | `fft_fir_design`: read at any frequency; at its bins only; or left out. | Section 2.3 | At any frequency, its cost on its card; no group delay for it. |
 | Q13 | An FIR design's group delay: from its taps, or its stated latency. | 1,787 instructions at 63 taps | From its taps. |
-| Q14 | A controlled svf: `at_control(c)`, which mirrors the traits' type `control_at`; another spelling; or two bare numbers. | With the type, two bare numbers do not compile | `at_control(c)`: a caller does not write `control_at`. |
+| Q14 | A controlled svf: `at_control(c)`, which mirrors the traits' type `control_at`; another spelling; or two bare numbers. | With the type, two bare numbers do not compile | `at_control(c)`. |
 | Q15 | `band`: a default of `everywhere`, or a member that must be written. | Written, five short forms stop compiling (`w/braces`). `passband` by silence would state up to 9.10 times less | A default of `everywhere`. |
-| Q16 | The rows entry's name: (a) `from_spec(rows)`, a template whose count is deduced; (b) the same by plain overloads; (c) a named factory, `from_rows(rows)`. | (b) makes 7 calls of `from_spec({})` ambiguous that compile today; (a) keeps them (`w/braces`). D64 has every `from_spec()` take a spec, and names `from_taps()` | (c): D64 stands as worded. No number depends on the name. |
-| Q17 | `everywhere` over fixed-point words: a floor of a millionth of the largest gain, or none. | 4.3346 against 2.156e7. The floor was compared with others for the FIR alone | The floor, measured on biquad and svf rows before it lands. |
-| Q18 | A nominal asked where the filter passes nothing: the words' delay, or a refusal. | The refusal also takes 62 of 120 designs, a notch at its centre among them (`w/circle-passes`) | The words' delay; the card says so. |
-| Q19 | The guard of biquad rows: 1p; 1s; form 2; or none. | Section 4.2: 1s refuses 407 of 2,268 designs made today; 1p keeps `float` rows 14.74 dB off | 1p, with Q3's Limit; the card states the worsts it keeps, and that the reading checks a design against its rows. |
-| Q20 | A biquad's rows: in `double` alone, or in the format's own type too. | Section 4.4 | `double` alone here, its cost on the card; a `float` path is a design of its own. |
-| Q21 | `double`'s exact tail: the larger of the search and the slowest pole's decay, or the search. | Section 4.3 | The larger. |
-| Q22 | A negative stated latency from taps, if Q29 keeps them. | This tree refuses one; step 2's branch accepts it | The taps follow step 2. |
-| Q23 | The `float` and `double` biquad ramp: (a) `ahead`; (b) today's, with a Limit and a host's fade on the card; (c) `ahead` only where a section changes kind, not prototyped. | A constant across parity: today 87.1, `ahead` 5.2e-4. A tone: `ahead` 0.08 to 0.21, as the fixed-point ramp; two stages and a fade 0.004, at twice the cost. (a) rewords requirements of D56 | (a), in a pull request of its own, before 1.0. The card gives the fade for a tone. `biquad` stepped is a Limit. |
-| Q24 | The fixed-point svf's idle sections: a Limit, or the unrounded hand-on. | Section 5.2 | The Limit, with its rates. |
-| Q25 | What "the same output" means for an order in the spec. | A zero of the other sign in 1 of 2,752,512 `float` frames (`c/svf_last_bit`); section 5.1's builds | "The same values, with contraction off", a flushed tail's zero excepted. |
+| Q16 | The rows entry's name: (a) `from_spec(rows)`, a template whose count is deduced; (b) the same by plain overloads; (c) a named factory, `from_rows(rows)`. | (b) makes 7 calls of `from_spec({})` ambiguous that compile today; (a) keeps them (`w/braces`). D64 has every `from_spec()` take a spec, and names `from_taps()` | (c). D64 stands as worded. |
+| Q17 | `everywhere` over fixed-point words: a floor of a millionth of the largest gain, or none. | 4.3346 against 2.156e7. The floor was compared with others for the FIR alone | The floor, its number measured on biquad and svf rows before it lands. |
+| Q18 | A nominal asked where the filter passes nothing: the words' delay, or a refusal. | The refusal also takes 62 of 120 designs, a notch at its centre among them (`w/circle-passes`) | The words' delay there; the card says so. |
+| Q19 | The guard of biquad rows: 1p; 1s; form 2; or none. | Section 4.2: 1s refuses 407 of 2,268 designs made today; 1p keeps `float` rows 14.74 dB off | 1p, the lenient pole test, with Q3's Limit; the card states the worst cases it lets through, and that the reader lets an author check. |
+| Q20 | A biquad's rows: in `double` alone, or in the format's own type too. | Section 4.4 | `double` alone in this work, the cost on the card with no steer; a `float` path is a design of its own. |
+| Q21 | `double`'s exact tail: the larger of the search and the slowest pole's decay, or the search. | Section 4.3 | The larger of the two. |
+| Q22 | A negative stated latency from taps, if Q29 keeps them. | This tree refuses one; step 2's branch accepts it | Moot by Q29. |
+| Q23 | The `float` and `double` biquad ramp: (a) `ahead`; (b) today's, with a Limit and a host's fade on the card; (c) `ahead` only where a section changes kind, not prototyped. | A constant across parity: today 87.1, `ahead` 5.2e-4. A tone: `ahead` 0.08 to 0.21, as the fixed-point ramp; two stages and a fade 0.004, at twice the cost. (a) rewords requirements of D56 | (a), in a pull request of its own ahead of the cuts, before 1.0. It rewords D56's requirements; the card gives the cross-fade for a tone; `biquad` stepped across parity is a Limit. |
+| Q24 | The fixed-point svf's idle sections: a Limit, or the unrounded hand-on. | Section 5.2 | A Limit, with its rates. |
+| Q25 | What "the same output" means for an order in the spec. | A zero of the other sign in 1 of 2,752,512 `float` frames (`c/svf_last_bit`); section 5.1's builds | "The same values, with contraction off", the sign of a flushed tail's zero excepted and pinned by a test. |
 | Q26 | `q` with an order: not read, or refused. | A type of one section reads `q` at order 0 and not at order 2 | Not read; both specs say so. |
-| Q27 | Two specs in the same words, or one shared cut spec. | Not prototyped. A shared `double` corner would put a conversion in the svf's `float` designer | Two specs; each card lists what differs. |
-| Q28 | Which pull requests stand before 1.0. | The mend moves stated numbers and Q23's (a) moves bits; the rest add surface | The mend and Q23's. |
-| Q29 | The taps entry: (a) not this work; (b) this work, designed to a spec's contract. | It fails four contracts of a spec (section 4.5). FD2's step 4 is rows; FD5 puts FIR design later | (a): an author with taps has `from_table()` and the reading. |
-| Q30 | The svf's third section: (a) admitted, D58 reworded; (b) orders 5 and 6 asked in the spec of four sections. | In (b) an order 5 costs four sections' 112.5 instructions a frame | (a) |
-| Q31 | The count of pull requests: (a) three, as FD2 words it; (b) section 7's five, and one ahead of the cuts by Q23. | The mend moves 11,766 stated deviations and ten tests' pins and adds no surface | (b) |
-| Q32 | Does FD3 reach text written before it? | The guide's A filter that moves argues for `svf`: "A sweep that goes low takes a `float` biquad where its coefficients nearly cancel" | Yes for the guide and the cards: what was measured stays, what says which to take goes. |
+| Q27 | Two specs in the same words, or one shared cut spec. | Not prototyped. A shared `double` corner would put a conversion in the svf's `float` designer | Two specs in the same words; each card lists what differs. |
+| Q28 | Which pull requests stand before 1.0. | The mend moves stated numbers and Q23's (a) moves bits; the rest add surface | *His own choice:* all of it, the mend, the ramp, the reader, the rows and the cuts in both families. C9 waits for all of it. |
+| Q29 | The taps entry: (a) not this work; (b) this work, designed to a spec's contract. | It fails four contracts of a spec (section 4.5). FD2's step 4 is rows; FD5 puts FIR design later | (a): FIR taps wait for the later designer. |
+| Q30 | The svf's third section: (a) admitted, D58 reworded; (b) orders 5 and 6 asked in the spec of four sections. | In (b) an order 5 costs four sections' 112.5 instructions a frame | (a): D58 is reworded to 1, 2, 3 or 4. |
+| Q31 | The count of pull requests: (a) three, as FD2 words it; (b) section 7's five, and one ahead of the cuts by Q23. | The mend moves 11,766 stated deviations and ten tests' pins and adds no surface | (b): five, and one more ahead of the cuts for Q23's ramp, six. |
+| Q32 | Whether FD3 reaches text written before it. | The guide's A filter that moves argues for `svf`: "A sweep that goes low takes a `float` biquad where its coefficients nearly cancel" | It does, for the guide and the two families' cards, reread with the cuts' page: a measured sentence stays, one that says which to take goes. `PLAN.md`'s dated records keep their words. |
+
+Two placements are this document's and no answer's: CAT-BIQUAD-DESIGN-011's amendment (Q3) is the
+mend's pull request's, and `group_delay_at` at a frequency that is not finite returns a delay that
+is not a number, as the response does (Q11). The two small pull requests the maintainer asked for
+beside the design are in CE's row of `PLAN.md`.
 
 ## 7. Pull requests
 
-In order; the split in five is this document's (Q31), and its names are proposals. A requirement's
-number is the next free when its pull request is written: step 2 takes CAT-FIR-DESIGN-006. Each
-writes its rows of `CLAUDE.md` and `PLAN.md` under the milestone the step branches name CE, its
-cards and the glossary's rows for its words, has ratchet rows and a link gate for each probe set,
-and passes the source checks, the umbrella's and the FFT namespace's among them.
+Six, in the maintainer's order (Q31), and C9 waits for all of them (Q28). Each writes its rows of
+`CLAUDE.md` and `PLAN.md` under CE, its cards and the glossary's rows for its words, has ratchet
+rows and a link gate for each probe set, and passes the source checks, the umbrella's and the FFT
+namespace's among them.
 
-1. **The mend** (before 1.0, Q1). The reader's kernel, private; `src/latency_scan.h` as revised;
-   the three designers over it, and a controlled fixed-point svf. CAT-BIQUAD-DESIGN-001 reworded,
-   CAT-BIQUAD-015 by Q6. The ten tests pinned again from the battery's own output; section 3's
+1. **The mend** (Q1 to Q8). The reader's kernel, private; `src/latency_scan.h` as revised and tuned
+   (Q7); the three designers over it, and a controlled fixed-point svf. CAT-BIQUAD-DESIGN-001
+   reworded, CAT-BIQUAD-DESIGN-011 amended (Q3), CAT-BIQUAD-015 withdrawn once the bound is proved
+   or run far wider (Q6). The ten tests pinned again from the battery's own output; section 3's
    tables; the notebooks that print a latency executed again; the design rows and probe sets
    recorded again from its Bench run. The whole battery and the outside project run under it.
-2. **The reading.** `catenae/response.h` and `catenae/fft_fir_response.h`, their calls of each
-   other qualified; `requirements/response.sdoc`, its Limits `float`'s error to Q 90 and what a
-   reading leaves out. A battery image, `catenae_tests_response`: each design against its held
-   words in long double and against the stage's output, a zero beside the circle, compile-fail
+2. **The ramp** (Q23). `ahead` in `ramped_biquad` for `float` and `double`, over
+   `cuts/ramped_ahead.patch`. D56's requirements reworded; the tests that pin today's ramp pinned
+   again from the battery's own output; the card's cross-fade for a tone; its ratchet rows
+   recorded again from its Bench run.
+3. **The reading** (Q9 to Q14). `catenae/response.h` and `catenae/fft_fir_response.h`, their calls
+   of each other qualified; `requirements/response.sdoc`, its Limits `float`'s error to Q 90 and
+   what a reading leaves out. A battery image, `catenae_tests_response`: each design against its
+   held words in long double and against the stage's output, a zero beside the circle, compile-fail
    cases. The outside project reads a design through `response.h`, holding no transform, and lists
    the four names (CAT-OUTSIDE-006). Glossary: *reading*, apart from a line's *read*.
-3. **The rows.** `catenae/latency_band.h` and the two specs. A battery image,
-   `catenae_tests_rows`: the round trip, the statuses with section 4's tails and odd rows, real
-   poles paired far, the guard, a stated deviation of -0. Glossary: *latency band*. The outside
-   project makes a design from its own rows.
-4. **The cuts in `biquad`**, and ahead of it Q23's pull request, if (a). Orders 1 to 16,
-   `butterworth_response`, the spec's `order`, the plain idle and first-order rows, with Limits
-   for `biquad` stepped across parity and section 5.3's ends of the range. It changes one line of
-   `tests/test_biquad_fixed.cpp`. A battery image, `catenae_tests_cuts`. Glossary: *cut*, *idle
-   row*. Issue 170 stays open for band-pass and band-stop.
-5. **The cuts in `svf`.** Three sections (Q30), the spec's `order`, the controlled design with it;
-   Q24's Limit; compile-fail cases for the count of sections, whose message changes. With it the
-   page: an example of both families' cuts, its C ABI section, its notebook, which draws each
-   stage's measured output beside its reading and prints section 5.3's table, and the guide's
-   page, by D53's rule, recommending neither family (FD3, Q32).
+4. **The rows** (Q15 to Q21). `catenae/latency_band.h`, the two aggregates of rows and
+   `from_rows()`; Q17's floor measured first. A battery image, `catenae_tests_rows`: the round trip,
+   the statuses with section 4's tails and odd rows, real poles paired far, the guard, a stated
+   deviation of -0. Glossary: *latency band*. The outside project makes a design from its own rows.
+5. **The cuts in `biquad`** (Q25 to Q27). Orders 1 to 16, `butterworth_response`, the spec's
+   `order`, the plain idle and first-order rows, with Limits for `biquad` stepped across parity and
+   section 5.3's ends of the range. It changes one line of `tests/test_biquad_fixed.cpp`. A battery
+   image, `catenae_tests_cuts`. Glossary: *cut*, *idle row*. Issue 170 stays open for band-pass and
+   band-stop.
+6. **The cuts in `svf`, with the page.** Three sections (Q30), the spec's `order`, the controlled
+   design with it; Q24's Limit; compile-fail cases for the count of sections, whose message
+   changes. With it the page: an example of both families' cuts, its C ABI section, its notebook,
+   which draws each stage's measured output beside its reading and prints section 5.3's table, and
+   the guide's page, by D53's rule, recommending neither family (FD3); and the guide and the two
+   families' cards reread (Q32).
 
 ## 8. What would stop the work
 
@@ -482,22 +510,22 @@ and passes the source checks, the umbrella's and the FFT namespace's among them.
 - One of today's designs loses a bit under the cuts, or an order in the spec has another tail than
   its own type.
 - `ahead` is not exact when idle in the battery's build, contraction off, on any leg.
-- Step 2 lands with another rule for a negative latency or a deviation of -0.
 
 ## 9. What this design has not done
 
 - A filter bank's and a crossover's band are not read, and their designers are not mended. A
   controlled fixed-point svf's latency is not mended in the patch, and the controlled svf with an
   order was made and not measured.
-- Not prototyped: the reader's scaled test for a zero, the bound on a rows design's tail, the
-  svf's mixes taken out of scale, `from_rows()`, a shared cut spec and a `float` tail.
+- Not prototyped: the reader's scaled test for a zero and its answer to a frequency that is not
+  finite, the scan tuned for the svf, the bound on a rows design's tail, the svf's mixes taken out
+  of scale, `from_rows()`, a shared cut spec and a `float` tail.
 - The revised scan was measured on the host by `mended.cpp`, `moved.cpp`, five programs of `rows/`
   and the design rows. The battery images, the M4F's design time and stack, and every other output
   of `rows/` are of the scan as audited.
 - The patches were not applied together: the cuts' is against the unmended tree, and none is over
-  either step branch. The whole battery, the compile-fail and link cases, the C ABI, the examples
-  and the notebooks were run over no patch, and the source checks fail over them as the audit
-  records. GCC 13 alone built the patched core.
+  steps 1 and 2 as merged. The whole battery, the compile-fail and link cases, the C ABI, the
+  examples and the notebooks were run over no patch, and the source checks fail over them as the
+  audit records. GCC 13 alone built the patched core.
 - The residue's bound is not proved. The deviation stated is above the search by up to 25.4 % (a
   notch at 0.2, Q 90), explained from one design. The q31 and Q4.27 last-bit rates rest on 3 and 5
   events. `ahead`'s exactness was measured on x86-64 alone, and no search for a patent on it was

@@ -2,7 +2,10 @@
 
 # The filter bank and the band meter in fixed point: what the model found, for the maintainer
 
-CQ's ninth pull request waits for this reading. A band is one to four *sections* in a row; a *joint* is what one
+**Answered on 2026-12-31: neither the bank nor the meter is built in fixed point**, choice 1's (d) and choice 2's (e)
+(`docs/design/multiband.md`, MB86), so choices 3 to 6 do not arise. What follows is the reading as it was put.
+
+CQ's ninth pull request waited for this reading. A band is one to four *sections* in a row; a *joint* is what one
 hands the next, the *port* the band's output, which ends at 16.0 in Q4.27 and 1.0 in q31 and q15. Names in brackets are
 files of `out/`. A peak is for the worst input of peak 1.0; over moves it is **the largest a search met, no bound**.
 

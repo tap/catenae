@@ -206,8 +206,8 @@ chain does not compile.
 interleaved.
 
 The keyed dynamics stages, a compressor that ducks one signal under another and a
-de-esser, are [catedyn](https://github.com/tap/catedyn)'s, a library of its own written
-on catenae. The rules a key keeps are on
+de-esser, are [catedyn](https://github.com/tap/catedyn)'s, a
+[companion library](about.md#companion-libraries). The rules a key keeps are on
 [the control contract's page](api/control_contract.html), and the words are in the
 [glossary](glossary.md).
 

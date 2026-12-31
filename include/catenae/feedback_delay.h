@@ -632,7 +632,7 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
     /// The stage of the design `design_type::from_spec(spec)` makes over `loop`, or the designer's
     /// status. Outside the audio path.
     static expected<feedback_delay, status> from_spec(const feedback_delay_spec<S>& spec, const Loop& loop) noexcept {
-        return made<feedback_delay>(design_type::from_spec(spec), loop);
+        return catenae::made<feedback_delay>(design_type::from_spec(spec), loop);
     }
 
     /// Its design.
@@ -753,7 +753,7 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
                         const control_type* time) const noexcept {
         if constexpr (detail::k_audit_level) {
             check_audit(out.size() >= in.size(), check::index_out_of_range);
-            check_audit(detail::flush_to_zero_as_stated<S>(), check::flush_to_zero);
+            check_audit(flush_to_zero_as_stated<S>(), check::flush_to_zero);
         }
         take_design(st);
         const std::size_t frames = in.size() / Ch;

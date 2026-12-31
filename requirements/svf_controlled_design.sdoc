@@ -175,7 +175,7 @@ UID: CAT-SVF-CONTROLLED-DESIGN-010
 TITLE: The fit, for anyone
 KIND: Promise
 WHEN: >>>
-Code in catenae or written on it takes ``g = tan(pi c / 2)`` of a fraction of Nyquist c in
+Code in catenae or built on it takes ``g = tan(pi c / 2)`` of a fraction of Nyquist c in
 ``float`` or ``double`` as the controlled filter's row takes it.
 <<<
 THEN: >>>

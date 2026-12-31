@@ -71,7 +71,7 @@ namespace {
                 CATENAE_EXPECT_NO_CHECK(run_once<Stage>());
             }
         }
-        EXPECT_TRUE(catenae::detail::flush_to_zero_as_stated<float>());
+        EXPECT_TRUE(catenae::flush_to_zero_as_stated<float>());
     }
 
     // @relation(CAT-IIR-THIRDBAND-002, scope=function)

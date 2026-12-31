@@ -3,13 +3,14 @@
 //
 // Copyright 2026 Timothy Place
 //
-// What a library written on catenae needs and finds public: the stage contract through
+// What a library built on catenae needs and finds public: the stage contract through
 // catenae/stage.h, a compiled function in a namespace of its own, and an audit check in it.
 
 #ifndef CATENAE_TESTS_CONSUMER_INCLUDE_OUTSIDE_TRIM_H
 #define CATENAE_TESTS_CONSUMER_INCLUDE_OUTSIDE_TRIM_H
 
 #include "catenae/stage.h"
+#include "outside/names.h"
 #include "outside/namespace.h"
 
 OUTSIDE_BEGIN_NAMESPACE

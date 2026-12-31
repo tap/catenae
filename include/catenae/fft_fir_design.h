@@ -24,12 +24,12 @@
 /// | Made     | `from_taps(taps, table, workspace)`: in double, into `table`;                                         |
 /// |          | `status::out_of_range` if a bin does not fit                                                          |
 /// | Table    | `from_table`: every part finite, DC and Nyquist real; a constant does not compile, else the handler   |
-/// | Latency  | the taps design's: (Taps - 1)/2 frames at linear phase, else as it states                             |
+/// | Latency  | the taps design's: (Taps - 1)/2 frames at linear phase, else as stated: finite, of either sign        |
 /// | Cost     | `from_taps()`: one double transform of N, on the caller's stack, outside the audio path               |
 /// | Formats  | float, double, q31 and Q4.27: one integer design, Q4.27 being q31's integers read 24 dB higher        |
-/// | Limits   | none                                                                                                  |
+/// | Limits   | a latency's subnormal deviation, compared at run time on a thread that flushes, is read as zero       |
 ///
-/// Its requirements, @reqref{CAT-FFT-FIR-DESIGN-001} to @reqref{CAT-FFT-FIR-DESIGN-004}, are in
+/// Its requirements, @reqref{CAT-FFT-FIR-DESIGN-001} to @reqref{CAT-FFT-FIR-DESIGN-005}, are in
 /// `requirements/fft_fir_design.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -39,7 +39,6 @@
 
 #include <array>
 #include <cstddef>
-#include <limits>
 #include <type_traits>
 
 #include "catenae/check.h"
@@ -201,17 +200,17 @@ class fft_fir_design : private detail::fir_stored_latency<Phase> {
         return fft_fir_design(spectrum, made_latency());
     }
 
-    /// Any FFT FIR from its spectrum and the latency its generator measured, checked as
-    /// the linear one is, and the latency finite and not negative.
+    /// Any FFT FIR from its spectrum and the latency its generator measured, checked as the linear
+    /// one is, its nominal latency finite, negative where the group delay is, and its deviation
+    /// finite and not below 0, each as an FIR design's table's is: a deviation read as zero is
+    /// stated as 0.
     static constexpr fft_fir_design from_table(const table_view<bin_type, bins>& spectrum,
                                                stage_latency                     latency) noexcept {
         static_assert(Phase == fir_phase::any,
                       "catenae: a linear-phase FFT FIR's latency is its type's: from_table(spectrum)");
-        check_always(detail::fft_fir_table_ok<value_type, bins>(spectrum.data()) && latency.nominal >= 0.0f
-                         && latency.deviation >= 0.0f && latency.nominal <= std::numeric_limits<float>::max()
-                         && latency.deviation <= std::numeric_limits<float>::max(),
+        check_always(detail::fft_fir_table_ok<value_type, bins>(spectrum.data()) && detail::fir_latency_ok(latency),
                      check::table_rejected);
-        return fft_fir_design(spectrum, latency);
+        return fft_fir_design(spectrum, detail::fir_latency_stated(latency));
     }
 
     /// Bins 0 to Hop.

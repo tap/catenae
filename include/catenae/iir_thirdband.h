@@ -213,7 +213,7 @@ class iir_thirdband {
                 check_audit(st.at[r] == 0 || st.at[r] < k_ring[r], check::invariant);
             }
             if constexpr (!k_fixed) {
-                check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
+                check_audit(flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
             }
         }
         if constexpr (k_is_decimator) {

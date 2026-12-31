@@ -215,7 +215,7 @@ class frequency_shifter : public one_to_one {
         if constexpr (detail::k_audit_level) {
             check_audit(out.size() >= in.size(), check::index_out_of_range);
             check_audit(st.since < renormalization_frames && st.parity < 2, check::invariant);
-            check_audit(detail::flush_to_zero_as_stated<S>(), check::flush_to_zero);
+            check_audit(flush_to_zero_as_stated<S>(), check::flush_to_zero);
         }
         const std::size_t frames = in.size() / Ch;
         if (m_design.bypasses()) {

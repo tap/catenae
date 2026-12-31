@@ -31,8 +31,9 @@ Every number below is printed by a test, a program or a script of this directory
 
 It takes these names of `catenae::detail` beside the seam's (`nodes.h`): `svf_finite`,
 `svf_half_damping` and `k_svf_max_ramp_frames` from `catenae/detail/svf_kernel.h`; `k_svf_g_low` from the public
-header `catenae/svf_design.h`; and `flush_to_zero_as_stated` and `k_audit_level` for the audit check a
-recursive stage makes. `nodes.h` marks its two section functions with the library's own
+header `catenae/svf_design.h`; and `k_audit_level` for the audit check a recursive stage makes, by
+`catenae::flush_to_zero_as_stated`, which the library made public after the sketch was written and the
+sketch's two headers name there. `nodes.h` marks its two section functions with the library's own
 `CATENAE_ALWAYS_INLINE` (`catenae/compiler.h`).
 
 ## Commands

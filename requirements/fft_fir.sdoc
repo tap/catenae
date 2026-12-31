@@ -40,7 +40,7 @@ WHEN: Any input, in float, double, q31 or Q4.27.
 THEN: >>>
 The output is the direct convolution by the design's taps within the floor its battery states per
 hop, and ``fft_fir`` delays an impulse by exactly (Taps - 1) / 2 frames, which is its exact
-latency; ``fft_fir_any`` reports its design's.
+latency; ``fft_fir_any`` reports its design's, which is below 0 where the group delay it states is.
 <<<
 RATIONALE: >>>
 The latency is the linear-phase taps' delay, a constant of the type; the frames a hop waits for

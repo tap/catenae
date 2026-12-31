@@ -25,8 +25,9 @@ sections. Nothing here is library code, and nothing is copied from it unread.
 | `bank/out/` | what they wrote |
 
 Of `catenae::detail` the two headers name `svf_damped`, `svf_finite`, `k_svf_max_ramp_frames`,
-`k_audit_level`, `flush_to_zero_as_stated`, `power_db` and `reading_t`, with the seam's names
-(`sketch/nodes.h` lists its own). The library would have to offer these, or the bank be written inside it.
+`k_audit_level`, `power_db` and `reading_t`, with the seam's names (`sketch/nodes.h` lists its own). The
+library would have to offer these, or the bank be written inside it. `flush_to_zero_as_stated` was among
+them, and is `catenae::`'s since, where the two headers name it.
 
 ## Commands
 

@@ -12,7 +12,9 @@ nowhere else (PLAN.md section 11.2, rule 2). The words are the @ref glossary "gl
 A header that defines a stage includes `catenae/stage.h`, which brings what this page names:
 the chain (so that `a | b` composes the stage), the ports, the ratio, the span, these traits,
 the sample formats and their datapaths (`sample_traits`), the checks and the two functions each
-is written in (`check_always` and `check_audit`, @reqref{CAT-CHECK-007}), the three conversions to
+is written in (`check_always` and `check_audit`, @reqref{CAT-CHECK-007}), whether the thread's
+flush-to-zero setting is the one the build states, which a recursive stage checks at the audit level
+(`flush_to_zero_as_stated`, @reqref{CAT-COMPILER-005}; the form is below), the three conversions to
 an integer type (`narrow`, `round_sat` and `clamp_sat`, `catenae/narrow.h`), the shifts of a signed
 value (`shift_left` and `shift_right`, `catenae/shift.h`), a float's fields in its bits
 (`ieee_fields`, `catenae/ieee_fields.h`), `held_t`, what a stage that holds another declares it as
@@ -41,7 +43,7 @@ public header.
 | `frames_needed(const state&, k)` | The smallest n with `outputs_for(n) >= k`. |
 | `max_outputs_for(n)` | `static constexpr`: a bound on any call of n frames from any state, non-decreasing in n. |
 | `outputs_from_rest(n)` | `static constexpr`: exactly what the first n frames after reset write, O(n). Declared by a stage whose `input_group` is above 1, where `max_shortfall` and `max_lead` only bound the count; `stage_traits` derives n L/M for any other. `fed_by` sizes its one pull from it (CAT-FED-BY-003, @reqref{CAT-STAGE-013}). |
-| `latency()` | `stage_latency{nominal, deviation}` in output frames. |
+| `latency()` | `stage_latency{nominal, deviation}` in output frames. A stage's nominal latency is finite and of either sign: where it is a group delay at one frequency, a boosting bell's at DC is below 0. A holder adds, scales and compares it as it is, in `float` and in the stages' order, so what a holder reports is finite where each sum and each rate conversion along the way is representable in `float`. |
 | `tail_frames()`, `practical_tail_frames()`, `flush_residue()` | Zero input frames after which the output is silence within the residue (@reqref{CAT-STAGE-019}), and the frames to -120 dB re full scale. |
 | `from_spec(...)` | `static`, on a stage whose design a designer makes: the designer's spec and any other arguments in, `expected<stage, status>` out. `biquad<float, 2>::from_spec(spec)` is the biquad of `biquad_design<float>::from_spec(spec)`, or that designer's status. Outside the audio path, as the designer is (@reqref{CAT-STAGE-017}). |
 | `design_type`, `design()`, `set_design(const design_type&)` | A stage whose parameters can change names what it is configured with, is made from one, returns it and takes a new one, between calls and never during one. Neither can fail and neither is synchronised. A stage with nothing to change has none of the three (@reqref{CAT-STAGE-014}). |
@@ -65,6 +67,23 @@ not to be relied on there: `stage.flush_residue() > 0.0f` is false where the uni
 true where the compiler made it first, which is the compiler's choice. Whether a residue is
 stated is read from its bits, as what holds stages reads it (@reqref{CAT-CHAIN-018}), or in a
 constant expression where the member is static; the library has no call that asks.
+
+**The check of the setting.** A recursive stage's `run` checks at the audit level that its
+thread's flush-to-zero setting is the build's (AOU-008, @reqref{CAT-COMPILER-005}), inside a test
+of the level that is a constant expression:
+
+```cpp
+if constexpr (CATENAE_CHECKS == CATENAE_CHECKS_AUDIT) {
+    catenae::check_audit(catenae::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
+}
+```
+
+`check_audit` tests nothing in a boundary build, but its condition is an argument, evaluated at
+either level (@reqref{CAT-CHECK-007}), and this one reads the control register: without the test of
+the level, the read stays in a boundary build's `run` under a compiler that does not drop it, as
+Clang does not. `CATENAE_CHECKS` and its two values are macros of the generated `catenae/config.h`,
+which every header of catenae's brings; the library's own stages write the same test by a private
+constant.
 
 **The size.** A single stage's configuration is at most 512 bytes, and a larger table is held by
 view (@reqref{CAT-STAGE-007}). What holds stages is as large as they are together, so the limit is

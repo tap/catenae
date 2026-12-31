@@ -70,8 +70,18 @@ KIND: Promise
 WHEN: ``from_table`` is given a table.
 THEN: >>>
 It accepts a table its card admits bit for bit (every tap finite; for linear phase symmetric or
-antisymmetric exactly; for ``fir_any_design`` a latency finite and not negative) and refuses the
-rest: in a constant it does not compile, at run time it reaches ``check::table_rejected``.
+antisymmetric exactly; for ``fir_any_design`` a nominal latency that is finite, of either sign, and
+a deviation finite and not below 0) and refuses the rest: in a constant it does not compile, at run
+time it reaches ``check::table_rejected``. A nominal latency that is not a number or not finite, or
+such a deviation, or one below 0 that is not subnormal, is refused whatever the thread's
+flush-to-zero bits; a subnormal deviation is CAT-FIR-DESIGN-006's. The design states the nominal
+latency as given, and the deviation as given where it is above 0 and otherwise 0, so a deviation
+of -0 is accepted and stated as 0.
+<<<
+RATIONALE: >>>
+A latency that is not exact can be a group delay at one frequency, and a causal filter's can be
+negative: a minimum-phase bell's that boosts is at DC, where a slow signal comes out ahead of its
+input. A deviation is a distance, so none below 0 is stated.
 <<<
 
 [REQUIREMENT]
@@ -81,4 +91,28 @@ KIND: Promise
 WHEN: ``fir_taps_estimate(attenuation_db, transition)`` is evaluated.
 THEN: >>>
 It is Kaiser and harris's formula, (A - 8) / (2.285 2 pi df), rounded up, at least 4.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FIR-DESIGN-006
+TITLE: A subnormal deviation where the thread flushes to zero
+KIND: Limit
+WHEN: >>>
+``fir_any_design``'s ``from_table`` is given a deviation that is subnormal, and the comparison
+with 0 is made when the program runs, on a thread whose flush-to-zero bits are set.
+<<<
+THEN: >>>
+The comparison reads the deviation as zero: the table is accepted whatever the deviation's sign,
+and the design states a deviation of 0. On a thread whose bits are clear, and where the compiler
+makes the comparison itself, in a constant or where it sees the value, a subnormal deviation below
+0 is refused and one above 0 is stated as given. In every case no design states a deviation below
+0.
+<<<
+RATIONALE: >>>
+A thread that flushes subnormals to zero reads a subnormal operand as zero, so no comparison made
+there tells a subnormal below 0 from zero. Its bits would, and C++17 gives a constant expression no
+way to read a float's bits, where ``from_table`` is one function for a constant and for a run; the
+library takes no compiler's builtin for it. The deviation stated is the one the same comparison
+reads above 0, so what was read as zero is stated as zero. The limit is the latency's alone: what
+the same thread makes of a table's other values is not stated here.
 <<<

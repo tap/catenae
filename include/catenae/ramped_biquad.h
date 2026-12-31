@@ -224,7 +224,7 @@ class ramped_biquad : public one_to_one {
         if constexpr (detail::k_audit_level) {
             check_audit(out.size() >= in.size(), check::index_out_of_range);
             if constexpr (!k_fixed) {
-                check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
+                check_audit(flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
             }
         }
         const table_type& rows = m_design.filter.table();

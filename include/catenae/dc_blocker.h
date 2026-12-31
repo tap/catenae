@@ -106,7 +106,7 @@ class dc_blocker : public one_to_one {
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
         if constexpr (detail::k_audit_level) {
             check_audit(out.size() >= in.size(), check::index_out_of_range);
-            check_audit(detail::flush_to_zero_as_stated<S>(), check::flush_to_zero);
+            check_audit(flush_to_zero_as_stated<S>(), check::flush_to_zero);
         }
         const std::size_t frames = in.size() / Ch;
         for (std::size_t c = 0; c < Ch; ++c) {

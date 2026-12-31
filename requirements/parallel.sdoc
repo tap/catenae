@@ -52,8 +52,8 @@ KIND: Promise
 WHEN: The arms are aligned by the caller: ``parallel<A, B, align::by_caller>``.
 THEN: >>>
 It inserts no delay: each output channel is its arm's output, bit for bit. It has no exact
-latency; ``latency()`` is the larger nominal, with a deviation that is the larger deviation plus
-the difference of the nominals.
+latency; ``latency()`` is the larger nominal, below 0 where both arms' are, with a deviation that is
+the larger deviation plus the difference of the nominals.
 <<<
 RATIONALE: >>>
 An arm with a designed recursive filter has no exact latency, so the types cannot size a delay;

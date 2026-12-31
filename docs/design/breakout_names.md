@@ -22,6 +22,8 @@ Run without `$except`, they print every line the table excuses.
 | `NOTICE.md` | The notice of what was carried out, and to where. |
 | `README.md` | Prose that says where the dynamics went. |
 | `guide/src/key.md` | Prose that says where the keyed stages went. |
+| `guide/src/about.md` | The list of the companion libraries, catedyn's subject among them. |
+| `guide/src/splitting_into_bands.md` | Prose that names a compressor as what a caller puts in a band. |
 | `bench/README.md` | The record of runs that were made, and a section that says where the rows and probe sets went. |
 | `src/pink_noise_design.cpp` | A citation of the literature: Middleton's treatment of a limiter. |
 | `docs/design/breakout.md` | The plan of the breakout. |

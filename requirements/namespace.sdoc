@@ -43,10 +43,10 @@ namespace named for the FFT back end of each of the four (``fft_own_own_own_own`
 
 [REQUIREMENT]
 UID: CAT-ABI-003
-TITLE: The check level's word, for a library written on catenae
+TITLE: The check level's word, for a library built on catenae
 KIND: Promise
 WHEN: >>>
-A library outside catenae declares its own names inside an inline namespace named
+A library built on catenae declares its own names inside an inline namespace named
 ``CATENAE_CHECKS_NAMESPACE``, and an object of it built at one check level is linked into an
 image built at the other.
 <<<
@@ -56,7 +56,7 @@ namespace at the build's level, and the object does not link: a name of its libr
 the level in that name.
 <<<
 RATIONALE: >>>
-A function of a library outside catenae that takes and returns no type of catenae's carries no
+A function of a library built on catenae that takes and returns no type of catenae's carries no
 word of catenae's in its name, so without the word it is one symbol at both levels, and an object
 built at boundary links into an image built at audit and runs its audit checks unchecked. The
 macros that open catenae's namespace are catenae's own; the word is what a library needs to do as
@@ -65,10 +65,10 @@ catenae does.
 
 [REQUIREMENT]
 UID: CAT-ABI-004
-TITLE: The FFT back ends' word, for a library written on catenae
+TITLE: The FFT back ends' word, for a library built on catenae
 KIND: Promise
 WHEN: >>>
-A library outside catenae declares what of it holds a transform, or answers by one, inside an
+A library built on catenae declares what of it holds a transform, or answers by one, inside an
 inline namespace named ``CATENAE_FFT_NAMESPACE``, and an object of it built for one choice of FFT
 back ends is linked into an image built for another.
 <<<

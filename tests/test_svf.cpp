@@ -1070,7 +1070,7 @@ namespace {
                 run(); // at boundary nothing is read
             }
         }
-        EXPECT_TRUE(catenae::detail::flush_to_zero_as_stated<float>());
+        EXPECT_TRUE(catenae::flush_to_zero_as_stated<float>());
     }
 
     // It is configured by a design: `design_type`, `design()`, `set_design()`, and a static

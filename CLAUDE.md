@@ -1604,6 +1604,46 @@ Its ninth part is a record, and with it CQ is done: the bank and the meter were 
 2026-12-31 are not built in it (the design's MB86). They stay in `float` and `double`, their messages saying to
 convert, which on a core with an FPU costs about a tenth of a bank in Q4.27. The ramp of order 10, 2.76 times its
 rest on the host and with no row, stays as it is (MB87).
+**The companion libraries** (D77, the maintainer's choices of 2026-12-31). *A library built on
+catenae* is anyone's; a *companion library* is one the maintainer keeps beside it, one subject to
+each: catedyn, cat-af, catinuum and cateq (`tap/Cateq`, lowercase in prose). The guide's About page
+lists them, the glossary has both words, and `docs/design/breakout.md`'s rule 7 is worded *catenae
+needs no library built on it*. Equalizers are cateq's, the graphic one that D76 deferred with them,
+and no code of catenae's moved. Earlier text in this file, `PLAN.md`'s dated rows and the records
+keep the words they were written in; new text uses these.
+**What a library built on catenae meets** (the maintainer's choices of 2026-12-31), three things.
+Each call that a type of a caller's can send through argument-dependent lookup is qualified, in the
+headers, the test support and the C ABI's definitions, `operator|` alone found by lookup on purpose
+(CAT-OUTSIDE-006, issue 166): a new such call is written qualified, and its name is added to
+`tests/consumer/include/outside/names.h`, whose functions of those names do not compile where a call
+finds one. `scripts/check_fft_namespace.py --root` reads a second tree by its `workshop.toml`: a file
+that opens the tree's namespace and includes a header of catenae's through which `fft.h` is included,
+the umbrella among them, opens that tree's own FFT namespace; the check reads the includes and the
+macros alone, not what stands between them, and not a namespace opened by hand
+(`docs/contracts/outside.md`). And `flush_to_zero_as_stated<S>()` is `catenae::`'s (`compiler.h`,
+CAT-COMPILER-005), out of `detail`, so a recursive stage of such a library checks its thread's setting
+at the audit level as the library's do, inside `if constexpr (CATENAE_CHECKS == CATENAE_CHECKS_AUDIT)`,
+since a check's condition is evaluated at either level and this one reads the control register; the
+consumer's `outside::settle` does.
+**A negative latency for an FIR of any phase** (the maintainer's choice of 2026-12-31): such an FIR may
+state a nominal latency below 0. `fir_any_design::from_table()` and `fft_fir_any_design::from_table()`
+take any finite nominal latency, as a biquad's and an `svf`'s tables did, and still refuse one that is
+not finite and a deviation that is negative or not finite (CAT-FIR-DESIGN-004, CAT-FFT-FIR-DESIGN-002):
+a minimum-phase FIR of a bell that boosts has a negative group delay at DC, which both had refused.
+Nothing downstream needed a change: a
+chain, `latency_before<T>()`, `steady`, `parallel`, `each_band`, `planar_section` and `oversample` add,
+scale and compare the number in `float` as it is, and `tests/test_fir_negative_latency.cpp`, in
+`catenae_tests_each_band`, holds each to it over such a bell, whose delay is taken from its taps and,
+through the two stages, a chain and `steady`, measured on a ramp, which comes out ahead by it, in
+`float` and `double`, and through the two stages in q31. A table's design states its deviation as
+given where the comparison reads it above 0 and otherwise 0, so none states one below 0, and what
+of a latency is refused is refused under either flush-to-zero setting, but for a subnormal deviation
+below 0: a constant and a thread that does not flush refuse it, and a comparison made at run time on
+a thread that flushes reads it as zero and accepts it, a limit of each design (CAT-FIR-DESIGN-006,
+CAT-FFT-FIR-DESIGN-005), since C++17 gives a constant expression no way to read a float's bits, the
+library has one code path and takes no compiler's builtin for it; the same file runs both settings,
+each value loaded from its bits. A holder's latency is finite where each sum and
+rate conversion along the way is representable in `float` (CAT-CHAIN-008).
 
 ## How to work here
 
@@ -1694,7 +1734,7 @@ python3 scripts/check_layout.py                              # STYLE.md 2: blank
 python3 scripts/check_slots.py                               # CAT-MAILBOX-003, DEV-013
 python3 scripts/check_umbrella.py                            # catenae/catenae.h names every public header
 python3 scripts/check_detail.py                              # no catenae::detail in examples, guide or bench
-python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what holds a transform says so
+python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what holds a transform says so (--root)
 python3 scripts/check_suppressions.py                        # D31, against docs/deviations.md
 python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and the markers
 python3 scripts/check_budgets.py                             # the length budgets

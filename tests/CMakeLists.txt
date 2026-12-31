@@ -264,11 +264,13 @@ target_include_directories(catenae_tests_filter_bank PRIVATE support fixtures ..
 
 # The holder of bands and the multiband (CQ): each_band against nested parallels, its waits, its
 # tails, its lookups and the backings it carries; the multiband against its crossover and the sum
-# alone, its refusals' controls, and the input beside one. An image of its own.
+# alone, its refusals' controls, and the input beside one; and an FIR whose latency is below 0 through
+# this holder and the others, here because the main image is near the M55's code limit. An image of its own.
 catenae_add_test_image(catenae_tests_each_band
     SOURCES
         test_each_band.cpp
         test_each_band_generic.cpp
+        test_fir_negative_latency.cpp
         test_multiband.cpp
         test_multiband_generic.cpp
         test_multiband_limits.cpp)
@@ -730,7 +732,7 @@ endif()
 add_subdirectory(compile_fail)
 add_subdirectory(link)
 
-# A library written on catenae, as one outside it would be (tests/consumer): a project of its own
+# A library built on catenae, as anyone's would be (tests/consumer): a project of its own
 # that adds this checkout as a subdirectory and tests itself with the test support. CTest
 # configures it, builds it and runs its tests, with this build's toolchain and choices and the
 # GoogleTest this build fetched. Coverage and the realtime sanitizer are not passed on: their

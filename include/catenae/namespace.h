@@ -12,7 +12,7 @@
 /// `CATENAE_END_FFT_NAMESPACE`, a second inline namespace named for the four back ends, `own`,
 /// `cmsis`, `vdsp` or `none` each; what such a header keeps in `detail` opens it inside `detail`.
 /// Nothing else of catenae's carries those words. The macros are the library's own; the two words
-/// are anyone's, `CATENAE_CHECKS_NAMESPACE` and `CATENAE_FFT_NAMESPACE`, so a library written on
+/// are anyone's, `CATENAE_CHECKS_NAMESPACE` and `CATENAE_FFT_NAMESPACE`, so a library built on
 /// catenae opens inline namespaces of its own with them: its compiled functions, which take no
 /// type of catenae's, are refused at the other level as catenae's are, and what of it holds a
 /// transform, or answers by one, is refused at other back ends. A consumer reads every name as
@@ -49,12 +49,12 @@
 
 #if CATENAE_CHECKS == CATENAE_CHECKS_BOUNDARY
 /// The check level as a word of a namespace, `boundary` or `audit`: catenae's inline namespace,
-/// and one a library written on catenae opens inside its own, so that its compiled code built at
+/// and one a library built on catenae opens inside its own, so that its compiled code built at
 /// one level does not link into an image built at the other.
 #define CATENAE_CHECKS_NAMESPACE boundary
 #elif CATENAE_CHECKS == CATENAE_CHECKS_AUDIT
 /// The check level as a word of a namespace, `boundary` or `audit`: catenae's inline namespace,
-/// and one a library written on catenae opens inside its own, so that its compiled code built at
+/// and one a library built on catenae opens inside its own, so that its compiled code built at
 /// one level does not link into an image built at the other.
 #define CATENAE_CHECKS_NAMESPACE audit
 #else
@@ -122,7 +122,7 @@
 /// Expands its arguments, then pastes them with CATENAE_DETAIL_NAMESPACE_JOIN2.
 #define CATENAE_DETAIL_NAMESPACE_JOIN(l, a, b, c, d) CATENAE_DETAIL_NAMESPACE_JOIN2(l, a, b, c, d)
 /// The FFT back ends as a word of a namespace, `fft` and then float's, double's, q15's and q31's
-/// (`fft_own_own_own_own`): the inline namespace of catenae's transforms, and one a library written
+/// (`fft_own_own_own_own`): the inline namespace of catenae's transforms, and one a library built
 /// on catenae opens inside its own around what of it holds a transform or answers by one, so that
 /// its code built for one choice of back ends does not link into an image built for another.
 #define CATENAE_FFT_NAMESPACE                                                                                          \

@@ -62,7 +62,7 @@ enum class check : std::uint8_t {
     expected_empty     = 32, ///< value(), operator* or operator-> of an expected with none
     expected_not_error = 33, ///< error() of an expected that holds a value
     table_rejected     = 34, ///< a table met at run time that its design's check refuses
-    // Audit: a library's own promises, catenae's or one written on it, and the host's.
+    // Audit: a library's own promises, catenae's or one built on it, and the host's.
     index_out_of_range = 64, ///< an index or a subrange outside its span
     invariant          = 65, ///< an invariant of a library's own state
     outputs_exceeded   = 66, ///< a stage wrote more than its max_outputs_for

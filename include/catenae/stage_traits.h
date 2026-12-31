@@ -343,9 +343,10 @@ namespace detail {
 struct no_workspace {};
 
 
-/// A stage's latency in output frames: its nominal value and the deviation from it.
+/// A stage's latency in output frames: its nominal value and the deviation from it. A nominal value
+/// that is a filter's group delay at one frequency is below 0 where that is, as a boosting bell's is at DC.
 struct stage_latency {
-    float nominal;   ///< the stored nominal latency
+    float nominal;   ///< the stored nominal latency, finite, of either sign
     float deviation; ///< how far the delay departs from it; 0 when exact
 };
 

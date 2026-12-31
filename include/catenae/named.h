@@ -87,7 +87,7 @@ namespace detail {
         /// The holder's trusted reset, a view that names it handed on to the stage inside.
         template <typename... Bs>
         void reset_backings(state_of<Stage>& st, const Bs&... bs) const noexcept {
-            Stage::reset_backings(st, handed_on<Name, held_backings>(bs)...);
+            Stage::reset_backings(st, detail::handed_on<Name, held_backings>(bs)...);
         }
 
         /// A chain's reset, of a state or of one instance's memory, given a view that names the
@@ -95,7 +95,7 @@ namespace detail {
         template <typename Memory, typename... Bs, std::enable_if_t<k_names_a_view<Name, Bs...>, int> = 0>
         decltype(auto) reset(Memory& m, const Bs&... bs) const noexcept {
             if constexpr (accepts_backings<backings, Bs...>()) {
-                return static_cast<const Stage&>(*this).reset(m, handed_on<Name, held_backings>(bs)...);
+                return static_cast<const Stage&>(*this).reset(m, detail::handed_on<Name, held_backings>(bs)...);
             }
         }
 
@@ -103,7 +103,7 @@ namespace detail {
         template <typename Memory, typename... Bs, std::enable_if_t<k_names_a_view<Name, Bs...>, int> = 0>
         decltype(auto) reset(Memory& m, const Bs&... bs) noexcept {
             if constexpr (accepts_backings<backings, Bs...>()) {
-                return static_cast<Stage&>(*this).reset(m, handed_on<Name, held_backings>(bs)...);
+                return static_cast<Stage&>(*this).reset(m, detail::handed_on<Name, held_backings>(bs)...);
             }
         }
 

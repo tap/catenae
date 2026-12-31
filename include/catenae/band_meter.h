@@ -325,7 +325,7 @@ class band_meter {
     /// Every frame through every band and its level; a result at each hop's end.
     void analyze(state& st, span<const real> in) const noexcept {
         if constexpr (detail::k_audit_level) {
-            check_audit(detail::flush_to_zero_as_stated<real>(), check::flush_to_zero);
+            check_audit(flush_to_zero_as_stated<real>(), check::flush_to_zero);
         }
         const std::size_t frames = in.size() / Ch;
         const real* const x      = in.data();

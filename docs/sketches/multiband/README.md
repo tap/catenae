@@ -25,7 +25,7 @@ says which names it takes from there.
 | `patch/` | the size limit's patch over the library and its proof ([holder/README.md](holder/README.md)) |
 | `bench/` | the counts, built inside a copy of catenae's own bench and not by `build.sh` ([bench/README.md](bench/README.md)) |
 | `audit/` | the checks of the design's audit of 2026-12-25 ([audit/README.md](audit/README.md)). They build against `as_audited/` and are not kept up with the sketch |
-| `as_audited/` | what those checks read of the sketch, each file as it was then, never edited; audit/README.md lists them |
+| `as_audited/` | what those checks read of the sketch, each file as it was then, never edited; audit/README.md lists them. Commit `18ede9ba` is the last of the library it builds against: its two headers that hold a recursion name `catenae::detail::flush_to_zero_as_stated`, which is `catenae::`'s after it |
 
 A part is a directory with a `CMakeLists.txt`; `patch/`, `model/`, `bench/`, `audit/` and `as_audited/` are none. Nothing else names it: a part is added by adding files
 in its own directory, and no file outside it changes.

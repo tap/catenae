@@ -1,9 +1,9 @@
-# A library written on catenae {#outside_contract}
+# A library built on catenae {#outside_contract}
 
 <!-- Copyright 2026 Timothy Place -->
 
-A library of stages of its own, outside catenae, meets the same contracts catenae's stages do
-and is built and tested as catenae's are. What it is offered here is **public and
+A library built on catenae, anyone's, with stages of its own, meets the same contracts
+catenae's stages do and is built and tested as catenae's are. What it is offered here is **public and
 provisional**: it may change in any release, and C9's freeze of the public surface does not
 cover it. What is not provisional is the two words, the level's and the FFT back ends', which
 are part of the namespace's contract (@reqref{CAT-ABI-003}, @reqref{CAT-ABI-004}).
@@ -12,7 +12,7 @@ are part of the namespace's contract (@reqref{CAT-ABI-003}, @reqref{CAT-ABI-004}
 
 catenae's check level, `boundary` or `audit`, is spelled into its inline namespace, so that an
 object built at one level does not link into an image built at the other
-(@reqref{CAT-ABI-001}). A function of an outside library that takes and returns no type of
+(@reqref{CAT-ABI-001}). A function of such a library that takes and returns no type of
 catenae's carries no word of catenae's in its name, so it would link across levels silently.
 The word is `CATENAE_CHECKS_NAMESPACE`, from `catenae/namespace.h`; the library opens an inline
 namespace of its own with it, under a macro of its own (catenae's `CATENAE_BEGIN_NAMESPACE` is
@@ -23,12 +23,26 @@ catenae's alone):
 #define OUTSIDE_END_NAMESPACE } }
 ```
 
+The level itself is asked in a constant expression, `CATENAE_CHECKS == CATENAE_CHECKS_AUDIT`:
+`CATENAE_CHECKS` and its two values, `CATENAE_CHECKS_BOUNDARY` and `CATENAE_CHECKS_AUDIT`, are macros of
+the generated `catenae/config.h`, which every header of catenae's brings. A stage's own
+checks need no such test, since `check_audit` tests nothing in a boundary build; but its condition is
+an argument, evaluated at either level, so a condition that costs something where it runs is written
+inside one. A recursive stage's check that its thread flushes subnormals as the build states reads the
+control register, and is written so (@reqref{CAT-COMPILER-005}, and the stage contract's page):
+
+```cpp
+if constexpr (CATENAE_CHECKS == CATENAE_CHECKS_AUDIT) {
+    catenae::check_audit(catenae::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
+}
+```
+
 ## The back ends' word
 
 catenae's transforms, and its classes that hold one, are in a second inline namespace named for
 the FFT back ends of float, double, q15 and q31 (`fft_own_own_own_own`), so that code built for
-one choice does not link against a core built for another (@reqref{CAT-ABI-002}). What of an
-outside library holds a transform, or answers by one, as a function returning the scratch a back
+one choice does not link against a core built for another (@reqref{CAT-ABI-002}). What of such
+a library holds a transform, or answers by one, as a function returning the scratch a back
 end asks for does, carries no word of catenae's unless it takes a type of catenae's. The word is
 `CATENAE_FFT_NAMESPACE`; the library opens a second inline namespace with it, inside its own,
 under a macro of its own (catenae's `CATENAE_BEGIN_FFT_NAMESPACE` is catenae's alone):
@@ -37,6 +51,26 @@ under a macro of its own (catenae's `CATENAE_BEGIN_FFT_NAMESPACE` is catenae's a
 #define OUTSIDE_BEGIN_FFT_NAMESPACE inline namespace CATENAE_FFT_NAMESPACE {
 #define OUTSIDE_END_FFT_NAMESPACE }
 ```
+
+What of a library holds a transform is easily missed, so catenae's own check of it reads a second tree:
+`scripts/check_fft_namespace.py --root DIR`, run from the checkout, asks of each file under `include/`
+and `src/` that opens the library's namespace and includes a header of catenae's in the FFT namespace,
+or one of its own that does, that it open the library's second namespace too. It takes the macros'
+prefix and the include directory from a `workshop.toml` at the tree's root (`namespace_prefix` and
+`include_dir`, as catenae's own has them), and which of catenae's headers those are from the checkout.
+Like the other source checks that read a second tree by that file, it is catenae's workshop and is
+promised to no one.
+
+What it reads is a file's includes and the two macros, and no more. A macro is read wherever it stands in
+the code, and an include by its path however that is written, to the file beside the one that includes it
+or under the tree's `include/`; an include that only another include directory of the build finds, or
+whose header a macro names, is not followed. The umbrella, `catenae/catenae.h`, includes every header,
+`fft.h` among them, so a file that includes it is held to the rule whatever it uses: a file that holds no
+transform includes the headers it uses. Which declarations stand between the second namespace's macros is
+not read, so a file that opens it around one function and keeps a class that holds a transform beside it
+passes. And a namespace opened by hand, or through a macro of another name, is not read: a file that
+writes `namespace outside {` where the library's macro would stand is held to nothing, and one that
+writes `inline namespace CATENAE_FFT_NAMESPACE {` in the macro's place is refused.
 
 ## A stage of its own
 
@@ -51,6 +85,10 @@ two hops, the chain's to the holder and the holder's to the band, by its type or
 given: `catenae::stage<mid>(catenae::stage<1>(mb))`. A stage whose latency is not exact goes in
 `multiband_of<align::by_caller>(...)`, which delays no band; one that keeps a backing is given it at
 the multiband's reset; and one that takes a key or a control is refused.
+
+What it names its own functions is its own affair (@reqref{CAT-OUTSIDE-006}): catenae's templates call
+their own functions by qualified names, so a `packed`, a `stage` or a `play` of the library's is never
+found through the namespace of a type it gives them. `operator|` alone is found that way, on purpose.
 
 ## An analyzer of its own
 
@@ -101,13 +139,16 @@ under its own names; the trap and the harness are catenae's, built once.
 
 ## The proof
 
-catenae's battery builds such a library as one outside it would be (`tests/consumer/`): a
-project of its own, `outside`, with two stages in a namespace opened by the level's word, the
-second a scrub over catenae's `line` that reads back through its own frames, an analyzer that
-counts changes of sign, and a function that answers by a transform in a second opened by the back
-ends', its battery through the generic harness, each of its two stages in a band of catenae's
-`multiband` beside catenae's gains, two compile-fail cases and two whose own runs must be refused,
-and link cases showing that its compiled functions built at one level, or for one choice of back
-ends, do not link into an image built at the other or for another. CTest configures, builds and tests
-it as `consumer.BuildsAndPassesItsTests`, with the toolchain and the options of the build that runs
-it, so it runs on every leg.
+catenae's battery builds such a library, as anyone's would be built (`tests/consumer/`): a
+project of its own, `outside`, with four stages in a namespace opened by the level's word, the
+second a scrub over catenae's `line` that reads back through its own frames, the third with a key
+and a control, the fourth a recursion that checks at the audit level that its thread flushes
+subnormals as the build states (@reqref{CAT-COMPILER-005}), an analyzer that counts changes of
+sign, a function that answers by a transform in a second opened by the back ends', and a function
+of each name catenae's templates call with a type of a caller's, which does not compile where a
+call finds it; its battery through the generic harness, the first two stages in a band of
+catenae's `multiband` beside catenae's gains, two compile-fail cases and two whose own runs must
+be refused, and link cases showing that its compiled functions built at one level, or for one
+choice of back ends, do not link into an image built at the other or for another. CTest
+configures, builds and tests it as `consumer.BuildsAndPassesItsTests`, with the toolchain and the
+options of the build that runs it, so it runs on every leg.

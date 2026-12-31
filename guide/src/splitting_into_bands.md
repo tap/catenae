@@ -34,8 +34,6 @@ private:
 
 ## What it costs on the target
 
-The example's program does what the class does.
-
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --target catenae_example_three_bands
@@ -119,9 +117,12 @@ Levels and delays are the example's. The costs are four stereo bands' in the sta
 form on the Cortex-M33.
 
 An even order is the usual choice. Its bands are in phase, so with a gain on each the
-sum's level stays between the least gain and the largest (CAT-CROSSOVER-009). A low
-order falls gently and holds the sum back little; a high one falls steeply, holds it
-back longer and costs more.
+sum's level stays between the least gain and the largest (CAT-CROSSOVER-009).
+
+At orders 2, 6, 10 and 14 the band above a crossover is written inverted, which makes
+the sum flat (CAT-CROSSOVER-057). A host that sends the bands to separate outputs must
+not invert it again: at order 2, the example's middle band turned back leaves the sum
+48.6 dB down at each crossover.
 
 ![The bands fall more steeply from order 2 to 4, 8 and 16, and the sum's delay grows.](figures/three_bands/orders.svg)
 
@@ -136,7 +137,6 @@ value.
 `each_band<Stages...>`, and `band_sum`.
 
 `each_band` runs its first stage on the first band's channels, its second on the next.
-It works a chunk at a time through one buffer, whatever the count of bands.
 
 It aligns the bands by their types, as [`parallel`](rate_and_latency.md) aligns its
 arms: a band ahead of the latest waits for the difference. So each band's latency is
@@ -186,8 +186,7 @@ a dry share of d is the band at d + (1 − d) g.
 
 The crossover's last template argument says how it takes a new design.
 `redesign::ramps`, the default, moves each crossover's coefficient linearly to its new
-value over the frames the design holds, with no call of the maths library. A length of 0
-is a jump.
+value over the frames the design holds, with no call of the maths library.
 
 The largest change under the notebook's sine:
 
@@ -248,7 +247,9 @@ A move is ramped over 480 frames: a step from 23,520 Hz, the highest a designer
 takes, can hold a band at 16 for 5 frames; the ramp, none.
 
 Many bands of a high order can pass 16 at rest: some input within full scale holds a
-band there from 12 bands of order 12 and from 9 of order 16 (CAT-CROSSOVER-064).
+band there from 12 bands of order 12 and from 9 of order 16 (CAT-CROSSOVER-064). Their
+sum passes it sooner: from 10 bands of order 8, 7 of order 12 and 6 of order 16
+(CAT-CROSSOVER-055).
 
 ### What it costs
 
@@ -263,25 +264,25 @@ The size probe holds a static multiband of three stereo bands with a gain in eac
 the M33 its configuration is 72 bytes, its state 176 and its workspace 2,572. A call is
 1,316 bytes of code and 108 of stack. The numbers are bench runs
 [52453364036](https://github.com/tap/catenae/actions/runs/52453364036)'s in `float`,
-[52806836737](https://github.com/tap/catenae/actions/runs/52806836737)'s in Q4.27 and
+[52806836737](https://github.com/tap/catenae/actions/runs/52806836737)'s in Q4.27,
 [52512098913](https://github.com/tap/catenae/actions/runs/52512098913)'s for the holder
-(`bench/README.md`). The table's other orders were counted by the same harness, ahead
-of a bench run.
+and [52916046627](https://github.com/tap/catenae/actions/runs/52916046627)'s for the
+table's other orders (`bench/README.md`).
 
 ### What was given up
 
 **Above order 1 the sum is not the input.** It arrives later at some frequencies than
-at others. At order 4 the example's is 1.91 ms late, about 92 frames, at the lowest and
-2.28 ms near 160 Hz. The latency is not exact, so `parallel` will not line the
-bus up with another path by its type.
+at others. At order 4 the example's is 1.91 ms late at the lowest and 2.28 ms near
+160 Hz. The latency is not exact, so `parallel` will not line the bus up with another
+path by its type.
 
 **Peaks rise.** An all-pass moves a waveform's parts apart in time: hence the example's
 4.72 full scales at rest. The convert back to q31 clips them: at unity, a full-scale
 square wave of 100 Hz in 60.4 % of its frames.
 
-**A ramp is not always the gentler.** It passes every frequency between. Two bands of
-order 8 moved from 8 kHz to 200 Hz past a 1 kHz sine sum to 2.25 full scales after a
-step and 2.61 over 480 frames (CAT-CROSSOVER-038).
+**A ramp is not always the gentler.** Two bands of order 8 moved from 8 kHz to 200 Hz
+past a 1 kHz sine sum to 2.25 full scales after a step and 2.61 over 480 frames
+(CAT-CROSSOVER-038).
 
 **No bound is claimed of a move.** The requirements' figures are the most a search met:
 ten bands of order 4 stepped from 0.49 reach 594.8 full scales (CAT-CROSSOVER-037).

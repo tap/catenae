@@ -218,16 +218,16 @@ namespace {
         EXPECT_NEAR(sum / rest, times, 0.006 + 0.002 * times);
     }
 
-    constexpr float cd     = 20000.0F / 44100.0F; ///< 20 kHz at 44.1
-    constexpr float one_kh = 1.0F / 48.0F;        ///< 1 kHz at 48
-    constexpr float top    = catenae::crossover_max_frequency<float>;
+    constexpr float cd        = 20000.0F / 44100.0F; ///< 20 kHz at 44.1
+    constexpr float one_kh    = 1.0F / 48.0F;        ///< 1 kHz at 48
+    constexpr float uppermost = catenae::crossover_max_frequency<float>;
 
     // @relation(CAT-CROSSOVER-035, scope=function)
     TEST(crossover_orders_limits, AStepDownFromHighUpIsLoud) {
-        a_move_comes_to<1>(top, one_kh, 0, 160, 8, 1.0, 1.0);
+        a_move_comes_to<1>(uppermost, one_kh, 0, 160, 8, 1.0, 1.0);
 #if !defined(CATENAE_TEST_EMULATED) // the highest corner's memory is long, and what a run costs goes by its square
-        a_move_comes_to<2>(top, one_kh, 0, 700, 8, 60.60, 21.06);
-        a_move_comes_to<16>(top, one_kh, 0, 3000, 8, 288.01, 46.79);
+        a_move_comes_to<2>(uppermost, one_kh, 0, 700, 8, 60.60, 21.06);
+        a_move_comes_to<16>(uppermost, one_kh, 0, 3000, 8, 288.01, 46.79);
 #endif
     }
 
@@ -239,9 +239,9 @@ namespace {
         a_move_comes_to<10>(cd, 0.04736F, 64, 400, 72, 5.53, 1.36);
         a_move_comes_to<15>(cd, 0.03324F, 64, 800, 72, 11.02, 1.85);
         a_move_comes_to<16>(cd, 0.04412F, 64, 600, 72, 8.95, 1.69);
-        a_move_comes_to<15>(top, one_kh, 480, 3000, 130, 7.79, 1.16);
-        a_move_comes_to<16>(top, one_kh, 480, 3000, 130, 6.97, 1.13);
-        a_move_comes_to<16>(top, one_kh, 64, 3000, 72, 64.94, 10.55);
+        a_move_comes_to<15>(uppermost, one_kh, 480, 3000, 130, 7.79, 1.16);
+        a_move_comes_to<16>(uppermost, one_kh, 480, 3000, 130, 6.97, 1.13);
+        a_move_comes_to<16>(uppermost, one_kh, 64, 3000, 72, 64.94, 10.55);
 #endif
     }
 

@@ -1,0 +1,32 @@
+# Copyright 2026 Timothy Place
+#
+# The batteries that pin a recursive design's stated numbers, as images of their own over a catenae
+# tree named by CATENAE_ROOT (the unpatched copy or the patched one), so that the whole battery is
+# not built. A sketch's harness: throwaway.
+cmake_minimum_required(VERSION 3.25)
+project(pins LANGUAGES C CXX)
+set(CATENAE_ROOT "" CACHE PATH "the catenae tree")
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions;-fno-rtti>")
+set(CATENAE_TEST_SUPPORT ON)
+set(CATENAE_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(CATENAE_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+add_subdirectory("${CATENAE_ROOT}" catenae)
+enable_testing()
+set(T "${CATENAE_ROOT}/tests")
+function(pins_image name)
+    set(sources)
+    foreach(s ${ARGN})
+        list(APPEND sources "${T}/${s}")
+    endforeach()
+    catenae_add_test_image(${name} SOURCES ${sources} NOT_ON_SITE)
+    target_include_directories(${name} PRIVATE "${T}/support" "${T}/fixtures" "${CATENAE_ROOT}/examples" "${T}")
+endfunction()
+pins_image(pins_biquad test_biquad_design.cpp test_biquad.cpp test_biquad_fixed.cpp)
+pins_image(pins_surface test_designs.cpp)
+pins_image(pins_ramped test_ramped_biquad.cpp test_ramped_biquad_fixed.cpp)
+pins_image(pins_svf test_svf.cpp test_svf_design.cpp test_svf_fixed.cpp)
+pins_image(pins_svf_control test_svf_control.cpp)
+pins_image(pins_loudness test_loudness.cpp)

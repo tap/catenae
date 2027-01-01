@@ -1,0 +1,145 @@
+m4f   biquad rest                   float  order 1 in the type                       22.5 a frame  checksum d7621b8f4d0c9f6e
+m4f   biquad rest                   float  order 2 in the type                       22.5 a frame  checksum 0d8a923a7b5c91ab
+m4f   biquad rest                   float  order 3 in the type                       38.8 a frame  checksum 811fa2690be83669
+m4f   biquad rest                   float  order 4 in the type                       38.8 a frame  checksum 299da5fb195e9e4f
+m4f   biquad rest                   float  order 5 in the type                       59.9 a frame  checksum b52d4e993fbc80b3
+m4f   biquad rest                   float  order 6 in the type                       59.9 a frame  checksum 0a035a2c9f0ac58d
+m4f   biquad rest                   float  order 7 in the type                       78.3 a frame  checksum a0ffa5012ee60d25
+m4f   biquad rest                   float  order 8 in the type                       78.3 a frame  checksum 65291ceedd0c2928
+m4f   biquad rest                   float  order 1 in the spec of four sections      78.3 a frame  checksum d7621b8f4d0c9f6e
+m4f   biquad rest                   float  order 2 in the spec of four sections      78.3 a frame  checksum 0d8a923a7b5c91ab
+m4f   biquad rest                   float  order 3 in the spec of four sections      78.3 a frame  checksum 811fa2690be83669
+m4f   biquad rest                   float  order 4 in the spec of four sections      78.3 a frame  checksum 299da5fb195e9e4f
+m4f   biquad rest                   float  order 5 in the spec of four sections      78.3 a frame  checksum b52d4e993fbc80b3
+m4f   biquad rest                   float  order 6 in the spec of four sections      78.3 a frame  checksum 0a035a2c9f0ac58d
+m4f   biquad rest                   float  order 7 in the spec of four sections      78.3 a frame  checksum a0ffa5012ee60d25
+m4f   biquad rest                   float  order 8 in the spec of four sections      78.3 a frame  checksum 65291ceedd0c2928
+m4f   biquad rest                   q15    order 1 in the type                       90.7 a frame  checksum c805e83bd5535ee7
+m4f   biquad rest                   q15    order 2 in the type                       90.8 a frame  checksum a93d72951193314e
+m4f   biquad rest                   q15    order 3 in the type                      144.2 a frame  checksum c350543d73523931
+m4f   biquad rest                   q15    order 4 in the type                      145.0 a frame  checksum 96809a7e89ba3651
+m4f   biquad rest                   q15    order 5 in the type                      182.1 a frame  checksum 29a24f21f87b8958
+m4f   biquad rest                   q15    order 6 in the type                      182.9 a frame  checksum 51eb9cb016c88bb7
+m4f   biquad rest                   q15    order 7 in the type                      229.8 a frame  checksum 621a3b1d26d36ace
+m4f   biquad rest                   q15    order 8 in the type                      230.4 a frame  checksum 0c7ffc4f0e47ad66
+m4f   biquad rest                   q15    order 1 in the spec of four sections     227.9 a frame  checksum c805e83bd5535ee7
+m4f   biquad rest                   q15    order 2 in the spec of four sections     228.8 a frame  checksum a93d72951193314e
+m4f   biquad rest                   q15    order 3 in the spec of four sections     229.9 a frame  checksum c350543d73523931
+m4f   biquad rest                   q15    order 4 in the spec of four sections     230.6 a frame  checksum 96809a7e89ba3651
+m4f   biquad rest                   q15    order 5 in the spec of four sections     229.9 a frame  checksum 29a24f21f87b8958
+m4f   biquad rest                   q15    order 6 in the spec of four sections     230.6 a frame  checksum 51eb9cb016c88bb7
+m4f   biquad rest                   q15    order 7 in the spec of four sections     229.8 a frame  checksum 621a3b1d26d36ace
+m4f   biquad rest                   q15    order 8 in the spec of four sections     230.4 a frame  checksum 0c7ffc4f0e47ad66
+m4f   biquad rest                   q31    order 1 in the type                      319.5 a frame  checksum 3f6df69eee619d03
+m4f   biquad rest                   q31    order 2 in the type                      319.8 a frame  checksum ced427d3a85d3c50
+m4f   biquad rest                   q31    order 3 in the type                      571.4 a frame  checksum 9f12ce45137e1c1e
+m4f   biquad rest                   q31    order 4 in the type                      571.9 a frame  checksum 0787e239ba436298
+m4f   biquad rest                   q31    order 5 in the type                      857.1 a frame  checksum 5c1eea11351cb056
+m4f   biquad rest                   q31    order 6 in the type                      857.7 a frame  checksum 5e36071f65549912
+m4f   biquad rest                   q31    order 7 in the type                     1127.9 a frame  checksum c461d16a9bbe0628
+m4f   biquad rest                   q31    order 8 in the type                     1128.5 a frame  checksum ecb8327ec1e8ad7c
+m4f   biquad rest                   q31    order 1 in the spec of four sections    1111.8 a frame  checksum 3f6df69eee619d03
+m4f   biquad rest                   q31    order 2 in the spec of four sections    1112.4 a frame  checksum ced427d3a85d3c50
+m4f   biquad rest                   q31    order 3 in the spec of four sections    1118.7 a frame  checksum 9f12ce45137e1c1e
+m4f   biquad rest                   q31    order 4 in the spec of four sections    1119.3 a frame  checksum 0787e239ba436298
+m4f   biquad rest                   q31    order 5 in the spec of four sections    1123.4 a frame  checksum 5c1eea11351cb056
+m4f   biquad rest                   q31    order 6 in the spec of four sections    1124.0 a frame  checksum 5e36071f65549912
+m4f   biquad rest                   q31    order 7 in the spec of four sections    1127.9 a frame  checksum c461d16a9bbe0628
+m4f   biquad rest                   q31    order 8 in the spec of four sections    1128.5 a frame  checksum ecb8327ec1e8ad7c
+m4f   biquad ramping                float  order 2 in the type                       39.9 a frame  checksum 66fd0cad60d2c93b
+m4f   biquad ramping                float  order 8 in the type                      158.8 a frame  checksum 88f6486d1344c541
+m4f   biquad ramping                q15    order 2 in the type                      175.1 a frame  checksum 2850bc072eaa154c
+m4f   biquad ramping                q15    order 8 in the type                      512.9 a frame  checksum 7df7d3c3f9dfbdd5
+m4f   biquad ramping                q31    order 2 in the type                      430.5 a frame  checksum a001fcf8fd0873ae
+m4f   biquad ramping                q31    order 8 in the type                     1572.3 a frame  checksum eff9d8228aa47a9c
+m4f   biquad ramped_biquad at rest  float  order 2 in the type                       24.4 a frame  checksum 0d8a923a7b5c91ab
+m4f   biquad ramped_biquad at rest  float  order 8 in the type                       82.1 a frame  checksum 65291ceedd0c2928
+m4f   biquad plain ramping          float  order 2 in the type                       64.2 a frame  checksum 66fd0cad60d2c93b
+m4f   biquad plain ramping          float  order 8 in the type                      218.4 a frame  checksum 88f6486d1344c541
+m4f   biquad bridge ramping         float  order 2 in the type                       53.8 a frame  checksum 66fd0cad60d2c93b
+m4f   biquad bridge ramping         float  order 8 in the type                      196.6 a frame  checksum 88f6486d1344c541
+m4f   biquad direct ramping         float  order 2 in the type                       66.5 a frame  checksum 15e4226cbd8e87b0
+m4f   biquad direct ramping         float  order 8 in the type                      196.0 a frame  checksum a75fedd75d259029
+m4f   biquad ahead ramping          float  order 2 in the type                       59.2 a frame  checksum b34369b15784723d
+m4f   biquad ahead ramping          float  order 8 in the type                      168.8 a frame  checksum 61004de08b258bba
+m4f   biquad direct at rest         float  order 2 in the type                       26.3 a frame  checksum 0d8a923a7b5c91ab
+m4f   biquad direct at rest         float  order 8 in the type                       86.9 a frame  checksum 65291ceedd0c2928
+m4f   biquad counted at rest        float  order 1 in the spec of four sections      26.7 a frame  checksum d7621b8f4d0c9f6e
+m4f   biquad counted at rest        float  order 2 in the spec of four sections      26.7 a frame  checksum 0d8a923a7b5c91ab
+m4f   biquad counted at rest        float  order 4 in the spec of four sections      43.7 a frame  checksum 299da5fb195e9e4f
+m4f   biquad counted at rest        float  order 6 in the spec of four sections      59.1 a frame  checksum 0a035a2c9f0ac58d
+m4f   biquad counted at rest        float  order 8 in the spec of four sections      77.4 a frame  checksum 65291ceedd0c2928
+m4f   biquad two stages and a fade  float  order 2 in the type                       61.2 a frame  checksum 7c0761dc9bb112e6
+m4f   biquad two stages and a fade  float  order 8 in the type                      172.9 a frame  checksum 76672d713febc50c
+m4f   svf    rest                   float  order 1 in the type                       40.3 a frame  checksum b5b35c137691753a
+m4f   svf    rest                   float  order 2 in the type                       40.3 a frame  checksum 9ee7e1e34aca30f9
+m4f   svf    rest                   float  order 3 in the type                       61.8 a frame  checksum 1b0fbc02e6418778
+m4f   svf    rest                   float  order 4 in the type                       61.8 a frame  checksum 02585b92c9501031
+m4f   svf    rest                   float  order 5 in the type                       81.4 a frame  checksum ae920c467c518e9e
+m4f   svf    rest                   float  order 6 in the type                       81.4 a frame  checksum ffb66f9811ca5fd0
+m4f   svf    rest                   float  order 7 in the type                      112.5 a frame  checksum a22c6db9fa3125a9
+m4f   svf    rest                   float  order 8 in the type                      112.5 a frame  checksum 46271f8c392fcb68
+m4f   svf    rest                   float  order 1 in the spec of four sections     112.5 a frame  checksum b5b35c137691753a
+m4f   svf    rest                   float  order 2 in the spec of four sections     112.5 a frame  checksum 9ee7e1e34aca30f9
+m4f   svf    rest                   float  order 3 in the spec of four sections     112.5 a frame  checksum 1b0fbc02e6418778
+m4f   svf    rest                   float  order 4 in the spec of four sections     112.5 a frame  checksum 02585b92c9501031
+m4f   svf    rest                   float  order 5 in the spec of four sections     112.5 a frame  checksum ae920c467c518e9e
+m4f   svf    rest                   float  order 6 in the spec of four sections     112.5 a frame  checksum ffb66f9811ca5fd0
+m4f   svf    rest                   float  order 7 in the spec of four sections     112.5 a frame  checksum a22c6db9fa3125a9
+m4f   svf    rest                   float  order 8 in the spec of four sections     112.5 a frame  checksum 46271f8c392fcb68
+m4f   svf    rest                   q15    order 1 in the type                      222.5 a frame  checksum 6afc213f17496356
+m4f   svf    rest                   q15    order 2 in the type                      222.8 a frame  checksum c8eb992c0626fcc7
+m4f   svf    rest                   q15    order 3 in the type                      435.2 a frame  checksum c350543d73523931
+m4f   svf    rest                   q15    order 4 in the type                      434.7 a frame  checksum 5e66a7df948587b3
+m4f   svf    rest                   q15    order 5 in the type                      664.5 a frame  checksum 2bb82d2cd107a1d0
+m4f   svf    rest                   q15    order 6 in the type                      664.9 a frame  checksum 143460734776b7fa
+m4f   svf    rest                   q15    order 7 in the type                      884.1 a frame  checksum e21ef65ff172e64d
+m4f   svf    rest                   q15    order 8 in the type                      884.1 a frame  checksum 514d77b62ef58f37
+m4f   svf    rest                   q15    order 1 in the spec of four sections     882.2 a frame  checksum 6afc213f17496356
+m4f   svf    rest                   q15    order 2 in the spec of four sections     881.0 a frame  checksum c8eb992c0626fcc7
+m4f   svf    rest                   q15    order 3 in the spec of four sections     883.8 a frame  checksum c350543d73523931
+m4f   svf    rest                   q15    order 4 in the spec of four sections     884.2 a frame  checksum 2fdf240b1ea210aa
+m4f   svf    rest                   q15    order 5 in the spec of four sections     884.0 a frame  checksum a4b3d448c114e2d3
+m4f   svf    rest                   q15    order 6 in the spec of four sections     884.2 a frame  checksum 143460734776b7fa
+m4f   svf    rest                   q15    order 7 in the spec of four sections     884.1 a frame  checksum e21ef65ff172e64d
+m4f   svf    rest                   q15    order 8 in the spec of four sections     884.1 a frame  checksum 514d77b62ef58f37
+m4f   svf    rest                   q31    order 1 in the type                      423.9 a frame  checksum 399664959dce5e94
+m4f   svf    rest                   q31    order 2 in the type                      424.0 a frame  checksum 049f85564fbd80b0
+m4f   svf    rest                   q31    order 3 in the type                      859.8 a frame  checksum b9374f4ec06b3860
+m4f   svf    rest                   q31    order 4 in the type                      859.8 a frame  checksum 2247cdba189c7f86
+m4f   svf    rest                   q31    order 5 in the type                     1423.4 a frame  checksum dab7c235449b055a
+m4f   svf    rest                   q31    order 6 in the type                     1423.4 a frame  checksum 7bc9cbded77f8d12
+m4f   svf    rest                   q31    order 7 in the type                     1905.0 a frame  checksum 87d8e9ce7c22fb77
+m4f   svf    rest                   q31    order 8 in the type                     1905.0 a frame  checksum f852ac9bee2a3ed2
+m4f   svf    rest                   q31    order 1 in the spec of four sections    1904.5 a frame  checksum 399664959dce5e94
+m4f   svf    rest                   q31    order 2 in the spec of four sections    1904.7 a frame  checksum 049f85564fbd80b0
+m4f   svf    rest                   q31    order 3 in the spec of four sections    1905.0 a frame  checksum b9374f4ec06b3860
+m4f   svf    rest                   q31    order 4 in the spec of four sections    1905.0 a frame  checksum 2247cdba189c7f86
+m4f   svf    rest                   q31    order 5 in the spec of four sections    1905.0 a frame  checksum dab7c235449b055a
+m4f   svf    rest                   q31    order 6 in the spec of four sections    1905.0 a frame  checksum 7bc9cbded77f8d12
+m4f   svf    rest                   q31    order 7 in the spec of four sections    1905.0 a frame  checksum 87d8e9ce7c22fb77
+m4f   svf    rest                   q31    order 8 in the spec of four sections    1905.0 a frame  checksum f852ac9bee2a3ed2
+m4f   svf    ramping                float  order 2 in the type                       73.2 a frame  checksum 6d193dd1f79708b6
+m4f   svf    ramping                float  order 8 in the type                      312.9 a frame  checksum e190a3bd031c7613
+m4f   svf    ramping                q15    order 2 in the type                      378.4 a frame  checksum 3bc76bae207462c4
+m4f   svf    ramping                q15    order 8 in the type                     1705.2 a frame  checksum ca11a795064a0cbb
+m4f   svf    ramping                q31    order 2 in the type                      593.5 a frame  checksum a0c9dc8fb7b8d171
+m4f   svf    ramping                q31    order 8 in the type                     2635.6 a frame  checksum b1f4cd5ea31f3e8c
+m4f   butterworth_design<S, 8> float  order 1  from_spec(): largest call  19257307, mean  18704547.4 instructions  checksum 2ee08f4c85083bb3
+m4f   butterworth_design<S, 8> float  order 4  from_spec(): largest call  25261490, mean  24092604.6 instructions  checksum 55106cc68ac4c2db
+m4f   butterworth_design<S, 8> float  order 8  from_spec(): largest call  36353316, mean  34212307.5 instructions  checksum f8e53a32b2ad7820
+m4f   butterworth_design<S, 8> q15    order 1  from_spec(): largest call  20907667, mean  20411919.3 instructions  checksum df76e0e90c057a6f
+m4f   butterworth_design<S, 8> q15    order 4  from_spec(): largest call  30568309, mean  29905353.4 instructions  checksum 1ab61b6b76fcdbbb
+m4f   butterworth_design<S, 8> q15    order 8  from_spec(): largest call  54397070, mean  50716383.0 instructions  checksum 01fd9f7e97ed8e8d
+m4f   butterworth_design<S, 8> q31    order 1  from_spec(): largest call  21150998, mean  20509867.9 instructions  checksum df76e0e90c057a6f
+m4f   butterworth_design<S, 8> q31    order 4  from_spec(): largest call  30750057, mean  30024287.8 instructions  checksum 1ab61b6b76fcdbbb
+m4f   butterworth_design<S, 8> q31    order 8  from_spec(): largest call  54496423, mean  50926343.0 instructions  checksum 01fd9f7e97ed8e8d
+m4f   svf_design<S, 4>         float  order 1  from_spec(): largest call     62735, mean     62511.1 instructions  checksum 77c67d71621c1541
+m4f   svf_design<S, 4>         float  order 4  from_spec(): largest call     60656, mean     60561.1 instructions  checksum 25e7f4cc6799b475
+m4f   svf_design<S, 4>         float  order 8  from_spec(): largest call     55595, mean     55447.0 instructions  checksum 1ae4711f65306031
+m4f   svf_design<S, 4>         q15    order 1  from_spec(): largest call   4753183, mean    982224.7 instructions  checksum 95d3110478d8be21
+m4f   svf_design<S, 4>         q15    order 4  from_spec(): largest call   9787362, mean   1998167.6 instructions  checksum 541dba7ae53e39a5
+m4f   svf_design<S, 4>         q15    order 8  from_spec(): largest call  17087279, mean   3536371.6 instructions  checksum d463aedb053f9e49
+m4f   svf_design<S, 4>         q31    order 1  from_spec(): largest call   4752789, mean    982144.2 instructions  checksum 95d3110478d8be21
+m4f   svf_design<S, 4>         q31    order 4  from_spec(): largest call   9787355, mean   1998139.6 instructions  checksum 541dba7ae53e39a5
+m4f   svf_design<S, 4>         q31    order 8  from_spec(): largest call  17087272, mean   3536368.1 instructions  checksum d463aedb053f9e49

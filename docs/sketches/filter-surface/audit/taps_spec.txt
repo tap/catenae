@@ -1,0 +1,8 @@
+default: does not compile: default.cpp:5:15: error: could not convert '<brace-enclosed initializer list>()' from '<brace-enclosed initializer list>' to 'catenae::boundary::span<const double, 4>'
+written: compiles
+setter: does not compile: setter.cpp:5:81: error: 'struct catenae::boundary::fir_taps<4>' has no member named 'with_reference_frequency'; did you mean 'reference_frequency'?
+holds_view_is_false: compiles
+mailbox: compiles
+taps_256: does not compile: /tmp/claude-0/s/726186548417/scratchpad/next/fs-build-revise/tree/include/catenae/fir_design.h:520:23: error: static assertion failed: catenae: the sketch's taps entry makes a design held by value
+/tmp/claude-0/s/726186548417/scratchpad/next/fs-build-revise/tree/include/catenae/fir_design.h:520:23: error: static assertion failed: catenae: the sketch's taps entry makes a design held by value
+taps_64: compiles

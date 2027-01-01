@@ -1,0 +1,19 @@
+biquad rows, a2 1 double steps under 1: made, latency -1 +- 1.80144e+16, tails 18446744073709551615 and 18446744073709551615 (SIZE_MAX)
+biquad rows, a2 2 double steps under 1: made, latency -1 +- 7.20576e+15, tails 18446744073709551615 and 1397874003573387133 (SIZE_MAX)
+biquad rows, a2 16 double steps under 1: made, latency -1 +- 7.20576e+14, tails 1702149999591227482 and 17522229617418242
+biquad rows, a2 4096 double steps under 1: made, latency -1 +- 2.81475e+12, tails 6239914734849853 and 64192716562522
+the chain of that design and a plain low-pass, asked for its tail:
+Illegal instruction (the trap handler the program links: a check that stops the program)
+exit status 132
+svf rows, mixes m and 1/m in two rows, m 1: made, latency 2.07 +- 3.29819, tails 1275 and 143
+svf rows, mixes m and 1/m in two rows, m 1e-20: out of range: an argument outside the range the design supports
+svf rows, mixes m and 1/m in two rows, m 1e-22: out of range: an argument outside the range the design supports
+svf rows, mixes m and 1/m in two rows, m 1e+20: out of range: an argument outside the range the design supports
+svf rows, mixes m and 1/m in two rows, m 1e+25: out of range: an argument outside the range the design supports
+svf rows, mixes m and 1/m in two rows, m 1e+30: made, latency 9.9975 +- 0, tails 18446744073709551615 and 18446744073709551615
+svf rows, band-pass mixes m and 1/m, m 1: made, latency 200.446 +- 200.432, tails 17980 and 2053
+svf rows, band-pass mixes m and 1/m, m 1e+19: made, latency 200.446 +- 194.942, tails 22425 and 6593
+svf rows, band-pass mixes m and 1/m, m 1e+25: made, latency 200.446 +- 200.436, tails 18446744073709551615 and 18446744073709551615
+the chain of that design and a default one, asked for its tail:
+Illegal instruction (the trap handler the program links: a check that stops the program)
+exit status 132

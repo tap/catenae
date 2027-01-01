@@ -1,0 +1,124 @@
+f64  matched bell 1/48 Q 2 -18 dB       nominal   9.4236 | biquad everywhere  84.7760 passband   9.3832 | svf  84.7760   9.3832 | dense, all  84.8215, within 3 dB   9.3832 | 
+f64  cookbook bell 1/48 Q 2 -18 dB      nominal   9.3967 | biquad everywhere  84.8933 passband   9.3563 | svf  84.8933   9.3563 | dense, all  85.0218, within 3 dB   9.3563 | 
+f64  cookbook bell 0.2 Q 0.7 -18 dB     nominal   2.3977 | biquad everywhere   6.0610 passband   1.7030 | svf   6.0610   1.7030 | dense, all   6.0661, within 3 dB   1.7029 | 
+f64  low shelf 0.01 -18 dB              nominal -24.3715 | biquad everywhere  32.5261 passband  32.5508 | svf  32.5261  32.5508 | dense, all  32.5619, within 3 dB  32.5508 | EVERYWHERE IS LESS
+f64  high shelf 0.1 -18 dB              nominal   2.3572 | biquad everywhere   3.3785 passband   0.7397 | svf   3.3785   0.7397 | dense, all   3.3819, within 3 dB   0.7401 | 
+f64  matched bell 1/48 Q 2 -12 dB       nominal   5.7151 | biquad everywhere  51.3930 passband   5.6906 | svf  51.3930   5.6906 | dense, all  51.4998, within 3 dB   5.6906 | 
+f64  cookbook bell 1/48 Q 2 -12 dB      nominal   5.6988 | biquad everywhere  51.4850 passband   5.6743 | svf  51.4850   5.6743 | dense, all  51.6205, within 3 dB   5.6743 | 
+f64  cookbook bell 0.2 Q 0.7 -12 dB     nominal   1.4541 | biquad everywhere   3.6758 passband   1.0535 | svf   3.6758   1.0535 | dense, all   3.6814, within 3 dB   1.0534 | 
+f64  low shelf 0.01 -12 dB              nominal -15.8538 | biquad everywhere  22.5298 passband  22.5298 | svf  22.5298  22.5298 | dense, all  22.5419, within 3 dB  22.5419 | 
+f64  high shelf 0.1 -12 dB              nominal   1.5334 | biquad everywhere   2.3416 passband   0.5388 | svf   2.3416   0.5388 | dense, all   2.3416, within 3 dB   0.5420 | 
+f64  matched bell 1/48 Q 2 -6 dB        nominal   2.6952 | biquad everywhere  24.2296 passband   3.0426 | svf  24.2296   3.0426 | dense, all  24.3192, within 3 dB   3.0080 | 
+f64  cookbook bell 1/48 Q 2 -6 dB       nominal   2.6875 | biquad everywhere  24.2798 passband   3.0392 | svf  24.2798   3.0392 | dense, all  24.3755, within 3 dB   2.9744 | 
+f64  cookbook bell 0.2 Q 0.7 -6 dB      nominal   0.6857 | biquad everywhere   1.7335 passband   0.7084 | svf   1.7335   0.7084 | dense, all   1.7376, within 3 dB   0.7082 | 
+f64  low shelf 0.01 -6 dB               nominal  -7.8102 | biquad everywhere  11.6492 passband  11.6492 | svf  11.6492  11.6492 | dense, all  11.6589, within 3 dB  11.6589 | 
+f64  high shelf 0.1 -6 dB               nominal   0.7554 | biquad everywhere   1.2115 passband   0.7860 | svf   1.2115   0.7860 | dense, all   1.2117, within 3 dB   0.7856 | 
+f64  matched bell 1/48 Q 2 -3 dB        nominal   1.3277 | biquad everywhere  11.9353 passband  11.9353 | svf  11.9353  11.9353 | dense, all  11.9863, within 3 dB  11.9863 | 
+f64  cookbook bell 1/48 Q 2 -3 dB       nominal   1.3240 | biquad everywhere  11.9611 passband  11.9611 | svf  11.9611  11.9611 | dense, all  12.0140, within 3 dB  12.0140 | 
+f64  cookbook bell 0.2 Q 0.7 -3 dB      nominal   0.3378 | biquad everywhere   0.8540 passband   0.8540 | svf   0.8540   0.8540 | dense, all   0.8563, within 3 dB   0.8563 | 
+f64  low shelf 0.01 -3 dB               nominal  -3.8906 | biquad everywhere   5.8883 passband   5.8883 | svf   5.8883   5.8883 | dense, all   5.8894, within 3 dB   5.8894 | 
+f64  high shelf 0.1 -3 dB               nominal   0.3763 | biquad everywhere   0.6105 passband   0.6105 | svf   0.6105   0.6105 | dense, all   0.6122, within 3 dB   0.6122 | 
+f64  matched bell 1/48 Q 2 +3 dB        nominal  -1.3277 | biquad everywhere  11.9353 passband  11.9353 | svf  11.9353  11.9353 | dense, all  11.9863, within 3 dB  11.9863 | 
+f64  cookbook bell 1/48 Q 2 +3 dB       nominal  -1.3240 | biquad everywhere  11.9611 passband  11.9611 | svf  11.9611  11.9611 | dense, all  12.0140, within 3 dB  12.0140 | 
+f64  cookbook bell 0.2 Q 0.7 +3 dB      nominal  -0.3378 | biquad everywhere   0.8540 passband   0.8540 | svf   0.8540   0.8540 | dense, all   0.8563, within 3 dB   0.8563 | 
+f64  low shelf 0.01 +3 dB               nominal   3.8906 | biquad everywhere   5.8885 passband   5.8885 | svf   5.8885   5.8885 | dense, all   5.8894, within 3 dB   5.8894 | 
+f64  high shelf 0.1 +3 dB               nominal  -0.3763 | biquad everywhere   0.6106 passband   0.6106 | svf   0.6106   0.6106 | dense, all   0.6122, within 3 dB   0.6122 | 
+f64  matched bell 1/48 Q 2 +6 dB        nominal  -2.6952 | biquad everywhere  24.2296 passband  24.2296 | svf  24.2296  24.2296 | dense, all  24.3192, within 3 dB  24.3192 | 
+f64  cookbook bell 1/48 Q 2 +6 dB       nominal  -2.6875 | biquad everywhere  24.2798 passband  24.2798 | svf  24.2798  24.2798 | dense, all  24.3755, within 3 dB  24.3755 | 
+f64  cookbook bell 0.2 Q 0.7 +6 dB      nominal  -0.6857 | biquad everywhere   1.7335 passband   1.7335 | svf   1.7335   1.7335 | dense, all   1.7376, within 3 dB   1.7376 | 
+f64  low shelf 0.01 +6 dB               nominal   7.8102 | biquad everywhere  11.6503 passband   8.0963 | svf  11.6503   8.0963 | dense, all  11.6589, within 3 dB   8.0457 | 
+f64  high shelf 0.1 +6 dB               nominal  -0.7554 | biquad everywhere   1.2115 passband   1.2115 | svf   1.2115   1.2115 | dense, all   1.2117, within 3 dB   1.2117 | 
+f64  matched bell 1/48 Q 2 +12 dB       nominal  -5.7151 | biquad everywhere  51.3930 passband  51.3930 | svf  51.3930  51.3930 | dense, all  51.4998, within 3 dB  51.4998 | 
+f64  cookbook bell 1/48 Q 2 +12 dB      nominal  -5.6988 | biquad everywhere  51.4850 passband  51.4850 | svf  51.4850  51.4850 | dense, all  51.6205, within 3 dB  51.6205 | 
+f64  cookbook bell 0.2 Q 0.7 +12 dB     nominal  -1.4541 | biquad everywhere   3.6758 passband   3.6758 | svf   3.6758   3.6758 | dense, all   3.6814, within 3 dB   3.6814 | 
+f64  low shelf 0.01 +12 dB              nominal  15.8538 | biquad everywhere  22.5269 passband   5.1814 | svf  22.5269   5.1814 | dense, all  22.5419, within 3 dB   5.1886 | 
+f64  high shelf 0.1 +12 dB              nominal  -1.5334 | biquad everywhere   2.3416 passband   2.3416 | svf   2.3416   2.3416 | dense, all   2.3416, within 3 dB   2.3416 | 
+f64  matched bell 1/48 Q 2 +18 dB       nominal  -9.4236 | biquad everywhere  84.7760 passband  84.7760 | svf  84.7760  84.7760 | dense, all  84.8216, within 3 dB  84.8216 | 
+f64  cookbook bell 1/48 Q 2 +18 dB      nominal  -9.3967 | biquad everywhere  84.8933 passband  84.8933 | svf  84.8933  84.8933 | dense, all  85.0218, within 3 dB  85.0218 | 
+f64  cookbook bell 0.2 Q 0.7 +18 dB     nominal  -2.3977 | biquad everywhere   6.0610 passband   6.0610 | svf   6.0610   6.0610 | dense, all   6.0661, within 3 dB   6.0661 | 
+f64  low shelf 0.01 +18 dB              nominal  24.3715 | biquad everywhere  32.5261 passband   7.1559 | svf  32.5261   7.1559 | dense, all  32.5619, within 3 dB   7.1806 | 
+f64  high shelf 0.1 +18 dB              nominal  -2.3572 | biquad everywhere   3.3778 passband   3.3778 | svf   3.3778   3.3778 | dense, all   3.3819, within 3 dB   3.3819 | 
+f32  matched bell 1/48 Q 2 -18 dB       nominal   9.4236 | biquad everywhere  84.7761 passband   9.3832 | svf  84.7759   9.3832 | dense, all  84.8215, within 3 dB   9.3832 | 
+f32  cookbook bell 1/48 Q 2 -18 dB      nominal   9.3967 | biquad everywhere  84.8932 passband   9.3564 | svf  84.8938   9.3563 | dense, all  85.0218, within 3 dB   9.3563 | 
+f32  cookbook bell 0.2 Q 0.7 -18 dB     nominal   2.3977 | biquad everywhere   6.0610 passband   1.7030 | svf   6.0610   1.7030 | dense, all   6.0661, within 3 dB   1.7029 | 
+f32  low shelf 0.01 -18 dB              nominal -24.3728 | biquad everywhere  32.5275 passband  32.5522 | svf  32.5260  32.5508 | dense, all  32.5619, within 3 dB  32.5508 | EVERYWHERE IS LESS
+f32  high shelf 0.1 -18 dB              nominal   2.3572 | biquad everywhere   3.3785 passband   0.7397 | svf   3.3785   0.7397 | dense, all   3.3819, within 3 dB   0.7401 | 
+f32  matched bell 1/48 Q 2 -12 dB       nominal   5.7151 | biquad everywhere  51.3929 passband   5.6906 | svf  51.3927   5.6906 | dense, all  51.4998, within 3 dB   5.6906 | 
+f32  cookbook bell 1/48 Q 2 -12 dB      nominal   5.6988 | biquad everywhere  51.4850 passband   5.6743 | svf  51.4850   5.6743 | dense, all  51.6205, within 3 dB   5.6743 | 
+f32  cookbook bell 0.2 Q 0.7 -12 dB     nominal   1.4541 | biquad everywhere   3.6758 passband   1.0535 | svf   3.6758   1.0535 | dense, all   3.6814, within 3 dB   1.0534 | 
+f32  low shelf 0.01 -12 dB              nominal -15.8531 | biquad everywhere  22.5289 passband  22.5289 | svf  22.5298  22.5298 | dense, all  22.5419, within 3 dB  22.5419 | 
+f32  high shelf 0.1 -12 dB              nominal   1.5334 | biquad everywhere   2.3416 passband   0.5388 | svf   2.3416   0.5388 | dense, all   2.3416, within 3 dB   0.5420 | 
+f32  matched bell 1/48 Q 2 -6 dB        nominal   2.6952 | biquad everywhere  24.2297 passband   3.0426 | svf  24.2296   3.0426 | dense, all  24.3192, within 3 dB   3.0080 | 
+f32  cookbook bell 1/48 Q 2 -6 dB       nominal   2.6875 | biquad everywhere  24.2799 passband   3.0392 | svf  24.2798   3.0392 | dense, all  24.3755, within 3 dB   2.9744 | 
+f32  cookbook bell 0.2 Q 0.7 -6 dB      nominal   0.6857 | biquad everywhere   1.7335 passband   0.7084 | svf   1.7335   0.7084 | dense, all   1.7376, within 3 dB   0.7082 | 
+f32  low shelf 0.01 -6 dB               nominal  -7.8107 | biquad everywhere  11.6499 passband  11.6499 | svf  11.6492  11.6492 | dense, all  11.6589, within 3 dB  11.6589 | 
+f32  high shelf 0.1 -6 dB               nominal   0.7554 | biquad everywhere   1.2115 passband   0.7860 | svf   1.2115   0.7860 | dense, all   1.2117, within 3 dB   0.7856 | 
+f32  matched bell 1/48 Q 2 -3 dB        nominal   1.3278 | biquad everywhere  11.9354 passband  11.9354 | svf  11.9353  11.9353 | dense, all  11.9863, within 3 dB  11.9863 | 
+f32  cookbook bell 1/48 Q 2 -3 dB       nominal   1.3240 | biquad everywhere  11.9611 passband  11.9611 | svf  11.9611  11.9611 | dense, all  12.0140, within 3 dB  12.0140 | 
+f32  cookbook bell 0.2 Q 0.7 -3 dB      nominal   0.3378 | biquad everywhere   0.8540 passband   0.8540 | svf   0.8540   0.8540 | dense, all   0.8563, within 3 dB   0.8563 | 
+f32  low shelf 0.01 -3 dB               nominal  -3.8904 | biquad everywhere   5.8880 passband   5.8880 | svf   5.8883   5.8883 | dense, all   5.8894, within 3 dB   5.8894 | 
+f32  high shelf 0.1 -3 dB               nominal   0.3763 | biquad everywhere   0.6105 passband   0.6105 | svf   0.6105   0.6105 | dense, all   0.6122, within 3 dB   0.6122 | 
+f32  matched bell 1/48 Q 2 +3 dB        nominal  -1.3277 | biquad everywhere  11.9352 passband  11.9352 | svf  11.9353  11.9353 | dense, all  11.9863, within 3 dB  11.9863 | 
+f32  cookbook bell 1/48 Q 2 +3 dB       nominal  -1.3239 | biquad everywhere  11.9611 passband  11.9611 | svf  11.9611  11.9611 | dense, all  12.0140, within 3 dB  12.0140 | 
+f32  cookbook bell 0.2 Q 0.7 +3 dB      nominal  -0.3378 | biquad everywhere   0.8540 passband   0.8540 | svf   0.8540   0.8540 | dense, all   0.8563, within 3 dB   0.8563 | 
+f32  low shelf 0.01 +3 dB               nominal   3.8898 | biquad everywhere   5.8873 passband   5.8873 | svf   5.8885   5.8885 | dense, all   5.8894, within 3 dB   5.8894 | 
+f32  high shelf 0.1 +3 dB               nominal  -0.3763 | biquad everywhere   0.6106 passband   0.6106 | svf   0.6106   0.6106 | dense, all   0.6122, within 3 dB   0.6122 | 
+f32  matched bell 1/48 Q 2 +6 dB        nominal  -2.6952 | biquad everywhere  24.2296 passband  24.2296 | svf  24.2297  24.2297 | dense, all  24.3192, within 3 dB  24.3192 | 
+f32  cookbook bell 1/48 Q 2 +6 dB       nominal  -2.6875 | biquad everywhere  24.2800 passband  24.2800 | svf  24.2798  24.2798 | dense, all  24.3755, within 3 dB  24.3755 | 
+f32  cookbook bell 0.2 Q 0.7 +6 dB      nominal  -0.6857 | biquad everywhere   1.7335 passband   1.7335 | svf   1.7335   1.7335 | dense, all   1.7376, within 3 dB   1.7376 | 
+f32  low shelf 0.01 +6 dB               nominal   7.8098 | biquad everywhere  11.6499 passband   8.0961 | svf  11.6503   8.0963 | dense, all  11.6589, within 3 dB   8.0457 | 
+f32  high shelf 0.1 +6 dB               nominal  -0.7554 | biquad everywhere   1.2115 passband   1.2115 | svf   1.2115   1.2115 | dense, all   1.2117, within 3 dB   1.2117 | 
+f32  matched bell 1/48 Q 2 +12 dB       nominal  -5.7151 | biquad everywhere  51.3931 passband  51.3931 | svf  51.3930  51.3930 | dense, all  51.4998, within 3 dB  51.4998 | 
+f32  cookbook bell 1/48 Q 2 +12 dB      nominal  -5.6988 | biquad everywhere  51.4850 passband  51.4850 | svf  51.4850  51.4850 | dense, all  51.6205, within 3 dB  51.6205 | 
+f32  cookbook bell 0.2 Q 0.7 +12 dB     nominal  -1.4541 | biquad everywhere   3.6758 passband   3.6758 | svf   3.6758   3.6758 | dense, all   3.6814, within 3 dB   3.6814 | 
+f32  low shelf 0.01 +12 dB              nominal  15.8545 | biquad everywhere  22.5277 passband   5.1810 | svf  22.5269   5.1814 | dense, all  22.5419, within 3 dB   5.1886 | 
+f32  high shelf 0.1 +12 dB              nominal  -1.5334 | biquad everywhere   2.3416 passband   2.3416 | svf   2.3416   2.3416 | dense, all   2.3416, within 3 dB   2.3416 | 
+f32  matched bell 1/48 Q 2 +18 dB       nominal  -9.4235 | biquad everywhere  84.7757 passband  84.7757 | svf  84.7759  84.7759 | dense, all  84.8216, within 3 dB  84.8216 | 
+f32  cookbook bell 1/48 Q 2 +18 dB      nominal  -9.3967 | biquad everywhere  84.8935 passband  84.8935 | svf  84.8935  84.8935 | dense, all  85.0218, within 3 dB  85.0218 | 
+f32  cookbook bell 0.2 Q 0.7 +18 dB     nominal  -2.3977 | biquad everywhere   6.0610 passband   6.0610 | svf   6.0610   6.0610 | dense, all   6.0661, within 3 dB   6.0661 | 
+f32  low shelf 0.01 +18 dB              nominal  24.3728 | biquad everywhere  32.5275 passband   7.1550 | svf  32.5261   7.1557 | dense, all  32.5619, within 3 dB   7.1806 | 
+f32  high shelf 0.1 +18 dB              nominal  -2.3572 | biquad everywhere   3.3778 passband   3.3778 | svf   3.3778   3.3778 | dense, all   3.3819, within 3 dB   3.3819 | 
+q31  matched bell 1/48 Q 2 -18 dB       nominal   9.4236 | biquad everywhere  84.7760 passband   9.3832 | svf  84.7760   9.3832 | dense, all  84.8215, within 3 dB   9.3832 | 
+q31  cookbook bell 1/48 Q 2 -18 dB      nominal   9.3967 | biquad everywhere  84.8933 passband   9.3563 | svf  84.8933   9.3563 | dense, all  85.0218, within 3 dB   9.3563 | 
+q31  cookbook bell 0.2 Q 0.7 -18 dB     nominal   2.3977 | biquad everywhere   6.0610 passband   1.7030 | svf   6.0610   1.7030 | dense, all   6.0661, within 3 dB   1.7029 | 
+q31  low shelf 0.01 -18 dB              nominal -24.3715 | biquad everywhere  32.5260 passband  32.5508 | svf  32.5261  32.5508 | dense, all  32.5619, within 3 dB  32.5508 | EVERYWHERE IS LESS
+q31  high shelf 0.1 -18 dB              nominal   2.3572 | biquad everywhere   3.3785 passband   0.7397 | svf   3.3785   0.7397 | dense, all   3.3819, within 3 dB   0.7401 | 
+q31  matched bell 1/48 Q 2 -12 dB       nominal   5.7151 | biquad everywhere  51.3930 passband   5.6906 | svf  51.3930   5.6906 | dense, all  51.4998, within 3 dB   5.6906 | 
+q31  cookbook bell 1/48 Q 2 -12 dB      nominal   5.6988 | biquad everywhere  51.4850 passband   5.6743 | svf  51.4850   5.6743 | dense, all  51.6205, within 3 dB   5.6743 | 
+q31  cookbook bell 0.2 Q 0.7 -12 dB     nominal   1.4541 | biquad everywhere   3.6758 passband   1.0535 | svf   3.6758   1.0535 | dense, all   3.6814, within 3 dB   1.0534 | 
+q31  low shelf 0.01 -12 dB              nominal -15.8538 | biquad everywhere  22.5298 passband  22.5298 | svf  22.5298  22.5298 | dense, all  22.5419, within 3 dB  22.5419 | 
+q31  high shelf 0.1 -12 dB              nominal   1.5334 | biquad everywhere   2.3416 passband   0.5388 | svf   2.3416   0.5388 | dense, all   2.3416, within 3 dB   0.5420 | 
+q31  matched bell 1/48 Q 2 -6 dB        nominal   2.6952 | biquad everywhere  24.2296 passband   3.0426 | svf  24.2296   3.0426 | dense, all  24.3192, within 3 dB   3.0080 | 
+q31  cookbook bell 1/48 Q 2 -6 dB       nominal   2.6875 | biquad everywhere  24.2798 passband   3.0392 | svf  24.2799   3.0392 | dense, all  24.3755, within 3 dB   2.9744 | 
+q31  cookbook bell 0.2 Q 0.7 -6 dB      nominal   0.6857 | biquad everywhere   1.7335 passband   0.7084 | svf   1.7335   0.7084 | dense, all   1.7376, within 3 dB   0.7082 | 
+q31  low shelf 0.01 -6 dB               nominal  -7.8102 | biquad everywhere  11.6492 passband  11.6492 | svf  11.6492  11.6492 | dense, all  11.6589, within 3 dB  11.6589 | 
+q31  high shelf 0.1 -6 dB               nominal   0.7554 | biquad everywhere   1.2115 passband   0.7860 | svf   1.2115   0.7860 | dense, all   1.2117, within 3 dB   0.7856 | 
+q31  matched bell 1/48 Q 2 -3 dB        nominal   1.3277 | biquad everywhere  11.9353 passband  11.9353 | svf  11.9353  11.9353 | dense, all  11.9863, within 3 dB  11.9863 | 
+q31  cookbook bell 1/48 Q 2 -3 dB       nominal   1.3240 | biquad everywhere  11.9611 passband  11.9611 | svf  11.9611  11.9611 | dense, all  12.0140, within 3 dB  12.0140 | 
+q31  cookbook bell 0.2 Q 0.7 -3 dB      nominal   0.3378 | biquad everywhere   0.8540 passband   0.8540 | svf   0.8540   0.8540 | dense, all   0.8563, within 3 dB   0.8563 | 
+q31  low shelf 0.01 -3 dB               nominal  -3.8906 | biquad everywhere   5.8883 passband   5.8883 | svf   5.8883   5.8883 | dense, all   5.8894, within 3 dB   5.8894 | 
+q31  high shelf 0.1 -3 dB               nominal   0.3763 | biquad everywhere   0.6105 passband   0.6105 | svf   0.6105   0.6105 | dense, all   0.6122, within 3 dB   0.6122 | 
+q31  matched bell 1/48 Q 2 +3 dB        nominal  -1.3277 | biquad everywhere  11.9353 passband  11.9353 | svf  11.9353  11.9353 | dense, all  11.9863, within 3 dB  11.9863 | 
+q31  cookbook bell 1/48 Q 2 +3 dB       nominal  -1.3240 | biquad everywhere  11.9611 passband  11.9611 | svf  11.9611  11.9611 | dense, all  12.0140, within 3 dB  12.0140 | 
+q31  cookbook bell 0.2 Q 0.7 +3 dB      nominal  -0.3378 | biquad everywhere   0.8540 passband   0.8540 | svf   0.8540   0.8540 | dense, all   0.8563, within 3 dB   0.8563 | 
+q31  low shelf 0.01 +3 dB               nominal   3.8906 | biquad everywhere   5.8885 passband   5.8885 | svf   5.8885   5.8885 | dense, all   5.8894, within 3 dB   5.8894 | 
+q31  high shelf 0.1 +3 dB               nominal  -0.3763 | biquad everywhere   0.6106 passband   0.6106 | svf   0.6106   0.6106 | dense, all   0.6122, within 3 dB   0.6122 | 
+q31  matched bell 1/48 Q 2 +6 dB        nominal  -2.6952 | biquad everywhere  24.2296 passband  24.2296 | svf  24.2296  24.2296 | dense, all  24.3192, within 3 dB  24.3192 | 
+q31  cookbook bell 1/48 Q 2 +6 dB       nominal  -2.6875 | biquad everywhere  24.2798 passband  24.2798 | svf  24.2798  24.2798 | dense, all  24.3755, within 3 dB  24.3755 | 
+q31  cookbook bell 0.2 Q 0.7 +6 dB      nominal  -0.6857 | biquad everywhere   1.7335 passband   1.7335 | svf   1.7335   1.7335 | dense, all   1.7376, within 3 dB   1.7376 | 
+q31  low shelf 0.01 +6 dB               nominal   7.8102 | biquad everywhere  11.6503 passband   8.0963 | svf  11.6503   8.0963 | dense, all  11.6589, within 3 dB   8.0457 | 
+q31  high shelf 0.1 +6 dB               nominal  -0.7554 | biquad everywhere   1.2115 passband   1.2115 | svf   1.2115   1.2115 | dense, all   1.2117, within 3 dB   1.2117 | 
+q31  matched bell 1/48 Q 2 +12 dB       nominal  -5.7151 | biquad everywhere  51.3930 passband  51.3930 | svf  51.3930  51.3930 | dense, all  51.4998, within 3 dB  51.4998 | 
+q31  cookbook bell 1/48 Q 2 +12 dB      nominal  -5.6988 | biquad everywhere  51.4850 passband  51.4850 | svf  51.4850  51.4850 | dense, all  51.6205, within 3 dB  51.6205 | 
+q31  cookbook bell 0.2 Q 0.7 +12 dB     nominal  -1.4541 | biquad everywhere   3.6758 passband   3.6758 | svf   3.6758   3.6758 | dense, all   3.6814, within 3 dB   3.6814 | 
+q31  low shelf 0.01 +12 dB              nominal  15.8538 | biquad everywhere  22.5269 passband   5.1814 | svf  22.5269   5.1813 | dense, all  22.5419, within 3 dB   5.1886 | 
+q31  high shelf 0.1 +12 dB              nominal  -1.5334 | biquad everywhere   2.3416 passband   2.3416 | svf   2.3416   2.3416 | dense, all   2.3416, within 3 dB   2.3416 | 
+q31  matched bell 1/48 Q 2 +18 dB       biquad out of range: an argument outside the range the design supports, svf made
+q31  cookbook bell 1/48 Q 2 +18 dB      biquad out of range: an argument outside the range the design supports, svf made
+q31  cookbook bell 0.2 Q 0.7 +18 dB     biquad out of range: an argument outside the range the design supports, svf made
+q31  low shelf 0.01 +18 dB              biquad out of range: an argument outside the range the design supports, svf made
+q31  high shelf 0.1 +18 dB              biquad out of range: an argument outside the range the design supports, svf made
+115 designs, everywhere less than passband in 3
+the most 'everywhere' is under the dense search over all points: 0.44 % of it
+the most 'passband' is under the dense search within 3 dB: 0.58 % of it
+the dense search over all points over what 'passband' states, at most: 9.10 times on a cut, 4.55 on a boost

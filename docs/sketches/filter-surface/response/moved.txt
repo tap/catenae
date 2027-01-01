@@ -1,0 +1,184 @@
+designs in the first alone: 0; in the second alone: 0
+biquad float: 1440 designs
+    nominal         1305 moved; largest by 282521 (from 283642.5: biquad float r2 fc0.000101 q90 g6 -> 1122); largest part 1.43 (biquad float r7 fc0.000101 q1 g-12 -1110.29 -> -2693.29)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [739, 367, 258, 129]
+    deviation       1421 moved; largest by 568653 (from 35.0175858: biquad float r5 fc0.000101 q90 g6 -> 568688); largest part inf (biquad float r0 fc0.000101 q0.0625 g6 0 -> 12245.1)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [1369, 1116, 864, 572]
+    residue         1082 moved; largest by 8.655e-29 (from 3.00926554e-36: biquad float r8 fc0.000101 q90 g-12 -> 8.655e-29); largest part 2.88e+07 (biquad float r8 fc0.000101 q90 g-12 3.00927e-36 -> 8.655e-29)
+butterworth2 float: 12 designs
+    nominal           11 moved; largest by 279.828 (from 2228.50562: butterworth2 float r0 fc0.000101 q0 g0 -> 2508.33); largest part 0.126 (butterworth2 float r0 fc0.000101 q0 g0 2228.51 -> 2508.33)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [7, 3, 2, 2]
+    deviation         11 moved; largest by 171.985 (from 461.538727: butterworth2 float r0 fc0.000101 q0 g0 -> 289.554); largest part 0.373 (butterworth2 float r0 fc0.000101 q0 g0 461.539 -> 289.554)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [11, 7, 2, 2]
+    residue            8 moved; largest by 5.95961e-31 (from 3.00926554e-36: butterworth2 float r0 fc0.000101 q0 g0 -> 5.95964e-31); largest part 1.98e+05 (butterworth2 float r0 fc0.000101 q0 g0 3.00927e-36 -> 5.95964e-31)
+butterworth4 float: 12 designs
+    nominal           11 moved; largest by 145.17 (from 4117.7417: butterworth4 float r0 fc0.000101 q0 g0 -> 3972.57); largest part 0.0353 (butterworth4 float r0 fc0.000101 q0 g0 4117.74 -> 3972.57)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [6, 3, 2, 0]
+    deviation         12 moved; largest by 126.123 (from 2042.67578: butterworth4 float r0 fc0.000101 q0 g0 -> 2168.8); largest part 0.0617 (butterworth4 float r0 fc0.000101 q0 g0 2042.68 -> 2168.8)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [12, 10, 2, 0]
+    residue            8 moved; largest by 2.69697e-30 (from 3.00926554e-36: butterworth4 float r0 fc0.000104167 q0 g0 -> 2.69698e-30); largest part 8.96e+05 (butterworth4 float r0 fc0.000104167 q0 g0 3.00927e-36 -> 2.69698e-30)
+butterworth8 float: 12 designs
+    nominal            8 moved; largest by 1014.09 (from 8077.24072: butterworth8 float r0 fc0.000101 q0 g0 -> 9091.33); largest part 0.126 (butterworth8 float r0 fc0.000101 q0 g0 8077.24 -> 9091.33)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [7, 2, 2, 1]
+    deviation         12 moved; largest by 1201.73 (from 6582.55371: butterworth8 float r0 fc0.000101 q0 g0 -> 5380.83); largest part 0.183 (butterworth8 float r0 fc0.000101 q0 g0 6582.55 -> 5380.83)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [12, 8, 2, 2]
+    residue           12 moved; largest by 3.11107e-29 (from 3.00926554e-36: butterworth8 float r0 fc0.000101 q0 g0 -> 3.11107e-29); largest part 1.03e+07 (butterworth8 float r0 fc0.000101 q0 g0 3.00927e-36 -> 3.11107e-29)
+k_weighting float: 7 designs
+    nominal            7 moved; largest by 5.579e-05 (from -5.20067501: k_weighting float r0 fc192000 q0 g0 -> -5.20062); largest part 1.93e-05 (k_weighting float r0 fc96000 q0 g0 -2.60297 -> -2.60292)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [2, 0, 0, 0]
+    deviation          7 moved; largest by 0.00231552 (from 9.09393501: k_weighting float r0 fc192000 q0 g0 -> 9.09625); largest part 0.0003 (k_weighting float r0 fc8000 q0 g0 0.527999 -> 0.527841)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [6, 0, 0, 0]
+    residue            7 moved; largest by 2.05923e-31 (from 3.00926554e-36: k_weighting float r0 fc192000 q0 g0 -> 2.05926e-31); largest part 6.84e+04 (k_weighting float r0 fc192000 q0 g0 3.00927e-36 -> 2.05926e-31)
+biquad double: 1560 designs
+    deviation       1401 moved; largest by 5.67215e+06 (from 350.175873: biquad double r5 fc1.01e-05 q90 g6 -> 5.6725e+06); largest part inf (biquad double r0 fc1.01e-05 q0.0625 g6 0 -> 127529)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [1397, 1190, 960, 669]
+butterworth2 double: 13 designs
+    deviation         13 moved; largest by 0.88867 (from 4615.38623: butterworth2 double r0 fc1.01e-05 q0 g0 -> 4614.5); largest part 0.00774 (butterworth2 double r0 fc0.49 q0 g0 22.5005 -> 22.6747)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [13, 3, 0, 0]
+butterworth4 double: 13 designs
+    deviation         13 moved; largest by 42.8086 (from 20426.752: butterworth4 double r0 fc1.01e-05 q0 g0 -> 20383.9); largest part 0.0105 (butterworth4 double r0 fc0.2 q0 g0 2.10952 -> 2.08737)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [13, 12, 0, 0]
+butterworth8 double: 13 designs
+    deviation         13 moved; largest by 53.5546 (from 65825.5234: butterworth8 double r0 fc1.01e-05 q0 g0 -> 65772); largest part 0.00382 (butterworth8 double r0 fc0.1 q0 g0 7.84878 -> 7.8188)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [13, 4, 0, 0]
+k_weighting double: 7 designs
+    deviation          7 moved; largest by 0.00282383 (from 9.09393501: k_weighting double r0 fc192000 q0 g0 -> 9.09676); largest part 0.000311 (k_weighting double r0 fc192000 q0 g0 9.09394 -> 9.09676)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [7, 0, 0, 0]
+biquad q15: 851 designs
+    nominal          357 moved; largest by 0.0781 (from 28648.0781: biquad q15 r3 fc0.001 q90 g6 -> 28648.2); largest part 8.81e-05 (biquad q15 r7 fc0.001 q0.25 g6 220.975 -> 220.994)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [116, 0, 0, 0]
+    deviation        779 moved; largest by 54244.1 (from 3048.69775: biquad q15 r5 fc0.001 q90 g6 -> 57292.8); largest part inf (biquad q15 r0 fc0.001 q0.0625 g6 0 -> 1288.03)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [735, 544, 361, 158]
+butterworth2 q15: 9 designs
+    nominal            3 moved; largest by 5.34e-05 (from 75.0241394: butterworth2 q15 r0 fc0.003 q0 g0 -> 75.0241); largest part 7.12e-07 (butterworth2 q15 r0 fc0.003 q0 g0 75.0241 -> 75.0241)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [0, 0, 0, 0]
+    deviation          9 moved; largest by 0.174236 (from 22.5005035: butterworth2 q15 r0 fc0.49 q0 g0 -> 22.6747); largest part 0.00774 (butterworth2 q15 r0 fc0.49 q0 g0 22.5005 -> 22.6747)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [9, 3, 0, 0]
+butterworth4 q15: 9 designs
+    nominal            3 moved; largest by 0.001648 (from 415.890533: butterworth4 q15 r0 fc0.001 q0 g0 -> 415.889); largest part 3.96e-06 (butterworth4 q15 r0 fc0.001 q0 g0 415.891 -> 415.889)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [1, 0, 0, 0]
+    deviation          9 moved; largest by 0.431153 (from 206.314377: butterworth4 q15 r0 fc0.001 q0 g0 -> 205.883); largest part 0.0105 (butterworth4 q15 r0 fc0.2 q0 g0 2.10952 -> 2.08737)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [9, 8, 0, 0]
+butterworth8 q15: 9 designs
+    nominal            2 moved; largest by 0.000244 (from 815.798645: butterworth8 q15 r0 fc0.001 q0 g0 -> 815.798); largest part 3.35e-07 (butterworth8 q15 r0 fc0.003 q0 g0 271.926 -> 271.926)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [0, 0, 0, 0]
+    deviation          9 moved; largest by 0.544006 (from 664.849243: butterworth8 q15 r0 fc0.001 q0 g0 -> 664.305); largest part 0.00382 (butterworth8 q15 r0 fc0.1 q0 g0 7.84878 -> 7.8188)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [9, 4, 0, 0]
+k_weighting q15: 3 designs
+    deviation          3 moved; largest by 0.00015819 (from 0.527999043: k_weighting q15 r0 fc8000 q0 g0 -> 0.527841); largest part 0.0003 (k_weighting q15 r0 fc8000 q0 g0 0.527999 -> 0.527841)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [3, 0, 0, 0]
+biquad q31: 1135 designs
+    nominal          638 moved; largest by 2233.78 (from 283642.5: biquad q31 r3 fc0.000101 q90 g6 -> 281409); largest part 0.00838 (biquad q31 r7 fc0.000101 q0.0625 g-12 -17764.6 -> -17615.8)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [381, 71, 0, 0]
+    deviation       1063 moved; largest by 567220 (from 35.0175858: biquad q31 r5 fc0.000101 q90 g6 -> 567255); largest part inf (biquad q31 r0 fc0.000101 q0.0625 g6 0 -> 12759.8)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [1019, 805, 618, 383]
+butterworth2 q31: 12 designs
+    nominal            6 moved; largest by 1.20239 (from 2160.75903: butterworth2 q31 r0 fc0.000104167 q0 g0 -> 2159.56); largest part 0.000556 (butterworth2 q31 r0 fc0.000104167 q0 g0 2160.76 -> 2159.56)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [3, 0, 0, 0]
+    deviation         12 moved; largest by 0.843262 (from 461.538727: butterworth2 q31 r0 fc0.000101 q0 g0 -> 460.695); largest part 0.00774 (butterworth2 q31 r0 fc0.49 q0 g0 22.5005 -> 22.6747)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [12, 5, 0, 0]
+butterworth4 q31: 12 designs
+    nominal            6 moved; largest by 3.77319 (from 3992.56226: butterworth4 q31 r0 fc0.000104167 q0 g0 -> 3996.34); largest part 0.000945 (butterworth4 q31 r0 fc0.000104167 q0 g0 3992.56 -> 3996.34)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [4, 0, 0, 0]
+    deviation         12 moved; largest by 9.9469 (from 1980.57849: butterworth4 q31 r0 fc0.000104167 q0 g0 -> 1970.63); largest part 0.0105 (butterworth4 q31 r0 fc0.2 q0 g0 2.10952 -> 2.08737)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [12, 11, 0, 0]
+butterworth8 q31: 12 designs
+    nominal            5 moved; largest by 6.31347 (from 8077.24072: butterworth8 q31 r0 fc0.000101 q0 g0 -> 8070.93); largest part 0.000782 (butterworth8 q31 r0 fc0.000101 q0 g0 8077.24 -> 8070.93)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [3, 0, 0, 0]
+    deviation         12 moved; largest by 7.69336 (from 6382.44385: butterworth8 q31 r0 fc0.000104167 q0 g0 -> 6374.75); largest part 0.00382 (butterworth8 q31 r0 fc0.1 q0 g0 7.84878 -> 7.8188)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [12, 6, 0, 0]
+k_weighting q31: 7 designs
+    nominal            2 moved; largest by 4.8e-07 (from -5.20067501: k_weighting q31 r0 fc192000 q0 g0 -> -5.20067); largest part 1.84e-07 (k_weighting q31 r0 fc96000 q0 g0 -2.60297 -> -2.60297)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [0, 0, 0, 0]
+    deviation          7 moved; largest by 0.00282288 (from 9.09393501: k_weighting q31 r0 fc192000 q0 g0 -> 9.09676); largest part 0.00031 (k_weighting q31 r0 fc192000 q0 g0 9.09394 -> 9.09676)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [7, 0, 0, 0]
+biquad q4_27: 1135 designs
+    nominal          638 moved; largest by 2233.78 (from 283642.5: biquad q4_27 r3 fc0.000101 q90 g6 -> 281409); largest part 0.00838 (biquad q4_27 r7 fc0.000101 q0.0625 g-12 -17764.6 -> -17615.8)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [381, 71, 0, 0]
+    deviation       1063 moved; largest by 567220 (from 35.0175858: biquad q4_27 r5 fc0.000101 q90 g6 -> 567255); largest part inf (biquad q4_27 r0 fc0.000101 q0.0625 g6 0 -> 12759.8)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [1019, 805, 618, 383]
+butterworth2 q4_27: 12 designs
+    nominal            6 moved; largest by 1.20239 (from 2160.75903: butterworth2 q4_27 r0 fc0.000104167 q0 g0 -> 2159.56); largest part 0.000556 (butterworth2 q4_27 r0 fc0.000104167 q0 g0 2160.76 -> 2159.56)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [3, 0, 0, 0]
+    deviation         12 moved; largest by 0.843262 (from 461.538727: butterworth2 q4_27 r0 fc0.000101 q0 g0 -> 460.695); largest part 0.00774 (butterworth2 q4_27 r0 fc0.49 q0 g0 22.5005 -> 22.6747)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [12, 5, 0, 0]
+butterworth4 q4_27: 12 designs
+    nominal            6 moved; largest by 3.77319 (from 3992.56226: butterworth4 q4_27 r0 fc0.000104167 q0 g0 -> 3996.34); largest part 0.000945 (butterworth4 q4_27 r0 fc0.000104167 q0 g0 3992.56 -> 3996.34)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [4, 0, 0, 0]
+    deviation         12 moved; largest by 9.9469 (from 1980.57849: butterworth4 q4_27 r0 fc0.000104167 q0 g0 -> 1970.63); largest part 0.0105 (butterworth4 q4_27 r0 fc0.2 q0 g0 2.10952 -> 2.08737)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [12, 11, 0, 0]
+butterworth8 q4_27: 12 designs
+    nominal            5 moved; largest by 6.31347 (from 8077.24072: butterworth8 q4_27 r0 fc0.000101 q0 g0 -> 8070.93); largest part 0.000782 (butterworth8 q4_27 r0 fc0.000101 q0 g0 8077.24 -> 8070.93)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [3, 0, 0, 0]
+    deviation         12 moved; largest by 7.69336 (from 6382.44385: butterworth8 q4_27 r0 fc0.000104167 q0 g0 -> 6374.75); largest part 0.00382 (butterworth8 q4_27 r0 fc0.1 q0 g0 7.84878 -> 7.8188)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [12, 6, 0, 0]
+k_weighting q4_27: 7 designs
+    nominal            2 moved; largest by 4.8e-07 (from -5.20067501: k_weighting q4_27 r0 fc192000 q0 g0 -> -5.20067); largest part 1.84e-07 (k_weighting q4_27 r0 fc96000 q0 g0 -2.60297 -> -2.60297)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [0, 0, 0, 0]
+    deviation          7 moved; largest by 0.00282288 (from 9.09393501: k_weighting q4_27 r0 fc192000 q0 g0 -> 9.09676); largest part 0.00031 (k_weighting q4_27 r0 fc192000 q0 g0 9.09394 -> 9.09676)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [7, 0, 0, 0]
+svf1 float: 1616 designs
+    nominal         1410 moved; largest by 4076.59 (from 283642.5: svf1 float r2 fc0.000101 q90 g6 -> 287719); largest part 0.033 (svf1 float r7 fc0.000101 q90 g-12 -12.3366 -> -11.9296)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [581, 58, 15, 0]
+    deviation       1494 moved; largest by 9003.25 (from 400615.688: svf1 float r7 fc0.000101 q90 g-12 -> 409619); largest part 0.0225 (svf1 float r7 fc0.000101 q90 g-12 400616 -> 409619)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [887, 87, 20, 0]
+svf1 double: 1774 designs
+    deviation        205 moved; largest by 0.25 (from 2836424.75: svf1 double r1 fc1.01e-05 q90 g6 -> 2.83642e+06); largest part 1.19e-07 (svf1 double r8 fc0.000416667 q4 g-12 4106.1 -> 4106.1)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [0, 0, 0, 0]
+svf1 q15: 1338 designs
+    nominal         1103 moved; largest by 4.875 (from 91673.2422: svf1 q15 r2 fc0.000104167 q30 g6 -> 91668.4); largest part 0.000182 (svf1 q15 r7 fc0.000101 q30 g-12 -37.0097 -> -37.0164)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [391, 0, 0, 0]
+    deviation       1162 moved; largest by 26.328 (from 137042.828: svf1 q15 r6 fc0.000104167 q30 g-12 -> 137016); largest part 0.000192 (svf1 q15 r6 fc0.000104167 q30 g-12 137043 -> 137016)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [492, 0, 0, 0]
+svf1 q31: 1526 designs
+    nominal         1280 moved; largest by 61.688 (from 275019.75: svf1 q31 r2 fc0.000104167 q90 g6 -> 274958); largest part 0.000417 (svf1 q31 r7 fc0.000104167 q90 g-12 -11.9615 -> -11.9665)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [455, 0, 0, 0]
+    deviation       1345 moved; largest by 194.594 (from 423809.375: svf1 q31 r6 fc0.000101 q90 g-12 -> 423615); largest part 0.000459 (svf1 q31 r6 fc0.000101 q90 g-12 423809 -> 423615)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [617, 0, 0, 0]
+svf1 q4_27: 1526 designs
+    nominal         1280 moved; largest by 61.688 (from 275019.75: svf1 q4_27 r2 fc0.000104167 q90 g6 -> 274958); largest part 0.000417 (svf1 q4_27 r7 fc0.000104167 q90 g-12 -11.9615 -> -11.9665)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [455, 0, 0, 0]
+    deviation       1345 moved; largest by 194.594 (from 423809.375: svf1 q4_27 r6 fc0.000101 q90 g-12 -> 423615); largest part 0.000459 (svf1 q4_27 r6 fc0.000101 q90 g-12 423809 -> 423615)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [617, 0, 0, 0]
+svf2 float: 96 designs
+    nominal           80 moved; largest by 0.12939 (from 5823.3667: svf2 float r2 fc0.000101 q0.7071 g6 -> 5823.5); largest part 3.14e-05 (svf2 float r9 fc0.000416667 q0.7071 g-12 1231.83 -> 1231.8)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [27, 0, 0, 0]
+    deviation         84 moved; largest by 0.26416 (from 5845.74316: svf2 float r1 fc0.000101 q0.7071 g6 -> 5846.01); largest part 0.000118 (svf2 float r0 fc0.000101 q0.7071 g6 2038.4 -> 2038.64)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [39, 0, 0, 0]
+svf4 float: 96 designs
+    nominal           85 moved; largest by 2.416 (from 14415.4434: svf4 float r2 fc0.000101 q0.7071 g6 -> 14417.9); largest part 0.000185 (svf4 float r9 fc0.000101 q0.7071 g-12 12932.3 -> 12934.7)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [33, 0, 0, 0]
+    deviation         90 moved; largest by 3.5234 (from 14442.792: svf4 float r1 fc0.000101 q0.7071 g6 -> 14446.3); largest part 0.000406 (svf4 float r0 fc0.000101 q0.7071 g6 6577.2 -> 6579.87)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [42, 0, 0, 0]
+svf4 double: 104 designs
+    deviation          7 moved; largest by 6.1e-05 (from 575.588684: svf4 double r9 fc0.001 q0.7071 g-12 -> 575.589); largest part 1.06e-07 (svf4 double r9 fc0.001 q0.7071 g-12 575.589 -> 575.589)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [0, 0, 0, 0]
+svf4 q31: 95 designs
+    nominal           75 moved; largest by 0.2334 (from 15663.3838: svf4 q31 r4 fc0.000104167 q0.7071 g6 -> 15663.6); largest part 4.19e-05 (svf4 q31 r9 fc0.49 q0.7071 g-12 130.703 -> 130.697)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [26, 0, 0, 0]
+    deviation         87 moved; largest by 0.2441 (from 14442.792: svf4 q31 r1 fc0.000101 q0.7071 g6 -> 14442.5); largest part 9.41e-05 (svf4 q31 r1 fc0.49 q0.7071 g6 66.5429 -> 66.5367)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [39, 0, 0, 0]
+svf_controlled float: 8 designs
+    nominal            8 moved; largest by 1e-06 (from 11.2836275: svf_controlled float r2 fc0.001 q0 g0 -> 11.2836); largest part 8.86e-08 (svf_controlled float r2 fc0.001 q0 g0 11.2836 -> 11.2836)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [0, 0, 0, 0]
+    deviation          8 moved; largest by 2.38e-06 (from 7.73739481: svf_controlled float r2 fc0.001 q0 g0 -> 7.7374); largest part 4.04e-07 (svf_controlled float r0 fc0.001 q0 g0 2.34983 -> 2.34983)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [0, 0, 0, 0]
+svf_controlled q31: 8 designs
+    nominal            6 moved; largest by 1e-06 (from 11.2836275: svf_controlled q31 r2 fc0.001 q0 g0 -> 11.2836); largest part 8.86e-08 (svf_controlled q31 r2 fc0.001 q0 g0 11.2836 -> 11.2836)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [0, 0, 0, 0]
+    deviation          8 moved; largest by 2.86e-06 (from 2.34983158: svf_controlled q31 r0 fc0.001 q0 g0 -> 2.34983); largest part 1.22e-06 (svf_controlled q31 r0 fc0.001 q0 g0 2.34983 -> 2.34983)
+        by more than 1e-6, 1e-3, 1e-2, 1e-1 of 1 + |old|: [0, 0, 0, 0]
+all: 14513 designs; moved: nominal 8348, deviation 11766, exact tail 0, practical tail 0, residue 1117, held words 0
+biquad float, the nominal latency by corner: designs, moved by more than 1e-3 and 1e-1 of 1 + |old|, the largest part
+    fc0.000101      120  110   73  1.42
+    fc0.000104167   120  109   54  1.12
+    fc0.000416667   120   84    2  0.383
+    fc0.001         120   62    0  0.00958
+    fc0.003         120    2    0  0.0011
+    fc0.01          120    0    0  8.07e-05
+    fc0.03          120    0    0  1.24e-05
+    fc0.1           120    0    0  4.37e-06
+    fc0.2           120    0    0  1.14e-06
+    fc0.3           120    0    0  7.92e-07
+    fc0.4           120    0    0  4.37e-06
+    fc0.49          120    0    0  1.72e-05

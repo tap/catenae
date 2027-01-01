@@ -1,0 +1,18 @@
+1 notch at 0.25, b2   0 float steps under b0: the float reading's delay at 0.25 9.52631    the words' 10.5263       at the next float frequency 9.52632    the words' 9.52632       the designer states 0.104972 +- 9.42134
+1 notch at 0.25, b2   1 float steps under b0: the float reading's delay at 0.25 9.52631    the words' -3.0199e+07   at the next float frequency 9.52632    the words' -915735       the designer states 0.104972 +- 3.00508e+06
+1 notch at 0.25, b2   8 float steps under b0: the float reading's delay at 0.25 9.52631    the words' -3.77486e+06  at the next float frequency 9.52632    the words' -2.51716e+06  the designer states 0.104972 +- 3.77486e+06
+1 notch at 0.25, b2  32 float steps under b0: the float reading's delay at 0.25 -943708    the words' -943708       at the next float frequency -876106    the words' -915130       the designer states 0.104971 +- 943708
+1 notch at 0.25, b2  64 float steps under b0: the float reading's delay at 0.25 -471849    the words' -471849       at the next float frequency -462919    the words' -468193       the designer states 0.10497 +- 471849
+1 notch at 0.25, b2 256 float steps under b0: the float reading's delay at 0.25 -117954    the words' -117954       at the next float frequency -117812    the words' -117897       the designer states 0.104964 +- 117954
+2 a low-pass's numerator times 1e-36  the float reading's gain at 0.01 over g 0.999225   the words' 0.999225   its delay 4.63769   the words' 4.63769
+2 a low-pass's numerator times 1e-25  the float reading's gain at 0.01 over g 0.999225   the words' 0.999225   its delay 4.63769   the words' 4.63769
+2 a low-pass's numerator times 1e-18  the float reading's gain at 0.01 over g 0.999225   the words' 0.999225   its delay 4.63769   the words' 4.63769
+2 a low-pass's numerator times 1      the float reading's gain at 0.01 over g 0.999225   the words' 0.999225   its delay 4.63769   the words' 4.63769
+2 a low-pass's numerator times 1e+18  the float reading's gain at 0.01 over g 0.999225   the words' 0.999225   its delay 4.63769   the words' 4.63769
+2 a low-pass's numerator times 1e+25  the float reading's gain at 0.01 over g 0.999225   the words' 0.999225   its delay 4.63769   the words' 4.63769
+2 a low-pass's numerator times 1e+36  the float reading's gain at 0.01 over g 0.999225   the words' 0.999225   its delay 4.63769   the words' 4.63769
+3 a first-order high-pass row read at 0      the float reading's delay 15.9204   the words' at 1e-6, in long double, 15.9204
+3 a first-order high-pass row read at 1e-30  the float reading's delay 16.4204   the words' at 1e-6, in long double, 15.9204
+3 a first-order high-pass row read at 1e-21  the float reading's delay 15.9204   the words' at 1e-6, in long double, 15.9204
+3 a first-order high-pass row read at 1e-12  the float reading's delay 15.9204   the words' at 1e-6, in long double, 15.9204
+3 a first-order high-pass row read at 1e-06  the float reading's delay 15.9204   the words' at 1e-6, in long double, 15.9204

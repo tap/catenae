@@ -1,0 +1,268 @@
+Running main() from /tmp/catenae-sketch-multiband/host-g++-boundary/_deps/googletest-src/googletest/src/gtest_main.cc
+[==========] Running 65 tests from 6 test suites.
+[----------] Global test environment set-up.
+[----------] 10 tests from svf_control_formats/0, where TypeParam = <type>
+[ RUN      ] svf_control_formats/0.TheStageMeetsTheStageContractUnderAMovingControl
+[       OK ] svf_control_formats/0.TheStageMeetsTheStageContractUnderAMovingControl (2 ms)
+[ RUN      ] svf_control_formats/0.AChainGivesTheStageItsControl
+[       OK ] svf_control_formats/0.AChainGivesTheStageItsControl (0 ms)
+[ RUN      ] svf_control_formats/0.HeldIsRunRepeating
+[       OK ] svf_control_formats/0.HeldIsRunRepeating (0 ms)
+[ RUN      ] svf_control_formats/0.AControlOutOfRangeOrNotANumberIsClamped
+[       OK ] svf_control_formats/0.AControlOutOfRangeOrNotANumberIsClamped (0 ms)
+[ RUN      ] svf_control_formats/0.TheClampDuringARampIsTheIntersection
+[       OK ] svf_control_formats/0.TheClampDuringARampIsTheIntersection (0 ms)
+[ RUN      ] svf_control_formats/0.EveryChannelIsTheOneChannelStage
+[       OK ] svf_control_formats/0.EveryChannelIsTheOneChannelStage (0 ms)
+[ RUN      ] svf_control_formats/0.ARangeOfOnePointIsTheDesign
+[       OK ] svf_control_formats/0.ARangeOfOnePointIsTheDesign (0 ms)
+[ RUN      ] svf_control_formats/0.WhatMakeRefusesOverARange
+[       OK ] svf_control_formats/0.WhatMakeRefusesOverARange (0 ms)
+[ RUN      ] svf_control_formats/0.WhatAControlledDesignReportsIsTheLargestOverItsPoints
+float: bandpass of Q 10 over 0.05 to 0.45 at rest at 0.05: latency 64.7213, deviation 54.852, tails 11016 and 923, residue 1.66e-35
+float: bandpass of Q 10 over 0.05 to 0.45 at rest at 0.45: latency 64.7214, deviation 54.852, tails 11016 and 923, residue 1.66e-35
+float: lowpass of Q 10 over 0.001 to 0.1 at rest at 0.001: latency 15.9137, deviation 3167.544, tails 529568 and 45290, residue 6.8e-34
+float: lowpass of Q 0.5 over 0.2 to 0.3 at rest at 0.25: latency 1.0000, deviation 0.570, tails 100 and 13, residue 4.6e-31
+float: high_shelf of Q 0.7071 over 0.01 to 0.2 at rest at 0.05: latency -3.1457, deviation 35.238, tails 2738 and 243, residue 4.82e-35
+float: notch of Q 3 over 0.002 to 0.4 at rest at 0.1: latency 0.5129, deviation 288.802, tails 80338 and 6852, residue 3.85e-35
+/tmp/claude-0/s/726186548417/scratchpad/next/fs-build-response/after/tests/test_svf_control.cpp:1617: Failure
+The difference between static_cast<double>(low.latency().deviation) and 3167.204 is 0.34018945312482174, which exceeds 0.0005, where
+static_cast<double>(low.latency().deviation) evaluates to 3167.544189453125,
+3167.204 evaluates to 3167.2040000000002, and
+0.0005 evaluates to 0.00050000000000000001.
+
+[  FAILED  ] svf_control_formats/0.WhatAControlledDesignReportsIsTheLargestOverItsPoints, where TypeParam = <type> (0 ms)
+[ RUN      ] svf_control_formats/0.AShelfsRangeIsNarrowerByItsFactor
+a +24 dB high shelf's range reaches up to 0.4998005 of the rate (its g times 1.995 at 3184), a low shelf's down to 0.0001995203 (its g over 1.995 at 0.00031415)
+[       OK ] svf_control_formats/0.AShelfsRangeIsNarrowerByItsFactor (1 ms)
+[----------] 10 tests from svf_control_formats/0 (5 ms total)
+
+[----------] 10 tests from svf_control_formats/1, where TypeParam = <type>
+[ RUN      ] svf_control_formats/1.TheStageMeetsTheStageContractUnderAMovingControl
+[       OK ] svf_control_formats/1.TheStageMeetsTheStageContractUnderAMovingControl (2 ms)
+[ RUN      ] svf_control_formats/1.AChainGivesTheStageItsControl
+[       OK ] svf_control_formats/1.AChainGivesTheStageItsControl (0 ms)
+[ RUN      ] svf_control_formats/1.HeldIsRunRepeating
+[       OK ] svf_control_formats/1.HeldIsRunRepeating (0 ms)
+[ RUN      ] svf_control_formats/1.AControlOutOfRangeOrNotANumberIsClamped
+[       OK ] svf_control_formats/1.AControlOutOfRangeOrNotANumberIsClamped (0 ms)
+[ RUN      ] svf_control_formats/1.TheClampDuringARampIsTheIntersection
+[       OK ] svf_control_formats/1.TheClampDuringARampIsTheIntersection (0 ms)
+[ RUN      ] svf_control_formats/1.EveryChannelIsTheOneChannelStage
+[       OK ] svf_control_formats/1.EveryChannelIsTheOneChannelStage (0 ms)
+[ RUN      ] svf_control_formats/1.ARangeOfOnePointIsTheDesign
+[       OK ] svf_control_formats/1.ARangeOfOnePointIsTheDesign (0 ms)
+[ RUN      ] svf_control_formats/1.WhatMakeRefusesOverARange
+[       OK ] svf_control_formats/1.WhatMakeRefusesOverARange (0 ms)
+[ RUN      ] svf_control_formats/1.WhatAControlledDesignReportsIsTheLargestOverItsPoints
+double: bandpass of Q 10 over 0.05 to 0.45 at rest at 0.05: latency 64.7214, deviation 54.852, tails 91479 and 923, residue 0
+double: bandpass of Q 10 over 0.05 to 0.45 at rest at 0.45: latency 64.7214, deviation 54.852, tails 91479 and 923, residue 0
+double: lowpass of Q 10 over 0.001 to 0.1 at rest at 0.001: latency 15.9154, deviation 3167.204, tails 4487189 and 45286, residue 0
+double: lowpass of Q 0.5 over 0.2 to 0.3 at rest at 0.25: latency 1.0000, deviation 0.570, tails 775 and 13, residue 0
+double: high_shelf of Q 0.7071 over 0.01 to 0.2 at rest at 0.05: latency -3.1457, deviation 35.238, tails 22556 and 243, residue 0
+double: notch of Q 3 over 0.002 to 0.4 at rest at 0.1: latency 0.5129, deviation 288.798, tails 673998 and 6852, residue 0
+[       OK ] svf_control_formats/1.WhatAControlledDesignReportsIsTheLargestOverItsPoints (0 ms)
+[ RUN      ] svf_control_formats/1.AShelfsRangeIsNarrowerByItsFactor
+a +24 dB high shelf's range reaches up to 0.49998 of the rate (its g times 1.995 at 31834), a low shelf's down to 1.995203e-05 (its g over 1.995 at 3.1415e-05)
+[       OK ] svf_control_formats/1.AShelfsRangeIsNarrowerByItsFactor (1 ms)
+[----------] 10 tests from svf_control_formats/1 (5 ms total)
+
+[----------] 10 tests from svf_control_formats/2, where TypeParam = <type>
+[ RUN      ] svf_control_formats/2.TheStageMeetsTheStageContractUnderAMovingControl
+[       OK ] svf_control_formats/2.TheStageMeetsTheStageContractUnderAMovingControl (12 ms)
+[ RUN      ] svf_control_formats/2.AChainGivesTheStageItsControl
+[       OK ] svf_control_formats/2.AChainGivesTheStageItsControl (0 ms)
+[ RUN      ] svf_control_formats/2.HeldIsRunRepeating
+[       OK ] svf_control_formats/2.HeldIsRunRepeating (1 ms)
+[ RUN      ] svf_control_formats/2.AControlOutOfRangeOrNotANumberIsClamped
+[       OK ] svf_control_formats/2.AControlOutOfRangeOrNotANumberIsClamped (0 ms)
+[ RUN      ] svf_control_formats/2.TheClampDuringARampIsTheIntersection
+[       OK ] svf_control_formats/2.TheClampDuringARampIsTheIntersection (4 ms)
+[ RUN      ] svf_control_formats/2.EveryChannelIsTheOneChannelStage
+[       OK ] svf_control_formats/2.EveryChannelIsTheOneChannelStage (1 ms)
+[ RUN      ] svf_control_formats/2.ARangeOfOnePointIsTheDesign
+[       OK ] svf_control_formats/2.ARangeOfOnePointIsTheDesign (0 ms)
+[ RUN      ] svf_control_formats/2.WhatMakeRefusesOverARange
+[       OK ] svf_control_formats/2.WhatMakeRefusesOverARange (4 ms)
+[ RUN      ] svf_control_formats/2.WhatAControlledDesignReportsIsTheLargestOverItsPoints
+[       OK ] svf_control_formats/2.WhatAControlledDesignReportsIsTheLargestOverItsPoints (1 ms)
+[ RUN      ] svf_control_formats/2.AShelfsRangeIsNarrowerByItsFactor
+a +24 dB high shelf's range reaches up to 0.4801164 of the rate (its g times 1.995 at 31.9), a low shelf's down to 0.0001995203 (its g over 1.995 at 0.00031415)
+[       OK ] svf_control_formats/2.AShelfsRangeIsNarrowerByItsFactor (79 ms)
+[----------] 10 tests from svf_control_formats/2 (107 ms total)
+
+[----------] 10 tests from svf_control_formats/3, where TypeParam = <type>
+[ RUN      ] svf_control_formats/3.TheStageMeetsTheStageContractUnderAMovingControl
+[       OK ] svf_control_formats/3.TheStageMeetsTheStageContractUnderAMovingControl (12 ms)
+[ RUN      ] svf_control_formats/3.AChainGivesTheStageItsControl
+[       OK ] svf_control_formats/3.AChainGivesTheStageItsControl (0 ms)
+[ RUN      ] svf_control_formats/3.HeldIsRunRepeating
+[       OK ] svf_control_formats/3.HeldIsRunRepeating (1 ms)
+[ RUN      ] svf_control_formats/3.AControlOutOfRangeOrNotANumberIsClamped
+[       OK ] svf_control_formats/3.AControlOutOfRangeOrNotANumberIsClamped (0 ms)
+[ RUN      ] svf_control_formats/3.TheClampDuringARampIsTheIntersection
+[       OK ] svf_control_formats/3.TheClampDuringARampIsTheIntersection (4 ms)
+[ RUN      ] svf_control_formats/3.EveryChannelIsTheOneChannelStage
+[       OK ] svf_control_formats/3.EveryChannelIsTheOneChannelStage (1 ms)
+[ RUN      ] svf_control_formats/3.ARangeOfOnePointIsTheDesign
+[       OK ] svf_control_formats/3.ARangeOfOnePointIsTheDesign (0 ms)
+[ RUN      ] svf_control_formats/3.WhatMakeRefusesOverARange
+[       OK ] svf_control_formats/3.WhatMakeRefusesOverARange (4 ms)
+[ RUN      ] svf_control_formats/3.WhatAControlledDesignReportsIsTheLargestOverItsPoints
+[       OK ] svf_control_formats/3.WhatAControlledDesignReportsIsTheLargestOverItsPoints (1 ms)
+[ RUN      ] svf_control_formats/3.AShelfsRangeIsNarrowerByItsFactor
+a +24 dB high shelf's range reaches up to 0.4801164 of the rate (its g times 1.995 at 31.9), a low shelf's down to 0.0001995203 (its g over 1.995 at 0.00031415)
+[       OK ] svf_control_formats/3.AShelfsRangeIsNarrowerByItsFactor (79 ms)
+[----------] 10 tests from svf_control_formats/3 (107 ms total)
+
+[----------] 10 tests from svf_control_formats/4, where TypeParam = <type>
+[ RUN      ] svf_control_formats/4.TheStageMeetsTheStageContractUnderAMovingControl
+[       OK ] svf_control_formats/4.TheStageMeetsTheStageContractUnderAMovingControl (12 ms)
+[ RUN      ] svf_control_formats/4.AChainGivesTheStageItsControl
+[       OK ] svf_control_formats/4.AChainGivesTheStageItsControl (0 ms)
+[ RUN      ] svf_control_formats/4.HeldIsRunRepeating
+[       OK ] svf_control_formats/4.HeldIsRunRepeating (1 ms)
+[ RUN      ] svf_control_formats/4.AControlOutOfRangeOrNotANumberIsClamped
+[       OK ] svf_control_formats/4.AControlOutOfRangeOrNotANumberIsClamped (0 ms)
+[ RUN      ] svf_control_formats/4.TheClampDuringARampIsTheIntersection
+[       OK ] svf_control_formats/4.TheClampDuringARampIsTheIntersection (4 ms)
+[ RUN      ] svf_control_formats/4.EveryChannelIsTheOneChannelStage
+[       OK ] svf_control_formats/4.EveryChannelIsTheOneChannelStage (1 ms)
+[ RUN      ] svf_control_formats/4.ARangeOfOnePointIsTheDesign
+[       OK ] svf_control_formats/4.ARangeOfOnePointIsTheDesign (0 ms)
+[ RUN      ] svf_control_formats/4.WhatMakeRefusesOverARange
+[       OK ] svf_control_formats/4.WhatMakeRefusesOverARange (4 ms)
+[ RUN      ] svf_control_formats/4.WhatAControlledDesignReportsIsTheLargestOverItsPoints
+[       OK ] svf_control_formats/4.WhatAControlledDesignReportsIsTheLargestOverItsPoints (1 ms)
+[ RUN      ] svf_control_formats/4.AShelfsRangeIsNarrowerByItsFactor
+a +24 dB high shelf's range reaches up to 0.4801164 of the rate (its g times 1.995 at 31.9), a low shelf's down to 0.0001995203 (its g over 1.995 at 0.00031415)
+[       OK ] svf_control_formats/4.AShelfsRangeIsNarrowerByItsFactor (79 ms)
+[----------] 10 tests from svf_control_formats/4 (106 ms total)
+
+[----------] 15 tests from svf_control
+[ RUN      ] svf_control.TheReciprocalUnderAControlIsWithinItsBound
+q31: the reciprocal over 720000 frames under a control: at most 1.219126 of a bit below the quotient, above it 0 times; 240069 frames kept the frame before's, 397762 took the two steps, 82169 the quotient
+q15: the reciprocal over 720000 frames under a control: at most 1.219126 of a bit below the quotient, above it 0 times; 240069 frames kept the frame before's, 397762 took the two steps, 82169 the quotient
+Q4.27: the reciprocal over 720000 frames under a control: at most 1.219126 of a bit below the quotient, above it 0 times; 240069 frames kept the frame before's, 397762 took the two steps, 82169 the quotient
+[       OK ] svf_control.TheReciprocalUnderAControlIsWithinItsBound (305 ms)
+[ RUN      ] svf_control.AControlThatDoesNotMoveIsTheDesignWithinTheCornersErrorInQ31
+q31 lowpass   at 0.000100002973, Q 0.7071: 5.82e-05 of the input's peak apart, the bound 0.000201
+q31 bandpass  at 0.000100002973, Q 0.7071: 4.77e-05 of the input's peak apart, the bound 0.000201
+q31 allpass   at 0.000100002973, Q 0.7071: 0.000135 of the input's peak apart, the bound 0.000201
+q31 notch     at 0.000100002973, Q 0.7071: 6.75e-05 of the input's peak apart, the bound 0.000201
+q31 lowpass   at 0.000100002973, Q 10: 0.00949 of the input's peak apart, the bound 0.0142
+q31 bandpass  at 0.000100002973, Q 10: 0.00949 of the input's peak apart, the bound 0.0142
+q31 allpass   at 0.000100002973, Q 10: 0.0019 of the input's peak apart, the bound 0.0142
+q31 notch     at 0.000100002973, Q 10: 0.000949 of the input's peak apart, the bound 0.0142
+q31 lowpass   at 0.000100002973, Q 100: 0.948 of the input's peak apart, the bound 1.42
+q31 bandpass  at 0.000100002973, Q 100: 0.948 of the input's peak apart, the bound 1.42
+q31 allpass   at 0.000100002973, Q 100: 0.019 of the input's peak apart, the bound 1.42
+q31 notch     at 0.000100002973, Q 100: 0.00948 of the input's peak apart, the bound 1.42
+q31 lowpass   at 0.00100000517, Q 0.7071: 5.93e-06 of the input's peak apart, the bound 2.01e-05
+q31 bandpass  at 0.00100000517, Q 0.7071: 4.79e-06 of the input's peak apart, the bound 2.01e-05
+q31 allpass   at 0.00100000517, Q 0.7071: 1.36e-05 of the input's peak apart, the bound 2.01e-05
+q31 notch     at 0.00100000517, Q 0.7071: 6.78e-06 of the input's peak apart, the bound 2.01e-05
+q31 lowpass   at 0.00100000517, Q 10: 0.00095 of the input's peak apart, the bound 0.00142
+q31 bandpass  at 0.00100000517, Q 10: 0.000949 of the input's peak apart, the bound 0.00142
+q31 allpass   at 0.00100000517, Q 10: 0.00019 of the input's peak apart, the bound 0.00142
+q31 notch     at 0.00100000517, Q 10: 9.49e-05 of the input's peak apart, the bound 0.00142
+q31 lowpass   at 0.00100000517, Q 100: 0.0949 of the input's peak apart, the bound 0.142
+q31 bandpass  at 0.00100000517, Q 100: 0.0949 of the input's peak apart, the bound 0.142
+q31 allpass   at 0.00100000517, Q 100: 0.0019 of the input's peak apart, the bound 0.142
+q31 notch     at 0.00100000517, Q 100: 0.000949 of the input's peak apart, the bound 0.142
+q31 lowpass   at 0.0100000072, Q 0.7071: 5.91e-07 of the input's peak apart, the bound 2.02e-06
+q31 bandpass  at 0.0100000072, Q 0.7071: 4.83e-07 of the input's peak apart, the bound 2.02e-06
+q31 allpass   at 0.0100000072, Q 0.7071: 1.37e-06 of the input's peak apart, the bound 2.02e-06
+q31 notch     at 0.0100000072, Q 0.7071: 6.83e-07 of the input's peak apart, the bound 2.02e-06
+q31 lowpass   at 0.0100000072, Q 10: 9.53e-05 of the input's peak apart, the bound 0.000143
+q31 bandpass  at 0.0100000072, Q 10: 9.53e-05 of the input's peak apart, the bound 0.000143
+q31 allpass   at 0.0100000072, Q 10: 1.91e-05 of the input's peak apart, the bound 0.000143
+q31 notch     at 0.0100000072, Q 10: 9.54e-06 of the input's peak apart, the bound 0.000143
+q31 lowpass   at 0.0100000072, Q 100: 0.0095 of the input's peak apart, the bound 0.0143
+q31 bandpass  at 0.0100000072, Q 100: 0.0095 of the input's peak apart, the bound 0.0143
+q31 allpass   at 0.0100000072, Q 100: 0.00019 of the input's peak apart, the bound 0.0143
+q31 notch     at 0.0100000072, Q 100: 9.5e-05 of the input's peak apart, the bound 0.0143
+q31 lowpass   at 0.100000024, Q 0.7071: 1.6e-07 of the input's peak apart, the bound 5.94e-07
+q31 bandpass  at 0.100000024, Q 0.7071: 1.37e-07 of the input's peak apart, the bound 5.94e-07
+q31 allpass   at 0.100000024, Q 0.7071: 3.88e-07 of the input's peak apart, the bound 5.94e-07
+q31 notch     at 0.100000024, Q 0.7071: 1.94e-07 of the input's peak apart, the bound 5.94e-07
+q31 lowpass   at 0.100000024, Q 10: 2.65e-05 of the input's peak apart, the bound 4.17e-05
+q31 bandpass  at 0.100000024, Q 10: 2.75e-05 of the input's peak apart, the bound 4.17e-05
+q31 allpass   at 0.100000024, Q 10: 5.5e-06 of the input's peak apart, the bound 4.17e-05
+q31 notch     at 0.100000024, Q 10: 2.75e-06 of the input's peak apart, the bound 4.17e-05
+q31 lowpass   at 0.100000024, Q 100: 0.00262 of the input's peak apart, the bound 0.00417
+q31 bandpass  at 0.100000024, Q 100: 0.00276 of the input's peak apart, the bound 0.00417
+q31 allpass   at 0.100000024, Q 100: 5.52e-05 of the input's peak apart, the bound 0.00417
+q31 notch     at 0.100000024, Q 100: 2.76e-05 of the input's peak apart, the bound 0.00417
+q31 lowpass   at 0.400000006, Q 0.7071: 1.45e-08 of the input's peak apart, the bound 1.41e-07
+q31 bandpass  at 0.400000006, Q 0.7071: 1.91e-08 of the input's peak apart, the bound 1.41e-07
+q31 allpass   at 0.400000006, Q 0.7071: 5.38e-08 of the input's peak apart, the bound 1.41e-07
+q31 notch     at 0.400000006, Q 0.7071: 2.69e-08 of the input's peak apart, the bound 1.41e-07
+q31 lowpass   at 0.400000006, Q 10: 3.26e-06 of the input's peak apart, the bound 8.39e-06
+q31 bandpass  at 0.400000006, Q 10: 3.3e-06 of the input's peak apart, the bound 8.39e-06
+q31 allpass   at 0.400000006, Q 10: 6.62e-07 of the input's peak apart, the bound 8.39e-06
+q31 notch     at 0.400000006, Q 10: 3.31e-07 of the input's peak apart, the bound 8.39e-06
+q31 lowpass   at 0.488999993, Q 0.7071: 1.16e-06 of the input's peak apart, the bound 4.83e-06
+q31 bandpass  at 0.488999993, Q 0.7071: 1.13e-06 of the input's peak apart, the bound 4.83e-06
+q31 allpass   at 0.488999993, Q 0.7071: 3.19e-06 of the input's peak apart, the bound 4.83e-06
+q31 notch     at 0.488999993, Q 0.7071: 1.59e-06 of the input's peak apart, the bound 4.83e-06
+[       OK ] svf_control.AControlThatDoesNotMoveIsTheDesignWithinTheCornersErrorInQ31 (8756 ms)
+[ RUN      ] svf_control.AControlThatDoesNotMoveIsTheDesignWithinTheCornersErrorInQ15
+q15 low-pass at 0.000100002973, Q 10: 0.00983 of the input's peak apart, the bound 0.0152
+q15 low-pass at 0.000100002973, Q 30: 0.0865 of the input's peak apart, the bound 0.131
+q15 low-pass at 0.100000024, Q 10: 0.000339 of the input's peak apart, the bound 0.00106
+q15 low-pass at 0.100000024, Q 30: 0.00102 of the input's peak apart, the bound 0.00343
+[       OK ] svf_control.AControlThatDoesNotMoveIsTheDesignWithinTheCornersErrorInQ15 (350 ms)
+[ RUN      ] svf_control.AControlThatDoesNotMoveIsTheDesignWithinTheCornersErrorInFloat
+[       OK ] svf_control.AControlThatDoesNotMoveIsTheDesignWithinTheCornersErrorInFloat (1059 ms)
+[ RUN      ] svf_control.TheDampingOfAFramesWordsUnderAControl
+float, k 0.01: over 103693263 controls from 0.0002 to 0.9998 of Nyquist the damping of the words stands from -3.231 % to +3.743 % of k a2; the kernel's test refuses 0
+float, k 0.02: over 1620208 controls from 0.0002 to 0.9998 of Nyquist the damping of the words stands from -1.252 % to +1.149 % of k a2; the kernel's test refuses 0
+float, k 0.1: over 1620208 controls from 0.0002 to 0.9998 of Nyquist the damping of the words stands from -0.186 % to +0.344 % of k a2; the kernel's test refuses 0
+float, k 1.4142: over 1620208 controls from 0.0002 to 0.9998 of Nyquist the damping of the words stands from -0.019 % to +0.023 % of k a2; the kernel's test refuses 0
+float, k 2: over 1620208 controls from 0.0002 to 0.9998 of Nyquist the damping of the words stands from -0.013 % to +0.013 % of k a2; the kernel's test refuses 0
+[       OK ] svf_control.TheDampingOfAFramesWordsUnderAControl (2724 ms)
+[ RUN      ] svf_control.AMovingControlCanTakeAStateToItsLimitAndItComesBack
+q31 low-pass, Q 93, over 1e-4 to 0.249 of the rate: the hardest control takes a state to 180.0000 full scales (9558 frames at the limit) where the largest steady sum is 167.90
+q31 low-pass, Q 90, over 1e-4 to 0.249 of the rate: the hardest control takes a state to 178.8817 full scales (0 frames at the limit) where the largest steady sum is 162.54
+q31 low-pass, Q 85, over 1e-4 to 0.249 of the rate: the hardest control takes a state to 168.9445 full scales (0 frames at the limit) where the largest steady sum is 153.62
+[       OK ] svf_control.AMovingControlCanTakeAStateToItsLimitAndItComesBack (1498 ms)
+[ RUN      ] svf_control.ARampBetweenRangesThatDoNotMeetSaturatesAndComesBack
+q31: a ramp of 1048576 frames between ranges that do not meet takes a state to 180.0000 full scales, 13594 frames at the limit
+[       OK ] svf_control.ARampBetweenRangesThatDoNotMeetSaturatesAndComesBack (150 ms)
+[ RUN      ] svf_control.AFixedRangesWordsAreItsEndsRounded
+[       OK ] svf_control.AFixedRangesWordsAreItsEndsRounded (9 ms)
+[ RUN      ] svf_control.NoAcceptedRangeHoldsACornerMakeRefusesInQ15
+q15 morph, 2 sections, 0.977515 at 0.08        6323 corners, 1706 refused alone; 303 ranges, 95 accepted, 0 holding a refused corner
+q15 low-pass, Q 22                             6323 corners, 1499 refused alone; 294 ranges, 99 accepted, 0 holding a refused corner
+[       OK ] svf_control.NoAcceptedRangeHoldsACornerMakeRefusesInQ15 (5216 ms)
+[ RUN      ] svf_control.NoAcceptedRangeHoldsACornerMakeRefusesInQ31
+q31 low-pass, Q 91                             6323 corners, 1581 refused alone; 304 ranges, 99 accepted, 0 holding a refused corner
+q31 high shelf, Q 91, +24 dB                   5761 corners, 2360 refused alone; 290 ranges, 53 accepted, 0 holding a refused corner
+[       OK ] svf_control.NoAcceptedRangeHoldsACornerMakeRefusesInQ31 (4204 ms)
+[ RUN      ] svf_control.NoAcceptedRangeOfACascadeHoldsACornerMakeRefuses
+q31 morph, 2 sections, 1.0 at 0.34             6323 corners, 501 refused alone; 304 ranges, 203 accepted, 0 holding a refused corner
+q15 band-pass, 2 sections, 0.97                6323 corners, 1688 refused alone; 303 ranges, 99 accepted, 0 holding a refused corner
+[       OK ] svf_control.NoAcceptedRangeOfACascadeHoldsACornerMakeRefuses (12427 ms)
+[ RUN      ] svf_control.TheFitIsTheTangentWithinItsError
+float: the fit within 4.6083 of 2^-24 of the tangent
+q31: the fit within 0.5770 of Q5.26's last bit to a quarter of the rate, 18.027 above it, 8.53e-09 of g
+double: the fit within 4.2026 of 2^-53 of the tangent over 2000000 doubles
+[       OK ] svf_control.TheFitIsTheTangentWithinItsError (2369 ms)
+[ RUN      ] svf_control.WhatTheReportPointsMiss
+band-pass, Q 0.5, over 0.2119 to 0.42379 at rest at the upper end: reports 1.3727 frames of deviation where 4001 corners need 1.4688, 7.00 % more
+all-pass, four sections, over 0.2 to 0.3: reports a residue of 2.89e-33 where 4001 corners have 3.01e-33, 1.039 times it
+[       OK ] svf_control.WhatTheReportPointsMiss (49 ms)
+[ RUN      ] svf_control.FromTableRefusesWhatMakeWouldNotHold
+[       OK ] svf_control.FromTableRefusesWhatMakeWouldNotHold (0 ms)
+[ RUN      ] svf_control.TheLfoTableIsWhatMakeGives
+[       OK ] svf_control.TheLfoTableIsWhatMakeGives (0 ms)
+[----------] 15 tests from svf_control (39123 ms total)
+
+[----------] Global test environment tear-down
+[==========] 65 tests from 6 test suites ran. (39456 ms total)
+[  PASSED  ] 64 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] svf_control_formats/0.WhatAControlledDesignReportsIsTheLargestOverItsPoints, where TypeParam = <type>
+
+ 1 FAILED TEST

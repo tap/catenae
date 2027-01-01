@@ -1,0 +1,162 @@
+== the corner 0.000104167 of the rate
+biquad peaking Q 10 +12 dB impulse 1     at  0.1 fc: gain stage   -4.1838 float   -1.1693 double   -1.1693 spec    0.0017 dB | delay stage    -490.59 float    -252.04 double    -252.04 spec    -235.12
+biquad peaking Q 10 +12 dB impulse 1     at  0.5 fc: gain stage   -5.4386 float   -1.4488 double   -1.4488 spec    0.0713 dB | delay stage    -839.95 float    -558.70 double    -558.70 spec    -495.70
+biquad peaking Q 10 +12 dB impulse 1     at  1.0 fc: gain stage    9.5579 float    4.2221 double    4.2221 spec   12.0000 dB | delay stage    7682.03 float   -4304.17 double   -4304.17 spec   45655.57
+biquad peaking Q 10 +12 dB impulse 1     at  2.0 fc: gain stage    1.2229 float    0.4785 double    0.4785 spec    0.0713 dB | delay stage    -103.17 float    -115.88 double    -115.88 spec    -123.92
+biquad peaking Q 10 +12 dB impulse 1     at 10.0 fc: gain stage    0.0378 float    0.0139 double    0.0139 spec    0.0017 dB | delay stage      -3.92 float      -2.35 double      -2.35 spec      -2.35
+biquad peaking Q 10 +12 dB impulse 0.001 at  0.1 fc: gain stage   -0.0128 float   -1.1693 double   -1.1693 spec    0.0017 dB | delay stage    -225.65 float    -252.04 double    -252.04 spec    -235.12
+biquad peaking Q 10 +12 dB impulse 0.001 at  0.5 fc: gain stage    0.0887 float   -1.4488 double   -1.4488 spec    0.0713 dB | delay stage    -277.71 float    -558.70 double    -558.70 spec    -495.70
+biquad peaking Q 10 +12 dB impulse 0.001 at  1.0 fc: gain stage    5.4241 float    4.2221 double    4.2221 spec   12.0000 dB | delay stage    -920.60 float   -4304.17 double   -4304.17 spec   45655.57
+biquad peaking Q 10 +12 dB impulse 0.001 at  2.0 fc: gain stage    0.0836 float    0.4785 double    0.4785 spec    0.0713 dB | delay stage    -130.29 float    -115.88 double    -115.88 spec    -123.92
+biquad peaking Q 10 +12 dB impulse 0.001 at 10.0 fc: gain stage    0.0016 float    0.0139 double    0.0139 spec    0.0017 dB | delay stage      -2.43 float      -2.35 double      -2.35 spec      -2.35
+svf peaking Q 10 +12 dB impulse 1     at  0.1 fc: gain stage    0.0016 float    0.0017 double    0.0017 spec    0.0017 dB | delay stage    -235.15 float    -235.12 double    -235.12 spec    -235.12
+svf peaking Q 10 +12 dB impulse 1     at  0.5 fc: gain stage    0.0712 float    0.0712 double    0.0712 spec    0.0713 dB | delay stage    -495.79 float    -495.72 double    -495.72 spec    -495.70
+svf peaking Q 10 +12 dB impulse 1     at  1.0 fc: gain stage   12.0228 float   12.0228 double   12.0228 spec   12.0000 dB | delay stage   45855.84 float   45855.72 double   45855.72 spec   45655.57
+svf peaking Q 10 +12 dB impulse 1     at  2.0 fc: gain stage    0.0712 float    0.0712 double    0.0712 spec    0.0713 dB | delay stage    -123.93 float    -123.93 double    -123.93 spec    -123.92
+svf peaking Q 10 +12 dB impulse 1     at 10.0 fc: gain stage    0.0017 float    0.0017 double    0.0017 spec    0.0017 dB | delay stage      -2.36 float      -2.35 double      -2.35 spec      -2.35
+svf peaking Q 10 +12 dB impulse 0.001 at  0.1 fc: gain stage    0.0016 float    0.0017 double    0.0017 spec    0.0017 dB | delay stage    -235.12 float    -235.12 double    -235.12 spec    -235.12
+svf peaking Q 10 +12 dB impulse 0.001 at  0.5 fc: gain stage    0.0712 float    0.0712 double    0.0712 spec    0.0713 dB | delay stage    -495.77 float    -495.72 double    -495.72 spec    -495.70
+svf peaking Q 10 +12 dB impulse 0.001 at  1.0 fc: gain stage   12.0228 float   12.0228 double   12.0228 spec   12.0000 dB | delay stage   45854.87 float   45855.72 double   45855.72 spec   45655.57
+svf peaking Q 10 +12 dB impulse 0.001 at  2.0 fc: gain stage    0.0712 float    0.0712 double    0.0712 spec    0.0713 dB | delay stage    -123.97 float    -123.93 double    -123.93 spec    -123.92
+svf peaking Q 10 +12 dB impulse 0.001 at 10.0 fc: gain stage    0.0016 float    0.0017 double    0.0017 spec    0.0017 dB | delay stage      -2.35 float      -2.35 double      -2.35 spec      -2.35
+biquad peaking Q 1 +12 dB impulse 1     at  0.1 fc: gain stage    0.1108 float    0.1308 double    0.1308 spec    0.1618 dB | delay stage   -2019.84 float   -2018.96 double   -2018.96 spec   -2231.81
+biquad peaking Q 1 +12 dB impulse 1     at  0.5 fc: gain stage    3.2978 float    3.3323 double    3.3323 spec    3.9642 dB | delay stage   -1110.23 float   -1096.02 double   -1096.02 spec    -915.45
+biquad peaking Q 1 +12 dB impulse 1     at  1.0 fc: gain stage   11.8002 float   11.7982 double   11.7982 spec   12.0000 dB | delay stage    4522.16 float    4516.56 double    4516.56 spec    4565.56
+biquad peaking Q 1 +12 dB impulse 1     at  2.0 fc: gain stage    4.1574 float    4.1462 double    4.1462 spec    3.9642 dB | delay stage    -226.28 float    -223.31 double    -223.31 spec    -228.86
+biquad peaking Q 1 +12 dB impulse 1     at 10.0 fc: gain stage    0.1621 float    0.1622 double    0.1622 spec    0.1618 dB | delay stage     -22.39 float     -22.39 double     -22.39 spec     -22.32
+biquad peaking Q 1 +12 dB impulse 0.001 at  0.1 fc: gain stage    1.9984 float    0.1308 double    0.1308 spec    0.1618 dB | delay stage   -1488.93 float   -2018.96 double   -2018.96 spec   -2231.81
+biquad peaking Q 1 +12 dB impulse 0.001 at  0.5 fc: gain stage    4.5009 float    3.3323 double    3.3323 spec    3.9642 dB | delay stage    -887.62 float   -1096.02 double   -1096.02 spec    -915.45
+biquad peaking Q 1 +12 dB impulse 0.001 at  1.0 fc: gain stage   11.9278 float   11.7982 double   11.7982 spec   12.0000 dB | delay stage    4365.18 float    4516.56 double    4516.56 spec    4565.56
+biquad peaking Q 1 +12 dB impulse 0.001 at  2.0 fc: gain stage    3.8798 float    4.1462 double    4.1462 spec    3.9642 dB | delay stage    -298.51 float    -223.31 double    -223.31 spec    -228.86
+biquad peaking Q 1 +12 dB impulse 0.001 at 10.0 fc: gain stage    0.1390 float    0.1622 double    0.1622 spec    0.1618 dB | delay stage     -22.60 float     -22.39 double     -22.39 spec     -22.32
+svf peaking Q 1 +12 dB impulse 1     at  0.1 fc: gain stage    0.1618 float    0.1618 double    0.1618 spec    0.1618 dB | delay stage   -2231.78 float   -2231.78 double   -2231.78 spec   -2231.81
+svf peaking Q 1 +12 dB impulse 1     at  0.5 fc: gain stage    3.9644 float    3.9643 double    3.9643 spec    3.9642 dB | delay stage    -914.93 float    -914.96 double    -914.96 spec    -915.45
+svf peaking Q 1 +12 dB impulse 1     at  1.0 fc: gain stage   11.9977 float   11.9977 double   11.9977 spec   12.0000 dB | delay stage    4563.52 float    4563.54 double    4563.54 spec    4565.56
+svf peaking Q 1 +12 dB impulse 1     at  2.0 fc: gain stage    3.9644 float    3.9643 double    3.9643 spec    3.9642 dB | delay stage    -228.73 float    -228.74 double    -228.74 spec    -228.86
+svf peaking Q 1 +12 dB impulse 1     at 10.0 fc: gain stage    0.1618 float    0.1618 double    0.1618 spec    0.1618 dB | delay stage     -22.32 float     -22.32 double     -22.32 spec     -22.32
+svf peaking Q 1 +12 dB impulse 0.001 at  0.1 fc: gain stage    0.1618 float    0.1618 double    0.1618 spec    0.1618 dB | delay stage   -2231.79 float   -2231.78 double   -2231.78 spec   -2231.81
+svf peaking Q 1 +12 dB impulse 0.001 at  0.5 fc: gain stage    3.9643 float    3.9643 double    3.9643 spec    3.9642 dB | delay stage    -914.96 float    -914.96 double    -914.96 spec    -915.45
+svf peaking Q 1 +12 dB impulse 0.001 at  1.0 fc: gain stage   11.9977 float   11.9977 double   11.9977 spec   12.0000 dB | delay stage    4563.54 float    4563.54 double    4563.54 spec    4565.56
+svf peaking Q 1 +12 dB impulse 0.001 at  2.0 fc: gain stage    3.9644 float    3.9643 double    3.9643 spec    3.9642 dB | delay stage    -228.74 float    -228.74 double    -228.74 spec    -228.86
+svf peaking Q 1 +12 dB impulse 0.001 at 10.0 fc: gain stage    0.1618 float    0.1618 double    0.1618 spec    0.1618 dB | delay stage     -22.32 float     -22.32 double     -22.32 spec     -22.32
+biquad high-pass Q 0.7071 impulse 1     at  0.1 fc: gain stage  -18.8224 float  -40.9275 double  -40.9275 spec  -40.0004 dB | delay stage    1969.05 float    1961.11 double    1961.11 spec    2182.15
+biquad high-pass Q 0.7071 impulse 1     at  0.5 fc: gain stage  -19.9181 float  -12.9961 double  -12.9961 spec  -12.3045 dB | delay stage    2390.15 float    2364.97 double    2364.97 spec    2542.07
+biquad high-pass Q 0.7071 impulse 1     at  1.0 fc: gain stage   -4.3216 float   -3.0384 double   -3.0384 spec   -3.0103 dB | delay stage    2269.23 float    2268.88 double    2268.88 spec    2160.76
+biquad high-pass Q 0.7071 impulse 1     at  2.0 fc: gain stage   -0.3898 float   -0.0890 double   -0.0890 spec   -0.2633 dB | delay stage     677.76 float     676.59 double     676.59 spec     635.52
+biquad high-pass Q 0.7071 impulse 1     at 10.0 fc: gain stage   -0.0023 float    0.0093 double    0.0093 spec   -0.0004 dB | delay stage      21.90 float      21.90 double      21.90 spec      21.82
+biquad high-pass Q 0.7071 impulse 0.001 at  0.1 fc: gain stage  -36.1339 float  -40.9275 double  -40.9275 spec  -40.0004 dB | delay stage    1687.11 float    1961.11 double    1961.11 spec    2182.15
+biquad high-pass Q 0.7071 impulse 0.001 at  0.5 fc: gain stage  -14.0270 float  -12.9961 double  -12.9961 spec  -12.3045 dB | delay stage    2350.06 float    2364.97 double    2364.97 spec    2542.07
+biquad high-pass Q 0.7071 impulse 0.001 at  1.0 fc: gain stage   -3.2917 float   -3.0384 double   -3.0384 spec   -3.0103 dB | delay stage    2265.77 float    2268.88 double    2268.88 spec    2160.76
+biquad high-pass Q 0.7071 impulse 0.001 at  2.0 fc: gain stage   -0.1487 float   -0.0890 double   -0.0890 spec   -0.2633 dB | delay stage     677.31 float     676.59 double     676.59 spec     635.52
+biquad high-pass Q 0.7071 impulse 0.001 at 10.0 fc: gain stage    0.0068 float    0.0093 double    0.0093 spec   -0.0004 dB | delay stage      21.87 float      21.90 double      21.90 spec      21.82
+svf high-pass Q 0.7071 impulse 1     at  0.1 fc: gain stage  -40.0008 float  -40.0004 double  -40.0004 spec  -40.0004 dB | delay stage    2202.18 float    2181.96 double    2181.96 spec    2182.15
+svf high-pass Q 0.7071 impulse 1     at  0.5 fc: gain stage  -12.3041 float  -12.3041 double  -12.3041 spec  -12.3045 dB | delay stage    2542.86 float    2542.06 double    2542.06 spec    2542.07
+svf high-pass Q 0.7071 impulse 1     at  1.0 fc: gain stage   -3.0095 float   -3.0095 double   -3.0095 spec   -3.0103 dB | delay stage    2161.16 float    2160.96 double    2160.96 spec    2160.76
+svf high-pass Q 0.7071 impulse 1     at  2.0 fc: gain stage   -0.2629 float   -0.2629 double   -0.2629 spec   -0.2633 dB | delay stage     635.57 float     635.51 double     635.51 spec     635.52
+svf high-pass Q 0.7071 impulse 1     at 10.0 fc: gain stage   -0.0004 float   -0.0004 double   -0.0004 spec   -0.0004 dB | delay stage      21.82 float      21.82 double      21.82 spec      21.82
+svf high-pass Q 0.7071 impulse 0.001 at  0.1 fc: gain stage  -40.0024 float  -40.0004 double  -40.0004 spec  -40.0004 dB | delay stage    2201.21 float    2181.96 double    2181.96 spec    2182.15
+svf high-pass Q 0.7071 impulse 0.001 at  0.5 fc: gain stage  -12.3042 float  -12.3041 double  -12.3041 spec  -12.3045 dB | delay stage    2542.82 float    2542.06 double    2542.06 spec    2542.07
+svf high-pass Q 0.7071 impulse 0.001 at  1.0 fc: gain stage   -3.0095 float   -3.0095 double   -3.0095 spec   -3.0103 dB | delay stage    2161.15 float    2160.96 double    2160.96 spec    2160.76
+svf high-pass Q 0.7071 impulse 0.001 at  2.0 fc: gain stage   -0.2629 float   -0.2629 double   -0.2629 spec   -0.2633 dB | delay stage     635.56 float     635.51 double     635.51 spec     635.52
+svf high-pass Q 0.7071 impulse 0.001 at 10.0 fc: gain stage   -0.0004 float   -0.0004 double   -0.0004 spec   -0.0004 dB | delay stage      21.82 float      21.82 double      21.82 spec      21.82
+biquad low-pass Q 0.7071 impulse 1     at  0.1 fc: gain stage   -0.9163 float   -0.9275 double   -0.9275 spec   -0.0004 dB | delay stage    1964.22 float    1961.11 double    1961.11 spec    2182.15
+biquad low-pass Q 0.7071 impulse 1     at  0.5 fc: gain stage   -0.9480 float   -0.9549 double   -0.9549 spec   -0.2633 dB | delay stage    2365.45 float    2364.97 double    2364.97 spec    2542.07
+biquad low-pass Q 0.7071 impulse 1     at  1.0 fc: gain stage   -3.0355 float   -3.0384 double   -3.0384 spec   -3.0103 dB | delay stage    2268.50 float    2268.88 double    2268.88 spec    2160.76
+biquad low-pass Q 0.7071 impulse 1     at  2.0 fc: gain stage  -12.1264 float  -12.1302 double  -12.1302 spec  -12.3045 dB | delay stage     677.83 float     676.59 double     676.59 spec     635.52
+biquad low-pass Q 0.7071 impulse 1     at 10.0 fc: gain stage  -40.0286 float  -39.9907 double  -39.9907 spec  -40.0005 dB | delay stage      12.45 float      21.90 double      21.90 spec      21.82
+biquad low-pass Q 0.7071 impulse 0.001 at  0.1 fc: gain stage   -0.9237 float   -0.9275 double   -0.9275 spec   -0.0004 dB | delay stage    1961.41 float    1961.11 double    1961.11 spec    2182.15
+biquad low-pass Q 0.7071 impulse 0.001 at  0.5 fc: gain stage   -0.9505 float   -0.9549 double   -0.9549 spec   -0.2633 dB | delay stage    2366.62 float    2364.97 double    2364.97 spec    2542.07
+biquad low-pass Q 0.7071 impulse 0.001 at  1.0 fc: gain stage   -3.0382 float   -3.0384 double   -3.0384 spec   -3.0103 dB | delay stage    2269.20 float    2268.88 double    2268.88 spec    2160.76
+biquad low-pass Q 0.7071 impulse 0.001 at  2.0 fc: gain stage  -12.1397 float  -12.1302 double  -12.1302 spec  -12.3045 dB | delay stage     671.20 float     676.59 double     676.59 spec     635.52
+biquad low-pass Q 0.7071 impulse 0.001 at 10.0 fc: gain stage  -39.9415 float  -39.9907 double  -39.9907 spec  -40.0005 dB | delay stage      35.80 float      21.90 double      21.90 spec      21.82
+svf low-pass Q 0.7071  impulse 1     at  0.1 fc: gain stage   -0.0004 float   -0.0004 double   -0.0004 spec   -0.0004 dB | delay stage    2181.96 float    2181.96 double    2181.96 spec    2182.15
+svf low-pass Q 0.7071  impulse 1     at  0.5 fc: gain stage   -0.2629 float   -0.2629 double   -0.2629 spec   -0.2633 dB | delay stage    2542.05 float    2542.06 double    2542.06 spec    2542.07
+svf low-pass Q 0.7071  impulse 1     at  1.0 fc: gain stage   -3.0095 float   -3.0095 double   -3.0095 spec   -3.0103 dB | delay stage    2160.96 float    2160.96 double    2160.96 spec    2160.76
+svf low-pass Q 0.7071  impulse 1     at  2.0 fc: gain stage  -12.3041 float  -12.3041 double  -12.3041 spec  -12.3045 dB | delay stage     635.52 float     635.51 double     635.51 spec     635.52
+svf low-pass Q 0.7071  impulse 1     at 10.0 fc: gain stage  -40.0006 float  -40.0005 double  -40.0005 spec  -40.0005 dB | delay stage      21.79 float      21.82 double      21.82 spec      21.82
+svf low-pass Q 0.7071  impulse 0.001 at  0.1 fc: gain stage   -0.0004 float   -0.0004 double   -0.0004 spec   -0.0004 dB | delay stage    2181.96 float    2181.96 double    2181.96 spec    2182.15
+svf low-pass Q 0.7071  impulse 0.001 at  0.5 fc: gain stage   -0.2629 float   -0.2629 double   -0.2629 spec   -0.2633 dB | delay stage    2542.05 float    2542.06 double    2542.06 spec    2542.07
+svf low-pass Q 0.7071  impulse 0.001 at  1.0 fc: gain stage   -3.0095 float   -3.0095 double   -3.0095 spec   -3.0103 dB | delay stage    2160.96 float    2160.96 double    2160.96 spec    2160.76
+svf low-pass Q 0.7071  impulse 0.001 at  2.0 fc: gain stage  -12.3041 float  -12.3041 double  -12.3041 spec  -12.3045 dB | delay stage     635.51 float     635.51 double     635.51 spec     635.52
+svf low-pass Q 0.7071  impulse 0.001 at 10.0 fc: gain stage  -40.0005 float  -40.0005 double  -40.0005 spec  -40.0005 dB | delay stage      21.81 float      21.82 double      21.82 spec      21.82
+== the corner 0.000416667 of the rate
+biquad peaking Q 10 +12 dB impulse 1     at  0.1 fc: gain stage    0.0027 float   -0.0749 double   -0.0749 spec    0.0017 dB | delay stage     -60.53 float     -59.47 double     -59.47 spec     -58.78
+biquad peaking Q 10 +12 dB impulse 1     at  0.5 fc: gain stage    0.0757 float   -0.0282 double   -0.0282 spec    0.0713 dB | delay stage    -123.03 float    -126.54 double    -126.54 spec    -123.92
+biquad peaking Q 10 +12 dB impulse 1     at  1.0 fc: gain stage   11.9968 float   12.0076 double   12.0076 spec   12.0000 dB | delay stage   11410.23 float   11439.17 double   11439.17 spec   11413.91
+biquad peaking Q 10 +12 dB impulse 1     at  2.0 fc: gain stage    0.0701 float    0.0960 double    0.0960 spec    0.0713 dB | delay stage     -31.25 float     -30.67 double     -30.67 spec     -30.98
+biquad peaking Q 10 +12 dB impulse 1     at 10.0 fc: gain stage    0.0017 float    0.0024 double    0.0024 spec    0.0017 dB | delay stage      -0.58 float      -0.59 double      -0.59 spec      -0.59
+biquad peaking Q 10 +12 dB impulse 0.001 at  0.1 fc: gain stage   -0.1476 float   -0.0749 double   -0.0749 spec    0.0017 dB | delay stage     -60.17 float     -59.47 double     -59.47 spec     -58.78
+biquad peaking Q 10 +12 dB impulse 0.001 at  0.5 fc: gain stage   -0.1207 float   -0.0282 double   -0.0282 spec    0.0713 dB | delay stage    -128.39 float    -126.54 double    -126.54 spec    -123.92
+biquad peaking Q 10 +12 dB impulse 0.001 at  1.0 fc: gain stage   12.0313 float   12.0076 double   12.0076 spec   12.0000 dB | delay stage   11474.08 float   11439.17 double   11439.17 spec   11413.91
+biquad peaking Q 10 +12 dB impulse 0.001 at  2.0 fc: gain stage    0.1188 float    0.0960 double    0.0960 spec    0.0713 dB | delay stage     -30.73 float     -30.67 double     -30.67 spec     -30.98
+biquad peaking Q 10 +12 dB impulse 0.001 at 10.0 fc: gain stage    0.0031 float    0.0024 double    0.0024 spec    0.0017 dB | delay stage      -0.58 float      -0.59 double      -0.59 spec      -0.59
+svf peaking Q 10 +12 dB impulse 1     at  0.1 fc: gain stage    0.0017 float    0.0017 double    0.0017 spec    0.0017 dB | delay stage     -58.78 float     -58.78 double     -58.78 spec     -58.78
+svf peaking Q 10 +12 dB impulse 1     at  0.5 fc: gain stage    0.0713 float    0.0713 double    0.0713 spec    0.0713 dB | delay stage    -123.92 float    -123.92 double    -123.92 spec    -123.92
+svf peaking Q 10 +12 dB impulse 1     at  1.0 fc: gain stage   11.9961 float   11.9961 double   11.9961 spec   12.0000 dB | delay stage   11405.38 float   11405.42 double   11405.42 spec   11413.91
+svf peaking Q 10 +12 dB impulse 1     at  2.0 fc: gain stage    0.0713 float    0.0713 double    0.0713 spec    0.0713 dB | delay stage     -30.98 float     -30.98 double     -30.98 spec     -30.98
+svf peaking Q 10 +12 dB impulse 1     at 10.0 fc: gain stage    0.0017 float    0.0017 double    0.0017 spec    0.0017 dB | delay stage      -0.59 float      -0.59 double      -0.59 spec      -0.59
+svf peaking Q 10 +12 dB impulse 0.001 at  0.1 fc: gain stage    0.0017 float    0.0017 double    0.0017 spec    0.0017 dB | delay stage     -58.78 float     -58.78 double     -58.78 spec     -58.78
+svf peaking Q 10 +12 dB impulse 0.001 at  0.5 fc: gain stage    0.0713 float    0.0713 double    0.0713 spec    0.0713 dB | delay stage    -123.92 float    -123.92 double    -123.92 spec    -123.92
+svf peaking Q 10 +12 dB impulse 0.001 at  1.0 fc: gain stage   11.9961 float   11.9961 double   11.9961 spec   12.0000 dB | delay stage   11405.41 float   11405.42 double   11405.42 spec   11413.91
+svf peaking Q 10 +12 dB impulse 0.001 at  2.0 fc: gain stage    0.0713 float    0.0713 double    0.0713 spec    0.0713 dB | delay stage     -30.99 float     -30.98 double     -30.98 spec     -30.98
+svf peaking Q 10 +12 dB impulse 0.001 at 10.0 fc: gain stage    0.0017 float    0.0017 double    0.0017 spec    0.0017 dB | delay stage      -0.59 float      -0.59 double      -0.59 spec      -0.59
+biquad peaking Q 1 +12 dB impulse 1     at  0.1 fc: gain stage    0.2472 float    0.1616 double    0.1616 spec    0.1618 dB | delay stage    -550.58 float    -557.56 double    -557.56 spec    -557.95
+biquad peaking Q 1 +12 dB impulse 1     at  0.5 fc: gain stage    4.0048 float    3.9594 double    3.9594 spec    3.9642 dB | delay stage    -227.67 float    -229.25 double    -229.25 spec    -228.86
+biquad peaking Q 1 +12 dB impulse 1     at  1.0 fc: gain stage   12.0013 float   11.9999 double   11.9999 spec   12.0000 dB | delay stage    1140.06 float    1141.81 double    1141.81 spec    1141.39
+biquad peaking Q 1 +12 dB impulse 1     at  2.0 fc: gain stage    3.9534 float    3.9653 double    3.9653 spec    3.9641 dB | delay stage     -58.05 float     -57.21 double     -57.21 spec     -57.22
+biquad peaking Q 1 +12 dB impulse 1     at 10.0 fc: gain stage    0.1609 float    0.1618 double    0.1618 spec    0.1618 dB | delay stage      -5.58 float      -5.58 double      -5.58 spec      -5.58
+biquad peaking Q 1 +12 dB impulse 0.001 at  0.1 fc: gain stage    0.1714 float    0.1616 double    0.1616 spec    0.1618 dB | delay stage    -557.15 float    -557.56 double    -557.56 spec    -557.95
+biquad peaking Q 1 +12 dB impulse 0.001 at  0.5 fc: gain stage    3.9681 float    3.9594 double    3.9594 spec    3.9642 dB | delay stage    -228.40 float    -229.25 double    -229.25 spec    -228.86
+biquad peaking Q 1 +12 dB impulse 0.001 at  1.0 fc: gain stage   11.9994 float   11.9999 double   11.9999 spec   12.0000 dB | delay stage    1141.34 float    1141.81 double    1141.81 spec    1141.39
+biquad peaking Q 1 +12 dB impulse 0.001 at  2.0 fc: gain stage    3.9642 float    3.9653 double    3.9653 spec    3.9641 dB | delay stage     -57.29 float     -57.21 double     -57.21 spec     -57.22
+biquad peaking Q 1 +12 dB impulse 0.001 at 10.0 fc: gain stage    0.1616 float    0.1618 double    0.1618 spec    0.1618 dB | delay stage      -5.58 float      -5.58 double      -5.58 spec      -5.58
+svf peaking Q 1 +12 dB impulse 1     at  0.1 fc: gain stage    0.1618 float    0.1618 double    0.1618 spec    0.1618 dB | delay stage    -557.95 float    -557.95 double    -557.95 spec    -557.95
+svf peaking Q 1 +12 dB impulse 1     at  0.5 fc: gain stage    3.9642 float    3.9642 double    3.9642 spec    3.9642 dB | delay stage    -228.84 float    -228.84 double    -228.84 spec    -228.86
+svf peaking Q 1 +12 dB impulse 1     at  1.0 fc: gain stage   11.9995 float   11.9995 double   11.9995 spec   12.0000 dB | delay stage    1141.29 float    1141.29 double    1141.29 spec    1141.39
+svf peaking Q 1 +12 dB impulse 1     at  2.0 fc: gain stage    3.9642 float    3.9642 double    3.9642 spec    3.9641 dB | delay stage     -57.21 float     -57.21 double     -57.21 spec     -57.22
+svf peaking Q 1 +12 dB impulse 1     at 10.0 fc: gain stage    0.1618 float    0.1618 double    0.1618 spec    0.1618 dB | delay stage      -5.58 float      -5.58 double      -5.58 spec      -5.58
+svf peaking Q 1 +12 dB impulse 0.001 at  0.1 fc: gain stage    0.1618 float    0.1618 double    0.1618 spec    0.1618 dB | delay stage    -557.95 float    -557.95 double    -557.95 spec    -557.95
+svf peaking Q 1 +12 dB impulse 0.001 at  0.5 fc: gain stage    3.9642 float    3.9642 double    3.9642 spec    3.9642 dB | delay stage    -228.84 float    -228.84 double    -228.84 spec    -228.86
+svf peaking Q 1 +12 dB impulse 0.001 at  1.0 fc: gain stage   11.9996 float   11.9995 double   11.9995 spec   12.0000 dB | delay stage    1141.29 float    1141.29 double    1141.29 spec    1141.39
+svf peaking Q 1 +12 dB impulse 0.001 at  2.0 fc: gain stage    3.9642 float    3.9642 double    3.9642 spec    3.9641 dB | delay stage     -57.21 float     -57.21 double     -57.21 spec     -57.22
+svf peaking Q 1 +12 dB impulse 0.001 at 10.0 fc: gain stage    0.1618 float    0.1618 double    0.1618 spec    0.1618 dB | delay stage      -5.58 float      -5.58 double      -5.58 spec      -5.58
+biquad high-pass Q 0.7071 impulse 1     at  0.1 fc: gain stage  -33.7122 float  -40.0172 double  -40.0172 spec  -40.0004 dB | delay stage     544.36 float     544.49 double     544.49 spec     545.54
+biquad high-pass Q 0.7071 impulse 1     at  0.5 fc: gain stage  -11.9545 float  -12.3164 double  -12.3164 spec  -12.3045 dB | delay stage     634.59 float     634.76 double     634.76 spec     635.52
+biquad high-pass Q 0.7071 impulse 1     at  1.0 fc: gain stage   -2.9181 float   -3.0103 double   -3.0103 spec   -3.0103 dB | delay stage     540.74 float     540.72 double     540.72 spec     540.19
+biquad high-pass Q 0.7071 impulse 1     at  2.0 fc: gain stage   -0.2370 float   -0.2603 double   -0.2603 spec   -0.2633 dB | delay stage     159.05 float     159.05 double     159.05 spec     158.88
+biquad high-pass Q 0.7071 impulse 1     at 10.0 fc: gain stage    0.0007 float   -0.0003 double   -0.0003 spec   -0.0004 dB | delay stage       5.46 float       5.46 double       5.46 spec       5.46
+biquad high-pass Q 0.7071 impulse 0.001 at  0.1 fc: gain stage  -50.0367 float  -40.0172 double  -40.0172 spec  -40.0004 dB | delay stage     737.64 float     544.49 double     544.49 spec     545.54
+biquad high-pass Q 0.7071 impulse 0.001 at  0.5 fc: gain stage  -12.7835 float  -12.3164 double  -12.3164 spec  -12.3045 dB | delay stage     635.23 float     634.76 double     634.76 spec     635.52
+biquad high-pass Q 0.7071 impulse 0.001 at  1.0 fc: gain stage   -3.1244 float   -3.0103 double   -3.0103 spec   -3.0103 dB | delay stage     540.78 float     540.72 double     540.72 spec     540.19
+biquad high-pass Q 0.7071 impulse 0.001 at  2.0 fc: gain stage   -0.2889 float   -0.2603 double   -0.2603 spec   -0.2633 dB | delay stage     159.04 float     159.05 double     159.05 spec     158.88
+biquad high-pass Q 0.7071 impulse 0.001 at 10.0 fc: gain stage   -0.0014 float   -0.0003 double   -0.0003 spec   -0.0004 dB | delay stage       5.46 float       5.46 double       5.46 spec       5.46
+svf high-pass Q 0.7071 impulse 1     at  0.1 fc: gain stage  -40.0000 float  -40.0004 double  -40.0004 spec  -40.0004 dB | delay stage     546.04 float     545.53 double     545.53 spec     545.54
+svf high-pass Q 0.7071 impulse 1     at  0.5 fc: gain stage  -12.3044 float  -12.3045 double  -12.3045 spec  -12.3045 dB | delay stage     635.54 float     635.52 double     635.52 spec     635.52
+svf high-pass Q 0.7071 impulse 1     at  1.0 fc: gain stage   -3.0102 float   -3.0102 double   -3.0102 spec   -3.0103 dB | delay stage     540.20 float     540.20 double     540.20 spec     540.19
+svf high-pass Q 0.7071 impulse 1     at  2.0 fc: gain stage   -0.2633 float   -0.2633 double   -0.2633 spec   -0.2633 dB | delay stage     158.88 float     158.88 double     158.88 spec     158.88
+svf high-pass Q 0.7071 impulse 1     at 10.0 fc: gain stage   -0.0004 float   -0.0004 double   -0.0004 spec   -0.0004 dB | delay stage       5.46 float       5.46 double       5.46 spec       5.46
+svf high-pass Q 0.7071 impulse 0.001 at  0.1 fc: gain stage  -40.0018 float  -40.0004 double  -40.0004 spec  -40.0004 dB | delay stage     545.97 float     545.53 double     545.53 spec     545.54
+svf high-pass Q 0.7071 impulse 0.001 at  0.5 fc: gain stage  -12.3045 float  -12.3045 double  -12.3045 spec  -12.3045 dB | delay stage     635.53 float     635.52 double     635.52 spec     635.52
+svf high-pass Q 0.7071 impulse 0.001 at  1.0 fc: gain stage   -3.0102 float   -3.0102 double   -3.0102 spec   -3.0103 dB | delay stage     540.20 float     540.20 double     540.20 spec     540.19
+svf high-pass Q 0.7071 impulse 0.001 at  2.0 fc: gain stage   -0.2633 float   -0.2633 double   -0.2633 spec   -0.2633 dB | delay stage     158.88 float     158.88 double     158.88 spec     158.88
+svf high-pass Q 0.7071 impulse 0.001 at 10.0 fc: gain stage   -0.0004 float   -0.0004 double   -0.0004 spec   -0.0004 dB | delay stage       5.46 float       5.46 double       5.46 spec       5.46
+biquad low-pass Q 0.7071 impulse 1     at  0.1 fc: gain stage   -0.0172 float   -0.0171 double   -0.0171 spec   -0.0004 dB | delay stage     544.63 float     544.49 double     544.49 spec     545.54
+biquad low-pass Q 0.7071 impulse 1     at  0.5 fc: gain stage   -0.2763 float   -0.2752 double   -0.2752 spec   -0.2633 dB | delay stage     634.76 float     634.76 double     634.76 spec     635.52
+biquad low-pass Q 0.7071 impulse 1     at  1.0 fc: gain stage   -3.0128 float   -3.0103 double   -3.0103 spec   -3.0103 dB | delay stage     540.58 float     540.72 double     540.72 spec     540.19
+biquad low-pass Q 0.7071 impulse 1     at  2.0 fc: gain stage  -12.3025 float  -12.3015 double  -12.3015 spec  -12.3045 dB | delay stage     158.99 float     159.05 double     159.05 spec     158.88
+biquad low-pass Q 0.7071 impulse 1     at 10.0 fc: gain stage  -40.0003 float  -40.0012 double  -40.0012 spec  -40.0014 dB | delay stage       5.49 float       5.46 double       5.46 spec       5.46
+biquad low-pass Q 0.7071 impulse 0.001 at  0.1 fc: gain stage   -0.0110 float   -0.0171 double   -0.0171 spec   -0.0004 dB | delay stage     544.87 float     544.49 double     544.49 spec     545.54
+biquad low-pass Q 0.7071 impulse 0.001 at  0.5 fc: gain stage   -0.2708 float   -0.2752 double   -0.2752 spec   -0.2633 dB | delay stage     635.01 float     634.76 double     634.76 spec     635.52
+biquad low-pass Q 0.7071 impulse 0.001 at  1.0 fc: gain stage   -3.0095 float   -3.0103 double   -3.0103 spec   -3.0103 dB | delay stage     540.68 float     540.72 double     540.72 spec     540.19
+biquad low-pass Q 0.7071 impulse 0.001 at  2.0 fc: gain stage  -12.3050 float  -12.3015 double  -12.3015 spec  -12.3045 dB | delay stage     158.79 float     159.05 double     159.05 spec     158.88
+biquad low-pass Q 0.7071 impulse 0.001 at 10.0 fc: gain stage  -40.0022 float  -40.0012 double  -40.0012 spec  -40.0014 dB | delay stage       5.33 float       5.46 double       5.46 spec       5.46
+svf low-pass Q 0.7071  impulse 1     at  0.1 fc: gain stage   -0.0004 float   -0.0004 double   -0.0004 spec   -0.0004 dB | delay stage     545.53 float     545.53 double     545.53 spec     545.54
+svf low-pass Q 0.7071  impulse 1     at  0.5 fc: gain stage   -0.2632 float   -0.2633 double   -0.2633 spec   -0.2633 dB | delay stage     635.52 float     635.52 double     635.52 spec     635.52
+svf low-pass Q 0.7071  impulse 1     at  1.0 fc: gain stage   -3.0102 float   -3.0102 double   -3.0102 spec   -3.0103 dB | delay stage     540.20 float     540.20 double     540.20 spec     540.19
+svf low-pass Q 0.7071  impulse 1     at  2.0 fc: gain stage  -12.3045 float  -12.3045 double  -12.3045 spec  -12.3045 dB | delay stage     158.88 float     158.88 double     158.88 spec     158.88
+svf low-pass Q 0.7071  impulse 1     at 10.0 fc: gain stage  -40.0015 float  -40.0014 double  -40.0014 spec  -40.0014 dB | delay stage       5.45 float       5.46 double       5.46 spec       5.46
+svf low-pass Q 0.7071  impulse 0.001 at  0.1 fc: gain stage   -0.0004 float   -0.0004 double   -0.0004 spec   -0.0004 dB | delay stage     545.53 float     545.53 double     545.53 spec     545.54
+svf low-pass Q 0.7071  impulse 0.001 at  0.5 fc: gain stage   -0.2633 float   -0.2633 double   -0.2633 spec   -0.2633 dB | delay stage     635.52 float     635.52 double     635.52 spec     635.52
+svf low-pass Q 0.7071  impulse 0.001 at  1.0 fc: gain stage   -3.0102 float   -3.0102 double   -3.0102 spec   -3.0103 dB | delay stage     540.20 float     540.20 double     540.20 spec     540.19
+svf low-pass Q 0.7071  impulse 0.001 at  2.0 fc: gain stage  -12.3045 float  -12.3045 double  -12.3045 spec  -12.3045 dB | delay stage     158.88 float     158.88 double     158.88 spec     158.88
+svf low-pass Q 0.7071  impulse 0.001 at 10.0 fc: gain stage  -40.0015 float  -40.0014 double  -40.0014 spec  -40.0014 dB | delay stage       5.45 float       5.46 double       5.46 spec       5.46

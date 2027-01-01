@@ -1,0 +1,50 @@
+== the tree with cuts.patch
+float  constant order 1, 2 every 16 buffers                  ramp   64: largest 75.99      any design settled 7.612e-05
+float  constant order 1, 2 every 16 buffers                  ramp 1024: largest 7.705      any design settled 7.612e-05
+float  constant order 1 to 8 and back, a step a buffer       ramp   64: largest 2.7        any design settled 7.612e-05
+float  constant order 1 to 8 and back, a step a buffer       ramp 1024: largest 0.01608    any design settled 7.612e-05
+float  constant corner 20 to 200 Hz and back, order 4        ramp   64: largest 7.77e-05   any design settled 6.969e-05
+float  constant corner 20 to 200 Hz and back, order 4        ramp 1024: largest 3.853e-05  any design settled 6.969e-05
+float  tone     order 1, 2 every 16 buffers                  ramp   64: largest 28.23      any design settled 0.494
+float  tone     order 1, 2 every 16 buffers                  ramp 1024: largest 1.493      any design settled 0.494
+float  tone     order 1 to 8 and back, a step a buffer       ramp   64: largest 1.47       any design settled 0.5002
+float  tone     order 1 to 8 and back, a step a buffer       ramp 1024: largest 0.4639     any design settled 0.5002
+float  tone     corner 20 to 200 Hz and back, order 4        ramp   64: largest 0.6668     any design settled 0.501
+float  tone     corner 20 to 200 Hz and back, order 4        ramp 1024: largest 0.7633     any design settled 0.501
+q31    constant order 1, 2 every 16 buffers                  ramp   64: largest 1.258e-06  any design settled 0
+q31    constant order 1, 2 every 16 buffers                  ramp 1024: largest 3.299e-06  any design settled 0
+q31    constant order 1 to 8 and back, a step a buffer       ramp   64: largest 8.796e-07  any design settled 0
+q31    constant order 1 to 8 and back, a step a buffer       ramp 1024: largest 9.067e-06  any design settled 0
+q31    constant corner 20 to 200 Hz and back, order 4        ramp   64: largest 1.128e-05  any design settled 0
+q31    constant corner 20 to 200 Hz and back, order 4        ramp 1024: largest 6.803e-05  any design settled 0
+q31    tone     order 1, 2 every 16 buffers                  ramp   64: largest 0.5769     any design settled 0.4937
+q31    tone     order 1, 2 every 16 buffers                  ramp 1024: largest 0.4686     any design settled 0.4937
+q31    tone     order 1 to 8 and back, a step a buffer       ramp   64: largest 0.5981     any design settled 0.5
+q31    tone     order 1 to 8 and back, a step a buffer       ramp 1024: largest 0.4633     any design settled 0.5
+q31    tone     corner 20 to 200 Hz and back, order 4        ramp   64: largest 0.7072     any design settled 0.4998
+q31    tone     corner 20 to 200 Hz and back, order 4        ramp 1024: largest 0.802      any design settled 0.4998
+== the tree with cuts.patch and ramped_ahead.patch
+float  constant order 1, 2 every 16 buffers                  ramp   64: largest 5.433e-05  any design settled 7.612e-05
+float  constant order 1, 2 every 16 buffers                  ramp 1024: largest 3.257e-05  any design settled 7.612e-05
+float  constant order 1 to 8 and back, a step a buffer       ramp   64: largest 6.825e-06  any design settled 7.612e-05
+float  constant order 1 to 8 and back, a step a buffer       ramp 1024: largest 0.0001122  any design settled 7.612e-05
+float  constant corner 20 to 200 Hz and back, order 4        ramp   64: largest 1.975e-05  any design settled 6.969e-05
+float  constant corner 20 to 200 Hz and back, order 4        ramp 1024: largest 0.0001296  any design settled 6.969e-05
+float  tone     order 1, 2 every 16 buffers                  ramp   64: largest 0.577      any design settled 0.494
+float  tone     order 1, 2 every 16 buffers                  ramp 1024: largest 0.4688     any design settled 0.494
+float  tone     order 1 to 8 and back, a step a buffer       ramp   64: largest 0.5943     any design settled 0.5002
+float  tone     order 1 to 8 and back, a step a buffer       ramp 1024: largest 0.4633     any design settled 0.5002
+float  tone     corner 20 to 200 Hz and back, order 4        ramp   64: largest 0.708      any design settled 0.501
+float  tone     corner 20 to 200 Hz and back, order 4        ramp 1024: largest 0.8011     any design settled 0.501
+q31    constant order 1, 2 every 16 buffers                  ramp   64: largest 1.258e-06  any design settled 0
+q31    constant order 1, 2 every 16 buffers                  ramp 1024: largest 3.299e-06  any design settled 0
+q31    constant order 1 to 8 and back, a step a buffer       ramp   64: largest 8.796e-07  any design settled 0
+q31    constant order 1 to 8 and back, a step a buffer       ramp 1024: largest 9.067e-06  any design settled 0
+q31    constant corner 20 to 200 Hz and back, order 4        ramp   64: largest 1.128e-05  any design settled 0
+q31    constant corner 20 to 200 Hz and back, order 4        ramp 1024: largest 6.803e-05  any design settled 0
+q31    tone     order 1, 2 every 16 buffers                  ramp   64: largest 0.5769     any design settled 0.4937
+q31    tone     order 1, 2 every 16 buffers                  ramp 1024: largest 0.4686     any design settled 0.4937
+q31    tone     order 1 to 8 and back, a step a buffer       ramp   64: largest 0.5981     any design settled 0.5
+q31    tone     order 1 to 8 and back, a step a buffer       ramp 1024: largest 0.4633     any design settled 0.5
+q31    tone     corner 20 to 200 Hz and back, order 4        ramp   64: largest 0.7072     any design settled 0.4998
+q31    tone     corner 20 to 200 Hz and back, order 4        ramp 1024: largest 0.802      any design settled 0.4998

@@ -1,0 +1,90 @@
+Running main() from /tmp/catenae-sketch-multiband/host-g++-boundary/_deps/googletest-src/googletest/src/gtest_main.cc
+[==========] Running 33 tests from 6 test suites.
+[----------] Global test environment set-up.
+[----------] 11 tests from loudness/0, where TypeParam = <type>
+[ RUN      ] loudness/0.KWeightingIsTheTablesCarriedToTheRate
+[       OK ] loudness/0.KWeightingIsTheTablesCarriedToTheRate (3 ms)
+[ RUN      ] loudness/0.KWeightingRejectsWhatItsCardNames
+[       OK ] loudness/0.KWeightingRejectsWhatItsCardNames (0 ms)
+[ RUN      ] loudness/0.PowersAreTheKWeightedSums
+[       OK ] loudness/0.PowersAreTheKWeightedSums (1 ms)
+[ RUN      ] loudness/0.Tech3341SteadyAndGatedTones
+[       OK ] loudness/0.Tech3341SteadyAndGatedTones (162 ms)
+[ RUN      ] loudness/0.Tech3341WindowsHoldTheirMean
+[       OK ] loudness/0.Tech3341WindowsHoldTheirMean (13 ms)
+[ RUN      ] loudness/0.Tech3341LargestReadingsAtTwentyMilliseconds
+[       OK ] loudness/0.Tech3341LargestReadingsAtTwentyMilliseconds (139 ms)
+[ RUN      ] loudness/0.Tech3341AtOtherRates
+[       OK ] loudness/0.Tech3341AtOtherRates (57 ms)
+[ RUN      ] loudness/0.IntegratedIsTheHistogramsGatedMean
+[       OK ] loudness/0.IntegratedIsTheHistogramsGatedMean (12 ms)
+[ RUN      ] loudness/0.MakeChecksTheStepAndWeights
+[       OK ] loudness/0.MakeChecksTheStepAndWeights (2 ms)
+[ RUN      ] loudness/0.ABinStopsAtItsLargestCount
+[       OK ] loudness/0.ABinStopsAtItsLargestCount (0 ms)
+[ RUN      ] loudness/0.SilenceDecaysAsABiquadStagesDoes
+[       OK ] loudness/0.SilenceDecaysAsABiquadStagesDoes (18 ms)
+[----------] 11 tests from loudness/0 (412 ms total)
+
+[----------] 11 tests from loudness/1, where TypeParam = <type>
+[ RUN      ] loudness/1.KWeightingIsTheTablesCarriedToTheRate
+[       OK ] loudness/1.KWeightingIsTheTablesCarriedToTheRate (3 ms)
+[ RUN      ] loudness/1.KWeightingRejectsWhatItsCardNames
+[       OK ] loudness/1.KWeightingRejectsWhatItsCardNames (0 ms)
+[ RUN      ] loudness/1.PowersAreTheKWeightedSums
+[       OK ] loudness/1.PowersAreTheKWeightedSums (1 ms)
+[ RUN      ] loudness/1.Tech3341SteadyAndGatedTones
+[       OK ] loudness/1.Tech3341SteadyAndGatedTones (159 ms)
+[ RUN      ] loudness/1.Tech3341WindowsHoldTheirMean
+[       OK ] loudness/1.Tech3341WindowsHoldTheirMean (12 ms)
+[ RUN      ] loudness/1.Tech3341LargestReadingsAtTwentyMilliseconds
+[       OK ] loudness/1.Tech3341LargestReadingsAtTwentyMilliseconds (140 ms)
+[ RUN      ] loudness/1.Tech3341AtOtherRates
+[       OK ] loudness/1.Tech3341AtOtherRates (57 ms)
+[ RUN      ] loudness/1.IntegratedIsTheHistogramsGatedMean
+[       OK ] loudness/1.IntegratedIsTheHistogramsGatedMean (13 ms)
+[ RUN      ] loudness/1.MakeChecksTheStepAndWeights
+[       OK ] loudness/1.MakeChecksTheStepAndWeights (2 ms)
+[ RUN      ] loudness/1.ABinStopsAtItsLargestCount
+[       OK ] loudness/1.ABinStopsAtItsLargestCount (0 ms)
+[ RUN      ] loudness/1.SilenceDecaysAsABiquadStagesDoes
+[       OK ] loudness/1.SilenceDecaysAsABiquadStagesDoes (97 ms)
+[----------] 11 tests from loudness/1 (490 ms total)
+
+[----------] 2 tests from k_weighting
+[ RUN      ] k_weighting.ExampleTableIsTheStandards
+[       OK ] k_weighting.ExampleTableIsTheStandards (0 ms)
+[ RUN      ] k_weighting.ExampleQ31TableIsWhatMakeGives
+[       OK ] k_weighting.ExampleQ31TableIsWhatMakeGives (0 ms)
+[----------] 2 tests from k_weighting (0 ms total)
+
+[----------] 3 tests from loudness_fixed/0, where TypeParam = <type>
+[ RUN      ] loudness_fixed/0.KWeightingTakesAGainShiftOf1
+[       OK ] loudness_fixed/0.KWeightingTakesAGainShiftOf1 (1 ms)
+[ RUN      ] loudness_fixed/0.Tech3341SteadyAndGatedTones
+[       OK ] loudness_fixed/0.Tech3341SteadyAndGatedTones (528 ms)
+[ RUN      ] loudness_fixed/0.PowersFollowTheFloatMeters
+[       OK ] loudness_fixed/0.PowersFollowTheFloatMeters (5 ms)
+[----------] 3 tests from loudness_fixed/0 (535 ms total)
+
+[----------] 3 tests from loudness_fixed/1, where TypeParam = <type>
+[ RUN      ] loudness_fixed/1.KWeightingTakesAGainShiftOf1
+[       OK ] loudness_fixed/1.KWeightingTakesAGainShiftOf1 (1 ms)
+[ RUN      ] loudness_fixed/1.Tech3341SteadyAndGatedTones
+[       OK ] loudness_fixed/1.Tech3341SteadyAndGatedTones (546 ms)
+[ RUN      ] loudness_fixed/1.PowersFollowTheFloatMeters
+[       OK ] loudness_fixed/1.PowersFollowTheFloatMeters (5 ms)
+[----------] 3 tests from loudness_fixed/1 (554 ms total)
+
+[----------] 3 tests from loudness_fixed/2, where TypeParam = <type>
+[ RUN      ] loudness_fixed/2.KWeightingTakesAGainShiftOf1
+[       OK ] loudness_fixed/2.KWeightingTakesAGainShiftOf1 (1 ms)
+[ RUN      ] loudness_fixed/2.Tech3341SteadyAndGatedTones
+[       OK ] loudness_fixed/2.Tech3341SteadyAndGatedTones (569 ms)
+[ RUN      ] loudness_fixed/2.PowersFollowTheFloatMeters
+[       OK ] loudness_fixed/2.PowersFollowTheFloatMeters (5 ms)
+[----------] 3 tests from loudness_fixed/2 (576 ms total)
+
+[----------] Global test environment tear-down
+[==========] 33 tests from 6 test suites ran. (2569 ms total)
+[  PASSED  ] 33 tests.

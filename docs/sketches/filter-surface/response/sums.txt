@@ -1,0 +1,6 @@
+-- with what each addition rounded away (the reader as written)
+two real poles and zeros, 126639 points: worst 3.27e-06 dB (zeros 0.996408 0.2243 poles 0.999163 0.6642 at 0.4), 0 over 3e-4 dB; delay 0.000232
+an all-pass of two real poles, one near DC, 80000 points: worst 1.61e-06 dB from 0
+-- left to right (-DSKETCH_RESPONSE_PLAIN_SUMS)
+two real poles and zeros, 126639 points: worst 0.000386 dB (zeros 0.999283 -0.6624 poles 0.999139 -0.5873 at 0), 27 over 3e-4 dB; delay 0.00895
+an all-pass of two real poles, one near DC, 80000 points: worst 0.00075 dB from 0

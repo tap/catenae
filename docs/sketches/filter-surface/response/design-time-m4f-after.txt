@@ -1,0 +1,8 @@
+_butterworth_4: 7025378 insns, checksum ebfe803f10140187
+_cookbook: 15379471 insns, checksum b120d811dc94e2a4
+_k_weighting: 9836758 insns, checksum ca9ed12f7d4afe66
+_q31_cookbook: 63449356 insns, checksum 3b319ad2f5d336c6
+_svf: 807416 insns, checksum b7572bb5e60f1ccf
+_svf_double: 12103401 insns, checksum 29ca2edea842d874
+_svf_q31: 326854410 insns, checksum 4bc52172824bc19b
+_svf_ranged: 5389469 insns, checksum 03e267ff375f7140

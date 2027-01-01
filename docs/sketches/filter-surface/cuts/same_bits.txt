@@ -1,0 +1,5 @@
+the unpatched tree: made 4064 refused 1036
+the patched tree:   made 4064 refused 1036
+the two outputs are the same bytes
+same.old.txt: 6060 lines, 5020 lines of bits and 1040 lines of refusals, sha256 ee026f07a02ab9fd3afda490388930a2edbb841653b731843376e72325262e63
+same.new.txt: 6060 lines, 5020 lines of bits and 1040 lines of refusals, sha256 ee026f07a02ab9fd3afda490388930a2edbb841653b731843376e72325262e63

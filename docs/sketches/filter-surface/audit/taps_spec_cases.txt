@@ -1,0 +1,42 @@
+// default.cpp
+#include "catenae/fir_design.h"
+#include "catenae/mailbox.h"
+#include "catenae/stage_traits.h"
+using namespace catenae;
+fir_taps<4> a{};
+// written.cpp
+#include "catenae/fir_design.h"
+#include "catenae/mailbox.h"
+#include "catenae/stage_traits.h"
+using namespace catenae;
+double x[4] = {1, 0, 0, 0}; fir_taps<4> a{span<const double, 4>(x), 0.0};
+// setter.cpp
+#include "catenae/fir_design.h"
+#include "catenae/mailbox.h"
+#include "catenae/stage_traits.h"
+using namespace catenae;
+double x[4] = {1, 0, 0, 0}; auto a = fir_taps<4>{span<const double, 4>(x), 0.0}.with_reference_frequency(0.1);
+// holds_view_is_false.cpp
+#include "catenae/fir_design.h"
+#include "catenae/mailbox.h"
+#include "catenae/stage_traits.h"
+using namespace catenae;
+static_assert(!holds_view<fir_taps<4>>::value, "says it holds a view");
+// mailbox.cpp
+#include "catenae/fir_design.h"
+#include "catenae/mailbox.h"
+#include "catenae/stage_traits.h"
+using namespace catenae;
+mailbox<fir_taps<4>> m;
+// taps_256.cpp
+#include "catenae/fir_design.h"
+#include "catenae/mailbox.h"
+#include "catenae/stage_traits.h"
+using namespace catenae;
+double y[256]; auto d = fir_design<float, 256, fir_phase::any>::from_spec(fir_taps<256>{span<const double, 256>(y), 0.0});
+// taps_64.cpp
+#include "catenae/fir_design.h"
+#include "catenae/mailbox.h"
+#include "catenae/stage_traits.h"
+using namespace catenae;
+double y[64]; auto d = fir_design<float, 64, fir_phase::any>::from_spec(fir_taps<64>{span<const double, 64>(y), 0.0});

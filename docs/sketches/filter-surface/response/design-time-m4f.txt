@@ -1,0 +1,10 @@
+m4f
+row                                        before        after   ratio  checksum
+callmax_design_butterworth_4             65903978      7025378   0.107  the same
+callmax_design_cookbook                 295640990     15379471   0.052  the same
+callmax_design_k_weighting              131117386      9836758   0.075  the same
+callmax_design_q31_cookbook             343891915     63449356   0.185  the same
+callmax_design_svf                         394953       807416   2.044  the same
+callmax_design_svf_double                11603481     12103401   1.043  the same
+callmax_design_svf_q31                  325675722    326854410   1.004  the same
+callmax_design_svf_ranged                 2628630      5389469   2.050  the same

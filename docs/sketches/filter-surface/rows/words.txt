@@ -1,0 +1,15 @@
+q31 rows, low-pass 0.05, everywhere, at DC   b0 21564312 b1 43128625 b2 21564313: b0 - b2 = -1, b0 -1 b1 + b2 = 0; delay at 0.5 2.15643e+07, gain there 0; latency {4.46454, 4.3346}
+q31 rows, low-pass 0.05, passband, at DC     b0 21564312 b1 43128625 b2 21564313: b0 - b2 = -1, b0 -1 b1 + b2 = 0; delay at 0.5 2.15643e+07, gain there 0; latency {4.46454, 0.981223}
+q31 spec, low-pass 0.05                      b0 21564312 b1 43128625 b2 21564313: b0 - b2 = -1, b0 -1 b1 + b2 = 0; delay at 0.5 2.15643e+07, gain there 0; latency {4.46454, 0.981223}
+q31 rows, high-pass 0.05, everywhere, Nyquist b0 859628069 b1 -1719256138 b2 859628069: b0 - b2 = 0, b0 +1 b1 + b2 = 0; delay at 0.0 4.46454, gain there 0; latency {0.111996, 5.33377}
+q15 rows, low-pass 0.05, everywhere, at DC   b0 21564312 b1 43128625 b2 21564313: b0 - b2 = -1, b0 -1 b1 + b2 = 0; delay at 0.5 2.15643e+07, gain there 0; latency {4.46454, 4.3346}
+q31 rows, low-pass 0.01, everywhere, at DC   b0 1014355 b1 2028709 b2 1014354: b0 - b2 = 1, b0 -1 b1 + b2 = 0; delay at 0.5 -1.01435e+06, gain there 0; latency {22.5007, 22.3902}
+q31 rows, low-pass 0.01, passband, at DC     b0 1014355 b1 2028709 b2 1014354: b0 - b2 = 1, b0 -1 b1 + b2 = 0; delay at 0.5 -1.01435e+06, gain there 0; latency {22.5007, 4.67006}
+q31 spec, low-pass 0.01                      b0 1014355 b1 2028709 b2 1014354: b0 - b2 = 1, b0 -1 b1 + b2 = 0; delay at 0.5 -1.01435e+06, gain there 0; latency {22.5007, 4.67006}
+q31 rows, high-pass 0.01, everywhere, Nyquist b0 1027080049 b1 -2054160098 b2 1027080049: b0 - b2 = 0, b0 +1 b1 + b2 = 0; delay at 0.0 22.5007, gain there 0; latency {0.0222219, 27.1486}
+q15 rows, low-pass 0.01, everywhere, at DC   b0 1014355 b1 2028709 b2 1014354: b0 - b2 = 1, b0 -1 b1 + b2 = 0; delay at 0.5 -1.01435e+06, gain there 0; latency {22.5007, 22.3902}
+q31 rows, low-pass 0.20, everywhere, at DC   b0 221804231 b1 443608462 b2 221804231: b0 - b2 = 0, b0 -1 b1 + b2 = 0; delay at 0.5 0.513748, gain there 0; latency {0.973258, 0.547912}
+q31 rows, low-pass 0.20, passband, at DC     b0 221804231 b1 443608462 b2 221804231: b0 - b2 = 0, b0 -1 b1 + b2 = 0; delay at 0.5 0.513748, gain there 0; latency {0.973258, 0.547912}
+q31 spec, low-pass 0.20                      b0 221804231 b1 443608462 b2 221804231: b0 - b2 = 0, b0 -1 b1 + b2 = 0; delay at 0.5 0.513748, gain there 0; latency {0.973258, 0.547912}
+q31 rows, high-pass 0.20, everywhere, Nyquist b0 420191966 b1 -840383932 b2 420191966: b0 - b2 = 0, b0 +1 b1 + b2 = 0; delay at 0.0 0.973258, gain there 0; latency {0.513748, 1.00742}
+q15 rows, low-pass 0.20, everywhere, at DC   b0 221804231 b1 443608462 b2 221804231: b0 - b2 = 0, b0 -1 b1 + b2 = 0; delay at 0.5 0.513748, gain there 0; latency {0.973258, 0.547912}

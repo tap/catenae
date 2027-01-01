@@ -25,8 +25,9 @@
 /// to its high-pass stop, so a morph's steps there, at 1/2; a boost makes it negative. The
 /// deviation is its largest departure over points about each section's corner and the band's
 /// edges, the band within 3.08 dB of the largest gain. Both are read from the words the design
-/// holds, in its own type: in float their rounding moves a low corner's filter, and its nominal with
-/// it, at the designs measured 0.28 % from double's at 1e-3 of the rate and 3.64 % at 1e-4. `from_table()`
+/// holds, in its own type, but for what their roundings leave of a high-pass's, a notch's and a peak's
+/// middle term (@reqref{CAT-RESPONSE-KERNEL-007}): in float a low corner's filter moves, its nominal
+/// 0.28 % from double's at 1e-3 of the rate and 3.64 % at 1e-4, as measured. `from_table()`
 /// derives `a1` and `a2` and checks the words finite, `g` and `k` in bounds and the damping: a
 /// failing table does not initialise a constant, and at run time reaches the handler. `from_spec()`
 /// is compiled with contraction off; `from_table()` at run time derives `a1` under its caller's

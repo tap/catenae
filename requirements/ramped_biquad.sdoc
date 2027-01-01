@@ -35,10 +35,11 @@ A design with another filter is set between calls (``set_design()``) with a ramp
 float or double; R below 3 is 3.
 <<<
 THEN: >>>
-The first two frames of the ramp keep the rows they were to have without it: at rest the filter's
-before. The rows of the k-th frame (k from 2) are goal - step x (R - k), with step = (goal - start) /
-(R - 2), for each coefficient of each section, where start is the second frame's rows; so the R-th
-frame runs the new filter's rows exactly. Each frame runs every channel through ``biquad``'s sections
+The first two frames of the ramp keep the rows they were to have without it, bit for bit: at rest the
+filter's before. The rows of the k-th frame (k from 3) are goal - step x (R - k), with step = (goal -
+start) / (R - 2), for each coefficient of each section, where start is the second frame's rows; so the
+R-th frame runs the new filter's rows exactly. In these a coefficient of -0 may be run as 0, which can
+change nothing in the output but the sign of a zero. Each frame runs every channel through ``biquad``'s sections
 with b0 of its own rows, b1 and a1 of the next frame's and b2 and a2 of the frame's after that, the
 new filter's past the ramp's end. Its output is what direct form I gives by that frame's own rows, in
 exact arithmetic: each section's b0 x[n] + b1 x[n-1] + b2 x[n-2] - a1 y[n-1] - a2 y[n-2].
@@ -57,7 +58,8 @@ Each frame's rows are computed from the goal, not by adding the step to the last
 coefficient between 1 and 2, where a low filter's a1 lies, moves in steps of 1.2e-7: an added step
 smaller than half of that would be rounded away every frame, and the ramp would not move until its
 end. One count serves every coefficient, so the rows keep to the straight line between the two
-filters.
+filters. The second frame's are not computed so: back from a goal far larger than the coefficient a ramp
+leaves, rounding would change it or lose it, in a frame the new filter should not reach.
 <<<
 
 [REQUIREMENT]
@@ -256,12 +258,12 @@ UID: CAT-RAMPED-BIQUAD-015
 TITLE: Coefficients further apart than the format's largest value
 KIND: Limit
 WHEN: >>>
-A ramp of 3 frames runs over silence between two tables whose b0 are 3e38 and -3e38 in float, or
+A ramp of 3 frames runs over an input of 1 between two tables whose b0 are 3e38 and -3e38 in float, or
 1.5e308 and -1.5e308 in double.
 <<<
 THEN: >>>
-From the ramp's second frame the output and the histories are not finite, where the third frame's
-rows should be the new filter's.
+The first two frames run the first filter's rows, and from the third, whose rows should be the new
+filter's, the output and the histories are not finite.
 <<<
 RATIONALE: >>>
 The step is the difference of two coefficients over the ramp's length, and a difference past the

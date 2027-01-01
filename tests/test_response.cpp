@@ -339,6 +339,28 @@ namespace {
         EXPECT_LT(whole.delay, against_wide(1e-10L, 1e-7L));
     }
 
+    // A limit: below -60 dB a morph just past its notch is its middle term, what is left of two products, and
+    // its delay in float can be many times its parts off; in double it is the words' own.
+    // @relation(CAT-RESPONSE-017, CAT-RESPONSE-002, scope=function)
+    TEST(response, AMorphsDelayFarDownItsNotchIsCoarseInFloat) {
+        const auto morph = catenae::svf_design<q31, 1>::from_spec(catenae::svf_spec<q31>{}
+                                                                      .with_response(svf_response::morph)
+                                                                      .with_frequency(0.0504866855f)
+                                                                      .with_q(0.145310311f)
+                                                                      .with_position(0.754428949f));
+        ASSERT_TRUE(morph.has_value());
+        const float        f     = 0.0509301722f;
+        const wide_reading want  = reading_of(sections_of(*morph), static_cast<wide>(f));
+        const float        read  = group_delay_at(*morph, f);
+        const double       level = response_support::decibels(std::abs(want.h));
+        std::printf("a q31 morph past its notch at %.1f dB: a delay of %.6Lg, read %.6g in float\n", level, want.delay,
+                    static_cast<double>(read));
+        EXPECT_LT(level, -90.0);
+        EXPECT_NEAR(static_cast<double>(want.delay), -47.5, 0.1);
+        EXPECT_NEAR(static_cast<double>(read), -733.0, 1.0);
+        EXPECT_NEAR(group_delay_at(*morph, static_cast<double>(f)), static_cast<double>(want.delay), 1e-4);
+    }
+
     // A delay that is a small difference of two large ones has few digits in float: a shelf of a tenth of
     // a decibel at a Q of 90 has one a thousandth of its parts or less, and reads it half a frame off.
     // @relation(CAT-RESPONSE-017, scope=function)

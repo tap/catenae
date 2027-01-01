@@ -6,11 +6,13 @@
 
 #include <algorithm>
 #include <array>
+#include <cfloat>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <limits>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -53,6 +55,7 @@ namespace {
     /// that a late tap's keeps its digits.
     struct tap_sums {
         wide_complex h;
+        wide_complex ramped; // each term times its frame
         wide         delay;
         wide         sizes; // the taps' magnitudes, added
     };
@@ -72,7 +75,7 @@ namespace {
             ramped += term * static_cast<wide>(k);
             sizes += std::fabs(tap);
         }
-        return {h, std::norm(h) > 0 ? (ramped / h).real() : wide{0}, sizes};
+        return {h, ramped, std::norm(h) > 0 ? (ramped / h).real() : wide{0}, sizes};
     }
 
     /// A design of `taps`, which it may view.
@@ -218,13 +221,16 @@ namespace {
 
     /// Where zeros of the circle are put: one or a pair, of a factor of whole numbers.
     struct place {
-        double             at;
+        wide               at;
         std::array<int, 3> factor;
         double             frames; // what one factor on the circle has for a delay, everywhere
     };
 
-    constexpr std::array<place, 4> k_places = {
-        {{0.0, {1, -1, 0}, 0.5}, {0.5, {1, 1, 0}, 0.5}, {0.25, {1, 0, 1}, 1.0}, {1.0 / 3.0, {1, 1, 1}, 1.0}}};
+    constexpr std::array<place, 5> k_places = {{{0.0L, {1, -1, 0}, 0.5},
+                                                {0.5L, {1, 1, 0}, 0.5},
+                                                {0.25L, {1, 0, 1}, 1.0},
+                                                {1.0L / 3.0L, {1, 1, 1}, 1.0},
+                                                {1.0L / 6.0L, {1, -1, 1}, 1.0}}};
 
     /// Whole numbers, drawn, and the same with a place's factor in them `zeros` times over: no tap
     /// is rounded, so their zeros are on the circle.
@@ -273,7 +279,7 @@ namespace {
         numbers draw(17);
         wide    worst = 0;
         for (std::size_t p = 0; p < 3; ++p) {
-            for (int zeros = 1; zeros <= (p == 2 ? 2 : 3); ++zeros) {
+            for (int zeros = 1; zeros <= (p == 2 ? 5 : 7); ++zeros) {
                 for (int i = 0; i < drawn; ++i) {
                     const zeroed<Taps> one(draw, k_places[p], zeros);
                     bool               clear = false;
@@ -292,7 +298,7 @@ namespace {
     }
 
     // On a zero of the circle an FIR whose taps do not mirror reads the limit of its delay, with one
-    // zero there, two or three, at 15 taps and at 1,023, whose delays are thousands of frames.
+    // zero there and up to seven, at 15 taps and at 1,023, whose delays are thousands of frames.
     // @relation(CAT-RESPONSE-014, scope=function)
     TYPED_TEST(response_fir_readings, OnAZeroAnFirReadsItsLimit) {
         using real = TypeParam;
@@ -312,9 +318,9 @@ namespace {
     }
 
     // A zero beside the circle and not on it has its own delay, as large as it is, and never the limit:
-    // taps of 1, 0 and a step less than 1 read what a biquad with those words reads, and a pair a
-    // thousandth outside it -2,001.8 frames.
-    // @relation(CAT-RESPONSE-014, CAT-RESPONSE-020, scope=function)
+    // taps of 1, 0 and a step less than 1 read what a biquad with those words reads, a pair a
+    // thousandth outside it -2,001.8 frames, and a sum of 1e-12 at DC, known and not 0, -1e12.
+    // @relation(CAT-RESPONSE-014, scope=function)
     TYPED_TEST(response_fir_readings, BesideTheCircleAnFirReadsItsOwnDelay) {
         using real      = TypeParam;
         const auto c    = [](double x) { return static_cast<real>(x); };
@@ -326,61 +332,226 @@ namespace {
         EXPECT_NEAR(static_cast<double>(group_delay_at(row, c(0.25))), -33554430.0, 4.0);
         const std::array<real, 5> beside = {c(1), c(0.5), c(1.251), c(0.5005), c(0.25025)};
         EXPECT_NEAR(static_cast<double>(group_delay_at(design_of<real, 5>(beside), c(0.25))), 2001.8, 0.2);
-        // A limit: words in double whose zero is nearer the circle than float's two words tell apart, read
-        // in float, are on it; in double they have their own.
+        EXPECT_NEAR(static_cast<double>(group_delay_at(design_of<real, 3>({c(1), c(-1), c(1e-12)}), c(0))) * -1e-12,
+                    1.0, 1e-6);
+        // Words in double read in float are read whole.
         const auto words = design_of<double, 3>({1.0, 0.0, std::nextafter(1.0, 0.0)});
-        EXPECT_NEAR(group_delay_at(words, 0.25f), 1.0f, 1e-6f);
+        EXPECT_NEAR(static_cast<double>(group_delay_at(words, 0.25f)) / -1.80143985e16, 1.0, 1e-6);
         EXPECT_NEAR(group_delay_at(words, 0.25) / -1.80143985e16, 1.0, 1e-6);
     }
 
-    /// The worst delay beside `zeros` at each place, over the larger of a frame and itself.
+    // Two zeros close together beside the circle: (1 - z)^2 times whole numbers, its last tap a step of
+    // float less, whose zeros stand 1e-5 of the rate from DC and 3.4e-9 off the circle. Swept over them, the
+    // delay reaches thousands of frames, and a reading in float is each point's own.
+    // @relation(CAT-RESPONSE-014, scope=function)
+    TEST(response_fir, BesideAPairOfZerosAFloatReadingIsItsOwn) {
+        const auto design = design_of<float, 5>({23, -131, 197, -93, std::nextafterf(4.0f, 0.0f)});
+        const std::array<std::pair<float, double>, 6> own = {{{4.99999987e-06f, 5.91915188},
+                                                              {7.99999998e-06f, 20.5124646},
+                                                              {9.99999975e-06f, 2091.97404},
+                                                              {1.20000004e-05f, 29.5013639},
+                                                              {1.99999995e-05f, 3.33038873},
+                                                              {4.99999987e-05f, 2.40658657}}};
+        for (const auto& [f, delay] : own) {
+            EXPECT_NEAR(static_cast<double>(group_delay_at(design, f)) / delay, 1.0, 1e-5) << f;
+            EXPECT_NEAR(group_delay_at(design, static_cast<double>(f)) / delay, 1.0, 1e-8) << f;
+        }
+    }
+
+    // Taps of any size read as well as those near 1: an FIR times each power of two from 2^-124 to 2^126 has
+    // the delay it has times 1 and its response times the power.
+    // @relation(CAT-RESPONSE-013, scope=function)
+    TYPED_TEST(response_fir_readings, TapsOfAnySizeReadAsThoseNearOne) {
+        using real                      = TypeParam;
+        const std::array<float, 3> taps = {1.0f, -0.25f, 1.9f};
+        const auto                 f    = static_cast<real>(0.1);
+        const real                 own  = group_delay_at(design_of<float, 3>(taps), f);
+        const complex<real>        h    = response_at(design_of<float, 3>(taps), f);
+        for (int e = -124; e <= 126; ++e) {
+            const auto design =
+                design_of<float, 3>({std::ldexp(taps[0], e), std::ldexp(taps[1], e), std::ldexp(taps[2], e)});
+            const complex<real> read = response_at(design, f);
+            EXPECT_NEAR(static_cast<double>(group_delay_at(design, f)), static_cast<double>(own), 1e-6) << e;
+            EXPECT_NEAR(std::ldexp(static_cast<double>(read.re), -e), static_cast<double>(h.re), 1e-6) << e;
+            EXPECT_NEAR(std::ldexp(static_cast<double>(read.im), -e), static_cast<double>(h.im), 1e-6) << e;
+        }
+    }
+
+    /// Which taps of an FIR with zeros on the circle are moved by a step of its type, its zeros with them.
+    enum class moved { none, one, all };
+
+    constexpr std::array<moved, 3> k_moves = {moved::none, moved::one, moved::all};
+
+    /// An FIR with zeros on the circle or a hair off it, and its delay by closed form: the rest's sums times
+    /// each factor's, e^(-j theta frames) times a real number that is 0 at the zeros, or j times it, and
+    /// then what the moves add. No part of it is a sum that cancels.
     template <typename R, std::size_t Taps>
-    wide beside_zeros(int zeros, int drawn) {
-        numbers draw(23);
-        wide    worst = 0;
+    struct near_zeros {
+        zeroed<Taps>           one;
+        place                  where;
+        int                    zeros;
+        std::array<R, Taps>    taps{};
+        std::array<wide, Taps> steps{};
+
+        near_zeros(numbers& draw, const place& at, int count, moved how)
+        : one(draw, at, count)
+        , where(at)
+        , zeros(count) {
+            const auto only = static_cast<std::size_t>(draw.next() * static_cast<double>(Taps));
+            for (std::size_t k = 0; k < Taps; ++k) {
+                const R whole = static_cast<R>(one.taps[k]);
+                taps[k]       = whole;
+                if (how == moved::all || (how == moved::one && k == only)) {
+                    taps[k] = std::nextafter(whole, static_cast<R>(draw.next() < 0.5 ? -1e9 : 1e9));
+                }
+                steps[k] = static_cast<wide>(taps[k]) - static_cast<wide>(whole);
+            }
+        }
+
+        /// The sums at f and the taps' magnitudes added.
+        tap_sums at(wide f) const {
+            const wide b      = 2 * response_support::k_pi * (f - where.at);
+            const wide middle = where.factor[1];
+            const bool pair   = where.factor[2] != 0;
+            const wide half   = std::sin(b / 2);
+            const wide root   = std::sqrt(4 - middle * middle);
+            const wide size   = pair ? 2 * middle * half * half - root * std::sin(b) : -2 * middle * half;
+            const wide slope  = pair ? middle * std::sin(b) - root * std::cos(b) : -middle * std::cos(b / 2);
+            const auto turn   = [f](wide n) {
+                return std::polar(wide{1}, -2 * response_support::k_pi * std::remainder(f * n, wide{1}));
+            };
+            const wide_complex unit =
+                turn(static_cast<wide>(where.frames)) * (!pair && middle < 0 ? wide_complex(0, 1) : wide_complex(1, 0));
+            const wide_complex h    = unit * size;
+            const wide_complex late = unit * wide_complex(static_cast<wide>(where.frames) * size, slope);
+            tap_sums           out  = sums_of<double>(one.rest.data(), Taps, f);
+            for (int z = 0; z < zeros; ++z) {
+                out.ramped = out.ramped * h + out.h * late;
+                out.h *= h;
+            }
+            out.sizes = 0;
+            bool off  = false; // the circle, where a zero adds half a frame and no more
+            for (std::size_t k = 0; k < Taps; ++k) {
+                const wide_complex step = steps[k] * turn(static_cast<wide>(k));
+                off                     = off || !response_support::is_zero(steps[k]);
+                out.h += step;
+                out.ramped += step * static_cast<wide>(k);
+                out.sizes += std::fabs(static_cast<wide>(taps[k]));
+            }
+            out.delay = off ? (out.ramped / out.h).real() : out.delay + static_cast<wide>(one.frames);
+            return out;
+        }
+    };
+
+    /// The worst delays beside zeros, over the larger of a frame and itself, by the response's level under
+    /// the taps' magnitudes added: -100 dB or more, to -120, to -140, to -240 and below.
+    struct by_level {
+        static constexpr std::array<double, 4> k_from = {-100.0, -120.0, -140.0, -240.0};
+        std::array<wide, 5>                    worst{};
+
+        void add(const tap_sums& want, wide got) {
+            const double level = response_support::decibels(std::abs(want.h) / want.sizes);
+            std::size_t  band  = 0;
+            while (band < k_from.size() && level < k_from[band]) {
+                ++band;
+            }
+            worst[band] =
+                std::fmax(worst[band], std::fabs(got - want.delay) / std::fmax(wide{1}, std::fabs(want.delay)));
+        }
+
+        void print(const char* type, std::size_t taps) const {
+            std::printf(
+                "beside zeros in %s, %zu taps: the delay within %.2Lg of itself to -100 dB, %.2Lg to -120, %.2Lg to "
+                "-140, %.2Lg to -240 and %.2Lg below\n",
+                type, taps, worst[0], worst[1], worst[2], worst[3], worst[4]);
+        }
+    };
+
+    /// One, two and three zeros at each place, on the circle and with their taps moved.
+    template <typename R, std::size_t Taps>
+    by_level beside_zeros(int drawn) {
+#if defined(CATENAE_TEST_EMULATED)
+        const int points = 16;
+#else
+        const int points = 60;
+#endif
+        numbers  draw(23);
+        by_level out;
         for (const place& where : k_places) {
-            for (int i = 0; i < (zeros == 3 && where.factor[2] != 0 ? 0 : drawn); ++i) {
-                const zeroed<Taps> one(draw, where, zeros);
-                const auto         design = made_of<R, Taps>(one.taps);
-                for (int j = 0; j < 60; ++j) {
+            for (int i = 0; i < 9 * drawn; ++i) {
+                const int zeros = 1 + i % 3;
+                if (Taps < 2U + static_cast<std::size_t>(zeros) * (where.factor[2] != 0 ? 2U : 1U)) {
+                    continue;
+                }
+                const near_zeros<R, Taps> one(draw, where, zeros,
+                                              k_moves[static_cast<std::size_t>(i / 3) % k_moves.size()]);
+                const auto                design = design_of<R, Taps>(one.taps);
+                for (int j = 0; j < points; ++j) {
                     const double depth = std::is_same<R, float>::value ? -7.0 : -15.0;
-                    const double away  = std::pow(10.0, -1.0 + (depth + 1.0) * (j + draw.next()) / 60.0);
-                    const auto   f     = static_cast<R>(where.at < 0.5 ? where.at + away : where.at - away);
-                    bool         clear = false;
-                    const wide   want  = one.rest_at(static_cast<wide>(f), clear).delay + static_cast<wide>(one.frames);
-                    if (clear) {
-                        worst = std::fmax(worst, std::fabs(static_cast<wide>(group_delay_at(design, f)) - want)
-                                                     / std::fmax(wide{1}, std::fabs(want)));
-                    }
+                    const double away  = std::pow(10.0, -1.0 + (depth + 1.0) * (j + draw.next()) / points);
+                    const auto   f     = static_cast<R>(static_cast<double>(where.at) + (j % 2 == 0 ? away : -away));
+                    out.add(one.at(static_cast<wide>(f)), static_cast<wide>(group_delay_at(design, f)));
                 }
             }
         }
-        return worst;
+        return out;
     }
 
-    // A limit: beside zeros of the circle and not on them, a reading in float is coarse, the more of
-    // them there are together and the longer the FIR; read in double it is not.
+    // A limit: beside zeros of the circle, or a hair off it, a reading in float has fewer digits the
+    // further the response is under the taps' magnitudes added, and below -140 dB none to count on; a reading
+    // in double has them to -240.
     // @relation(CAT-RESPONSE-020, scope=function)
     TEST(response_fir, BesideZerosAFloatReadingIsCoarse) {
 #if defined(CATENAE_TEST_EMULATED)
         const int drawn = 1;
 #else
-        const int drawn = 30;
+        const int drawn = 12;
 #endif
-        const std::array<double, 3> brief  = {0.01, 0.2, 1.0};
-        const std::array<double, 3> extent = {0.1, 10.0, 10.0};
-        for (int zeros = 1; zeros <= 3; ++zeros) {
-            const auto at    = static_cast<std::size_t>(zeros - 1);
-            const wide few   = beside_zeros<float, 31>(zeros, drawn);
-            const wide many  = beside_zeros<float, 255>(zeros, drawn);
-            const wide whole = beside_zeros<double, 255>(zeros, drawn);
-            std::printf("beside %d of the circle's zeros: in float %.3Lg of the delay at 31 taps and %.3Lg at 255; in "
-                        "double %.3Lg at 255\n",
-                        zeros, few, many, whole);
-            EXPECT_LT(static_cast<double>(few), brief[at]);
-            EXPECT_LT(static_cast<double>(many), extent[at]);
-            EXPECT_LT(whole, against_wide(1e-3L, 0.1L));
+        const auto held = [](const by_level& read, const char* type, std::size_t taps,
+                             const std::array<wide, 4>& most) {
+            read.print(type, taps);
+            for (std::size_t i = 0; i < most.size(); ++i) {
+                EXPECT_LT(read.worst[i], most[i]) << type << " " << taps << " " << i;
+            }
+        };
+        const std::array<wide, 4> brief = {2e-4L, 5e-3L, 0.2L, std::numeric_limits<wide>::infinity()};
+        held(beside_zeros<float, 5>(4 * drawn), "float", 5, brief);
+        held(beside_zeros<float, 31>(drawn), "float", 31, brief);
+        held(beside_zeros<float, 255>(drawn), "float", 255, brief);
+        if constexpr (LDBL_MANT_DIG > DBL_MANT_DIG) { // 1/3 and 1/6 of the rate are not held to a double's own place
+            const std::array<wide, 4> exact = {1e-3L, 1e-3L, 1e-3L, 1e-3L};
+            held(beside_zeros<double, 5>(4 * drawn), "double", 5, exact);
+            held(beside_zeros<double, 31>(drawn), "double", 31, exact);
+            held(beside_zeros<double, 255>(drawn), "double", 255, exact);
         }
+    }
+
+    // Beside three zeros of the circle, where the taps' sum is roundings alone, the delay is the zeros'
+    // limit and no quotient of roundings: (1 - z)^3 times 10 - 9 z is 3 / 2 frames and -9 at DC, and times
+    // 59 - 60 z it is 3 / 2 and 60. The frequencies are where a sum of roundings had passed for the taps'.
+    // @relation(CAT-RESPONSE-014, CAT-RESPONSE-020, scope=function)
+    TEST(response_fir, BesideThreeZerosNoRoundingIsReadAsTheSum) {
+        const auto shallow = design_of<double, 5>({10, -39, 57, -37, 9});
+        const auto steep   = design_of<double, 5>({59, -237, 357, -239, 60});
+        EXPECT_NEAR(group_delay_at(shallow, -5.0483563150341266e-15), -7.5, 0.01);
+        EXPECT_NEAR(group_delay_at(steep, -3.0902954324888809e-14), 61.5, 0.01);
+        EXPECT_NEAR(group_delay_at(steep, -3.1695674630568792e-14), 61.5, 0.01);
+
+        const auto brief = design_of<float, 5>({10, -39, 57, -37, 9});
+        EXPECT_NEAR(group_delay_at(brief, -2.6524671739025507e-06F), -7.5F, 0.01F);
+        EXPECT_NEAR(group_delay_at(brief, -5.2360041991050821e-06F), -7.5F, 0.01F);
+    }
+
+    // A limit: of more than seven zeros together the delay is not a number on them, where no sum read is
+    // known: (1 - z)^8 (2 + z) at DC. One zero fewer has its limit, 7 / 2 + 1 / 3.
+    // @relation(CAT-RESPONSE-020, scope=function)
+    TYPED_TEST(response_fir_readings, MoreThanSevenZerosTogetherAreNotRead) {
+        using real       = TypeParam;
+        const auto eight = design_of<real, 10>({2, -15, 48, -84, 84, -42, 0, 12, -6, 1});
+        const auto seven = design_of<real, 9>({2, -13, 35, -49, 35, -7, -7, 5, -1});
+        EXPECT_TRUE(std::isnan(group_delay_at(eight, real{0})));
+        EXPECT_EQ(response_at(eight, real{0}).re, real{0});
+        EXPECT_NEAR(static_cast<double>(group_delay_at(seven, real{0})), 3.5 + 1.0 / 3.0, 1e-6);
     }
 
     /// An FFT FIR's design of `taps`, and what it is made in.

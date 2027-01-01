@@ -12,19 +12,27 @@
 /// must be off for the second word to be what was rounded away; fused, part of it is counted twice.
 ///
 /// P and its derivatives over their factorials come of Horner's rule run on its own partial sums
-/// (Horner's shifted polynomial, Knuth, vol. 2, 4.6.4), with a bound on each's rounding beside it.
-/// With a_m the m-th, a zero of multiplicity m on the circle leaves m / 2 frames and
-/// Re(w a_(m+1) / a_m) of the rest. So where the bound on the plain quotient is out of sight it is the
-/// delay; and where it is not, by a zero on the circle or a hair from one, the limit of the zeros
-/// the sums show is taken if it stands within that bound, and the quotient if it does not: a zero
-/// beside the circle has a delay far outside it.
+/// (Horner's shifted polynomial, Knuth, vol. 2, 4.6.4), with an estimate of each's rounding beside
+/// it: every step rounds in its second word, and is taken to lose R's epsilon of that word. It is an
+/// estimate and not a bound, which a reading beside a pair of zeros a hair apart has to have: a bound
+/// over the first words is there thousands of times what the sums lose.
+///
+/// With a_m the m-th sum, m zeros on the circle at w leave m / 2 frames and Re(w a_(m+1) / a_m) of the
+/// rest, and m of 0 is the plain quotient. Each m whose a_m is not lost in its rounding is a reading,
+/// with how far off it may be: what its sums lost, and for m zeros what the sums below a_m move it by
+/// where they are not 0. The plain quotient is the delay unless a reading that stands within what it
+/// may be off is surer than it. So the limit is taken on a zero of the circle and beside one, where
+/// the two agree and the quotient is coarse, and a zero beside the circle keeps its own delay.
+///
+/// Taps are read times a power of two that puts the largest near 1, so a product keeps its second word
+/// and stays in range whatever the taps' size.
 ///
 /// | Contract | |
 /// |---------|----------------------------------------------------------------------------------------|
 /// | Sum      | `fir_response_sum<R>(taps, count, f)`: P at a finite f, in the taps' own units         |
 /// | Delay    | `fir_response_delay<R>(taps, count, f)`: in frames, of taps in `float`, `double` or an integer |
 /// | Reader   | R, `float` or `double`; no maths library, no check, a constant expression              |
-/// | Zeros    | up to three together on the circle; one within some R epsilons squared of it is on it  |
+/// | Zeros    | up to seven together on the circle; on more the delay is not a number                 |
 ///
 /// It is private; what it promises is `catenae/response.h`'s, @reqref{CAT-RESPONSE-013},
 /// @reqref{CAT-RESPONSE-014}, @reqref{CAT-RESPONSE-019} and @reqref{CAT-RESPONSE-020}.
@@ -88,6 +96,12 @@ namespace detail {
         const R product = a * b;
         return {product, ((in_a.high * in_b.high - product) + in_a.high * in_b.low + in_a.low * in_b.high)
                              + in_a.low * in_b.low};
+    }
+
+    /// a times a power of two, exactly.
+    template <typename R>
+    constexpr response_pair<R> pair_scaled(response_pair<R> a, R power) noexcept {
+        return {a.high * power, a.low * power};
     }
 
     template <typename R>
@@ -168,34 +182,65 @@ namespace detail {
         return {re, {-sign * im.high, -sign * im.low}};
     }
 
-    /// A tap in a pair of R, whole: an integer of 32 bits and a double are more than a float holds.
-    template <typename R, typename C>
-    constexpr response_pair<R> fir_tap_pair(C tap) noexcept {
-        const R high = static_cast<R>(tap);
+    /// A power of two that takes a magnitude above 0 to between 2^-16 and 2^16, as 1 does most taps.
+    template <typename T>
+    constexpr T fir_power_for(T magnitude) noexcept {
+        constexpr T up    = static_cast<T>(65536);
+        constexpr T down  = T{1} / up;
+        constexpr T most  = down / std::numeric_limits<T>::min(); // whose own inverse is a normal number
+        T           power = T{1};
+        while (magnitude * power > up) {
+            power *= down;
+        }
+        while (magnitude > T{0} && magnitude * power < down && power < most) {
+            power *= up;
+        }
+        return power;
+    }
+
+    /// The power of two a table's taps are read times: 1 for an integer's.
+    template <typename C>
+    constexpr C fir_tap_power(const C* taps, std::size_t count) noexcept {
         if constexpr (std::is_integral<C>::value) {
-            return {high, static_cast<R>(std::int64_t{tap} - static_cast<std::int64_t>(high))};
+            return C{1};
         }
         else {
-            return {high, static_cast<R>(tap - static_cast<C>(high))};
+            C largest = C{0};
+            for (std::size_t i = 0; i < count; ++i) {
+                const C size = detail::response_magnitude(taps[i]);
+                largest      = size > largest ? size : largest;
+            }
+            return detail::fir_power_for(largest);
         }
     }
 
-    /// P, P' / 1!, P'' / 2! and on at a point, and how far the rounding may have taken each.
+    /// A tap times `power` in a pair of R, whole: an integer of 32 bits and a double are more than a
+    /// float holds.
+    template <typename R, typename C>
+    constexpr response_pair<R> fir_tap_pair(C tap, C power) noexcept {
+        if constexpr (std::is_integral<C>::value) {
+            const R high = static_cast<R>(tap);
+            return {high, static_cast<R>(std::int64_t{tap} - static_cast<std::int64_t>(high))};
+        }
+        else {
+            const C scaled = tap * power;
+            const R high   = static_cast<R>(scaled);
+            return {high, static_cast<R>(scaled - static_cast<C>(high))};
+        }
+    }
+
+    /// P, P' / 1!, P'' / 2! and on at a point, and what the rounding is taken to have lost of each.
     template <typename R, std::size_t Order>
     struct fir_expansion {
         std::array<response_complex_pair<R>, Order> a{};
-        std::array<R, Order>                        bound{};
+        std::array<R, Order>                        lost{};
     };
 
-    /// The taps' polynomial expanded about w: each tap, last first, takes every sum times w, and adds
-    /// to each what the one below it was and to the first the tap. A step leaves out no more than 8 of
-    /// R's epsilon squared of the sum it makes, and w's own roundings are in that.
+    /// The taps' polynomial, times `power`, expanded about w: each tap, last first, takes every sum
+    /// times w, and adds to each what the one below it was and to the first the tap.
     template <std::size_t Order, typename R, typename C>
-    constexpr fir_expansion<R, Order> fir_expand(const C* taps, std::size_t count,
+    constexpr fir_expansion<R, Order> fir_expand(const C* taps, std::size_t count, C power,
                                                  const response_complex_pair<R>& w) noexcept {
-        constexpr R epsilon = std::numeric_limits<R>::epsilon();
-        constexpr R step    = static_cast<R>(8) * epsilon * epsilon;
-
         fir_expansion<R, Order> out{};
         const response_pair<R>  cosine = detail::pair_halves(w.re.high);
         const response_pair<R>  sine   = detail::pair_halves(w.im.high);
@@ -204,7 +249,8 @@ namespace detail {
                 const response_complex_pair<R> a = out.a[k];
                 const response_complex_pair<R> b =
                     k > 0 ? out.a[k - 1]
-                          : response_complex_pair<R>{detail::fir_tap_pair<R>(taps[i]), response_pair<R>{R{0}, R{0}}};
+                          : response_complex_pair<R>{detail::fir_tap_pair<R>(taps[i], power),
+                                                     response_pair<R>{R{0}, R{0}}};
                 const response_pair<R> x   = detail::pair_halves(a.re.high);
                 const response_pair<R> y   = detail::pair_halves(a.im.high);
                 const response_pair<R> xc  = detail::pair_product(a.re.high, x, w.re.high, cosine);
@@ -223,21 +269,15 @@ namespace detail {
                                  + (a.im.low * w.re.high + a.im.high * w.re.low) + (xs.low + yc.low)
                                  + (im1.low + im2.low) + b.im.low;
                 out.a[k] = {detail::pair_of(re2.high, re_low), detail::pair_of(im2.high, im_low)};
-                out.bound[k] += (k > 0 ? out.bound[k - 1] : R{0}) + step * detail::pair_size(out.a[k]);
+                out.lost[k] += (k > 0 ? out.lost[k - 1] : R{0})
+                               + std::numeric_limits<R>::epsilon()
+                                     * (detail::response_magnitude(re_low) + detail::response_magnitude(im_low));
             }
         }
         return out;
     }
 
-    /// |z / size|^2, which keeps its digits where |z|^2 would leave the type's range.
-    template <typename R>
-    constexpr R pair_power(const response_complex_pair<R>& z, R size) noexcept {
-        const R x = z.re.high / size;
-        const R y = z.im.high / size;
-        return x * x + y * y;
-    }
-
-    /// What a zero of multiplicity `zeros` at w leaves for the delay, and how far that may be off.
+    /// A delay, and how far off it may be.
     template <typename R>
     struct fir_delay_reading {
         R    delay;
@@ -246,71 +286,65 @@ namespace detail {
     };
 
     /// zeros / 2 + Re(w a_(zeros + 1) / a_zeros), its numerator in pairs, since the quotient beside a
-    /// zero is far larger than its real part. Its bound has the two sums' own and, where a sum
-    /// below is taken as 0 and is not, what that moves it by.
+    /// zero is far larger than its real part. It may be off by what the two sums lost, by what the
+    /// sum below moves it by where it is not 0, and by w's own place: off DC, Nyquist and a quarter w is on
+    /// the circle to about R's epsilon squared. What a sum lost is an estimate, so one under 64 times it is
+    /// taken as lost: at 16, a few taps beside three zeros had a sum of roundings read as their own.
     template <typename R, std::size_t Order>
     constexpr fir_delay_reading<R> fir_delay_past(const fir_expansion<R, Order>& at, const response_complex_pair<R>& w,
                                                   std::size_t zeros) noexcept {
-        const response_complex_pair<R>& a    = at.a[zeros];
-        const response_complex_pair<R>& b    = at.a[zeros + 1];
-        const R                         size = detail::pair_size(a);
-        if (!(size > static_cast<R>(16) * at.bound[zeros])) {
+        const R size = detail::pair_size(at.a[zeros]);
+        if (!(size > static_cast<R>(64) * at.lost[zeros])) {
             return {R{0}, R{0}, false};
         }
-        const response_pair<R> re =
+        const R                        power = detail::fir_power_for(size); // so that no product leaves the range
+        const response_complex_pair<R> a     = {detail::pair_scaled(at.a[zeros].re, power),
+                                                detail::pair_scaled(at.a[zeros].im, power)};
+        const response_complex_pair<R> b     = {detail::pair_scaled(at.a[zeros + 1].re, power),
+                                                detail::pair_scaled(at.a[zeros + 1].im, power)};
+        const response_pair<R>         re =
             detail::pair_add(detail::pair_multiply(w.re, b.re), detail::pair_minus(detail::pair_multiply(w.im, b.im)));
         const response_pair<R> im =
             detail::pair_add(detail::pair_multiply(w.re, b.im), detail::pair_multiply(w.im, b.re));
         const response_pair<R> dot = detail::pair_add(detail::pair_multiply(re, a.re), detail::pair_multiply(im, a.im));
-        const R                turn = detail::pair_size(b) / size;
-        const R below = zeros > 0 ? (detail::pair_size(at.a[zeros - 1]) + at.bound[zeros - 1]) / size : R{0};
-        return {static_cast<R>(zeros) * static_cast<R>(0.5) + dot.high / size / (size * detail::pair_power(a, size)),
-                R{2} * (at.bound[zeros + 1] / size + turn * (at.bound[zeros] / size) + turn * turn * below), true};
-    }
 
-    /// How many zeros stand together by w, past `zeros` of them already taken, as the sums have it:
-    /// n zeros at one place make a_0 a_2 / a_1^2 of their own n-th power (n - 1) / (2 n), so 0, 1/4 and
-    /// 1/3, and the thresholds are an eighth and 0.29, squared.
-    template <typename R, std::size_t Order>
-    constexpr std::size_t fir_zeros_more(const fir_expansion<R, Order>& at, std::size_t zeros) noexcept {
-        const R size = detail::pair_size(at.a[zeros + 1]);
-        if (!(size > R{0})) {
-            return 1;
-        }
-        const R scale = static_cast<R>(zeros + 2) / static_cast<R>(2 * (zeros + 1)); // of derivatives over factorials
-        const R under = detail::pair_power(at.a[zeros + 1], size);
-        const R ratio = detail::pair_power(at.a[zeros], size) * detail::pair_power(at.a[zeros + 2], size)
-                        / (under * under) * scale * scale;
-        return ratio < static_cast<R>(0.015625) ? 1 : (ratio < static_cast<R>(0.085) ? 2 : 3);
+        const R    turn  = detail::pair_size(at.a[zeros + 1]) / size;
+        const R    below = zeros > 0 ? detail::pair_size(at.a[zeros - 1]) / size : R{0};
+        const bool exact = detail::response_is_zero(w.re.low) && detail::response_is_zero(w.im.low);
+        const R    place = exact ? R{0} : std::numeric_limits<R>::epsilon() * std::numeric_limits<R>::epsilon();
+        return {
+            static_cast<R>(zeros) * static_cast<R>(0.5) + dot.high / (a.re.high * a.re.high + a.im.high * a.im.high),
+            R{4} * (at.lost[zeros + 1] / size + turn * (at.lost[zeros] / size)) + R{2} * turn * turn * (below + place),
+            true};
     }
 
     /// The sum of `count` taps times e^(-j 2 pi f n), at a finite f, in the taps' own units.
     template <typename R, typename C>
     constexpr complex<R> fir_response_sum(const C* taps, std::size_t count, R f) noexcept {
-        const fir_expansion<R, 1> at = detail::fir_expand<1>(taps, count, detail::fir_turn(f));
-        return {at.a[0].re.high, at.a[0].im.high};
+        using wide                      = std::common_type_t<R, C>;
+        const C                   power = detail::fir_tap_power(taps, count);
+        const wide                back  = wide{1} / static_cast<wide>(power);
+        const fir_expansion<R, 1> at    = detail::fir_expand<1>(taps, count, power, detail::fir_turn(f));
+        return {static_cast<R>(static_cast<wide>(at.a[0].re.high) * back),
+                static_cast<R>(static_cast<wide>(at.a[0].im.high) * back)};
     }
 
-    /// The sums out of line for what a plain quotient cannot answer: a zero on the circle, or nearly.
+    /// The sums out of line for what a plain quotient may not answer: a zero on the circle, or nearly.
     template <typename R, typename C>
-    CATENAE_NOINLINE constexpr R fir_delay_by_a_zero(const C* taps, std::size_t count,
-                                                     const response_complex_pair<R>& w, R enough) noexcept {
-        constexpr std::size_t     most = 3; // zeros together; more read as three
-        const fir_expansion<R, 5> at   = detail::fir_expand<most + 2>(taps, count, w);
+    CATENAE_NOINLINE constexpr R fir_delay_by_a_zero(const C* taps, std::size_t count, C power,
+                                                     const response_complex_pair<R>& w) noexcept {
+        constexpr std::size_t            most = 7; // zeros together
+        const fir_expansion<R, most + 2> at   = detail::fir_expand<most + 2>(taps, count, power, w);
+        fir_delay_reading<R>             best = {std::numeric_limits<R>::quiet_NaN(), R{0}, false};
         for (std::size_t zeros = 0; zeros <= most; ++zeros) {
-            const fir_delay_reading<R> plain = detail::fir_delay_past(at, w, zeros);
-            if (!plain.known) {
-                continue;
+            const fir_delay_reading<R> next = detail::fir_delay_past(at, w, zeros);
+            const bool                 surer =
+                next.within < best.within && detail::response_magnitude(next.delay - best.delay) <= best.within;
+            if (next.known && (!best.known || surer)) {
+                best = next;
             }
-            if (plain.within <= enough || zeros == most) {
-                return plain.delay;
-            }
-            const std::size_t          past  = zeros + detail::fir_zeros_more(at, zeros);
-            const fir_delay_reading<R> limit = detail::fir_delay_past(at, w, past < most ? past : most);
-            return limit.known && detail::response_magnitude(plain.delay - limit.delay) <= plain.within ? limit.delay
-                                                                                                        : plain.delay;
         }
-        return R{0};
+        return best.delay;
     }
 
     /// The group delay of `count` taps at a finite f, in frames.
@@ -318,12 +352,13 @@ namespace detail {
     constexpr R fir_response_delay(const C* taps, std::size_t count, R f) noexcept {
         constexpr R enough = std::is_same<R, float>::value ? static_cast<R>(3e-4) : static_cast<R>(1.5e-8);
 
+        const C                        power = detail::fir_tap_power(taps, count);
         const response_complex_pair<R> w     = detail::fir_turn(f);
-        const fir_delay_reading<R>     plain = detail::fir_delay_past(detail::fir_expand<2>(taps, count, w), w, 0);
+        const fir_delay_reading<R> plain = detail::fir_delay_past(detail::fir_expand<2>(taps, count, power, w), w, 0);
         if (plain.known && plain.within <= enough) {
             return plain.delay;
         }
-        return detail::fir_delay_by_a_zero(taps, count, w, enough);
+        return detail::fir_delay_by_a_zero(taps, count, power, w);
     }
 
 } // namespace detail

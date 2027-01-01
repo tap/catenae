@@ -1,0 +1,1365 @@
+diff -ruN mend/include/catenae/biquad.h tree/include/catenae/biquad.h
+--- mend/include/catenae/biquad.h	2026-12-31 13:21:56.000000000 +0000
++++ tree/include/catenae/biquad.h	2026-12-31 15:26:39.532436517 +0000
+@@ -108,6 +108,21 @@
+         return made<biquad>(design_type::from_spec(spec));
+     }
+ 
++    SKETCH_ROWS_GIVEN(S, Sections)
++
++    /// The stage of the design a caller's own sections make, or the designer's status. Outside the
++    /// audio path.
++    SKETCH_ROWS_DEDUCED_COUNT
++    static expected<biquad, status> from_spec(const biquad_rows<Given>& spec) noexcept {
++        return made<biquad>(design_type::from_spec(spec));
++    }
++
++    /// The same with the latency stated.
++    SKETCH_ROWS_DEDUCED_COUNT
++    static expected<biquad, status> from_spec(const biquad_rows<Given>& spec, stage_latency stated) noexcept {
++        return made<biquad>(design_type::from_spec(spec, stated));
++    }
++
+     /// The design it runs.
+     constexpr const design_type& design() const noexcept {
+         return m_design;
+diff -ruN mend/include/catenae/biquad_design.h tree/include/catenae/biquad_design.h
+--- mend/include/catenae/biquad_design.h	2026-12-31 15:10:32.889721118 +0000
++++ tree/include/catenae/biquad_design.h	2026-12-31 15:38:19.814166401 +0000
+@@ -54,6 +54,7 @@
+ #include "catenae/detail/iir_fixed.h"
+ #include "catenae/detail/recursive_tail.h"
+ #include "catenae/expected.h"
++#include "catenae/latency_band.h"
+ #include "catenae/namespace.h"
+ #include "catenae/sample_format.h"
+ #include "catenae/shift.h"
+@@ -108,6 +109,67 @@
+ };
+ 
+ 
++/// A caller's own sections: each b0, b1, b2, a1 and a2, normalised by a0, in double whatever the
++/// format, in the order they run; and where their latency is read, which `from_spec(rows, latency)`
++/// does not read. `biquad_rows<K>{}` passes its input unchanged. Trailing rows that are exactly
++/// {1, 0, 0, 0, 0} pass their input in every format and are not counted in a tail.
++template <std::size_t Sections>
++struct biquad_rows {
++    static_assert(Sections >= 1 && Sections <= 8, "catenae: a biquad design has 1 to 8 sections");
++
++    using table_type = std::array<std::array<double, 5>, Sections>; ///< every section, in order
++
++    /// Sections that pass their input unchanged.
++    static constexpr table_type unity() noexcept {
++        table_type rows{};
++        for (std::array<double, 5>& row : rows) {
++            row = {1.0, 0.0, 0.0, 0.0, 0.0};
++        }
++        return rows;
++    }
++
++    table_type rows                = unity(); ///< b0, b1, b2, a1, a2 of each
++    double     reference_frequency = 0.0;     ///< the nominal latency's, cycles per sample, 0 to 1/2
++#ifdef SKETCH_ROWS_BAND_WRITTEN
++    rows_band band; ///< where its deviation is read: it is written
++#else
++    rows_band band = latency_band::everywhere; ///< where its deviation is read
++#endif
++
++    /// A copy with these `rows`.
++    constexpr biquad_rows with_rows(const table_type& value) const noexcept {
++        return with(*this, &biquad_rows::rows, value);
++    }
++
++    /// A copy with this `reference_frequency`.
++    constexpr biquad_rows with_reference_frequency(double value) const noexcept {
++        return with(*this, &biquad_rows::reference_frequency, value);
++    }
++
++    /// A copy with this `band`.
++    constexpr biquad_rows with_band(latency_band value) const noexcept {
++        biquad_rows copy = *this;
++        copy.band        = value;
++        return copy;
++    }
++};
++
++
++// The sketch's switches for a caller's rows. SKETCH_ROWS_GUARD: bit 0, every pole's corner is within
++// the format's frequencies; bit 1, the held words' response is within SKETCH_ROWS_APART_DB of the
++// rows' at DC, at Nyquist and at each section's corner. The measurements choose (README.md).
++#ifndef SKETCH_ROWS_GUARD
++#define SKETCH_ROWS_GUARD 1
++#endif
++#ifndef SKETCH_ROWS_APART_DB
++#define SKETCH_ROWS_APART_DB 0.5
++#endif
++// SKETCH_ROWS_REFERENCE_PASSES, 1: a reference outside the band the deviation is read over is refused.
++#ifndef SKETCH_ROWS_REFERENCE_PASSES
++#define SKETCH_ROWS_REFERENCE_PASSES 0
++#endif
++
++
+ /// The numbers a recursive design stores beside its coefficients, and a stage reports.
+ struct biquad_numbers {
+     float       nominal_latency;       ///< frames
+@@ -225,6 +287,43 @@
+     /// reference, and its largest departure over the scan's points (src/latency_scan.h).
+     stage_latency held_latency(span<const s_section<double>> held, latency_reference at) noexcept;
+ 
++    /// The same for a caller's rows: `everywhere` reads the points whose gain is at least a
++    /// millionth of the largest; `passes` is whether the reference is in the band read.
++    stage_latency rows_latency(span<const s_section<double>> held, latency_reference at, bool& passes) noexcept;
++
++    /// What `from_double()` does for a caller's rows beside what it does for a designer's sections.
++    struct rows_request {
++        bool          pole_decay = false;        ///< the exact tail is at least the slowest pole's own decay
++        bool          stated     = false;        ///< the latency is `latency`, and nothing is scanned
++        stage_latency latency    = {0.0f, 0.0f}; ///< the caller's, where `stated`
++        double        apart_db   = 0.0;          ///< above 0: the words within this of the rows, or refused
++        bool          reference_passes = false;  ///< the reference is in the band read, or refused
++    };
++
++    /// A caller's rows, checked, and how many of them are the filter (the rest, at the end, are
++    /// exactly {1, 0, 0, 0, 0}); or `invalid_argument` for a word, a reference or a stated latency
++    /// that is not finite or a band that names none, and `out_of_range` for a reference outside 0 to
++    /// 1/2, a pole on or outside the circle, or, where `low` is above 0, a pole whose corner is
++    /// below `low` or above 1/2 less it. `measured` false: the reference and the band are not read.
++    expected<std::size_t, status> rows_checked(span<const biquad_row<double>> rows, double reference, bool band_named,
++                                               bool measured, stage_latency stated, double low) noexcept;
++
++    /// The least and the greatest corner of the rows' poles, as tangents of pi f: a row's is the
++    /// root of (1 + a1 + a2) / (1 - a1 + a2), which for a complex pair is its corner and for two
++    /// real poles the geometric mean of theirs (for one, of its own and a quarter of the rate): what
++    /// the rounding of a1 and a2 moves is that quotient. Rows with no pole give {infinity, 0}.
++    std::array<double, 2> rows_corners(span<const biquad_row<double>> rows) noexcept;
++
++    /// The most the held cascade's gain, times 2^shift, departs from the given rows', in dB, at DC,
++    /// at Nyquist and at each given section's corner, where the given gain is at least a 1,000th of
++    /// its largest at those points.
++    double rows_words_apart(span<const biquad_row<double>> given, span<const s_section<double>> held,
++                            int shift) noexcept;
++
++    /// The frames the slowest pole of the rows takes to fall by `nepers`, from 1 less its radius
++    /// with no subtraction of nearly equal numbers; 0 where no row has a pole.
++    std::size_t rows_pole_frames(span<const biquad_row<double>> rounded, double nepers) noexcept;
++
+     /// The residue of the held rows in a floating format whose least normal value is `least`:
+     /// what the flushes of a frame, nine a section, each through the rest of its own section and
+     /// the sections after it, can hold at the output, and at least 256 least normal values.
+@@ -300,6 +399,20 @@
+         }
+     }
+ 
++    /// The nepers a design's exact tail falls by: from S's largest value to its smallest normal
++    /// one, or from 4 full scales to a joint's last bit.
++    template <typename S>
++    double design_tail_nepers() noexcept {
++        if constexpr (format_traits<S>::is_fixed_point) {
++            return 0.6931471805599453 * static_cast<double>(2 + iir_ladder<storage_t<S>>::k_joint_frac_bits);
++        }
++        else {
++            return 0.6931471805599453
++                   * static_cast<double>(std::numeric_limits<S>::max_exponent - std::numeric_limits<S>::min_exponent
++                                         + 1);
++        }
++    }
++
+     /// A design's residue after its exact tail: a bound made from its rows when it floats, none
+     /// in fixed point, whose magnitude truncation drains the joints to zero there at the battery's
+     /// designs; a section whose pole is very close to the circle can hold a cycle of an LSB or
+@@ -397,6 +510,41 @@
+         return from_double(exact, detail::cookbook_reference(spec));
+     }
+ 
++    SKETCH_ROWS_GIVEN(S, Sections)
++
++    /// A caller's own sections, their numbers worked out from the words the design holds: the
++    /// latency by the one reader at the spec's reference and over its band, the tails and the
++    /// residue as a cookbook section's (the card's statuses). Outside the audio path.
++    SKETCH_ROWS_DEDUCED_COUNT
++    static expected<biquad_design, status> from_spec(const biquad_rows<Given>& spec) noexcept {
++        static_assert(Given == Sections, "catenae: biquad_rows<K> makes a biquad_design<S, K>");
++        const latency_band                  band   = detail::band_of(spec.band);
++        const expected<std::size_t, status> active = detail::rows_checked(
++            span<const detail::biquad_row<double>>(spec.rows), spec.reference_frequency, detail::band_named(band),
++            true, stage_latency{0.0f, 0.0f}, (SKETCH_ROWS_GUARD & 1) != 0 ? min_frequency<S> : 0.0);
++        if (!active) {
++            return unexpected(active.error());
++        }
++        return from_double(spec.rows, {spec.reference_frequency, band == latency_band::everywhere}, *active,
++                           {true, false, {0.0f, 0.0f}, (SKETCH_ROWS_GUARD & 2) != 0 ? SKETCH_ROWS_APART_DB : 0.0,
++                            SKETCH_ROWS_REFERENCE_PASSES != 0});
++    }
++
++    /// The same with the latency stated by the caller, who knows it: nothing is scanned, and the
++    /// spec's reference and band are not read. The latency is finite, and may be negative.
++    SKETCH_ROWS_DEDUCED_COUNT
++    static expected<biquad_design, status> from_spec(const biquad_rows<Given>& spec, stage_latency stated) noexcept {
++        static_assert(Given == Sections, "catenae: biquad_rows<K> makes a biquad_design<S, K>");
++        const expected<std::size_t, status> active =
++            detail::rows_checked(span<const detail::biquad_row<double>>(spec.rows), 0.0, true, false, stated,
++                                 (SKETCH_ROWS_GUARD & 1) != 0 ? min_frequency<S> : 0.0);
++        if (!active) {
++            return unexpected(active.error());
++        }
++        return from_double(spec.rows, {0.0, true}, *active,
++                           {true, true, stated, (SKETCH_ROWS_GUARD & 2) != 0 ? SKETCH_ROWS_APART_DB : 0.0, false});
++    }
++
+     /// A design from its rows and numbers, checked: every row's poles inside the unit
+     /// circle and its coefficients finite, in S; the latency finite; in fixed point a gain
+     /// shift of 0 to 3, in floating point none. A table that fails does not initialise a
+@@ -455,9 +603,13 @@
+     , m_numbers(numbers) {}
+ 
+     /// The design of the double sections in S: rounded, checked, and its numbers those of the
+-    /// rounded coefficients, its latency what the reader reads of them.
++    /// rounded coefficients, its latency what the reader reads of them. The first `active` rows are
++    /// the filter; the rest pass their input, {1, 0, 0, 0, 0}: they are scaled by nothing, hold
++    /// that row in every format, are not read for the latency or the residue and are not counted
++    /// in a tail. `asked` is what a caller's own rows ask beside.
+     static expected<biquad_design, status> from_double(const std::array<detail::biquad_row<double>, Sections>& exact,
+-                                                       detail::latency_reference at) noexcept {
++                                                       detail::latency_reference at, std::size_t active = Sections,
++                                                       const detail::rows_request& asked = {}) noexcept {
+         table_type                                       rows{};
+         std::array<detail::biquad_row<double>, Sections> rounded{};
+         int                                              shift = 0;
+@@ -466,11 +618,15 @@
+             // refused where the cascade's own peak reaches the joints' two guard bits or a
+             // coefficient leaves Q2.30 whatever k is.
+             std::array<detail::biquad_row<double>, Sections> scaled = exact;
+-            const double gain = detail::linf_scale(span<detail::biquad_row<double>>(scaled));
+-            shift             = detail::to_q2_30(span<const detail::biquad_row<double>>(scaled), span<row_type>(rows));
++            const double gain = detail::linf_scale(span<detail::biquad_row<double>>(scaled.data(), active));
++            shift             = detail::to_q2_30(span<const detail::biquad_row<double>>(scaled.data(), active),
++                                                 span<row_type>(rows.data(), active));
+             if (!(gain < detail::k_fixed_gain_limit) || shift < 0) {
+                 return unexpected(status::out_of_range);
+             }
++            for (std::size_t s = active; s < Sections; ++s) {
++                rows[s] = {1073741824, 0, 0, 0, 0}; // 1 in Q2.30: the joint handed on as it is
++            }
+             for (std::size_t s = 0; s < Sections; ++s) {
+                 for (std::size_t j = 0; j < 5; ++j) {
+                     rounded[s][j] = static_cast<double>(rows[s][j]) / 1073741824.0; // 2^30
+@@ -492,11 +648,39 @@
+         for (std::size_t s = 0; s < Sections; ++s) {
+             held[s] = detail::section_of<double>(rows[s]);
+         }
+-        const stage_latency  latency = detail::held_latency(span<const detail::s_section<double>>(held), at);
+-        const biquad_numbers numbers = {
+-            latency.nominal, latency.deviation, detail::design_exact_tail<S, Sections>(rounded),
+-            detail::practical_tail_frames<Sections>(rounded),
+-            detail::design_residue<S>(span<const detail::biquad_row<double>>(rounded))};
++        const span<const detail::s_section<double>>  read(held.data(), active);
++        const span<const detail::biquad_row<double>> run(rounded.data(), active);
++        if (asked.apart_db > 0.0
++            && !(detail::rows_words_apart(span<const detail::biquad_row<double>>(exact.data(), active), read, shift)
++                 <= asked.apart_db)) {
++            return unexpected(status::out_of_range); // the words are another filter than the rows
++        }
++        bool          passes  = true;
++        stage_latency latency = asked.latency;
++        if (!asked.stated) {
++            latency = asked.pole_decay ? detail::rows_latency(read, at, passes) : detail::held_latency(read, at);
++        }
++        if (!detail::finite_number(latency.nominal) || !detail::finite_number(latency.deviation)
++            || (asked.reference_passes && !passes)) {
++            return unexpected(status::out_of_range);
++        }
++        // A row that passes its input adds no state to the search (its two values are 0 two frames
++        // after anything), so the search finds the active rows' frames, and the frame a section it
++        // adds for the idle ones is taken back.
++        const std::size_t idle      = Sections - active;
++        const auto        less_idle = [idle](std::size_t frames) noexcept {
++            return frames == std::numeric_limits<std::size_t>::max() ? frames : frames - idle;
++        };
++        std::size_t exact_tail = less_idle(detail::design_exact_tail<S, Sections>(rounded));
++        if (asked.pole_decay) {
++            // Below the designers' lowest frequency the search over A^(2^j) can end early; no tail
++            // is shorter than the slowest pole's own decay.
++            const std::size_t pole = detail::rows_pole_frames(run, detail::design_tail_nepers<S>());
++            exact_tail             = pole > exact_tail ? pole : exact_tail;
++        }
++        const biquad_numbers numbers = {latency.nominal, latency.deviation, exact_tail,
++                                        less_idle(detail::practical_tail_frames<Sections>(rounded)),
++                                        detail::design_residue<S>(run)};
+         return biquad_design(rows, numbers, shift);
+     }
+ 
+diff -ruN mend/include/catenae/fir_design.h tree/include/catenae/fir_design.h
+--- mend/include/catenae/fir_design.h	2026-12-31 13:21:56.000000000 +0000
++++ tree/include/catenae/fir_design.h	2026-12-31 15:42:12.633634563 +0000
+@@ -52,6 +52,7 @@
+ 
+ #include "catenae/check.h"
+ #include "catenae/expected.h"
++#include "catenae/latency_band.h"
+ #include "catenae/namespace.h"
+ #include "catenae/narrow.h"
+ #include "catenae/sample_format.h"
+@@ -390,6 +391,46 @@
+ inline constexpr std::size_t max_fir_taps = 65536;
+ 
+ 
++/// A caller's own taps, h[0] first, in double whatever the format, viewed and read in the call;
++/// and, for a design of any phase whose latency is measured, where: the delay at the reference,
++/// and its largest departure over the band's points. `from_spec(taps, latency)` reads neither.
++/// Each tap is rounded once to the format's coefficient.
++template <std::size_t Taps>
++struct fir_taps {
++    span<const double, Taps> taps;                      ///< h[0] to h[Taps - 1]
++    double                   reference_frequency = 0.0; ///< the nominal latency's, cycles per sample, 0 to 1/2
++#ifdef SKETCH_ROWS_BAND_WRITTEN
++    rows_band band; ///< where its deviation is read: it is written
++#else
++    rows_band band = latency_band::everywhere; ///< where its deviation is read
++#endif
++};
++
++
++namespace detail {
++
++    /// The latency of held taps of any phase, by the reader's sums: the delay at the reference
++    /// (at a zero on the circle, the limit there), and its largest departure over the points
++    /// i / 2048, i from 0 to 1024, whose gain is at least a millionth of the largest, or, for the
++    /// passband, within 3 dB of it. `out_of_range` where the taps are all 0 or a number is not
++    /// finite. The gain's scale does not matter, so a fixed format's words are read as they are.
++    expected<stage_latency, status> fir_taps_latency(span<const float> held, double reference,
++                                                     bool everywhere) noexcept;
++    expected<stage_latency, status> fir_taps_latency(span<const double> held, double reference,
++                                                     bool everywhere) noexcept;
++    expected<stage_latency, status> fir_taps_latency(span<const std::int16_t> held, double reference,
++                                                     bool everywhere) noexcept;
++    expected<stage_latency, status> fir_taps_latency(span<const std::int32_t> held, double reference,
++                                                     bool everywhere) noexcept;
++
++    /// Whether a double is finite, with no library call.
++    constexpr bool fir_finite_tap(double x) noexcept {
++        return x <= std::numeric_limits<double>::max() && x >= -std::numeric_limits<double>::max();
++    }
++
++} // namespace detail
++
++
+ /// An FIR's impulse response in S's coefficient type, by value or viewed. A class,
+ /// not an aggregate: only `from_spec()` and `from_table()` produce one.
+ template <typename S, std::size_t Taps, fir_phase Phase = fir_phase::linear>
+@@ -446,6 +487,68 @@
+         return fir_design(table_view<coefficient_type, Taps>(table), made_latency());
+     }
+ 
++    /// A caller's own taps with the latency stated by the caller, who knows it: an `fir_any_design`
++    /// alone. `invalid_argument` for a tap or a latency that is not finite; `out_of_range` for a
++    /// tap past the format's coefficient, a deviation below 0 or, until a table may state one, a
++    /// nominal below 0. Outside the audio path.
++    template <std::size_t Given>
++    static expected<fir_design, status> from_spec(const fir_taps<Given>& spec, stage_latency stated) noexcept {
++        static_assert(Given == Taps, "catenae: fir_taps<N> makes a design of N taps");
++        static_assert(Phase == fir_phase::any,
++                      "catenae: a linear-phase design's latency is its type's: from_spec(taps)");
++        table_type           taps{};
++        const status         rounded = taps_rounded(spec, taps);
++        const stage_latency& l       = stated;
++        if (rounded != status{} || !detail::fir_finite_tap(static_cast<double>(l.nominal))
++            || !detail::fir_finite_tap(static_cast<double>(l.deviation))) {
++            return unexpected(rounded != status{} ? rounded : status::invalid_argument);
++        }
++        if (l.nominal < 0.0f || l.deviation < 0.0f) {
++            return unexpected(status::out_of_range);
++        }
++        return fir_design(taps, stated);
++    }
++
++    /// A caller's own taps. At linear phase they are symmetric or antisymmetric once rounded, or
++    /// `invalid_argument`, and the latency is the type's, (Taps - 1) / 2 exactly, the spec's
++    /// reference and band unread. At any phase the latency is measured from the held taps by the
++    /// reader, at the spec's reference and over its band (`fir_taps_latency`'s statuses beside
++    /// those of the stated form). Outside the audio path.
++    template <std::size_t Given>
++    static expected<fir_design, status> from_spec(const fir_taps<Given>& spec) noexcept {
++        static_assert(Given == Taps, "catenae: fir_taps<N> makes a design of N taps");
++        static_assert(holds_by_value, "catenae: the sketch's taps entry makes a design held by value");
++        table_type   taps{};
++        const status rounded = taps_rounded(spec, taps);
++        if (rounded != status{}) {
++            return unexpected(rounded);
++        }
++        if constexpr (Phase == fir_phase::linear) {
++            if (!detail::fir_table_ok<coefficient_type, Taps>(taps.data(), true)) {
++                return unexpected(status::invalid_argument);
++            }
++            return fir_design(taps, made_latency());
++        }
++        else {
++            const latency_band band = detail::band_of(spec.band);
++            if (!detail::fir_finite_tap(spec.reference_frequency) || !detail::band_named(band)) {
++                return unexpected(status::invalid_argument);
++            }
++            if (spec.reference_frequency < 0.0 || spec.reference_frequency > 0.5) {
++                return unexpected(status::out_of_range);
++            }
++            const expected<stage_latency, status> measured = detail::fir_taps_latency(
++                span<const coefficient_type>(taps), spec.reference_frequency, band == latency_band::everywhere);
++            if (!measured) {
++                return unexpected(measured.error());
++            }
++            if (measured->nominal < 0.0f) {
++                return unexpected(status::out_of_range); // until a table may state a negative latency
++            }
++            return fir_design(taps, *measured);
++        }
++    }
++
+     /// A linear-phase design from its taps, checked: finite, symmetric or antisymmetric
+     /// exactly. A table that fails does not initialise a constant; at run time it reaches
+     /// the handler.
+@@ -493,6 +596,29 @@
+     : stored_latency(latency)
+     , m_taps(taps) {}
+ 
++    /// A caller's taps, each rounded once to the coefficient: no status (a `status{}`) where every
++    /// one is finite and within the coefficient's range.
++    template <std::size_t Given>
++    static status taps_rounded(const fir_taps<Given>& spec, table_type& taps) noexcept {
++        static_assert(holds_by_value, "catenae: the sketch's taps entry makes a design held by value");
++        using traits = sample_traits<storage_t<S>>;
++        bool inside  = true;
++        for (std::size_t i = 0; i < Taps; ++i) {
++            const double v = spec.taps[i];
++            if (!detail::fir_finite_tap(v)) {
++                return status::invalid_argument;
++            }
++            if constexpr (traits::is_fixed_point) {
++                const double scaled = v * traits::coeff_scale;
++                const auto   most   = static_cast<double>(std::numeric_limits<coefficient_type>::max());
++                inside              = inside && scaled <= most + 0.5 && scaled >= -most - 0.5;
++            }
++            taps[i] = traits::make_coeff(v);
++            inside  = inside && detail::fir_finite(taps[i]);
++        }
++        return inside ? status{} : status::out_of_range;
++    }
++
+     /// A linear-phase design's latency.
+     static constexpr stage_latency made_latency() noexcept {
+         return {static_cast<float>(Taps - 1) * 0.5f, 0.0f};
+diff -ruN mend/include/catenae/latency_band.h tree/include/catenae/latency_band.h
+--- mend/include/catenae/latency_band.h	1970-01-01 00:00:00.000000000 +0000
++++ tree/include/catenae/latency_band.h	2026-12-31 15:26:39.531816742 +0000
+@@ -0,0 +1,85 @@
++/// @file latency_band.h
++/// @brief `latency_band`: the frequencies a design's latency deviation is read over (a sketch).
++//
++// Copyright 2026 Timothy Place
++//
++// A designer that is given a response knows where its deviation is read: a low-pass's over its
++// passband, a bell's everywhere. One that is given rows or taps cannot tell, so their spec says it.
++// `everywhere` reads every point and can only over-state; `passband` reads the points within 3 dB
++// of the largest gain, which leaves out the dip of a cut. The spec's member defaults to
++// `everywhere`. SKETCH_ROWS_BAND_WRITTEN, defined, is the measurement's other shape: the member is
++// a `written_band`, which has no default, so a spec that does not write it does not compile.
++
++#ifndef CATENAE_LATENCY_BAND_H
++#define CATENAE_LATENCY_BAND_H
++
++#include <cstdint>
++
++#include "catenae/namespace.h"
++
++CATENAE_BEGIN_NAMESPACE
++
++
++/// The frequencies a design's latency deviation is read over.
++enum class latency_band : std::uint8_t {
++    everywhere, ///< all of them: a bell, a shelf, an all-pass, and anything a caller does not know better of
++    passband,   ///< those within 3 dB of the largest gain: a low-pass, a high-pass, a band-pass
++};
++
++
++/// A band that is written: it is made from a `latency_band` and from nothing else.
++struct written_band {
++    latency_band value; ///< the band
++
++    /// The band `band`.
++    constexpr written_band(latency_band band) noexcept // NOLINT(google-explicit-constructor)
++    : value(band) {}
++};
++
++#ifdef SKETCH_ROWS_BAND_WRITTEN
++/// The type of a rows spec's `band`: one that must be written.
++using rows_band = written_band;
++#else
++/// The type of a rows spec's `band`: `everywhere` where it is not written.
++using rows_band = latency_band;
++#endif
++
++
++// How a rows spec reaches from_spec(). Deduced, the sketch's choice: the entry is a template whose
++// arguments are deduced from the spec, so that from_spec({}) still means the spec it meant.
++// SKETCH_ROWS_PLAIN_OVERLOADS, defined, is the first sketch's form, a plain overload, with which
++// from_spec({}) is ambiguous; a class then names what the template would deduce.
++#ifdef SKETCH_ROWS_PLAIN_OVERLOADS
++#define SKETCH_ROWS_DEDUCED_COUNT
++#define SKETCH_ROWS_DEDUCED_FORMAT
++#define SKETCH_ROWS_GIVEN(format, count)                                                                             \
++    using Format = format;                                                                                             \
++    static constexpr std::size_t Given = count;
++#else
++#define SKETCH_ROWS_DEDUCED_COUNT template <std::size_t Given>
++#define SKETCH_ROWS_DEDUCED_FORMAT template <typename Format, std::size_t Given>
++#define SKETCH_ROWS_GIVEN(format, count)
++#endif
++
++
++namespace detail {
++
++    constexpr latency_band band_of(latency_band band) noexcept {
++        return band;
++    }
++
++    constexpr latency_band band_of(written_band band) noexcept {
++        return band.value;
++    }
++
++    /// Whether the value names a band.
++    constexpr bool band_named(latency_band band) noexcept {
++        return band == latency_band::everywhere || band == latency_band::passband;
++    }
++
++} // namespace detail
++
++
++CATENAE_END_NAMESPACE
++
++#endif // CATENAE_LATENCY_BAND_H
+diff -ruN mend/include/catenae/ramped_biquad.h tree/include/catenae/ramped_biquad.h
+--- mend/include/catenae/ramped_biquad.h	2026-12-31 13:21:56.000000000 +0000
++++ tree/include/catenae/ramped_biquad.h	2026-12-31 15:26:39.533223204 +0000
+@@ -91,6 +91,31 @@
+         return ramped_biquad_design{*designed, frames};
+     }
+ 
++    SKETCH_ROWS_GIVEN(S, Sections)
++
++    /// A caller's own sections with a ramp of `frames`, or the designer's status. Outside the audio
++    /// path.
++    SKETCH_ROWS_DEDUCED_COUNT
++    static expected<ramped_biquad_design, status> from_spec(const biquad_rows<Given>& spec,
++                                                            std::uint32_t             frames) noexcept {
++        const expected<filter_type, status> designed = filter_type::from_spec(spec);
++        if (!designed) {
++            return unexpected(designed.error());
++        }
++        return ramped_biquad_design{*designed, frames};
++    }
++
++    /// The same with the latency stated.
++    SKETCH_ROWS_DEDUCED_COUNT
++    static expected<ramped_biquad_design, status> from_spec(const biquad_rows<Given>& spec, stage_latency stated,
++                                                            std::uint32_t frames) noexcept {
++        const expected<filter_type, status> designed = filter_type::from_spec(spec, stated);
++        if (!designed) {
++            return unexpected(designed.error());
++        }
++        return ramped_biquad_design{*designed, frames};
++    }
++
+     /// A copy with this `filter`.
+     constexpr ramped_biquad_design with_filter(const filter_type& value) const noexcept {
+         return with(*this, &ramped_biquad_design::filter, value);
+@@ -184,6 +209,22 @@
+         return made<ramped_biquad>(design_type::from_spec(spec, ramp_frames));
+     }
+ 
++    SKETCH_ROWS_GIVEN(S, Sections)
++
++    /// The stage of the design a caller's own sections make with a ramp, or the designer's status.
++    SKETCH_ROWS_DEDUCED_COUNT
++    static expected<ramped_biquad, status> from_spec(const biquad_rows<Given>& spec,
++                                                     std::uint32_t             ramp_frames) noexcept {
++        return made<ramped_biquad>(design_type::from_spec(spec, ramp_frames));
++    }
++
++    /// The same with the latency stated.
++    SKETCH_ROWS_DEDUCED_COUNT
++    static expected<ramped_biquad, status> from_spec(const biquad_rows<Given>& spec, stage_latency stated,
++                                                     std::uint32_t ramp_frames) noexcept {
++        return made<ramped_biquad>(design_type::from_spec(spec, stated, ramp_frames));
++    }
++
+     /// The filter and the ramp's length, as configured.
+     constexpr const design_type& design() const noexcept {
+         return m_design;
+diff -ruN mend/include/catenae/svf.h tree/include/catenae/svf.h
+--- mend/include/catenae/svf.h	2026-12-31 13:21:56.000000000 +0000
++++ tree/include/catenae/svf.h	2026-12-31 15:26:39.533679761 +0000
+@@ -130,6 +130,21 @@
+         return made<svf>(design_type::from_spec(spec));
+     }
+ 
++    SKETCH_ROWS_GIVEN(S, Sections)
++
++    /// The stage of the design a caller's own sections make, or the designer's status. Outside the
++    /// audio path.
++    SKETCH_ROWS_DEDUCED_FORMAT
++    static expected<svf, status> from_spec(const svf_rows<Format, Given>& spec) noexcept {
++        return made<svf>(design_type::from_spec(spec));
++    }
++
++    /// The same with the latency stated.
++    SKETCH_ROWS_DEDUCED_FORMAT
++    static expected<svf, status> from_spec(const svf_rows<Format, Given>& spec, stage_latency stated) noexcept {
++        return made<svf>(design_type::from_spec(spec, stated));
++    }
++
+     /// The design it runs, or is going to.
+     constexpr const design_type& design() const noexcept {
+         return m_design;
+diff -ruN mend/include/catenae/svf_design.h tree/include/catenae/svf_design.h
+--- mend/include/catenae/svf_design.h	2026-12-31 13:21:56.000000000 +0000
++++ tree/include/catenae/svf_design.h	2026-12-31 15:26:39.533382495 +0000
+@@ -73,6 +73,7 @@
+ #include "catenae/check.h"
+ #include "catenae/detail/svf_kernel.h"
+ #include "catenae/expected.h"
++#include "catenae/latency_band.h"
+ #include "catenae/namespace.h"
+ #include "catenae/sample_format.h"
+ #include "catenae/span.h"
+@@ -149,6 +150,75 @@
+ };
+ 
+ 
++namespace detail {
++
++    /// Whether a design has this many sections: the one place that says so, for `svf_design` and
++    /// for `svf_rows`. The cuts' sketch gives the filter three; SKETCH_SVF_SECTIONS_TO_4, defined,
++    /// is that (a spec's own designer is not asked for three here: the cuts' patch teaches it).
++#ifdef SKETCH_SVF_SECTIONS_TO_4
++    template <std::size_t Sections>
++    inline constexpr bool k_svf_has_sections = Sections >= 1 && Sections <= 4;
++#else
++    template <std::size_t Sections>
++    inline constexpr bool k_svf_has_sections = Sections == 1 || Sections == 2 || Sections == 4;
++#endif
++
++} // namespace detail
++
++
++/// A caller's own sections: each `g`, `k`, `m0`, `m1` and `m2` in the type the designer works in,
++/// in the order they run; where their latency is read, which `from_spec(rows, latency)` does not
++/// read; and a ramp. `svf_rows<S, K>{}` passes its input unchanged. Trailing rows whose `k` is 2
++/// and whose mixes are 1, 0, 0 pass their input and are not counted in a tail.
++template <typename S, std::size_t Sections>
++struct svf_rows {
++    static_assert(detail::k_svf_has_sections<Sections>, "catenae: an svf design has 1, 2 or 4 sections");
++
++    using real       = detail::svf_real_t<S>;                     ///< double for a double stage, float for every other
++    using table_type = std::array<std::array<real, 5>, Sections>; ///< every section, in order
++
++    /// Sections that pass their input unchanged, their corner a quarter of the rate.
++    static constexpr table_type unity() noexcept {
++        table_type rows{};
++        for (std::array<real, 5>& row : rows) {
++            row = {real{1}, real{2}, real{1}, real{0}, real{0}};
++        }
++        return rows;
++    }
++
++    table_type rows                = unity(); ///< g, k, m0, m1, m2 of each
++    real       reference_frequency = real{0}; ///< the nominal latency's, cycles per sample, 0 to 1/2
++#ifdef SKETCH_ROWS_BAND_WRITTEN
++    rows_band band; ///< where its deviation is read: it is written
++#else
++    rows_band band = latency_band::everywhere; ///< where its deviation is read
++#endif
++    std::uint32_t ramp_frames = 0; ///< frames a stage takes to reach it, at most 2^24
++
++    /// A copy with these `rows`.
++    constexpr svf_rows with_rows(const table_type& value) const noexcept {
++        return with(*this, &svf_rows::rows, value);
++    }
++
++    /// A copy with this `reference_frequency`.
++    constexpr svf_rows with_reference_frequency(real value) const noexcept {
++        return with(*this, &svf_rows::reference_frequency, value);
++    }
++
++    /// A copy with this `band`.
++    constexpr svf_rows with_band(latency_band value) const noexcept {
++        svf_rows copy = *this;
++        copy.band     = value;
++        return copy;
++    }
++
++    /// A copy with this `ramp_frames`.
++    constexpr svf_rows with_ramp_frames(std::uint32_t value) const noexcept {
++        return with(*this, &svf_rows::ramp_frames, value);
++    }
++};
++
++
+ /// The numbers a design stores beside its rows, and a stage reports.
+ struct svf_numbers {
+     float       nominal_latency;       ///< frames; below 0 for a boost referred to DC
+@@ -210,6 +280,28 @@
+         R             g_high;        ///< the greatest
+     };
+ 
++    /// What the compiled designer is asked for a caller's own rows, beside them.
++    template <typename R>
++    struct svf_rows_request {
++        R             reference;   ///< where the nominal latency is read, in cycles per sample
++        bool          everywhere;  ///< whether its deviation is read at every point
++        bool          band_named;  ///< whether the spec's band names one
++        bool          stated;      ///< the latency is `latency`, and nothing is scanned or read above
++        stage_latency latency;     ///< the caller's, where `stated`
++        std::uint32_t ramp_frames; ///< the ramp, checked and not used
++        R             g_low;       ///< the least `g` a row may hold
++        R             g_high;      ///< the greatest
++    };
++
++    /// The numbers of a caller's own rows, read from the words, and the `a1` and `a2` of each; or
++    /// the status of the card.
++    expected<svf_numbers, status> svf_rows_numbers(const svf_rows_request<float>& request,
++                                                   span<const svf_row<float>>     rows,
++                                                   span<svf_pair<float>>          derived) noexcept;
++    expected<svf_numbers, status> svf_rows_numbers(const svf_rows_request<double>& request,
++                                                   span<const svf_row<double>>     rows,
++                                                   span<svf_pair<double>>          derived) noexcept;
++
+     // The compiled designer (src/svf_design.cpp), in float and in double, each in its own
+     // type throughout: the float one calls the maths library in single precision alone.
+ 
+@@ -245,6 +337,13 @@
+                                                      span<svf_row<std::int32_t>>  rows,
+                                                      span<svf_pair<std::int32_t>> derived) noexcept;
+ 
++    /// The same for a caller's own rows, in float, rounded to the words in `words`.
++    expected<svf_numbers, status> svf_rows_numbers_fixed(const svf_rows_request<float>& request,
++                                                         const svf_fixed_format&        format,
++                                                         span<const svf_row<float>>     rows,
++                                                         span<svf_row<std::int32_t>>    words,
++                                                         span<svf_pair<std::int32_t>>   derived) noexcept;
++
+     /// Whether a stored number is finite.
+     constexpr bool svf_finite_number(float x) noexcept {
+         return svf_finite(x);
+@@ -275,7 +374,7 @@
+ /// | Limits      | bounds: up to 1.03 times the words' decay over float's range, 1.17 over double's, 1.59 at 120 dB   |
+ template <typename S, std::size_t Sections = 1>
+ class svf_design {
+-    static_assert(Sections == 1 || Sections == 2 || Sections == 4, "catenae: an svf design has 1, 2 or 4 sections");
++    static_assert(detail::k_svf_has_sections<Sections>, "catenae: an svf design has 1, 2 or 4 sections");
+     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
+                       || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
+                   "catenae: an svf design is float, double, q15, q31 or Q4.27");
+@@ -303,6 +402,30 @@
+         return svf_design(rows, derived, *numbers, spec.ramp_frames);
+     }
+ 
++    SKETCH_ROWS_GIVEN(S, Sections)
++
++    /// A caller's own sections, their numbers worked out from the words the design holds, or the
++    /// card's status. Outside the audio path.
++    SKETCH_ROWS_DEDUCED_FORMAT
++    static expected<svf_design, status> from_spec(const svf_rows<Format, Given>& spec) noexcept {
++        static_assert(std::is_same<Format, S>::value && Given == Sections,
++                      "catenae: svf_rows<S, K> makes an svf_design<S, K>");
++        const latency_band band = detail::band_of(spec.band);
++        return from_rows(spec, {spec.reference_frequency, band == latency_band::everywhere, detail::band_named(band),
++                                false, stage_latency{0.0f, 0.0f}, spec.ramp_frames, detail::k_svf_g_low<S>,
++                                detail::k_svf_g_high<S>});
++    }
++
++    /// The same with the latency stated by the caller, who knows it: nothing is scanned, and the
++    /// spec's reference and band are not read. The latency is finite, and may be negative.
++    SKETCH_ROWS_DEDUCED_FORMAT
++    static expected<svf_design, status> from_spec(const svf_rows<Format, Given>& spec, stage_latency stated) noexcept {
++        static_assert(std::is_same<Format, S>::value && Given == Sections,
++                      "catenae: svf_rows<S, K> makes an svf_design<S, K>");
++        return from_rows(spec, {real{0}, true, true, true, stated, spec.ramp_frames, detail::k_svf_g_low<S>,
++                                detail::k_svf_g_high<S>});
++    }
++
+     /// A design from its rows, its numbers and its ramp, checked: every word finite, `g` and
+     /// `k` inside their bounds, the words damped as the row asks, the numbers finite and the
+     /// ramp at most 2^24 frames; in fixed point the mixes within what the output's sum holds.
+@@ -371,6 +494,28 @@
+   private:
+     static constexpr bool k_fixed = format_traits<S>::is_fixed_point;
+ 
++    /// The design of a caller's rows by the compiled designer for S's words.
++    static expected<svf_design, status> from_rows(const svf_rows<S, Sections>&          spec,
++                                                  const detail::svf_rows_request<real>& request) noexcept {
++        const span<const detail::svf_row<real>> given(spec.rows);
++        table_type                              rows{};
++        derived_type                            derived{};
++        const span<detail::svf_pair<word_type>> derived_span(derived);
++        expected<svf_numbers, status>           numbers = unexpected(status::invalid_argument);
++        if constexpr (k_fixed) {
++            numbers = detail::svf_rows_numbers_fixed(request, detail::k_svf_format<S>, given, span<row_type>(rows),
++                                                     derived_span);
++        }
++        else {
++            rows    = spec.rows;
++            numbers = detail::svf_rows_numbers(request, given, derived_span);
++        }
++        if (!numbers) {
++            return unexpected(numbers.error());
++        }
++        return svf_design(rows, derived, *numbers, spec.ramp_frames);
++    }
++
+     /// The compiled designer for S's words.
+     static expected<svf_numbers, status> designed(const detail::svf_request<real>& request, table_type& rows,
+                                                   derived_type& derived) noexcept {
+diff -ruN mend/src/biquad_design.cpp tree/src/biquad_design.cpp
+--- mend/src/biquad_design.cpp	2026-12-31 15:10:32.890768697 +0000
++++ tree/src/biquad_design.cpp	2026-12-31 15:38:19.813577689 +0000
+@@ -20,6 +20,7 @@
+ #include <cstdint>
+ #include <limits>
+ 
++#include "catenae/compiler.h"
+ #include "catenae/expected.h"
+ #include "catenae/span.h"
+ #include "catenae/stage_traits.h"
+@@ -134,6 +135,11 @@
+         return {reference_frequency(spec), passes_everywhere(spec.response)};
+     }
+ 
++    stage_latency rows_latency(span<const s_section<double>> held, latency_reference at, bool& passes) noexcept {
++        return scanned_latency_above(held, response_point_of(at.frequency),
++                                     at.everywhere ? k_rows_floor<double> : 0.4921875, passes);
++    }
++
+     stage_latency held_latency(span<const s_section<double>> held, latency_reference at) noexcept {
+         return scanned_latency(held, response_point_of(at.frequency), at.everywhere);
+     }
+@@ -173,6 +179,164 @@
+ 
+     } // namespace
+ 
++    namespace {
++
++        /// 1 less the radius of the row's slower pole, from sums that cancel nothing: a complex
++        /// pair's from a2, a real pole's from 1 + a1 + a2 toward z = 1 and 1 - a1 + a2 toward
++        /// z = -1, each sum with what its additions rounded away. 1 where the row has no pole.
++        double pole_margin(const biquad_row<double>& c) noexcept {
++            const double a1 = c[3];
++            const double a2 = c[4];
++            if (!(a1 > 0.0 || a1 < 0.0) && !(a2 > 0.0 || a2 < 0.0)) {
++                return 1.0;
++            }
++            const double disc = 0.25 * a1 * a1 - a2;
++            if (disc < 0.0) {
++                return -std::expm1(0.5 * std::log1p(a2 - 1.0)); // 1 - sqrt(a2)
++            }
++            const double root  = 2.0 * std::sqrt(disc);
++            const double up    = 2.0 * response_sum3(1.0, a1, a2) / ((2.0 + a1) + root);  // 1 - the pole nearer 1
++            const double down  = 2.0 * response_sum3(1.0, -a1, a2) / ((2.0 - a1) + root); // 1 + the pole nearer -1
++            const double least = up < down ? up : down;
++            return least < 1.0 ? least : 1.0;
++        }
++
++        /// The cascade's power gain at a point.
++        double power_at(span<const biquad_row<double>> rows, response_point<double> at) noexcept {
++            double p = 1.0;
++            for (const biquad_row<double>& c : rows) {
++                p *= section_power(section_of<double>(c), at);
++            }
++            return p;
++        }
++
++    } // namespace
++
++    std::array<double, 2> rows_corners(span<const biquad_row<double>> rows) noexcept {
++        double least = std::numeric_limits<double>::infinity();
++        double most  = 0.0;
++        for (const biquad_row<double>& c : rows) {
++            const double a1 = c[3];
++            const double a2 = c[4];
++            if (!(a1 > 0.0 || a1 < 0.0) && !(a2 > 0.0 || a2 < 0.0)) {
++                continue;
++            }
++            const double corner = std::sqrt(response_sum3(1.0, a1, a2) / response_sum3(1.0, -a1, a2));
++            least               = corner < least ? corner : least;
++            most                = corner > most ? corner : most;
++        }
++        return {least, most};
++    }
++
++    expected<std::size_t, status> rows_checked(span<const biquad_row<double>> rows, double reference, bool band_named,
++                                               bool measured, stage_latency stated, double low) noexcept {
++        bool numbers = (!measured || (finite(reference) && band_named))
++                       && (measured || (finite_number(stated.nominal) && finite_number(stated.deviation)));
++        for (const biquad_row<double>& row : rows) {
++            numbers = numbers && finite_row(row);
++        }
++        if (!numbers) {
++            return unexpected(status::invalid_argument);
++        }
++        bool inside = (!measured || (reference >= 0.0 && reference <= 0.5)) && (measured || stated.deviation >= 0.0f);
++        for (const biquad_row<double>& row : rows) {
++            inside = inside && stable_row(row);
++        }
++        if (inside && low > 0.0) {
++            const std::array<double, 2> corners = rows_corners(rows);
++            // A part in 1,024 under the format's lowest: a design at exactly that frequency has its
++            // corner within the rows' rounding of it.
++            const double                least   = std::tan(k_pi * low) * 0.9990234375;
++            inside = corners[0] >= least && corners[1] * least <= 1.0;
++        }
++        if (!inside) {
++            return unexpected(status::out_of_range);
++        }
++        std::size_t active = rows.size();
++        while (active > 1) {
++            const biquad_row<double>& last = rows[active - 1];
++            const bool idle = last[0] >= 1.0 && last[0] <= 1.0 && !(last[1] > 0.0 || last[1] < 0.0)
++                              && !(last[2] > 0.0 || last[2] < 0.0) && !(last[3] > 0.0 || last[3] < 0.0)
++                              && !(last[4] > 0.0 || last[4] < 0.0);
++            if (!idle) {
++                break;
++            }
++            --active;
++        }
++        return active;
++    }
++
++    namespace {
++
++        /// Point `i` of those the words are compared at: DC, Nyquist, then each row's corner; false
++        /// where the row has no corner.
++        bool compared_point(span<const biquad_row<double>> given, std::size_t i, response_point<double>& at) noexcept {
++            if (i < 2) {
++                at = i == 0 ? response_point<double>{0.0, 1.0} : response_point<double>{1.0, 0.0};
++                return true;
++            }
++            const biquad_row<double>& c  = given[i - 2];
++            const double              d0 = response_sum3(1.0, c[3], c[4]);
++            const double              d2 = response_sum3(1.0, -c[3], c[4]);
++            if (!(d0 > 0.0 && d2 > 0.0) || (!(c[3] > 0.0 || c[3] < 0.0) && !(c[4] > 0.0 || c[4] < 0.0))) {
++                return false;
++            }
++            at = scan_point(std::sqrt(d0 / d2));
++            return true;
++        }
++
++    } // namespace
++
++    CATENAE_NOINLINE double rows_words_apart(span<const biquad_row<double>> given,
++                                             span<const s_section<double>> held, int shift) noexcept {
++        const std::size_t      count = given.size() + 2;
++        response_point<double> at{};
++        double                 most = 0.0;
++        for (std::size_t i = 0; i < count; ++i) {
++            if (compared_point(given, i, at)) {
++                const double asked = power_at(given, at);
++                most               = asked > most ? asked : most;
++            }
++        }
++        const double floor = most * 1e-6; // a 1,000th of the largest gain
++        const double scale = std::ldexp(1.0, 2 * shift);
++        double       apart = 0.0;
++        for (std::size_t i = 0; i < count; ++i) {
++            if (!compared_point(given, i, at)) {
++                continue;
++            }
++            const double asked = power_at(given, at);
++            if (!(asked > floor)) {
++                continue; // the rows pass nothing here: a notch's centre, a low-pass's Nyquist
++            }
++            double have = scale;
++            for (const s_section<double>& s : held) {
++                have *= section_power(s, at);
++            }
++            have            = have > floor ? have : floor;
++            const double db = std::fabs(10.0 * std::log10(have / asked));
++            apart           = db > apart ? db : apart;
++        }
++        return most > 0.0 ? apart : 0.0;
++    }
++
++    std::size_t rows_pole_frames(span<const biquad_row<double>> rounded, double nepers) noexcept {
++        double least = 1.0;
++        for (const biquad_row<double>& c : rounded) {
++            const double margin = pole_margin(c);
++            least               = margin < least ? margin : least;
++        }
++        if (!(least < 1.0)) {
++            return 0;
++        }
++        const double frames = nepers / -std::log1p(-least);
++        constexpr auto most = std::numeric_limits<std::size_t>::max();
++        if (!(frames < static_cast<double>(most / 2))) {
++            return most;
++        }
++        return static_cast<std::size_t>(frames) + 1;
++    }
++
+     float rows_residue(span<const biquad_row<double>> rounded, double least) noexcept {
+         double held = 0.0;
+         for (const biquad_row<double>& c : rounded) {
+diff -ruN mend/src/fir_taps_latency.cpp tree/src/fir_taps_latency.cpp
+--- mend/src/fir_taps_latency.cpp	1970-01-01 00:00:00.000000000 +0000
++++ tree/src/fir_taps_latency.cpp	2026-12-31 15:42:00.773636876 +0000
+@@ -0,0 +1,87 @@
++// Copyright 2026 Timothy Place
++
++/// @file
++/// @brief The measured latency of a caller's own FIR taps, by the reader's sums.
++///
++/// A unit of its own: the reader's `fir_response` is a function, and `fir_design.cpp` names the
++/// enumeration of that name.
++
++#include <cmath>
++#include <cstddef>
++#include <cstdint>
++
++#include "catenae/expected.h"
++#include "catenae/fir_design.h"
++#include "catenae/namespace.h"
++#include "catenae/response.h"
++#include "catenae/span.h"
++#include "catenae/stage_traits.h"
++
++
++CATENAE_BEGIN_NAMESPACE
++
++
++namespace detail {
++
++    namespace {
++
++        /// The measured latency of held taps of type C, in double.
++        template <typename C>
++        expected<stage_latency, status> taps_latency(span<const C> held, double reference, bool everywhere) noexcept {
++            constexpr int k_points = 1024;
++            const auto    power    = [&held](response_point<double> at) noexcept {
++                const complex<double> h = fir_response<double, C>(held.data(), held.size(), at);
++                return h.re * h.re + h.im * h.im;
++            };
++            double largest = 0.0;
++            for (int i = 0; i <= k_points; ++i) {
++                const double p = power(response_point_of(static_cast<double>(i) / (2.0 * k_points)));
++                largest        = p > largest ? p : largest;
++            }
++            if (!(largest > 0.0) || !fir_finite_tap(largest)) {
++                return unexpected(status::out_of_range);
++            }
++            const double floor   = (everywhere ? 1e-12 : 0.4921875) * largest;
++            const double nominal = fir_delay<double, C>(held.data(), held.size(), response_point_of(reference));
++            double       worst   = 0.0;
++            for (int i = 0; i <= k_points; ++i) {
++                const response_point<double> at = response_point_of(static_cast<double>(i) / (2.0 * k_points));
++                if (power(at) >= floor) {
++                    const double apart = std::fabs(fir_delay<double, C>(held.data(), held.size(), at) - nominal);
++                    worst              = apart > worst ? apart : worst;
++                }
++            }
++            const stage_latency latency = {static_cast<float>(nominal), static_cast<float>(worst)};
++            if (!fir_finite_tap(static_cast<double>(latency.nominal))
++                || !fir_finite_tap(static_cast<double>(latency.deviation))) {
++                return unexpected(status::out_of_range);
++            }
++            return latency;
++        }
++
++    } // namespace
++
++    expected<stage_latency, status> fir_taps_latency(span<const float> held, double reference,
++                                                     bool everywhere) noexcept {
++        return taps_latency(held, reference, everywhere);
++    }
++
++    expected<stage_latency, status> fir_taps_latency(span<const double> held, double reference,
++                                                     bool everywhere) noexcept {
++        return taps_latency(held, reference, everywhere);
++    }
++
++    expected<stage_latency, status> fir_taps_latency(span<const std::int16_t> held, double reference,
++                                                     bool everywhere) noexcept {
++        return taps_latency(held, reference, everywhere);
++    }
++
++    expected<stage_latency, status> fir_taps_latency(span<const std::int32_t> held, double reference,
++                                                     bool everywhere) noexcept {
++        return taps_latency(held, reference, everywhere);
++    }
++
++} // namespace detail
++
++
++CATENAE_END_NAMESPACE
+diff -ruN mend/src/latency_scan.h tree/src/latency_scan.h
+--- mend/src/latency_scan.h	2026-12-31 15:10:32.890985542 +0000
++++ tree/src/latency_scan.h	2026-12-31 15:25:24.235202258 +0000
+@@ -267,6 +267,24 @@
+         return {static_cast<float>(nominal), static_cast<float>(scan_worst(sections, nominal, floor, everywhere))};
+     }
+ 
++    /// The power a caller's "everywhere" reads down to, as a fraction of the largest: a gain of a
++    /// millionth of it, 120 dB under. Below it the filter passes nothing, and a zero that a format's
++    /// rounding left beside the unit circle has a delay of millions of frames there.
++    template <typename R>
++    inline constexpr R k_rows_floor = static_cast<R>(1e-12);
++
++    /// The latency of a caller's sections: the delay at `reference`, and its largest departure
++    /// over the points whose power is at least `fraction` of the largest, with the edges of that
++    /// band. `passes` is whether the reference is such a point.
++    template <typename R>
++    stage_latency scanned_latency_above(span<const s_section<R>> sections, response_point<R> reference, R fraction,
++                                        bool& passes) noexcept {
++        const R nominal = scan_delay(sections, reference);
++        const R floor   = fraction * scan_largest_power(sections);
++        passes          = scan_power(sections, reference) >= floor;
++        return {static_cast<float>(nominal), static_cast<float>(scan_worst(sections, nominal, floor, false))};
++    }
++
+ } // namespace detail
+ 
+ 
+diff -ruN mend/src/svf_design.cpp tree/src/svf_design.cpp
+--- mend/src/svf_design.cpp	2026-12-31 15:10:32.891492435 +0000
++++ tree/src/svf_design.cpp	2026-12-31 15:25:24.238620141 +0000
+@@ -402,7 +402,7 @@
+         /// or `g` or `k` rounds to 0. A mix the formulas make 0, 1, -1 or -2 is exact, and one
+         /// they make `-k` is the negation of `k`'s word, a tie being rounded to the even integer
+         /// either way.
+-        bool words_of(svf_response response, const svf_row<float>& row, svf_row<std::int32_t>& words) noexcept {
++        bool words_of(bool unity_at_dc, const svf_row<float>& row, svf_row<std::int32_t>& words) noexcept {
+             constexpr std::int64_t      most = std::numeric_limits<std::int32_t>::max();
+             std::array<std::int64_t, 5> w{};
+             for (std::size_t j = 0; j < 5; ++j) {
+@@ -411,7 +411,7 @@
+                 }
+                 w[j] = nearest<std::int64_t>(row[j] * 67108864.0f);
+             }
+-            if (response == svf_response::high_shelf) {
++            if (unity_at_dc) {
+                 w[4] = std::int64_t{k_svf_row_one} - w[2];
+             }
+             for (std::size_t j = 0; j < 5; ++j) {
+@@ -606,7 +606,8 @@
+                 return unexpected(designed_float.error());
+             }
+             for (std::size_t s = 0; s < count; ++s) {
+-                if (!words_of(request.response, made[s], rows[s]) || !svf_sum_fits(rows[s])) {
++                if (!words_of(request.response == svf_response::high_shelf, made[s], rows[s])
++                    || !svf_sum_fits(rows[s])) {
+                     return unexpected(status::out_of_range);
+                 }
+                 derived[s] = svf_derived(rows[s][0], rows[s][1]);
+@@ -644,6 +645,180 @@
+         }
+ 
+ 
++        // --- A caller's own rows ------------------------------------------------------------------
++        //
++        // The rows are the words: nothing is designed, so what is checked is what `from_table()`
++        // checks of a table's rows, with a status where that stops, and the numbers are read
++        // from the words as a spec's are. The latency is the one reader's, over the scan's
++        // points, each section having its own marks there.
++
++        /// Whether a row passes its input whatever its `g`: a `k` of 2 and mixes of 1, 0 and 0.
++        template <typename W>
++        constexpr bool idle_row(const svf_row<W>& row, W one) noexcept {
++            const auto same = [](W a, W b) noexcept { return !(a < b) && !(a > b); };
++            return same(row[1], one + one) && same(row[2], one) && same(row[3], W{0}) && same(row[4], W{0});
++        }
++
++        /// How many of the rows are the filter: all but the idle ones at the end, and at least 1.
++        template <typename W>
++        std::size_t active_rows(span<const svf_row<W>> rows, W one) noexcept {
++            std::size_t active = rows.size();
++            while (active > 1 && idle_row(rows[active - 1], one)) {
++                --active;
++            }
++            return active;
++        }
++
++        /// What `rows_latency` is asked: where, and over what.
++        template <typename R>
++        stage_latency rows_latency(const svf_rows_request<R>& request, span<const s_section<R>> held) noexcept {
++            if (request.stated) {
++                return request.latency;
++            }
++            bool passes = true; // not read: a state-variable row's zeros are where its mixes put them
++            return scanned_latency_above(held, response_point_of(request.reference),
++                                         request.everywhere ? k_rows_floor<R> : static_cast<R>(0.4921875), passes);
++        }
++
++        /// No status: the value a check returns where it found nothing.
++        constexpr status k_made = status{};
++
++        /// The card's first two statuses for what is beside the rows.
++        template <typename R>
++        status request_status(const svf_rows_request<R>& request) noexcept {
++            if (request.stated) {
++                if (!svf_finite(request.latency.nominal) || !svf_finite(request.latency.deviation)) {
++                    return status::invalid_argument;
++                }
++                if (request.latency.deviation < 0.0f || request.ramp_frames > k_svf_max_ramp_frames) {
++                    return status::out_of_range;
++                }
++                return k_made;
++            }
++            if (!svf_finite(request.reference) || !request.band_named) {
++                return status::invalid_argument;
++            }
++            if (request.reference < R{0} || request.reference > static_cast<R>(0.5)
++                || request.ramp_frames > k_svf_max_ramp_frames) {
++                return status::out_of_range;
++            }
++            return k_made;
++        }
++
++        /// A caller's rows in R: checked, their pairs derived, their numbers read.
++        template <typename R>
++        expected<svf_numbers, status> numbered(const svf_rows_request<R>& request, span<const svf_row<R>> rows,
++                                               span<svf_pair<R>> derived) noexcept {
++            const std::size_t count = rows.size();
++            for (const svf_row<R>& row : rows) {
++                for (const R word : row) {
++                    if (!svf_finite(word)) {
++                        return unexpected(status::invalid_argument);
++                    }
++                }
++            }
++            const status beside = request_status(request);
++            if (beside != k_made) {
++                return unexpected(beside);
++            }
++            std::array<s_section<R>, 4> held{};
++            for (std::size_t s = 0; s < count; ++s) {
++                const svf_row<R>& row = rows[s];
++                if (!(row[0] >= request.g_low && row[0] <= request.g_high && row[1] >= k_svf_k_low<R>
++                      && row[1] <= k_svf_k_high<R>)) {
++                    return unexpected(status::out_of_range);
++                }
++                derived[s] = svf_derived(row[0], row[1]);
++                if (!svf_damped(row[0], row[1], derived[s][0], derived[s][1])) {
++                    return unexpected(status::out_of_range);
++                }
++                held[s] = section_of_svf<R>(row, derived[s]);
++            }
++            const std::size_t   active  = active_rows(rows, R{1});
++            const stage_latency latency = rows_latency(request, span<const s_section<R>>(held.data(), active));
++            svf_numbers         numbers = {latency.nominal, latency.deviation, 0, 0, 0.0f};
++            tails_of(span<const svf_row<R>>(rows.data(), active), span<const svf_pair<R>>(derived.data(), active),
++                     numbers);
++            if (!svf_finite(numbers.nominal_latency) || !svf_finite(numbers.latency_deviation)
++                || !svf_finite(numbers.flush_residue)) {
++                return unexpected(status::out_of_range);
++            }
++            return numbers;
++        }
++
++        /// A caller's float rows rounded to the words and checked; a row whose m0 + m2 is exactly
++        /// 1 in float keeps that 1 in the words, as a high shelf's does.
++        CATENAE_NOINLINE status rows_words(span<const svf_row<float>> given, span<svf_row<std::int32_t>> rows,
++                                           span<svf_pair<std::int32_t>> derived,
++                                           span<fixed_section>          sections) noexcept {
++            for (std::size_t s = 0; s < given.size(); ++s) {
++                const float at_dc = given[s][2] + given[s][4];
++                const bool  unity = at_dc >= 1.0f && at_dc <= 1.0f;
++                if (!words_of(unity, given[s], rows[s]) || !svf_sum_fits(rows[s])) {
++                    return status::out_of_range;
++                }
++                derived[s] = svf_derived(rows[s][0], rows[s][1]);
++                if (!svf_damped(rows[s][0], rows[s][1], derived[s][0], derived[s][1])) {
++                    return status::out_of_range;
++                }
++                sections[s] = as_numbers(rows[s], derived[s]);
++            }
++            return k_made;
++        }
++
++        /// A caller's rows in fixed point: the float rows checked as a float design's, rounded to
++        /// the words, the count made over every section, and the numbers read from the words.
++        expected<svf_numbers, status> numbered_fixed(const svf_rows_request<float>& request,
++                                                     const svf_fixed_format& format, span<const svf_row<float>> given,
++                                                     span<svf_row<std::int32_t>>  rows,
++                                                     span<svf_pair<std::int32_t>> derived) noexcept {
++            const std::size_t count = given.size();
++            {
++                // The float rows' own checks: finite, the reference, the ranges of g and k, damped.
++                std::array<svf_pair<float>, 4> pairs{};
++                svf_rows_request<float>        first = request;
++                first.stated                         = true; // the float rows' latency is not the words'
++                first.latency                        = request.stated ? request.latency : stage_latency{0.0f, 0.0f};
++                const status beside = request_status(request);
++                if (beside == status::invalid_argument) {
++                    return unexpected(beside);
++                }
++                const expected<svf_numbers, status> as_float =
++                    svf_rows_numbers(first, given, span<svf_pair<float>>(pairs.data(), count));
++                if (!as_float) {
++                    return unexpected(as_float.error());
++                }
++                if (beside != k_made) {
++                    return unexpected(beside);
++                }
++            }
++            std::array<fixed_section, 4> sections{};
++            const status                 made = rows_words(given, rows, derived, span<fixed_section>(sections.data(), count));
++            if (made != k_made) {
++                return unexpected(made);
++            }
++            std::array<s_section<float>, 4> held{};
++            for (std::size_t s = 0; s < count; ++s) {
++                held[s] = section_of_svf<float>(rows[s], derived[s]);
++            }
++            const std::size_t   active  = active_rows(span<const svf_row<std::int32_t>>(rows.data(), count),
++                                                      std::int32_t{k_svf_row_one});
++            const stage_latency latency = rows_latency(request, span<const s_section<float>>(held.data(), active));
++            svf_numbers         numbers = {latency.nominal, latency.deviation, 0, 0, 0.0f};
++            fixed_tails_of(span<const fixed_section>(sections.data(), active), format, numbers);
++            const span<const fixed_section> words(sections.data(), count);
++            if (!within_limits(words, numbers.practical_tail_frames, format)) {
++                return unexpected(status::out_of_range);
++            }
++            numbers.flush_residue = fixed_residue_of(words, format, numbers.practical_tail_frames);
++            if (!svf_finite(numbers.nominal_latency) || !svf_finite(numbers.latency_deviation)
++                || !svf_finite(numbers.flush_residue)) {
++                return unexpected(status::out_of_range);
++            }
++            return numbers;
++        }
++
++
+         // --- A controlled design: the numbers over a range, and fixed point's count -----------
+ 
+         /// 2^-1/2, and 2^1/64 and 2^-1/64: the steps of a range's points.
+@@ -958,6 +1133,27 @@
+     }
+ 
+ 
++    CATENAE_NOINLINE expected<svf_numbers, status> svf_rows_numbers(const svf_rows_request<float>& request,
++                                                                    span<const svf_row<float>>     rows,
++                                                                    span<svf_pair<float>>          derived) noexcept {
++        return numbered<float>(request, rows, derived);
++    }
++
++    expected<svf_numbers, status> svf_rows_numbers(const svf_rows_request<double>& request,
++                                                   span<const svf_row<double>>     rows,
++                                                   span<svf_pair<double>>          derived) noexcept {
++        return numbered<double>(request, rows, derived);
++    }
++
++    expected<svf_numbers, status> svf_rows_numbers_fixed(const svf_rows_request<float>& request,
++                                                         const svf_fixed_format&        format,
++                                                         span<const svf_row<float>>     rows,
++                                                         span<svf_row<std::int32_t>>    words,
++                                                         span<svf_pair<std::int32_t>>   derived) noexcept {
++        return numbered_fixed(request, format, rows, words, derived);
++    }
++
++
+     float svf_shelf_factor(const svf_request<float>& request) noexcept {
+         return shelf_factor(request);
+     }

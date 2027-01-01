@@ -1,0 +1,79 @@
+float  fc 0.002 high-pass delay at 0: 112.537 (biquad 112.538); at 1e-6: 112.537 (112.538); at fc/10: 113.651 (113.652) | gain at 0: 0
+float  fc 0.002 notch delay at its centre: 112.543 (biquad 112.542); a part in 1000 above: 112.431 (112.43) | gain at centre: 6.57e-08
+float  fc 0.02  high-pass delay at 0: 11.2391 (biquad 11.2391); at 1e-6: 11.2391 (11.2391); at fc/10: 11.3506 (11.3506) | gain at 0: 0
+float  fc 0.02  notch delay at its centre: 11.2836 (biquad 11.2836); a part in 1000 above: 11.2724 (11.2724) | gain at centre: 9.12e-08
+float  fc 0.2   high-pass delay at 0: 0.973249 (biquad 0.973249); at 1e-6: 0.973249 (0.973249); at fc/10: 0.984373 (0.984373) | gain at 0: 0
+float  fc 0.2   notch delay at its centre: 1.48699 (biquad 1.48699); a part in 1000 above: 1.48638 (1.48638) | gain at centre: 1.45e-07
+double fc 0.002 high-pass delay at 0: 112.538 (biquad 112.538); at 1e-6: 112.538 (112.538); at fc/10: 113.652 (113.652) | gain at 0: 0
+double fc 0.002 notch delay at its centre: 112.543 (biquad 112.543); a part in 1000 above: 112.43 (112.43) | gain at centre: 1.22e-16
+double fc 0.02  high-pass delay at 0: 11.2391 (biquad 11.2391); at 1e-6: 11.2391 (11.2391); at fc/10: 11.3506 (11.3506) | gain at 0: 0
+double fc 0.02  notch delay at its centre: 11.2836 (biquad 11.2836); a part in 1000 above: 11.2724 (11.2724) | gain at centre: 0
+double fc 0.2   high-pass delay at 0: 0.973249 (biquad 0.973249); at 1e-6: 0.973249 (0.973249); at fc/10: 0.984373 (0.984373) | gain at 0: 0
+double fc 0.2   notch delay at its centre: 1.48699 (biquad 1.48699); a part in 1000 above: 1.48638 (1.48638) | gain at centre: 4.04e-16
+q31    fc 0.002 high-pass delay at 0: 112.538 (biquad 112.538); at 1e-6: 112.538 (112.538); at fc/10: 113.652 (113.652) | gain at 0: 0
+q31    fc 0.002 notch delay at its centre: 112.542 (biquad 112.542); a part in 1000 above: 112.43 (112.43) | gain at centre: 1.97e-07
+q31    fc 0.02  high-pass delay at 0: 11.2391 (biquad 11.2391); at 1e-6: 11.2391 (11.2391); at fc/10: 11.3506 (11.3506) | gain at 0: 0
+q31    fc 0.02  notch delay at its centre: 11.2836 (biquad 11.2836); a part in 1000 above: 11.2724 (11.2724) | gain at centre: 9.12e-08
+q31    fc 0.2   high-pass delay at 0: 0.973249 (biquad 0.973249); at 1e-6: 0.973249 (0.973249); at fc/10: 0.984373 (0.984373) | gain at 0: 0
+q31    fc 0.2   notch delay at its centre: 1.48699 (biquad 1.48699); a part in 1000 above: 1.48638 (1.48638) | gain at centre: 1.45e-07
+q4_27  fc 0.002 high-pass delay at 0: 112.538 (biquad 112.538); at 1e-6: 112.538 (112.538); at fc/10: 113.652 (113.652) | gain at 0: 0
+q4_27  fc 0.002 notch delay at its centre: 112.542 (biquad 112.542); a part in 1000 above: 112.43 (112.43) | gain at centre: 1.97e-07
+q4_27  fc 0.02  high-pass delay at 0: 11.2391 (biquad 11.2391); at 1e-6: 11.2391 (11.2391); at fc/10: 11.3506 (11.3506) | gain at 0: 0
+q4_27  fc 0.02  notch delay at its centre: 11.2836 (biquad 11.2836); a part in 1000 above: 11.2724 (11.2724) | gain at centre: 9.12e-08
+q4_27  fc 0.2   high-pass delay at 0: 0.973249 (biquad 0.973249); at 1e-6: 0.973249 (0.973249); at fc/10: 0.984373 (0.984373) | gain at 0: 0
+q4_27  fc 0.2   notch delay at its centre: 1.48699 (biquad 1.48699); a part in 1000 above: 1.48638 (1.48638) | gain at centre: 1.45e-07
+q15    fc 0.002 high-pass delay at 0: 112.538 (biquad 112.538); at 1e-6: 112.538 (112.538); at fc/10: 113.652 (113.652) | gain at 0: 0
+q15    fc 0.002 notch delay at its centre: 112.542 (biquad 112.542); a part in 1000 above: 112.43 (112.43) | gain at centre: 1.97e-07
+q15    fc 0.02  high-pass delay at 0: 11.2391 (biquad 11.2391); at 1e-6: 11.2391 (11.2391); at fc/10: 11.3506 (11.3506) | gain at 0: 0
+q15    fc 0.02  notch delay at its centre: 11.2836 (biquad 11.2836); a part in 1000 above: 11.2724 (11.2724) | gain at centre: 9.12e-08
+q15    fc 0.2   high-pass delay at 0: 0.973249 (biquad 0.973249); at 1e-6: 0.973249 (0.973249); at fc/10: 0.984373 (0.984373) | gain at 0: 0
+q15    fc 0.2   notch delay at its centre: 1.48699 (biquad 1.48699); a part in 1000 above: 1.48638 (1.48638) | gain at centre: 1.45e-07
+float  biquad notch at 0.01 , read at its centre: delay 22.5227, |H| 8.94e-06
+float  biquad notch at 0.03 , read at its centre: delay 7.54725, |H| 8.06e-07
+float  biquad notch at 0.1  , read at its centre: delay 2.406, |H| 2.12e-07
+float  biquad notch at 0.125, read at its centre: delay 2, |H| 6.14e-08
+float  biquad notch at 0.13 , read at its centre: delay 1.94002, |H| 0
+float  biquad notch at 0.2  , read at its centre: delay 1.48699, |H| 1.45e-07
+float  biquad notch at 0.25 , read at its centre: delay 1.41421, |H| 0
+float  the same at 0.1 with b2 one unit in the last place up: delay at centre 2.406, at 0.1001 2.51082
+float  mean of 64 at 0       : |H| 1 delay 31.5
+float  mean of 64 at 0.015625: |H| 6.86e-07 delay 31.5
+float  mean of 64 at 0.03125 : |H| 1.32e-07 delay 31.5
+float  mean of 64 at 0.02    : |H| 0.192 delay 31.4999
+float  mean of 64 at 0.25    : |H| 0 delay 31.5
+float  mean of 64 at 0.5     : |H| 0 delay 31.5
+float  comb of 16 at 0       : |H| 1 delay 8
+float  comb of 16 at 0.03125 : |H| 3.67e-07 delay 8
+float  comb of 16 at 0.09375 : |H| 2.11e-07 delay 8
+float  comb of 16 at 0.1     : |H| 0.309 delay 8.00001
+float  comb of 16 at 0.5     : |H| 1 delay 8
+float  (1 + z^-1)^2 / 4 at Nyquist: delay 1
+double biquad notch at 0.01 , read at its centre: delay 22.5227, |H| 8.45e-15
+double biquad notch at 0.03 , read at its centre: delay 7.54725, |H| 5.53e-16
+double biquad notch at 0.1  , read at its centre: delay 2.406, |H| 1.58e-16
+double biquad notch at 0.125, read at its centre: delay 2, |H| 2.29e-16
+double biquad notch at 0.13 , read at its centre: delay 1.94002, |H| 2.17e-16
+double biquad notch at 0.2  , read at its centre: delay 1.48699, |H| 4.04e-16
+double biquad notch at 0.25 , read at its centre: delay 1.41421, |H| 0
+double the same at 0.1 with b2 one unit in the last place up: delay at centre 2.406, at 0.1001 2.40392
+double mean of 64 at 0       : |H| 1 delay 31.5
+double mean of 64 at 0.015625: |H| 1.73e-15 delay 31.5
+double mean of 64 at 0.03125 : |H| 4.08e-16 delay 31.5
+double mean of 64 at 0.02    : |H| 0.192 delay 31.5
+double mean of 64 at 0.25    : |H| 0 delay 31.5
+double mean of 64 at 0.5     : |H| 5.55e-17 delay 31.5
+double comb of 16 at 0       : |H| 1 delay 8
+double comb of 16 at 0.03125 : |H| 8.9e-16 delay 8
+double comb of 16 at 0.09375 : |H| 1.07e-15 delay 8
+double comb of 16 at 0.1     : |H| 0.309 delay 8
+double comb of 16 at 0.5     : |H| 1 delay 8
+double (1 + z^-1)^2 / 4 at Nyquist: delay 1
+fold: the sweep's end 0.500000119 reads 1, 0.49999988 reads 1
+fold: 0.6 1.00045276 and 0.4 1.00045264; -0.02 1.98864818 and 0.02 1.98864818; 3.25 1.00430405 and 0.25 1.00430405; 1e30 1 and 0 1; 16777216 1
+fold in double: 1000000.02 1.98864798413 and 0.02 1.98864798383; 1e300 1
+gain: float level 0.5 reads 0.5, q31 level 2^26 (Q4.27) reads 0.5
+fir: 63 float taps at DC 1.0000001, q15 1.0000000; delay 31
+fft_fir of 101 taps, hop 128, 997 frequencies: largest |dH| from the taps' own sum, double 1.99e-15, float 1.06e-06
+fft_fir of 101 taps, hop 128, at and beside its bins: largest |dH| from the taps' own sum, double 2.33e-15, float 2.43e-07
+controlled low-pass: control 0.1 read at 0.02: |H| 0.9878, delay 5.0633; control 0.02 read at 0.1: |H| 0.0094; q31 at control 0.1 read at 0.02: |H| 0.9878
+ramped: 0.0425121188, delay 11.2553263

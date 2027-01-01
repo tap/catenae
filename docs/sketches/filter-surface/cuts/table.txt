@@ -1,0 +1,60 @@
+m4f: instructions a stereo frame at rest; columns: orders 1 to 8
+  biquad float type    22.5    22.5    38.8    38.8    59.9    59.9    78.3    78.3
+  biquad float spec    78.3    78.3    78.3    78.3    78.3    78.3    78.3    78.3  the same output as the type's
+  biquad q31   type   319.5   319.8   571.4   571.9   857.1   857.7  1127.9  1128.5
+  biquad q31   spec  1111.8  1112.4  1118.7  1119.3  1123.4  1124.0  1127.9  1128.5  the same output as the type's
+  biquad q15   type    90.7    90.8   144.2   145.0   182.1   182.9   229.8   230.4
+  biquad q15   spec   227.9   228.8   229.9   230.6   229.9   230.6   229.8   230.4  the same output as the type's
+  svf    float type    40.3    40.3    61.8    61.8    81.4    81.4   112.5   112.5
+  svf    float spec   112.5   112.5   112.5   112.5   112.5   112.5   112.5   112.5  the same output as the type's
+  svf    q31   type   423.9   424.0   859.8   859.8  1423.4  1423.4  1905.0  1905.0
+  svf    q31   spec  1904.5  1904.7  1905.0  1905.0  1905.0  1905.0  1905.0  1905.0  the same output as the type's
+  svf    q15   type   222.5   222.8   435.2   434.7   664.5   664.9   884.1   884.1
+  svf    q15   spec   882.2   881.0   883.8   884.2   884.0   884.2   884.1   884.1  output differs from the type's at orders 4, 5
+m4f: instructions a stereo frame while a ramp runs (a new design every frame's ramp), orders 2 and 8
+  biquad float    39.9   158.8
+  biquad q31     430.5  1572.3
+  biquad q15     175.1   512.9
+  svf    float    73.2   312.9
+  svf    q31     593.5  2635.6
+  svf    q15     378.4  1705.2
+m4f: the biquad's candidates in float, orders 2 and 8 (candidates.h; ramped_biquad is the library's)
+  ramped_biquad at rest       24.4    82.1
+  plain ramping               64.2   218.4
+  bridge ramping              53.8   196.6
+  direct ramping              66.5   196.0
+  ahead ramping               59.2   168.8
+  direct at rest              26.3    86.9
+  two stages and a fade       61.2   172.9
+  counted at rest, orders 1, 2, 4, 6, 8 in the spec of four sections:    26.7    26.7    43.7    59.1    77.4  the same output as the type's
+
+host: instructions a stereo frame at rest; columns: orders 1 to 8
+  biquad float type    36.5    36.5    65.8    65.8    95.9    95.9   179.1   179.1
+  biquad float spec   179.1   179.1   179.1   179.1   179.1   179.1   179.1   179.1  the same output as the type's
+  biquad q31   type   182.0   182.2   326.5   326.7   472.3   472.5   613.1   613.5
+  biquad q31   spec   612.1   612.6   613.2   613.6   613.2   613.6   613.1   613.5  the same output as the type's
+  biquad q15   type    75.7    75.8   136.5   136.6   179.9   180.0   225.5   225.6
+  biquad q15   spec   225.1   225.2   225.5   225.6   225.5   225.6   225.5   225.6  the same output as the type's
+  svf    float type    55.7    55.7    96.4    96.4   143.3   143.3   186.3   186.3
+  svf    float spec   186.3   186.3   186.3   186.3   186.3   186.3   186.3   186.3  the same output as the type's
+  svf    q31   type   354.3   354.6   685.4   685.4  1159.0  1159.0  1534.3  1534.3
+  svf    q31   spec  1534.0  1534.1  1534.3  1534.3  1534.3  1534.3  1534.3  1534.3  the same output as the type's
+  svf    q15   type   159.6   160.1   298.4   298.2   435.3   435.6   579.9   580.0
+  svf    q15   spec   578.0   577.6   579.8   580.1   580.0   580.0   579.9   580.0  output differs from the type's at orders 4, 5
+host: instructions a stereo frame while a ramp runs (a new design every frame's ramp), orders 2 and 8
+  biquad float    61.6   229.5
+  biquad q31     223.5   823.7
+  biquad q15     138.6   410.6
+  svf    float   107.6   361.4
+  svf    q31     498.7  2190.3
+  svf    q15     299.7  1261.9
+host: the biquad's candidates in float, orders 2 and 8 (candidates.h; ramped_biquad is the library's)
+  ramped_biquad at rest       36.1   180.9
+  plain ramping               75.6   259.6
+  bridge ramping              69.9   231.2
+  direct ramping              80.7   235.7
+  ahead ramping               71.6   230.4
+  direct at rest              37.0   180.3
+  two stages and a fade       86.1   371.1
+  counted at rest, orders 1, 2, 4, 6, 8 in the spec of four sections:    38.5    38.5    72.7   109.1   123.4  the same output as the type's
+

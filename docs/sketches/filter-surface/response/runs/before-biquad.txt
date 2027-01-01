@@ -1,0 +1,214 @@
+Running main() from /tmp/catenae-sketch-multiband/host-g++-boundary/_deps/googletest-src/googletest/src/gtest_main.cc
+[==========] Running 75 tests from 11 test suites.
+[----------] Global test environment set-up.
+[----------] 6 tests from biquad_design_formats/0, where TypeParam = <type>
+[ RUN      ] biquad_design_formats/0.EachCookbookResponseIsItsFormula
+[       OK ] biquad_design_formats/0.EachCookbookResponseIsItsFormula (7 ms)
+[ RUN      ] biquad_design_formats/0.AButterworthIsMinusThreeDecibelsAtItsCutoff
+[       OK ] biquad_design_formats/0.AButterworthIsMinusThreeDecibelsAtItsCutoff (1 ms)
+[ RUN      ] biquad_design_formats/0.MakeRejectsWhatItsCardNames
+[       OK ] biquad_design_formats/0.MakeRejectsWhatItsCardNames (1 ms)
+[ RUN      ] biquad_design_formats/0.TheTailsAreTheDecayTheyState
+[       OK ] biquad_design_formats/0.TheTailsAreTheDecayTheyState (2 ms)
+[ RUN      ] biquad_design_formats/0.FromTableAcceptsAStableTableBitForBit
+[       OK ] biquad_design_formats/0.FromTableAcceptsAStableTableBitForBit (0 ms)
+[ RUN      ] biquad_design_formats/0.FromTableRefusesAPoleOnOrOutsideTheCircle
+[       OK ] biquad_design_formats/0.FromTableRefusesAPoleOnOrOutsideTheCircle (0 ms)
+[----------] 6 tests from biquad_design_formats/0 (12 ms total)
+
+[----------] 6 tests from biquad_design_formats/1, where TypeParam = <type>
+[ RUN      ] biquad_design_formats/1.EachCookbookResponseIsItsFormula
+[       OK ] biquad_design_formats/1.EachCookbookResponseIsItsFormula (7 ms)
+[ RUN      ] biquad_design_formats/1.AButterworthIsMinusThreeDecibelsAtItsCutoff
+[       OK ] biquad_design_formats/1.AButterworthIsMinusThreeDecibelsAtItsCutoff (1 ms)
+[ RUN      ] biquad_design_formats/1.MakeRejectsWhatItsCardNames
+[       OK ] biquad_design_formats/1.MakeRejectsWhatItsCardNames (1 ms)
+[ RUN      ] biquad_design_formats/1.TheTailsAreTheDecayTheyState
+[       OK ] biquad_design_formats/1.TheTailsAreTheDecayTheyState (13 ms)
+[ RUN      ] biquad_design_formats/1.FromTableAcceptsAStableTableBitForBit
+[       OK ] biquad_design_formats/1.FromTableAcceptsAStableTableBitForBit (0 ms)
+[ RUN      ] biquad_design_formats/1.FromTableRefusesAPoleOnOrOutsideTheCircle
+[       OK ] biquad_design_formats/1.FromTableRefusesAPoleOnOrOutsideTheCircle (0 ms)
+[----------] 6 tests from biquad_design_formats/1 (24 ms total)
+
+[----------] 5 tests from biquad_design
+[ RUN      ] biquad_design.TheDeviationIsReadOverThePassband
+[       OK ] biquad_design.TheDeviationIsReadOverThePassband (0 ms)
+[ RUN      ] biquad_design.TheTailsArePlansFigures
+[       OK ] biquad_design.TheTailsArePlansFigures (0 ms)
+[ RUN      ] biquad_design.ATailCanFallShortOfTheLastFrameItsBoundFails
+[       OK ] biquad_design.ATailCanFallShortOfTheLastFrameItsBoundFails (5 ms)
+[ RUN      ] biquad_design.AFloatDesignsLowFrequencyGainIsAsStated
+float, 0.0001 to 0.0002 of the rate: settled gain within 4.283 dB
+float, 0.0002 to 0.0005 of the rate: settled gain within 0.903 dB
+float, 0.0005 to 0.0010 of the rate: settled gain within 0.185 dB
+float, 0.0010 to 0.0020 of the rate: settled gain within 0.077 dB
+float, 0.0020 to 0.0050 of the rate: settled gain within 0.026 dB
+float, 0.0050 to 0.0100 of the rate: settled gain within 0.002 dB
+[       OK ] biquad_design.AFloatDesignsLowFrequencyGainIsAsStated (292 ms)
+[ RUN      ] biquad_design.InQ31TheTableIsQ2Point30
+[       OK ] biquad_design.InQ31TheTableIsQ2Point30 (0 ms)
+[----------] 5 tests from biquad_design (298 ms total)
+
+[----------] 6 tests from biquad
+[ RUN      ] biquad.ATableDesignIsWhatMakeGives
+[       OK ] biquad.ATableDesignIsWhatMakeGives (0 ms)
+[ RUN      ] biquad.AtAuditRunChecksTheFlushToZeroSetting
+[       OK ] biquad.AtAuditRunChecksTheFlushToZeroSetting (0 ms)
+[ RUN      ] biquad.FloatFollowsTheDoubleRecursion
+[       OK ] biquad.FloatFollowsTheDoubleRecursion (0 ms)
+[ RUN      ] biquad.AfterItsTailTheOutputIsWithinTheResidue
+[       OK ] biquad.AfterItsTailTheOutputIsWithinTheResidue (1 ms)
+[ RUN      ] biquad.UnderFlushToZeroSomeFloatDesignsCycleAfterTheirTail
+after the tail under flush-to-zero: 12 of 12 runs still moving, the largest 51.53 smallest normals, the Butterworth's 51.532
+[       OK ] biquad.UnderFlushToZeroSomeFloatDesignsCycleAfterTheirTail (1 ms)
+[ RUN      ] biquad.SomeFloatButterworthsCycleAboveTheirResidue
+after the tail under flush-to-zero: design 0 leaves 1.85 times its residue
+after the tail under flush-to-zero: design 1 leaves 1.54 times its residue
+after the tail under flush-to-zero: design 2 leaves 7.55 times its residue
+[       OK ] biquad.SomeFloatButterworthsCycleAboveTheirResidue (12 ms)
+[----------] 6 tests from biquad (16 ms total)
+
+[----------] 4 tests from biquad_formats/0, where TypeParam = <type>
+[ RUN      ] biquad_formats/0.EachChannelIsItsSectionsInOrder
+[       OK ] biquad_formats/0.EachChannelIsItsSectionsInOrder (0 ms)
+[ RUN      ] biquad_formats/0.ANewDesignAppliesToTheStateAsItStands
+[       OK ] biquad_formats/0.ANewDesignAppliesToTheStateAsItStands (0 ms)
+[ RUN      ] biquad_formats/0.ItReportsItsDesignsNumbers
+[       OK ] biquad_formats/0.ItReportsItsDesignsNumbers (0 ms)
+[ RUN      ] biquad_formats/0.ANonFiniteValuePoisonsTheStateUntilReset
+[       OK ] biquad_formats/0.ANonFiniteValuePoisonsTheStateUntilReset (0 ms)
+[----------] 4 tests from biquad_formats/0 (1 ms total)
+
+[----------] 4 tests from biquad_formats/1, where TypeParam = <type>
+[ RUN      ] biquad_formats/1.EachChannelIsItsSectionsInOrder
+[       OK ] biquad_formats/1.EachChannelIsItsSectionsInOrder (0 ms)
+[ RUN      ] biquad_formats/1.ANewDesignAppliesToTheStateAsItStands
+[       OK ] biquad_formats/1.ANewDesignAppliesToTheStateAsItStands (0 ms)
+[ RUN      ] biquad_formats/1.ItReportsItsDesignsNumbers
+[       OK ] biquad_formats/1.ItReportsItsDesignsNumbers (0 ms)
+[ RUN      ] biquad_formats/1.ANonFiniteValuePoisonsTheStateUntilReset
+[       OK ] biquad_formats/1.ANonFiniteValuePoisonsTheStateUntilReset (0 ms)
+[----------] 4 tests from biquad_formats/1 (1 ms total)
+
+[----------] 3 tests from iir_fixed
+[ RUN      ] iir_fixed.EachLadderSectionIsTheExactSumTruncated
+[       OK ] iir_fixed.EachLadderSectionIsTheExactSumTruncated (65 ms)
+[ RUN      ] iir_fixed.EachSaturatingSectionIsTheExactSumTruncatedAndClamped
+[       OK ] iir_fixed.EachSaturatingSectionIsTheExactSumTruncatedAndClamped (64 ms)
+[ RUN      ] iir_fixed.AJointPastItsWordWrapsAndTheOutputAloneSaturates
+[       OK ] iir_fixed.AJointPastItsWordWrapsAndTheOutputAloneSaturates (0 ms)
+[----------] 3 tests from iir_fixed (129 ms total)
+
+[----------] 9 tests from fixed_formats/0, where TypeParam = <type>
+[ RUN      ] fixed_formats/0.TheBlockKernelIsTheFrameKernelFrameAfterFrame
+[       OK ] fixed_formats/0.TheBlockKernelIsTheFrameKernelFrameAfterFrame (1 ms)
+[ RUN      ] fixed_formats/0.TheStageRunsTheKernelInAnySplitAndInPlace
+[       OK ] fixed_formats/0.TheStageRunsTheKernelInAnySplitAndInPlace (1 ms)
+[ RUN      ] fixed_formats/0.AfterItsExactTailTheOutputIsZero
+[       OK ] fixed_formats/0.AfterItsExactTailTheOutputIsZero (18 ms)
+[ RUN      ] fixed_formats/0.SaturatingIsUncheckedWhereNoJointLeavesItsWord
+[       OK ] fixed_formats/0.SaturatingIsUncheckedWhereNoJointLeavesItsWord (12 ms)
+[ RUN      ] fixed_formats/0.EveryInnerJointPeaksAtOneAndTheLastAtTheDesigns
+[       OK ] fixed_formats/0.EveryInnerJointPeaksAtOneAndTheLastAtTheDesigns (614 ms)
+[ RUN      ] fixed_formats/0.TheRoundedDesignIsTheDoubleDesignWithinTheCardsBound
+[ measured ] the rounded design at 0.001: 0.00000 dB at order 2, 0.00039 at order 16
+[       OK ] fixed_formats/0.TheRoundedDesignIsTheDoubleDesignWithinTheCardsBound (0 ms)
+[ RUN      ] fixed_formats/0.ANumeratorsZeroAtDcOrNyquistIsExact
+[       OK ] fixed_formats/0.ANumeratorsZeroAtDcOrNyquistIsExact (5 ms)
+[ RUN      ] fixed_formats/0.MakeRefusesAGainOf4AndChoosesTheLeastShift
+[       OK ] fixed_formats/0.MakeRefusesAGainOf4AndChoosesTheLeastShift (0 ms)
+[ RUN      ] fixed_formats/0.FromTableTakesAShiftOf0To3
+[       OK ] fixed_formats/0.FromTableTakesAShiftOf0To3 (0 ms)
+[----------] 9 tests from fixed_formats/0 (656 ms total)
+
+[----------] 9 tests from fixed_formats/1, where TypeParam = <type>
+[ RUN      ] fixed_formats/1.TheBlockKernelIsTheFrameKernelFrameAfterFrame
+[       OK ] fixed_formats/1.TheBlockKernelIsTheFrameKernelFrameAfterFrame (2 ms)
+[ RUN      ] fixed_formats/1.TheStageRunsTheKernelInAnySplitAndInPlace
+[       OK ] fixed_formats/1.TheStageRunsTheKernelInAnySplitAndInPlace (1 ms)
+[ RUN      ] fixed_formats/1.AfterItsExactTailTheOutputIsZero
+[       OK ] fixed_formats/1.AfterItsExactTailTheOutputIsZero (280 ms)
+[ RUN      ] fixed_formats/1.SaturatingIsUncheckedWhereNoJointLeavesItsWord
+[       OK ] fixed_formats/1.SaturatingIsUncheckedWhereNoJointLeavesItsWord (18 ms)
+[ RUN      ] fixed_formats/1.EveryInnerJointPeaksAtOneAndTheLastAtTheDesigns
+[       OK ] fixed_formats/1.EveryInnerJointPeaksAtOneAndTheLastAtTheDesigns (612 ms)
+[ RUN      ] fixed_formats/1.TheRoundedDesignIsTheDoubleDesignWithinTheCardsBound
+[ measured ] the rounded design at 0.0001: 0.00598 dB at order 2, 0.04479 at order 16
+[       OK ] fixed_formats/1.TheRoundedDesignIsTheDoubleDesignWithinTheCardsBound (0 ms)
+[ RUN      ] fixed_formats/1.ANumeratorsZeroAtDcOrNyquistIsExact
+[       OK ] fixed_formats/1.ANumeratorsZeroAtDcOrNyquistIsExact (84 ms)
+[ RUN      ] fixed_formats/1.MakeRefusesAGainOf4AndChoosesTheLeastShift
+[       OK ] fixed_formats/1.MakeRefusesAGainOf4AndChoosesTheLeastShift (0 ms)
+[ RUN      ] fixed_formats/1.FromTableTakesAShiftOf0To3
+[       OK ] fixed_formats/1.FromTableTakesAShiftOf0To3 (0 ms)
+[----------] 9 tests from fixed_formats/1 (1003 ms total)
+
+[----------] 9 tests from fixed_formats/2, where TypeParam = <type>
+[ RUN      ] fixed_formats/2.TheBlockKernelIsTheFrameKernelFrameAfterFrame
+[       OK ] fixed_formats/2.TheBlockKernelIsTheFrameKernelFrameAfterFrame (2 ms)
+[ RUN      ] fixed_formats/2.TheStageRunsTheKernelInAnySplitAndInPlace
+[       OK ] fixed_formats/2.TheStageRunsTheKernelInAnySplitAndInPlace (1 ms)
+[ RUN      ] fixed_formats/2.AfterItsExactTailTheOutputIsZero
+[       OK ] fixed_formats/2.AfterItsExactTailTheOutputIsZero (280 ms)
+[ RUN      ] fixed_formats/2.SaturatingIsUncheckedWhereNoJointLeavesItsWord
+[       OK ] fixed_formats/2.SaturatingIsUncheckedWhereNoJointLeavesItsWord (18 ms)
+[ RUN      ] fixed_formats/2.EveryInnerJointPeaksAtOneAndTheLastAtTheDesigns
+[       OK ] fixed_formats/2.EveryInnerJointPeaksAtOneAndTheLastAtTheDesigns (616 ms)
+[ RUN      ] fixed_formats/2.TheRoundedDesignIsTheDoubleDesignWithinTheCardsBound
+[ measured ] the rounded design at 0.0001: 0.00598 dB at order 2, 0.04479 at order 16
+[       OK ] fixed_formats/2.TheRoundedDesignIsTheDoubleDesignWithinTheCardsBound (0 ms)
+[ RUN      ] fixed_formats/2.ANumeratorsZeroAtDcOrNyquistIsExact
+[       OK ] fixed_formats/2.ANumeratorsZeroAtDcOrNyquistIsExact (76 ms)
+[ RUN      ] fixed_formats/2.MakeRefusesAGainOf4AndChoosesTheLeastShift
+[       OK ] fixed_formats/2.MakeRefusesAGainOf4AndChoosesTheLeastShift (0 ms)
+[ RUN      ] fixed_formats/2.FromTableTakesAShiftOf0To3
+[       OK ] fixed_formats/2.FromTableTakesAShiftOf0To3 (0 ms)
+[----------] 9 tests from fixed_formats/2 (997 ms total)
+
+[----------] 14 tests from biquad_fixed
+[ RUN      ] biquad_fixed.Q4_27RunsQ31sIntegers
+[       OK ] biquad_fixed.Q4_27RunsQ31sIntegers (0 ms)
+[ RUN      ] biquad_fixed.Q31FollowsItsModelAtItsOutputsRounding
+[       OK ] biquad_fixed.Q31FollowsItsModelAtItsOutputsRounding (39 ms)
+[ RUN      ] biquad_fixed.Q15sFloorByOrderAndCutoffIsTheCards
+[ measured ] q15 order 2 at 0.01: -101.099 dBFS, the bound -100.5
+[ measured ] q15 order 16 at 0.01: -100.676 dBFS, the bound -100.0
+[ measured ] q15 order 2 at 2e-3: -100.088 dBFS, the bound -99.5
+[ measured ] q15 order 16 at 2e-3: -83.751 dBFS, the bound -82.5
+[ measured ] q15 order 2 at 1e-3: -93.579 dBFS, the bound -93.0
+[ measured ] q15 order 16 at 1e-3: -71.186 dBFS, the bound -71.0
+[       OK ] biquad_fixed.Q15sFloorByOrderAndCutoffIsTheCards (66 ms)
+[ RUN      ] biquad_fixed.ALimitCycleInTheJointsIsSilent
+[       OK ] biquad_fixed.ALimitCycleInTheJointsIsSilent (0 ms)
+[ RUN      ] biquad_fixed.ASectionCloseToTheCircleCyclesAtQ15sOutput
+[       OK ] biquad_fixed.ASectionCloseToTheCircleCyclesAtQ15sOutput (3 ms)
+[ RUN      ] biquad_fixed.AFullScaleSineStaysInsideAndTheWorstInputWraps
+[       OK ] biquad_fixed.AFullScaleSineStaysInsideAndTheWorstInputWraps (0 ms)
+[ RUN      ] biquad_fixed.AFullScaleSquareWaveAtAResonanceWrapsQ15
+a full-scale square at a low-pass's resonance, Q 3.9 at 0.05: the last joint asked for 4.96 full scales; 725 of 4000 frames of the wrong sign in q15, 0 in q31
+[       OK ] biquad_fixed.AFullScaleSquareWaveAtAResonanceWrapsQ15 (0 ms)
+[ RUN      ] biquad_fixed.ASineSwitchedOnAtALowQWrapsQ15
+a full-scale sine switched on at a +12 dB peak of Q 0.2: the last joint asked for 4.1672 full scales at the onset, 3.9785 in the steady state; 400 of the last 4000 frames of the wrong sign in q15, 0 in q31
+[       OK ] biquad_fixed.ASineSwitchedOnAtALowQWrapsQ15 (1 ms)
+[ RUN      ] biquad_fixed.SaturatingTheOverloadsKeepsTheirSign
+[ measured ] saturating: the square at the resonance 0 of 4000 frames of the wrong sign; the sine switched on 0 of the last 4000, within 3.05e-05 of the design in q15 and 4.66e-10 in q31
+[       OK ] biquad_fixed.SaturatingTheOverloadsKeepsTheirSign (2 ms)
+[ RUN      ] biquad_fixed.SaturatingTheMatchedInputKeepsTheJointsSign
+[ measured ] saturating, the matched input's last joint: q15 3.942485 full scales for 4.1657; q31 4.165827 for 4.1658
+[       OK ] biquad_fixed.SaturatingTheMatchedInputKeepsTheJointsSign (0 ms)
+[ RUN      ] biquad_fixed.ARedesignUnderALiveSignalCanLeaveTheOutputWrong
+[ measured ] q15, 18,000 frames after a redesign under a full-scale sine, full scales from the new design: a high-pass at 0.3 to a low-pass at 0.002, 1.000 unchecked and 0.000 saturating; a low-pass at 0.05 to a +11 dB peak at 0.01, 2.000 and 2.000; a -12 dB peak at 0.2 to the same, 0.000 and 1.958
+[ measured ] q31, 18,000 frames after a redesign under a full-scale sine, full scales from the new design: a high-pass at 0.3 to a low-pass at 0.002, 1.000 unchecked and 0.000 saturating; a low-pass at 0.05 to a +11 dB peak at 0.01, 2.000 and 2.000; a -12 dB peak at 0.2 to the same, 0.000 and 0.000
+[       OK ] biquad_fixed.ARedesignUnderALiveSignalCanLeaveTheOutputWrong (6 ms)
+[ RUN      ] biquad_fixed.ThePeakSearchFindsTheDenseSearchsPeak
+[       OK ] biquad_fixed.ThePeakSearchFindsTheDenseSearchsPeak (4225 ms)
+[ RUN      ] biquad_fixed.TheExampleTablesAreWhatMakeGives
+[       OK ] biquad_fixed.TheExampleTablesAreWhatMakeGives (0 ms)
+[ RUN      ] biquad_fixed.TheFixedPointExampleTablesAreWhatMakeGives
+[       OK ] biquad_fixed.TheFixedPointExampleTablesAreWhatMakeGives (0 ms)
+[----------] 14 tests from biquad_fixed (4348 ms total)
+
+[----------] Global test environment tear-down
+[==========] 75 tests from 11 test suites ran. (7489 ms total)
+[  PASSED  ] 75 tests.

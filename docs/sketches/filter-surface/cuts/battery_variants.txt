@@ -1,0 +1,35 @@
+catenae_tests_svf rc 0 : [==========] 116 tests from 10 test suites ran. (46088 ms total) [  PASSED  ] 116 tests. 
+catenae_tests_svf_control rc 0 : [==========] 65 tests from 6 test suites ran. (38178 ms total) [  PASSED  ] 65 tests. 
+catenae_tests_ramped_biquad rc 1 : [==========] 76 tests from 7 test suites ran. (385 ms total) [  PASSED  ] 60 tests. [  FAILED  ] 16 tests, listed below: 
+[  FAILED  ] ramped_biquad_formats/0.AFilterSetWhileARampRunsStartsFromWhereTheRowsAre, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/0.AFilterSetWhileARampRunsStartsFromWhereTheRowsAre, where TypeParam = <type> (0 ms)
+[  FAILED  ] ramped_biquad_formats/0.ALengthOfNoFramesEndsARunningRamp, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/0.ALengthOfNoFramesEndsARunningRamp, where TypeParam = <type> (0 ms)
+[  FAILED  ] ramped_biquad_formats/0.ALengthShorterThanWhatIsLeftShortensARunningRamp, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/0.ALengthShorterThanWhatIsLeftShortensARunningRamp, where TypeParam = <type> (0 ms)
+[  FAILED  ] ramped_biquad_formats/0.ANewFilterIsReachedOverTheRamp, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/0.ANewFilterIsReachedOverTheRamp, where TypeParam = <type> (0 ms)
+[  FAILED  ] ramped_biquad_formats/0.ARampOfNoFramesJumpsAsBiquadDoes, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/0.ARampOfNoFramesJumpsAsBiquadDoes, where TypeParam = <type> (0 ms)
+[  FAILED  ] ramped_biquad_formats/0.HalfwayBetweenTwoLowPassesIsNoLowPassOfTheirs, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/0.HalfwayBetweenTwoLowPassesIsNoLowPassOfTheirs, where TypeParam = <type> (1 ms)
+[  FAILED  ] ramped_biquad_formats/0.OverTheBatterysPairsTheOutputStaysBounded, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/0.OverTheBatterysPairsTheOutputStaysBounded, where TypeParam = <type> (17 ms)
+[  FAILED  ] ramped_biquad_formats/0.TheTransientIsSmallerNotNone, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/0.TheTransientIsSmallerNotNone, where TypeParam = <type> (0 ms)
+[  FAILED  ] ramped_biquad_formats/1.AFilterSetWhileARampRunsStartsFromWhereTheRowsAre, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/1.AFilterSetWhileARampRunsStartsFromWhereTheRowsAre, where TypeParam = <type> (0 ms)
+[  FAILED  ] ramped_biquad_formats/1.ALengthOfNoFramesEndsARunningRamp, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/1.ALengthOfNoFramesEndsARunningRamp, where TypeParam = <type> (0 ms)
+[  FAILED  ] ramped_biquad_formats/1.ALengthShorterThanWhatIsLeftShortensARunningRamp, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/1.ALengthShorterThanWhatIsLeftShortensARunningRamp, where TypeParam = <type> (0 ms)
+[  FAILED  ] ramped_biquad_formats/1.ANewFilterIsReachedOverTheRamp, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/1.ANewFilterIsReachedOverTheRamp, where TypeParam = <type> (0 ms)
+[  FAILED  ] ramped_biquad_formats/1.ARampOfNoFramesJumpsAsBiquadDoes, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/1.ARampOfNoFramesJumpsAsBiquadDoes, where TypeParam = <type> (0 ms)
+[  FAILED  ] ramped_biquad_formats/1.HalfwayBetweenTwoLowPassesIsNoLowPassOfTheirs, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/1.HalfwayBetweenTwoLowPassesIsNoLowPassOfTheirs, where TypeParam = <type> (1 ms)
+[  FAILED  ] ramped_biquad_formats/1.OverTheBatterysPairsTheOutputStaysBounded, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/1.OverTheBatterysPairsTheOutputStaysBounded, where TypeParam = <type> (17 ms)
+[  FAILED  ] ramped_biquad_formats/1.TheTransientIsSmallerNotNone, where TypeParam = <type>
+[  FAILED  ] ramped_biquad_formats/1.TheTransientIsSmallerNotNone, where TypeParam = <type> (0 ms)

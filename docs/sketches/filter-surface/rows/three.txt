@@ -1,0 +1,5 @@
+f64: two sections {7.76608038, 6.71221} tails 14944 and 181 residue 1.4013e-45; three, one idle {7.76608038, 6.71221} tails 14944 and 181 residue 1.4013e-45; latency the same bits: yes
+f32: two sections {7.7660799, 6.71221} tails 1841 and 181 residue 2.89537e-35; three, one idle {7.7660799, 6.71221} tails 1841 and 181 residue 2.89537e-35; latency the same bits: yes
+q31: two sections {7.76608086, 6.71221} tails 390 and 181 residue 0; three, one idle {7.76608086, 6.71221} tails 390 and 181 residue 0; latency the same bits: yes
+q15: two sections {7.76608086, 6.71221} tails 258 and 181 residue 0; three, one idle {7.76608086, 6.71221} tails 258 and 181 residue 0; latency the same bits: yes
+q4.27: two sections {7.76608086, 6.71221} tails 390 and 181 residue 0; three, one idle {7.76608086, 6.71221} tails 390 and 181 residue 0; latency the same bits: yes

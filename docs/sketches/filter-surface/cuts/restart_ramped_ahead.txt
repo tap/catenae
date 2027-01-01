@@ -1,0 +1,4 @@
+float  constant largest excess 0.00162: high-pass 20 Hz, orders 1, 2, 4, a ramp of 1024 frames, the second change 1021 frames in: output 0.001692 where the three settle at 7.612e-05
+float  tone     largest excess 0.23: high-pass 20 Hz, orders 4, 3, 8, a ramp of 64 frames, the second change 61 frames in: output 0.7304 where the three settle at 0.5002
+double constant largest excess 0.0005: high-pass 100 Hz, orders 1, 2, 4, a ramp of 64 frames, the second change 61 frames in: output 0.0004996 where the three settle at 3.481e-14
+double tone     largest excess 0.23: high-pass 20 Hz, orders 4, 3, 8, a ramp of 64 frames, the second change 61 frames in: output 0.7305 where the three settle at 0.5

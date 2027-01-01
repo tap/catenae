@@ -1,0 +1,24 @@
+cookbook, f from 0.001: low-pass, high-pass, band-pass, notch, all-pass: both make 930, the double path alone 0, the float path alone 0
+  nominal: same bits 480, largest difference 4.19 frames; deviation: same bits 250, largest difference 4.19 frames, 0.00061 of itself
+  exact tail: 420 differ, 90 without end in float alone, the others from 0.9901 to 21.58 of the double path's; practical tail: 300 differ, 90 without end in float alone, the others from 0.9929 to 22.86
+  residue: same bits 240, the float path's from 0.960259 to 1.00037 of the double path's
+cookbook, f from 0.001: bell and shelves: both make 455, the double path alone 0, the float path alone 0
+  nominal: same bits 174, largest difference 6.1e-05 frames; deviation: same bits 161, largest difference 0.0312 frames, 9.97e-07 of itself
+  exact tail: 186 differ, 36 without end in float alone, the others from 0.9687 to 216.9 of the double path's; practical tail: 145 differ, 36 without end in float alone, the others from 0.2751 to 203.2
+  residue: same bits 116, the float path's from 0.960259 to 1.07775 of the double path's
+cookbook, f under 0.001: both make 485, the double path alone 0, the float path alone 0
+  nominal: same bits 286, largest difference 0.293 frames; deviation: same bits 169, largest difference 0.295 frames, 1.27e-05 of itself
+  exact tail: 485 differ, 306 without end in float alone, the others from 0.9633 to 6.791 of the double path's; practical tail: 485 differ, 306 without end in float alone, the others from 0.1192 to 7.938
+  residue: same bits 0, the float path's from 0.960259 to 1.07775 of the double path's
+butterworth 4: both make 8, the double path alone 0, the float path alone 0
+  nominal: same bits 4, largest difference 1.91e-06 frames; deviation: same bits 1, largest difference 0.000488 frames, 5.52e-07 of itself
+  exact tail: 3 differ, 1 without end in float alone, the others from 0.9676 to 1.003 of the double path's; practical tail: 3 differ, 1 without end in float alone, the others from 0.8659 to 1
+  residue: same bits 2, the float path's from 0.999908 to 1.03867 of the double path's
+butterworth 8: both make 10, the double path alone 0, the float path alone 0
+  nominal: same bits 7, largest difference 0.000488 frames; deviation: same bits 3, largest difference 0.00195 frames, 2.28e-07 of itself
+  exact tail: 6 differ, 3 without end in float alone, the others from 0.9975 to 1.167 of the double path's; practical tail: 5 differ, 3 without end in float alone, the others from 0.9995 to 1.126
+  residue: same bits 0, the float path's from 0.913773 to 1.012 of the double path's
+butterworth 16: both make 8, the double path alone 0, the float path alone 0
+  nominal: same bits 3, largest difference 0.000488 frames; deviation: same bits 2, largest difference 0.000977 frames, 1.81e-07 of itself
+  exact tail: 4 differ, 1 without end in float alone, the others from 0.9563 to 1.001 of the double path's; practical tail: 3 differ, 1 without end in float alone, the others from 0.8227 to 1
+  residue: same bits 0, the float path's from 0.999907 to 1.00911 of the double path's

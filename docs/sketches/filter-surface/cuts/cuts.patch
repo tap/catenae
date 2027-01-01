@@ -1,0 +1,453 @@
+--- a/include/catenae/biquad.h
++++ b/include/catenae/biquad.h
+@@ -169,8 +169,8 @@
+     /// The sections of an even-order Butterworth.
+     template <std::size_t Order>
+     struct butterworth_sections_of {
+-        static_assert(Order >= 2 && Order <= 16 && Order % 2 == 0, "catenae: a Butterworth is of even order 2 to 16");
+-        static constexpr std::size_t k_value = Order / 2;
++        static_assert(Order >= 1 && Order <= 16, "catenae: a Butterworth is of order 1 to 16");
++        static constexpr std::size_t k_value = (Order + 1) / 2;
+     };
+ 
+ } // namespace detail
+--- a/include/catenae/biquad_design.h
++++ b/include/catenae/biquad_design.h
+@@ -204,10 +204,11 @@
+     /// the card. Checks the arguments, not the format: `from_spec()` does that.
+     expected<biquad_row<double>, status> cookbook_section(const biquad_spec& spec, double low) noexcept;
+ 
+-    /// The sections of an order-N Butterworth low-pass at `cutoff`, in increasing pole
+-    /// radius, into `out` (N / 2 of them). Precondition: an even N from 2 to 16 and a
+-    /// cutoff within the double bounds.
+-    void butterworth_sections(std::size_t order, double cutoff, span<biquad_row<double>> out) noexcept;
++    /// The sections of an order-N Butterworth low-pass or high-pass at `cutoff`, into `out`: an odd
++    /// order's first-order section, then the pairs in increasing pole radius, then in what is left
++    /// of `out` rows that pass their input. Precondition: N from 1 to 16, (N + 1) / 2 at most
++    /// `out`'s length, and a cutoff within the double bounds.
++    void butterworth_sections(std::size_t order, double cutoff, bool highpass, span<biquad_row<double>> out) noexcept;
+ 
+     /// The cascade's group delay at f cycles per sample, in frames.
+     double cascade_group_delay(span<const biquad_row<double>> sections, double f) noexcept;
+@@ -219,8 +220,8 @@
+     stage_latency cookbook_latency(const biquad_row<double>& section, const biquad_spec& spec) noexcept;
+ 
+     /// A Butterworth's latency: the group delay at DC and the largest departure from it
+-    /// over 1,025 points from 0 to the cutoff.
+-    stage_latency butterworth_latency(span<const biquad_row<double>> sections, double cutoff) noexcept;
++    /// over 1,025 points from 0 to the cutoff; a high-pass's at Nyquist, and from there to the cutoff.
++    stage_latency butterworth_latency(span<const biquad_row<double>> sections, double cutoff, bool highpass) noexcept;
+ 
+     /// The peak magnitude of each partial cascade, sections 0 to i, over [0, 1/2]: the
+     /// largest of 1,025 uniform points and of 65 about each complex pole pair's angle, over
+@@ -446,22 +447,29 @@
+     , m_numbers(numbers) {}
+ 
+     /// The design of the double sections in S: rounded, checked, its tails from the
+-    /// rounded coefficients and its latency the double design's.
++    /// rounded coefficients and its latency the double design's. The first `active` rows are the
++    /// filter; the rest are rows that pass their input, {1, 0, 0, 0, 0}, which are scaled by
++    /// nothing, hold that row in every format and are not counted in a tail.
+     static expected<biquad_design, status> from_double(const std::array<detail::biquad_row<double>, Sections>& exact,
+-                                                       stage_latency latency) noexcept {
++                                                       stage_latency latency, std::size_t active = Sections) noexcept {
+         table_type                                       rows{};
+         std::array<detail::biquad_row<double>, Sections> rounded{};
+         int                                              shift = 0;
+         if constexpr (k_fixed) {
+             // Scaled by the L-infinity rule, the last numerator's excess factored out as 2^k;
+             // refused where the cascade's own peak reaches the joints' two guard bits or a
+-            // coefficient leaves Q2.30 whatever k is.
++            // coefficient leaves Q2.30 whatever k is. The rule is the active rows' alone, so an
++            // order asked of a larger type holds the words of its own type.
+             std::array<detail::biquad_row<double>, Sections> scaled = exact;
+-            const double gain = detail::linf_scale(span<detail::biquad_row<double>>(scaled));
+-            shift             = detail::to_q2_30(span<const detail::biquad_row<double>>(scaled), span<row_type>(rows));
++            const double gain = detail::linf_scale(span<detail::biquad_row<double>>(scaled.data(), active));
++            shift             = detail::to_q2_30(span<const detail::biquad_row<double>>(scaled.data(), active),
++                                                 span<row_type>(rows.data(), active));
+             if (!(gain < detail::k_fixed_gain_limit) || shift < 0) {
+                 return unexpected(status::out_of_range);
+             }
++            for (std::size_t s = active; s < Sections; ++s) {
++                rows[s] = {1073741824, 0, 0, 0, 0}; // 1 in Q2.30: the joint handed on as it is
++            }
+             for (std::size_t s = 0; s < Sections; ++s) {
+                 for (std::size_t j = 0; j < 5; ++j) {
+                     rounded[s][j] = static_cast<double>(rows[s][j]) / 1073741824.0; // 2^30
+@@ -479,9 +487,17 @@
+         if (!detail::stable_table(rows)) {
+             return unexpected(status::out_of_range);
+         }
++        // A row that passes its input adds no state to the search (its two values are 0 two
++        // frames after anything), so the search finds the active rows' frames, and the frame a
++        // section it adds for the idle ones is taken back.
++        const std::size_t idle      = Sections - active;
++        const auto        less_idle = [idle](std::size_t frames) noexcept {
++            return frames == std::numeric_limits<std::size_t>::max() ? frames : frames - idle;
++        };
+         const biquad_numbers numbers = {latency.nominal, latency.deviation,
+-                                        detail::design_exact_tail<S, Sections>(rounded),
+-                                        detail::practical_tail_frames<Sections>(rounded), detail::design_residue<S>()};
++                                        less_idle(detail::design_exact_tail<S, Sections>(rounded)),
++                                        less_idle(detail::practical_tail_frames<Sections>(rounded)),
++                                        detail::design_residue<S>()};
+         return biquad_design(rows, numbers, shift);
+     }
+ 
+@@ -490,10 +506,31 @@
+ };
+ 
+ 
+-/// What a Butterworth low-pass is asked for: its cutoff. `butterworth_spec{}` is 1 kHz at a rate
+-/// of 48 kHz.
++/// Which side of its cutoff a Butterworth passes: `svf_response`'s names for the same two.
++enum class butterworth_response : std::uint8_t {
++    lowpass, ///< a high cut: 6 dB an octave for each of its order above the cutoff
++    highpass ///< a low cut: the same below it
++};
++
++
++/// What a Butterworth is asked for. `butterworth_spec{}` is a low-pass at 1 kHz at a rate of 48 kHz,
++/// of its type's order.
+ struct butterworth_spec {
+-    double cutoff = 1.0 / 48.0; ///< the -3 dB point, in cycles per sample
++    double               cutoff   = 1.0 / 48.0;                    ///< the -3 dB point, in cycles per sample
++    butterworth_response response = butterworth_response::lowpass; ///< which side it passes
++    /// 0: the type's own order. Else 1 to the type's: a Butterworth of that order, the sections it
++    /// does not need passing their input. The same rule as `svf_spec::order`.
++    std::uint32_t order = 0;
++
++    /// A copy with this `response`.
++    constexpr butterworth_spec with_response(butterworth_response value) const noexcept {
++        return with(*this, &butterworth_spec::response, value);
++    }
++
++    /// A copy with this `order`.
++    constexpr butterworth_spec with_order(std::uint32_t value) const noexcept {
++        return with(*this, &butterworth_spec::order, value);
++    }
+ 
+     /// A copy with this `cutoff`.
+     constexpr butterworth_spec with_cutoff(double value) const noexcept {
+@@ -502,13 +539,14 @@
+ };
+ 
+ 
+-/// The even-order Butterworth low-pass in S, as `Order / 2` biquad sections.
++/// The Butterworth of up to `Order` in S, as `(Order + 1) / 2` biquad sections.
+ template <typename S, std::size_t Order>
+ class butterworth_design {
+-    static_assert(Order >= 2 && Order <= 16 && Order % 2 == 0, "catenae: a Butterworth is of even order 2 to 16");
++    static_assert(Order >= 1 && Order <= 16, "catenae: a Butterworth is of order 1 to 16");
++    static constexpr std::size_t k_sections = (Order + 1) / 2;
+ 
+   public:
+-    using design_type                  = biquad_design<S, Order / 2>; ///< what from_spec() returns
++    using design_type                  = biquad_design<S, k_sections>; ///< what from_spec() returns
+     static constexpr std::size_t order = Order;                       ///< its order
+ 
+     /// The design at the spec's cutoff, its -3 dB point (the card's statuses).
+@@ -518,13 +556,19 @@
+         if (!(cutoff <= std::numeric_limits<double>::max() && cutoff >= -std::numeric_limits<double>::max())) {
+             return unexpected(status::invalid_argument);
+         }
+-        if (cutoff < min_frequency<S> || cutoff > 0.5 - min_frequency<S>) {
++        if (static_cast<unsigned>(spec.response) > static_cast<unsigned>(butterworth_response::highpass)) {
++            return unexpected(status::invalid_argument);
++        }
++        if (cutoff < min_frequency<S> || cutoff > 0.5 - min_frequency<S> || spec.order > Order) {
+             return unexpected(status::out_of_range);
+         }
+-        std::array<detail::biquad_row<double>, Order / 2> exact{};
+-        detail::butterworth_sections(Order, cutoff, span<detail::biquad_row<double>>(exact));
++        const bool                                         high  = spec.response == butterworth_response::highpass;
++        const std::size_t                                  order = spec.order == 0 ? Order : spec.order;
++        std::array<detail::biquad_row<double>, k_sections> exact{};
++        detail::butterworth_sections(order, cutoff, high, span<detail::biquad_row<double>>(exact));
+         return design_type::from_double(
+-            exact, detail::butterworth_latency(span<const detail::biquad_row<double>>(exact), cutoff));
++            exact, detail::butterworth_latency(span<const detail::biquad_row<double>>(exact), cutoff, high),
++            (order + 1) / 2);
+     }
+ };
+ 
+--- a/include/catenae/svf_design.h
++++ b/include/catenae/svf_design.h
+@@ -1,5 +1,5 @@
+ /// @file svf_design.h
+-/// @brief The state-variable filter's designs: one, two or four sections from a spec, in the
++/// @brief The state-variable filter's designs: one to four sections from a spec, in the
+ /// stage's own type, and a checked table.
+ ///
+ /// A design holds each section's row (`g`, `k` and three mixes) with the two numbers a frame
+@@ -42,7 +42,7 @@
+ ///
+ /// | Contract    |                                                                                                    |
+ /// |-------------|----------------------------------------------------------------------------------------------------|
+-/// | A design    | `svf_design<S, Sections>`, Sections 1, 2 or 4, made by `from_spec()` or `from_table()` only        |
++/// | A design    | `svf_design<S, Sections>`, Sections 1 to 4, made by `from_spec()` or `from_table()` only              |
+ /// | Responses   | ten: the cookbook's eight, `peak` and `morph`                                                      |
+ /// | One section | the spec's `q`, 1/16 to 100; `resonance` is not read                                               |
+ /// | Two or four | the Butterworth Qs of their order, sharpest last, the last 1/Q by `1 - resonance`; `q` not read    |
+@@ -111,6 +111,16 @@
+     real          position    = real{0};                               ///< morph: 0 to 1; unread otherwise
+     real          gain_db     = real{0}; ///< bell and shelves: dB, -24 to +24; unread otherwise
+     std::uint32_t ramp_frames = 0;       ///< frames a stage takes to reach it from another, at most 2^24
++    /// 0: the type's own, as above. Else, for `lowpass` and `highpass` alone, 1 to the type's
++    /// (twice its sections): a Butterworth of that order, the sections it does not need passing
++    /// their input; `q` is not read, and `resonance` scales the sharpest pair's 1/Q, which an order
++    /// of 1 has none of. The same rule as `butterworth_spec::order`.
++    std::uint32_t order = 0;
++
++    /// A copy with this `order`.
++    constexpr svf_spec with_order(std::uint32_t value) const noexcept {
++        return with(*this, &svf_spec::order, value);
++    }
+ 
+     /// A copy with this `response`.
+     constexpr svf_spec with_response(svf_response value) const noexcept {
+@@ -208,6 +218,7 @@
+         R             max_frequency; ///< the format's highest corner
+         R             g_low;         ///< the least `g` a row may hold
+         R             g_high;        ///< the greatest
++        std::uint32_t order;         ///< 0, or the Butterworth's order
+     };
+ 
+     // The compiled designer (src/svf_design.cpp), in float and in double, each in its own
+@@ -215,7 +226,7 @@
+ 
+     /// The rows of `rows.size()` sections for `request`, the `a1` and `a2` of each into
+     /// `derived`, and the design's numbers from those words; or the status of the card.
+-    /// Precondition: 1, 2 or 4 sections, and `derived` as long as `rows`.
++    /// Precondition: 1 to 4 sections, and `derived` as long as `rows`.
+     expected<svf_numbers, status> svf_designed(const svf_request<float>& request, span<svf_row<float>> rows,
+                                                span<svf_pair<float>> derived) noexcept;
+     expected<svf_numbers, status> svf_designed(const svf_request<double>& request, span<svf_row<double>> rows,
+@@ -275,7 +286,7 @@
+ /// | Limits      | bounds: up to 1.03 times the words' decay over float's range, 1.17 over double's, 1.59 at 120 dB   |
+ template <typename S, std::size_t Sections = 1>
+ class svf_design {
+-    static_assert(Sections == 1 || Sections == 2 || Sections == 4, "catenae: an svf design has 1, 2 or 4 sections");
++    static_assert(Sections >= 1 && Sections <= 4, "catenae: an svf design has 1 to 4 sections");
+     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
+                       || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
+                   "catenae: an svf design is float, double, q15, q31 or Q4.27");
+@@ -293,7 +304,7 @@
+         const detail::svf_request<real>     request = {spec.response,          spec.frequency,         spec.q,
+                                                        spec.resonance,         spec.position,          spec.gain_db,
+                                                        spec.ramp_frames,       svf_min_frequency<S>,   svf_max_frequency<S>,
+-                                                       detail::k_svf_g_low<S>, detail::k_svf_g_high<S>};
++                                                       detail::k_svf_g_low<S>, detail::k_svf_g_high<S>, spec.order};
+         table_type                          rows{};
+         derived_type                        derived{};
+         const expected<svf_numbers, status> numbers = designed(request, rows, derived);
+--- a/include/catenae/svf_controlled_design.h
++++ b/include/catenae/svf_controlled_design.h
+@@ -259,7 +259,7 @@
+         const detail::svf_request<real> request = {spec.response,          spec.frequency,         spec.q,
+                                                    spec.resonance,         spec.position,          spec.gain_db,
+                                                    spec.ramp_frames,       svf_min_frequency<S>,   svf_max_frequency<S>,
+-                                                   detail::k_svf_g_low<S>, detail::k_svf_g_high<S>};
++                                                   detail::k_svf_g_low<S>, detail::k_svf_g_high<S>, spec.order};
+         const real                      factor  = detail::svf_shelf_factor(request);
+         if constexpr (k_fixed) {
+             const detail::svf_control_words     words   = detail::svf_control_words_of(lowest, highest, spec.frequency);
+--- a/src/biquad_design.cpp
++++ b/src/biquad_design.cpp
+@@ -118,17 +118,30 @@
+         return unexpected(status::invalid_argument); // a value that names no response
+     }
+ 
+-    void butterworth_sections(std::size_t order, double cutoff, span<biquad_row<double>> out) noexcept {
++    void butterworth_sections(std::size_t order, double cutoff, bool highpass, span<biquad_row<double>> out) noexcept {
+         const double      k     = std::tan(k_pi * cutoff);
+         const double      k2    = k * k;
+         const std::size_t count = order / 2;
++        const std::size_t first = order % 2; // 1 where a first-order section leads
++        if (first != 0) {
++            // The first-order section, a row whose b2 and a2 are 0: its one pole at (1 - k) / (1 + k).
++            const double a0 = 1.0 + k;
++            out[0]          = highpass ? biquad_row<double>{1.0 / a0, -1.0 / a0, 0.0, (k - 1.0) / a0, 0.0}
++                                       : biquad_row<double>{k / a0, k / a0, 0.0, (k - 1.0) / a0, 0.0};
++        }
++        for (std::size_t i = first + count; i < out.size(); ++i) {
++            out[i] = {1.0, 0.0, 0.0, 0.0, 0.0}; // a row that passes its input, in every format and under any flags
++        }
+         // The section with the largest alpha (lowest Q, smallest radius) runs first.
+         for (std::size_t i = 0; i < count; ++i) {
+             const std::size_t idx = count - 1 - i;
+             const double      alpha =
+                 2.0 * std::sin(static_cast<double>(2 * idx + 1) * k_pi / (2.0 * static_cast<double>(order)));
+             const double a0 = 1.0 + alpha * k + k2;
+-            out[i]          = {k2 / a0, 2.0 * k2 / a0, k2 / a0, 2.0 * (k2 - 1.0) / a0, (1.0 - alpha * k + k2) / a0};
++            const double a1 = 2.0 * (k2 - 1.0) / a0;
++            const double a2 = (1.0 - alpha * k + k2) / a0;
++            out[first + i]  = highpass ? biquad_row<double>{1.0 / a0, -2.0 / a0, 1.0 / a0, a1, a2}
++                                       : biquad_row<double>{k2 / a0, 2.0 * k2 / a0, k2 / a0, a1, a2};
+         }
+     }
+ 
+@@ -383,11 +396,12 @@
+         return -1;
+     }
+ 
+-    stage_latency butterworth_latency(span<const biquad_row<double>> sections, double cutoff) noexcept {
+-        const double nominal = cascade_group_delay(sections, 0.0);
++    stage_latency butterworth_latency(span<const biquad_row<double>> sections, double cutoff, bool highpass) noexcept {
++        const double nominal = cascade_group_delay(sections, highpass ? 0.5 : 0.0);
+         double       dev     = 0.0;
+         for (int i = 0; i <= k_grid; ++i) {
+-            const double f = cutoff * static_cast<double>(i) / k_grid;
++            const double f = highpass ? 0.5 - (0.5 - cutoff) * static_cast<double>(i) / k_grid
++                                      : cutoff * static_cast<double>(i) / k_grid;
+             const double d = std::fabs(cascade_group_delay(sections, f) - nominal);
+             dev            = d > dev ? d : dev;
+         }
+--- a/src/svf_design.cpp
++++ b/src/svf_design.cpp
+@@ -45,12 +45,17 @@
+         template <typename R>
+         constexpr R k_ln10_over_40 = static_cast<R>(0.057564627324851146);
+ 
+-        /// The Butterworth Qs of order 4 and of order 8, sharpest last. Copies of this file's own: read
+-        /// where they are shared, the two tables were 24 bytes more of the core on Hexagon.
+-        template <typename R>
+-        constexpr std::array<R, 2> k_q_of_two = k_butterworth_qs<R, 4>;
+-        template <typename R>
+-        constexpr std::array<R, 4> k_q_of_four = k_butterworth_qs<R, 8>;
++        /// The Butterworth Qs of orders 2 to 8, each order's sharpest last, order N's first at
++        /// ((N - 1)^2) / 4. A copy of this file's own: read where they are shared, the tables of orders
++        /// 4 and 8 were 24 bytes more of the core on Hexagon.
++        template <typename R>
++        constexpr std::array<R, 16> k_q_of_order = [] {
++            std::array<R, 16> q{};
++            for (std::size_t i = 0; i < 16; ++i) {
++                q[i] = k_butterworth_q<R>[i];
++            }
++            return q;
++        }();
+ 
+         /// The eight points of an octave, 2^(j/8).
+         template <typename R>
+@@ -619,17 +624,38 @@
+                    || request.ramp_frames > k_svf_max_ramp_frames;
+         }
+ 
++        /// The sections a request's order uses, of `count`: all of them at 0, the type's own; the rest
++        /// pass their input and are not counted in a tail.
++        template <typename R>
++        constexpr std::size_t active_of(const svf_request<R>& request, std::size_t count) noexcept {
++            return request.order == 0 ? count : (request.order + 1) / 2;
++        }
++
+         /// Section `s` of `count`: its row and its derived pair made, false where a word is not
+         /// finite or outside the range the kernel is proven over, or the section is not damped.
+         template <typename R>
+         bool section_of(const svf_request<R>& request, std::size_t s, std::size_t count, R g, R a, R root_a,
+                         svf_row<R>& row, svf_pair<R>& pair) noexcept {
+-            const bool one = count == 1;
+-            R          k   = R{1} / (one ? request.q : (count == 2 ? k_q_of_two<R>[s] : k_q_of_four<R>[s]));
+-            if (!one && s + 1 == count) {
+-                k = larger(k * (R{1} - request.resonance), k_svf_k_low<R>);
++            const bool        one   = count == 1 && request.order == 0;
++            const std::size_t order = request.order == 0 ? 2 * count : request.order;
++            const std::size_t first = order % 2;
++            const std::size_t pairs = order / 2;
++            svf_row<R>        made{};
++            if (s < first) {
++                // A first-order section on two poles at the corner, one cancelled by a zero there.
++                made = request.response == svf_response::highpass ? svf_row<R>{g, R{2}, R{1}, R{-1}, R{-1}}
++                                                                  : svf_row<R>{g, R{2}, R{0}, R{1}, R{1}};
++            }
++            else if (s - first < pairs) {
++                R k = R{1} / (one ? request.q : k_q_of_order<R>[((order - 1) * (order - 1)) / 4 + s - first]);
++                if (!one && s - first + 1 == pairs) {
++                    k = larger(k * (R{1} - request.resonance), k_svf_k_low<R>);
++                }
++                made = row_of(request, g, k, a, root_a);
++            }
++            else {
++                made = {g, R{2}, R{1}, R{0}, R{0}}; // it passes its input, its two states following it
+             }
+-            const svf_row<R> made = row_of(request, g, k, a, root_a);
+             bool             ok   = made[0] >= request.g_low && made[0] <= request.g_high
+                       && made[1] >= k_svf_k_low<R> && made[1] <= k_svf_k_high<R>;
+             for (const R word : made) {
+@@ -649,15 +675,20 @@
+         expected<svf_numbers, status> designed(const svf_request<R>& request, span<svf_row<R>> rows,
+                                                span<svf_pair<R>> derived) noexcept {
+             const std::size_t count  = rows.size();
+-            const bool        one    = count == 1;
++            const bool        one    = count == 1 && request.order == 0;
+             const bool        gained = has_gain(request.response);
+             const bool        morph  = request.response == svf_response::morph;
+             if (static_cast<unsigned>(request.response) > static_cast<unsigned>(svf_response::morph)) {
+                 return unexpected(status::invalid_argument); // a value that names no response
+             }
+-            if (gained && !one) {
++            if ((gained && !one)
++                || (request.order != 0 && request.response != svf_response::lowpass
++                    && request.response != svf_response::highpass)) {
+                 return unexpected(status::unsupported);
+             }
++            if (request.order > 2 * count) {
++                return unexpected(status::out_of_range);
++            }
+             if (any_not_finite(request, one, morph, gained)) {
+                 return unexpected(status::invalid_argument);
+             }
+@@ -675,7 +706,9 @@
+             const span<const svf_row<R>> made(rows.data(), count);
+             const stage_latency          latency = latency_of(request, made);
+             svf_numbers                  numbers = {latency.nominal, latency.deviation, 0, 0, 0.0f};
+-            tails_of(made, span<const svf_pair<R>>(derived.data(), count), numbers);
++            const std::size_t active = active_of(request, count);
++            tails_of(span<const svf_row<R>>(rows.data(), active), span<const svf_pair<R>>(derived.data(), active),
++                     numbers);
+             if (!svf_finite(numbers.nominal_latency) || !svf_finite(numbers.latency_deviation)
+                 || !svf_finite(numbers.flush_residue)) {
+                 return unexpected(status::out_of_range);
+@@ -931,11 +964,17 @@
+             }
+             const span<const fixed_section> words(sections.data(), count);
+             svf_numbers                     numbers = {made->nominal_latency, made->latency_deviation, 0, 0, 0.0f};
++            // The count and the residue are of every section, the idle ones' states and roundings
++            // with them; the tails reported are the active sections' alone.
+             fixed_tails_of(words, format, numbers);
+             if (!within_limits(words, numbers.practical_tail_frames, format)) {
+                 return unexpected(status::out_of_range);
+             }
+-            numbers.flush_residue = fixed_residue_of(words, format, numbers.practical_tail_frames);
++            numbers.flush_residue    = fixed_residue_of(words, format, numbers.practical_tail_frames);
++            const std::size_t active = active_of(request, count);
++            if (active < count) {
++                fixed_tails_of(span<const fixed_section>(sections.data(), active), format, numbers);
++            }
+             return numbers;
+         }
+ 
+@@ -1184,7 +1223,11 @@
+             const span<const fixed_section> words(sections.data(), rows.size());
+             numbers = there.value_or(svf_numbers{});
+             fixed_tails_of(words, format, numbers);
+-            numbers.flush_residue = fixed_residue_of(words, format, numbers.practical_tail_frames);
++            numbers.flush_residue    = fixed_residue_of(words, format, numbers.practical_tail_frames);
++            const std::size_t active = active_of(request, rows.size());
++            if (active < rows.size()) {
++                fixed_tails_of(span<const fixed_section>(sections.data(), active), format, numbers);
++            }
+             return true;
+         }
+ 
+--- a/tests/test_biquad_fixed.cpp
++++ b/tests/test_biquad_fixed.cpp
+@@ -1321,7 +1321,7 @@
+         const std::array<double, 5>           cutoffs = {1e-4, 0.4999, 1e-3, 0.03, 0.3};
+         for (std::size_t c = 0; c < (k_short ? 2u : cutoffs.size()); ++c) {
+             const double fc = cutoffs[c];
+-            cd::butterworth_sections(16, fc, catenae::span<cd::biquad_row<double>>(bw));
++            cd::butterworth_sections(16, fc, false, catenae::span<cd::biquad_row<double>>(bw));
+             check(bw, "order 16");
+             // Scaled, every inner partial peaks at 1 and the whole at the design's peak, in double.
+             std::array<cd::biquad_row<double>, 8> scaled = bw;

@@ -1,0 +1,80 @@
+--- a/include/catenae/svf.h	2026-12-31 13:21:56.000000000 +0000
++++ b/include/catenae/svf.h	2026-12-31 14:34:34.850029610 +0000
+@@ -180,8 +180,9 @@
+                 // landed holds the words of one that never moved, whatever the caller's flags.
+                 st.derived[s] = st.remaining == 0 ? m_design.derived()[s] : derived_of(st, s, rows[s]);
+             }
++            const std::size_t active = active_of(rows);
+             for (std::size_t c = 0; c < Ch; ++c) {
+-                to[frame * Ch + c] = through(rows, st.derived, st.ic[c], from[frame * Ch + c]);
++                to[frame * Ch + c] = through(rows, st.derived, st.ic[c], from[frame * Ch + c], active);
+             }
+         }
+         if (frame < frames) {
+@@ -248,7 +249,8 @@
+     /// state's format, each joint rounded and saturated at its limit, the output rounded and
+     /// saturated to the sample.
+     static value_type through(const std::array<row_type, Sections>&  rows,
+-                              const std::array<pair_type, Sections>& derived, ic_type& ic, value_type x) noexcept {
++                              const std::array<pair_type, Sections>& derived, ic_type& ic, value_type x,
++                              std::size_t active = Sections) noexcept {
+         if constexpr (k_fixed) {
+             using state_type                    = detail::svf_state_t<S>;
+             constexpr int                 below = detail::k_svf_below<S>;
+@@ -257,15 +259,22 @@
+             constexpr std::int64_t        joint = detail::k_svf_joint_limit<state_type>;
+             state_type                    v     = shift_left(static_cast<state_type>(x), below);
+             detail::svf_sum_t<state_type> sum{};
+-            for (std::size_t s = 0; s < Sections; ++s) {
++            for (std::size_t s = 0; s < active; ++s) {
+                 sum = detail::svf_frame(rows[s], derived[s], ic[s], v);
+                 if (s + 1 < Sections) {
+                     v = static_cast<state_type>(sum.rounded(26, -joint, joint));
+                 }
+             }
++            // The sections that pass their input follow it, as they would have: each takes the last
++            // active joint, which it would have handed on unchanged. The output is the last active
++            // section's own sum, rounded once.
++            for (std::size_t s = active; s < Sections; ++s) {
++                static_cast<void>(detail::svf_advance(rows[s][0], derived[s], ic[s], v));
++            }
+             return static_cast<value_type>(sum.rounded(26 + below, least, most));
+         }
+         else {
++            static_cast<void>(active);
+             value_type v = x;
+             for (std::size_t s = 0; s < Sections; ++s) {
+                 v = detail::svf_frame(rows[s], derived[s], ic[s], v);
+@@ -320,15 +329,31 @@
+     static void steady(state& st, const value_type* from, value_type* to, std::size_t frames) noexcept {
+         const std::array<row_type, Sections>  rows    = st.goal;
+         const std::array<pair_type, Sections> derived = st.derived;
++        const std::size_t                     active  = active_of(rows);
+         for (std::size_t c = 0; c < Ch; ++c) {
+             ic_type ic = st.ic[c];
+             for (std::size_t f = 0; f < frames; ++f) {
+-                to[f * Ch + c] = through(rows, derived, ic, from[f * Ch + c]);
++                to[f * Ch + c] = through(rows, derived, ic, from[f * Ch + c], active);
+             }
+             st.ic[c] = ic;
+         }
+     }
+ 
++    /// The sections ahead of the rows that pass their input, read once a call at rest and once a
++    /// frame of a ramp: in fixed point the trailing rows whose words are k = 2 and mixes 1, 0, 0;
++    /// at least one, and all of them in float and double, whose idle sections are exact.
++    static std::size_t active_of(const std::array<row_type, Sections>& rows) noexcept {
++        std::size_t active = Sections;
++        if constexpr (k_fixed) {
++            while (active > 1 && rows[active - 1][1] == 2 * detail::k_svf_row_one
++                   && rows[active - 1][2] == detail::k_svf_row_one && rows[active - 1][3] == 0
++                   && rows[active - 1][4] == 0) {
++                --active;
++            }
++        }
++        return active;
++    }
++
+     design_type m_design;
+ };
+ 

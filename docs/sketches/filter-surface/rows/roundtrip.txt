@@ -1,0 +1,60 @@
+biquad f64, the double design's rows      1768 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 32, first: response 7 f 1e-05 Q 0.3 +3 dB, out of range
+biquad f64, its own words                 1768 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+biquad f64, padded with an idle row       1768 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+biquad f64, the latency stated            1768 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+biquad f64, ramped_biquad_design          1768 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+biquad f32, the double design's rows      1768 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 32, first: response 7 f 0.0001 Q 0.3 +3 dB, out of range
+biquad f32, its own words                 1690 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 78
+biquad f32, padded with an idle row       1768 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+biquad f32, the latency stated            1768 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+biquad f32, ramped_biquad_design          1768 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+biquad q31, the double design's rows      1398 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 22, first: response 7 f 0.0001 Q 0.3 +3 dB, out of range
+biquad q31, padded with an idle row       1398 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+biquad q31, the latency stated            1398 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+biquad q31, ramped_biquad_design          1398 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+biquad q15, the double design's rows      1398 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 22, first: response 7 f 0.001 Q 0.3 +3 dB, out of range
+biquad q15, padded with an idle row       1398 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+biquad q15, the latency stated            1398 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+biquad q15, ramped_biquad_design          1398 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+biquad q4.27, the double design's rows    1398 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 22, first: response 7 f 0.0001 Q 0.3 +3 dB, out of range
+biquad q4.27, padded with an idle row     1398 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+biquad q4.27, the latency stated          1398 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+biquad q4.27, ramped_biquad_design        1398 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+butterworth 4 f32                           10 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+butterworth 8 f64                           10 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+butterworth 16 f32                          10 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+butterworth 8 q31                           10 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+butterworth 8 q15                           10 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+K-weighting f64                              7 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+K-weighting f32                              7 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+K-weighting q31                              7 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf f32 x1                                1512 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf f32 x1, morph                          168 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf f32 x1, the latency stated            1680 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf f32 x2                                1008 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf f32 x2, morph                          168 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf f32 x2, the latency stated            1176 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf f32 x4                                1008 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf f32 x4, morph                          168 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf f32 x4, the latency stated            1176 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf f64 x1                                1512 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf f64 x1, morph                          168 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf f64 x1, the latency stated            1680 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf f64 x4                                1008 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf f64 x4, morph                          168 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf f64 x4, the latency stated            1176 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf q31 x1                                1411 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf q31 x1, morph                          156 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf q31 x1, the latency stated            1567 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf q31 x2                                1008 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf q31 x2, morph                          168 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf q31 x2, the latency stated            1176 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf q31 x4                                 996 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf q31 x4, morph                          168 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf q31 x4, the latency stated            1164 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf q15 x1                                1090 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf q15 x1, morph                          120 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf q15 x1, the latency stated            1210 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf q4.27 x1                              1411 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf q4.27 x1, morph                        156 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0
+svf q4.27 x1, the latency stated          1567 made: rows 0, latency 0 (largest 0), exact tail 0 (longer 0), practical tail 0, residue 0, status 0

@@ -10,21 +10,26 @@
 /// and double a section's two histories hold products made for the next two frames, so each
 /// coefficient is read ahead, in the frame its product is used: b0 in its own, b1 and a1 a frame
 /// before, b2 and a2 two. A frame's output is then direct form I's by that frame's rows, but for
-/// rounding, and a constant through filters of unity gain at DC is left alone; the two frames
-/// whose products are made keep the rows they were to have, the line takes the other R - 2, and a
-/// length below 3 is 3. In fixed point, direct form I itself, R = 0 jumps. A filter set while a
-/// ramp runs starts another from where the rows are, so a new filter each call moves the rows a
-/// fraction of the way each time; a length set shorter than what a running ramp has left gives its
-/// rest the new length, so no ramp outlasts the length the tail is stated from. Every frame's rows
-/// lie on the straight line between two stable filters' and so, in exact arithmetic, are a stable
-/// filter's themselves; each is rounded, and between the battery's designs it stays one. They are
-/// not a design's: halfway between two low-passes is no low-pass, and its resonance can stand above
-/// either's. The ramp makes a redesign quiet; it does not make a filter that sweeps.
+/// rounding, and a constant through filters of unity gain at DC is left by the rounding of the rows
+/// alone: in float by under 3.5e-5 between 0.01 and 0.1 of the rate, by 1 % between 20 and 40 Hz at
+/// 48 kHz over a second. The two frames whose products are made keep the rows they were to have, the
+/// line takes the other R - 2, and a length below 3 is 3. In fixed point, direct form I itself, R = 0
+/// jumps. A filter set while a ramp runs starts another from where the rows are; a length set shorter
+/// than what a running ramp has left gives its rest the new length, so no ramp outlasts the tail's.
+/// Every frame's rows lie on the straight line between two stable filters' and so, in exact
+/// arithmetic, are a stable filter's themselves; each is rounded, and between the battery's designs
+/// it stays one. They are not a design's: halfway between two low-passes is no low-pass, and its
+/// resonance can stand above either's. The ramp makes a redesign quiet, not a filter that sweeps.
 ///
-/// A tone in or near the transition of both filters is heard through a ramp: 50 Hz at half scale,
-/// through cuts at 20 Hz to 1 kHz whose order moves between odd and even, passes its settled level by
-/// up to 0.25 of full scale. Two `biquad`s and a host's linear fade between their outputs, the new one
-/// run on the input for 4,800 frames first, pass it by up to 0.009, at more than twice `biquad`'s cost.
+/// A short ramp to a low corner is loud under a tone above it: the new filter takes up the old one's
+/// last outputs as its own past and carries on the slope between them. A full-scale tone of 1 to 10 kHz
+/// through a fourth-order high-pass moved from 200 to 20 Hz at 48 kHz reaches 8.3 full scales at a
+/// length of 0 and 2 over 64 frames, and passes its level by 0.12 over 480; `biquad`, stepped, reaches
+/// 2.4. A low-pass at 100 Hz that replaces a filter that passes the tone is loud at every length to
+/// 4,800. A tone in or near the transition of both filters is heard too: 50 Hz at half scale, through
+/// cuts at 20 Hz to 1 kHz whose order moves between odd and even, passes its level by up to 0.3. Two
+/// `biquad`s and a host's linear fade between their outputs, the new one run on the input for 4,800
+/// frames first, pass it by about 0.01 there, at more than twice `biquad`'s cost.
 ///
 /// It is in every format `biquad` is. A fixed-point design's output is its last joint times 2^k,
 /// k its own gain shift, so a ramp runs at the larger of the two shifts: the other filter's last
@@ -58,17 +63,18 @@
 /// |             | by an ULP                                                                                        |
 /// | Cost        | at rest `biquad`'s and a look at the rows and the count a call; a ramp's frame adds a multiply   |
 /// |             | and a subtraction a coefficient, whatever the channel count, and in fixed point a shift          |
-/// | Limits      | a tone heard through a ramp; rows between two filters that are no design and can be louder than  |
-/// |             | either, as a jump can; stability while they move, not proven; a non-finite input, as `biquad`;   |
-/// |             | two filters' coefficients further apart than S's largest value, whose ramp is not finite; fixed, |
+/// | Limits      | a tone heard through a ramp, and loud through a short one to a low corner; rows between two      |
+/// |             | filters that are no design, louder than either, as a jump can be; stability while they move, not |
+/// |             | proven; a constant left by the rows' rounding; a non-finite input, as `biquad`; filters whose    |
+/// |             | coefficients are further apart than S's largest value, whose ramp is not finite; fixed,          |
 /// |             | a constant left by a few LSB of q31; adjustments inside the word as measured, and between unlike |
 /// |             | filters a joint past it, which can leave the output wrong until a reset                          |
 ///
 /// Its requirements, @reqref{CAT-RAMPED-BIQUAD-001} to @reqref{CAT-RAMPED-BIQUAD-013} and
-/// @reqref{CAT-RAMPED-BIQUAD-015} to @reqref{CAT-RAMPED-BIQUAD-022}, are in
+/// @reqref{CAT-RAMPED-BIQUAD-015} to @reqref{CAT-RAMPED-BIQUAD-023}, are in
 /// `requirements/ramped_biquad.sdoc`, its limits @reqref{CAT-RAMPED-BIQUAD-011} to
 /// @reqref{CAT-RAMPED-BIQUAD-013}, @reqref{CAT-RAMPED-BIQUAD-015} and @reqref{CAT-RAMPED-BIQUAD-018}
-/// to @reqref{CAT-RAMPED-BIQUAD-022}.
+/// to @reqref{CAT-RAMPED-BIQUAD-023}.
 //
 // Copyright 2026 Timothy Place
 

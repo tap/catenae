@@ -242,9 +242,9 @@ namespace {
                 std::vector<TypeParam>       out(in.size());
                 std::vector<table_type>      rows(in.size(), first.table());
                 const auto                   from = [&](std::size_t at, const table_type& goal) {
-                    const table_type start = rows[at + 1]; // the second frame's as they were to be
+                    const table_type start = rows.at(at + 1); // the second frame's as they were to be
                     for (std::uint32_t k = 2; k <= takes; ++k) {
-                        rows[at + k - 1] = ramp_rows<TypeParam, 2>(start, goal, takes, k);
+                        rows.at(at + k - 1) = ramp_rows<TypeParam, 2>(start, goal, takes, k);
                     }
                     std::fill(rows.begin() + static_cast<std::ptrdiff_t>(at + takes), rows.end(), goal);
                 };
@@ -903,26 +903,26 @@ namespace {
 
     /// How far a constant input of 1 is left, from 400 frames before a low-pass at `a` of the rate
     /// becomes one at `b`, both of Q 0.7071 and of unity gain at DC, as is every row between them:
-    /// while the first filter stands, and from the redesign on.
+    /// while the first filter stands, and from the redesign on. Each side of the ramp is `still` frames.
     struct departure {
         double settled;
         double after;
     };
 
     template <typename S>
-    departure constant_left_by(double a, double b, std::uint32_t length) {
+    departure constant_left_by(double a, double b, std::uint32_t length, std::size_t still = 4000) {
         using stage_t = catenae::ramped_biquad<S, 1>;
         stage_t                 stage(cookbook<S>(biquad_response::lowpass, a, 0.7071), length);
         typename stage_t::state st{};
         catenae::stage_traits<stage_t>::reset(stage, st);
-        const std::vector<S> in(4000 + length + 4000, S{1});
+        const std::vector<S> in(still + length + still, S{1});
         std::vector<S>       out(in.size());
-        run(stage, st, in, out, 0, 4000); // settled
+        run(stage, st, in, out, 0, still); // settled
         stage.set_design(stage.design().with_filter(cookbook<S>(biquad_response::lowpass, b, 0.7071)));
-        run(stage, st, in, out, 4000, length + 4000);
+        run(stage, st, in, out, still, length + still);
         departure worst{0.0, 0.0};
-        for (std::size_t n = 3600; n < out.size(); ++n) {
-            double& side = n < 4000 ? worst.settled : worst.after;
+        for (std::size_t n = still - 400; n < out.size(); ++n) {
+            double& side = n < still ? worst.settled : worst.after;
             side         = std::max(side, std::fabs(static_cast<double>(out[n]) - 1.0));
         }
         return worst;
@@ -954,6 +954,25 @@ namespace {
         EXPECT_LT(up, single ? 3.5e-5 : 2e-13);
         EXPECT_LT(down, single ? 3.5e-5 : 2e-13);
         EXPECT_GT(down, 0.0); // and it is not none
+#if !defined(CATENAE_TEST_EMULATED)
+        // Between 20 and 40 Hz at 48 kHz the rounding of a row is worth more: in float a long ramp
+        // leaves the constant by four times what either filter does at rest.
+        departure low{0.0, 0.0};
+        for (const std::uint32_t length : {0u, 480u, 4800u, 48000u}) {
+            const departure rising  = constant_left_by<TypeParam>(20.0 / 48000.0, 40.0 / 48000.0, length, 48000);
+            const departure falling = constant_left_by<TypeParam>(40.0 / 48000.0, 20.0 / 48000.0, length, 48000);
+            std::printf("between 20 and 40 Hz of 48 kHz, a ramp of %u: up leaves it by %.3g (%.3g settled before), "
+                        "down by %.3g (%.3g)\n",
+                        static_cast<unsigned>(length), rising.after, rising.settled, falling.after, falling.settled);
+            low.settled = std::max(low.settled, std::max(rising.settled, falling.settled));
+            low.after   = std::max(low.after, std::max(rising.after, falling.after));
+        }
+        EXPECT_LT(low.settled, single ? 3.3e-3 : 4.5e-11);
+        EXPECT_LT(low.after, single ? 0.013 : 4.5e-11);
+        if (single) {
+            EXPECT_GT(low.after, 3.0 * low.settled);
+        }
+#endif
     }
 
     /// One row's largest gain, in dB, and where it is, in cycles per frame, over 16,384 frequencies
@@ -1036,71 +1055,87 @@ namespace {
         return worst;
     }
 
+    /// What the battery's pairs leave at a ramp's length, each pair both ways on a noise of its own from `seed`
+    /// on: the filters' own largest output before any change, the largest after one between single sections
+    /// and after the Butterworth's, and whether every output is a number.
+    struct over_pairs {
+        double own      = 0.0;
+        double sections = 0.0;
+        double cascade  = 0.0;
+        bool   finite   = true;
+
+        void take(double& after, const largest& found) {
+            own    = std::max(own, found.before);
+            after  = std::max(after, found.after);
+            finite = finite && found.finite;
+        }
+    };
+
+    template <typename S>
+    void run_pairs(over_pairs& most, std::uint32_t length, std::uint32_t seed) {
+        const std::array<catenae::biquad_design<S>, 8> sections = {
+            cookbook<S>(biquad_response::lowpass, 0.002, 0.7),
+            cookbook<S>(biquad_response::lowpass, 0.05, 8.0),
+            cookbook<S>(biquad_response::highpass, 0.3, 8.0),
+            cookbook<S>(biquad_response::peaking, 0.01, 4.0, 12.0),
+            cookbook<S>(biquad_response::peaking, 0.2, 4.0, -12.0),
+            cookbook<S>(biquad_response::notch, 0.25, 10.0),
+            cookbook<S>(biquad_response::high_shelf, 0.1, 0.7, 9.0),
+            cookbook<S>(biquad_response::bandpass_peak, 0.45, 20.0)};
+        for (std::size_t a = 0; a < sections.size(); ++a) {
+            for (std::size_t b = 0; b < sections.size(); ++b) {
+                if (a != b) {
+                    most.take(most.sections, largest_output(sections[a], sections[b], length, ++seed));
+                }
+            }
+        }
+        const auto low  = butterworth_at<S, 8>(0.01);
+        const auto high = butterworth_at<S, 8>(0.4);
+        most.take(most.cascade, largest_output(low, high, length, ++seed));
+        most.take(most.cascade, largest_output(high, low, length, ++seed));
+    }
+
     // Unlike filters, each pair both ways: what the rows between them do to full-scale noise, beside
-    // what the filters do themselves and what a jump does, a pair's noise the same at every length.
-    // The numbers the requirement quotes are this test's own, printed here.
+    // what the filters do themselves and what a jump does, each the largest over several noises, a
+    // pair's the same at every length. The numbers the requirement quotes are this test's own, printed
+    // here.
     // @relation(CAT-RAMPED-BIQUAD-013, scope=function)
     TYPED_TEST(ramped_biquad_formats, OverTheBatterysPairsTheOutputStaysBounded) {
 #if defined(CATENAE_TEST_EMULATED)
-        const std::array<std::uint32_t, 3> lengths = {0, 48, 480};
+        const std::array<std::uint32_t, 2> lengths = {48, 480};
+        constexpr std::uint32_t            noises  = 1;
 #else
-        const std::array<std::uint32_t, 5> lengths = {0, 7, 48, 480, 4800};
+        const std::array<std::uint32_t, 4> lengths = {7, 48, 480, 4800};
+        constexpr std::uint32_t            noises  = 8;
 #endif
-        const std::array<catenae::biquad_design<TypeParam>, 8> sections = {
-            cookbook<TypeParam>(biquad_response::lowpass, 0.002, 0.7),
-            cookbook<TypeParam>(biquad_response::lowpass, 0.05, 8.0),
-            cookbook<TypeParam>(biquad_response::highpass, 0.3, 8.0),
-            cookbook<TypeParam>(biquad_response::peaking, 0.01, 4.0, 12.0),
-            cookbook<TypeParam>(biquad_response::peaking, 0.2, 4.0, -12.0),
-            cookbook<TypeParam>(biquad_response::notch, 0.25, 10.0),
-            cookbook<TypeParam>(biquad_response::high_shelf, 0.1, 0.7, 9.0),
-            cookbook<TypeParam>(biquad_response::bandpass_peak, 0.45, 20.0)};
-        double own             = 0.0; // the filters' own, before any change
-        double jumped_sections = 0.0; // after a jump between single sections
-        double ramped_sections = 0.0; // through a ramp between them and after it
-        double jumped_cascade  = 0.0; // after the Butterworth's jump
-        double ramped_cascade  = 0.0; // through the Butterworth's ramp and after it
-        bool   finite          = true;
-        for (const std::uint32_t length : lengths) {
-            std::uint32_t seed = 100; // a pair's noise is the same at every length
-            for (std::size_t a = 0; a < sections.size(); ++a) {
-                for (std::size_t b = 0; b < sections.size(); ++b) {
-                    if (a != b) {
-                        const largest found = largest_output(sections[a], sections[b], length, ++seed);
-                        double&       after = length == 0 ? jumped_sections : ramped_sections;
-                        own                 = std::max(own, found.before);
-                        after               = std::max(after, found.after);
-                        finite              = finite && found.finite;
-                    }
-                }
+        over_pairs jumped;
+        over_pairs ramped;
+        for (std::uint32_t which = 0; which < noises; ++which) {
+            const std::uint32_t seed = 100 + 1000 * which;
+            run_pairs<TypeParam>(jumped, 0, seed);
+            for (const std::uint32_t length : lengths) {
+                run_pairs<TypeParam>(ramped, length, seed);
             }
-            const largest up =
-                largest_output(butterworth_at<TypeParam, 8>(0.01), butterworth_at<TypeParam, 8>(0.4), length, ++seed);
-            const largest down =
-                largest_output(butterworth_at<TypeParam, 8>(0.4), butterworth_at<TypeParam, 8>(0.01), length, ++seed);
-            double& after = length == 0 ? jumped_cascade : ramped_cascade;
-            own           = std::max(own, std::max(up.before, down.before));
-            after         = std::max(after, std::max(up.after, down.after));
-            finite        = finite && up.finite && down.finite;
         }
+        const double own = std::max(jumped.own, ramped.own);
         std::printf("full-scale noise: the filters' own largest output %.2f; between single sections %.2f after a "
                     "jump and %.2f through a ramp; the Butterworth %.2f after its jump and %.2f through its ramp\n",
-                    own, jumped_sections, ramped_sections, jumped_cascade, ramped_cascade);
-        EXPECT_TRUE(finite);
+                    own, jumped.sections, ramped.sections, jumped.cascade, ramped.cascade);
+        EXPECT_TRUE(jumped.finite && ramped.finite);
         EXPECT_LT(own, 8.0);
-        EXPECT_LT(std::max(ramped_sections, ramped_cascade), 256.0);
-        EXPECT_GT(ramped_sections, own);           // the rows between two filters can be louder than either
-        EXPECT_GT(jumped_sections, own);           // and so can the new filter on the old one's output
-        EXPECT_GT(ramped_cascade, jumped_cascade); // and a ramp louder than the jump it replaces, on the same noise
+        EXPECT_LT(std::max(ramped.sections, ramped.cascade), 256.0);
+        EXPECT_GT(ramped.sections, own);           // the rows between two filters can be louder than either
+        EXPECT_GT(jumped.sections, own);           // and so can the new filter on the old one's output
+        EXPECT_GT(ramped.cascade, jumped.cascade); // and a ramp louder than the jump it replaces, on the same noise
 #if !defined(CATENAE_TEST_EMULATED)
-        // The requirement's figures on a host, over every length, each to its last digit: the
-        // filters' own 4.3, the Butterworth's 155 through its ramp and 14 after its jump, and the
-        // single sections' 17.2 through a ramp and 63 after a jump.
-        EXPECT_NEAR(own, 4.3, 0.05);
-        EXPECT_NEAR(ramped_cascade, 155.4, 0.5);
-        EXPECT_NEAR(jumped_cascade, 14.4, 0.05);
-        EXPECT_NEAR(ramped_sections, 17.2, 0.5);
-        EXPECT_NEAR(jumped_sections, 63.0, 0.5);
+        // The requirement's figures on a host, over every length and noise, each to its last digit: the
+        // filters' own 4.8, the Butterworth's 155 through its ramp and 22.6 after its jump, and the
+        // single sections' 48.5 through a ramp and 184 after a jump.
+        EXPECT_NEAR(own, 4.82, 0.05);
+        EXPECT_NEAR(ramped.cascade, 155.4, 0.5);
+        EXPECT_NEAR(jumped.cascade, 22.6, 0.05);
+        EXPECT_NEAR(ramped.sections, 48.5, 0.5);
+        EXPECT_NEAR(jumped.sections, 184.1, 0.5);
 #endif
     }
 
@@ -1165,10 +1200,9 @@ namespace {
     constexpr std::size_t change = 48000;
 #endif
 
-    /// A constant of 0.5, or a 50 Hz tone of that amplitude, at 48 kHz, `eighths` of half a turn into it.
+    /// A constant of 0.5, or a 50 Hz tone of that amplitude, at 48 kHz, `turn` radians into it.
     template <typename S>
-    std::vector<S> half_scale(std::size_t frames, bool tone, std::size_t eighths = 0) {
-        const double   turn = pi * static_cast<double>(eighths) / 8.0;
+    std::vector<S> half_scale(std::size_t frames, bool tone, double turn = 0.0) {
         std::vector<S> v(frames, static_cast<S>(0.5));
         for (std::size_t n = 0; tone && n < frames; ++n) {
             v[n] = static_cast<S>(0.5 * std::sin(2.0 * pi * 50.0 / rate * static_cast<double>(n) + turn));
@@ -1177,9 +1211,9 @@ namespace {
     }
 
     template <typename S>
-    double loudest(const std::vector<S>& v, std::size_t from) {
+    double loudest(const std::vector<S>& v, std::size_t from, std::size_t to) {
         double most = 0.0;
-        for (std::size_t n = from; n < v.size(); ++n) {
+        for (std::size_t n = from; n < to; ++n) {
             most = std::max(most, std::fabs(static_cast<double>(v[n])));
         }
         return most;
@@ -1192,7 +1226,7 @@ namespace {
         typename catenae::biquad<S, 1, 4>::state st{};
         std::vector<S>                           out(in.size());
         run(stage, st, in, out, 0, in.size());
-        return loudest(out, out.size() - 4800);
+        return loudest(out, out.size() - 4800, out.size());
     }
 
     /// Through a filter, and from frame `change` ramping to the second over `length` frames and, where `again`
@@ -1212,29 +1246,33 @@ namespace {
             stage.set_design(stage.design().with_filter(filters[2]));
         }
         run(stage, st, in, out, change + again, in.size() - change - again);
-        return loudest(out, change);
+        return loudest(out, change, out.size());
     }
 
-    /// Two `biquad`s, the second run on the input for 4,800 frames before the change, and a fade from the one's
-    /// output to the other's that a host makes over `length` frames: the loudest output from the change on.
+    /// From a state settled at frame `at` in a stage's filter, the loudest output through its ramp to `to` over
+    /// `length` frames and `after` more.
+    template <typename S, std::size_t K>
+    double loudest_ramped(catenae::ramped_biquad<S, 1, K> stage, typename catenae::ramped_biquad<S, 1, K>::state st,
+                          const catenae::biquad_design<S, K>& to, const std::vector<S>& in, std::size_t at,
+                          std::uint32_t length, std::size_t after) {
+        std::vector<S> out(in.size());
+        stage.set_design({to, length});
+        run(stage, st, in, out, at, length + after);
+        return loudest(out, at, at + length + after);
+    }
+
+    /// The loudest output of a fade a host makes from `one` to `other` over `length` frames from frame `change`, and
+    /// `after` more.
     template <typename S>
-    double loudest_faded(const catenae::biquad_design<S, 4>& from, const catenae::biquad_design<S, 4>& to,
-                         const std::vector<S>& in, std::uint32_t length) {
-        using plain_t = catenae::biquad<S, 1, 4>;
-        const plain_t           one(from);
-        const plain_t           other(to);
-        typename plain_t::state st_one{};
-        typename plain_t::state st_other{};
-        std::vector<S>          out(in.size());
-        std::vector<S>          next(in.size());
-        run(one, st_one, in, out, 0, in.size());
-        run(other, st_other, in, next, change - 4800, in.size() - (change - 4800));
-        for (std::size_t n = change; n < in.size(); ++n) {
-            const std::size_t k = n - change + 1;
-            const S           g = k < length ? static_cast<S>(k) / static_cast<S>(length) : S{1};
-            out[n]              = (S{1} - g) * out[n] + g * next[n];
+    double loudest_faded(const std::vector<S>& one, const std::vector<S>& other, std::uint32_t length,
+                         std::size_t after) {
+        double most = 0.0;
+        for (std::size_t k = 1; k <= length + after; ++k) {
+            const S g = k < length ? static_cast<S>(k) / static_cast<S>(length) : S{1};
+            const S v = (S{1} - g) * one[change + k - 1] + g * other[change + k - 1];
+            most      = std::max(most, std::fabs(static_cast<double>(v)));
         }
-        return loudest(out, change);
+        return most;
     }
 
     struct cut {
@@ -1247,10 +1285,18 @@ namespace {
     constexpr std::array<std::array<std::size_t, 2>, 2> orders = {{{1, 2}, {2, 1}}};
     constexpr std::array<std::uint32_t, 2>              ramps  = {0, 1024};
 #else
-    constexpr std::array<cut, 5> cuts = {{{20.0, true}, {40.0, true}, {80.0, true}, {100.0, true}, {1000.0, false}}};
+    constexpr std::array<cut, 9>                        cuts   = {{{20.0, true},
+                                                                   {40.0, true},
+                                                                   {80.0, true},
+                                                                   {100.0, true},
+                                                                   {20.0, false},
+                                                                   {40.0, false},
+                                                                   {50.0, false},
+                                                                   {100.0, false},
+                                                                   {1000.0, false}}};
     constexpr std::array<std::array<std::size_t, 2>, 7> orders = {
         {{1, 2}, {2, 1}, {2, 3}, {3, 2}, {3, 4}, {4, 3}, {7, 8}}};
-    constexpr std::array<std::uint32_t, 5> ramps = {0, 64, 1024, 4800, 48000};
+    constexpr std::array<std::uint32_t, 7> ramps = {0, 64, 300, 1024, 2400, 4800, 48000};
 #endif
 
     /// How far the output passes the louder of the settled levels of the filters a change is between, the most
@@ -1260,20 +1306,41 @@ namespace {
         std::array<double, ramps.size()> fade{};
     };
 
+    /// Over a constant, or a tone with the change made at `places` evenly spaced in half its period; each run goes on
+    /// for `after` frames past its ramp. The host's new filter runs on the input for 4,800 frames before the change.
     template <typename S>
-    excess across_parity(bool tone, std::size_t eighths = 0) {
+    excess across_parity(bool tone, std::size_t places, std::size_t after) {
+        using stage_t = catenae::ramped_biquad<S, 1, 4>;
+        using plain_t = catenae::biquad<S, 1, 4>;
         excess most;
         for (const cut& c : cuts) {
             for (const auto& o : orders) {
-                const auto           from    = order_of<S>(o[0], c.hertz / rate, c.highpass);
-                const auto           to      = order_of<S>(o[1], c.hertz / rate, c.highpass);
-                const std::vector<S> still   = half_scale<S>(2 * change, tone, eighths);
-                const double         settled = std::max(settled_level(from, still), settled_level(to, still));
-                for (std::size_t i = 0; i < ramps.size(); ++i) {
-                    const std::vector<S> in = half_scale<S>(2 * change + ramps[i], tone, eighths);
-                    most.ramp[i] =
-                        std::max(most.ramp[i], loudest_through<S>({from, to, to}, in, ramps[i], 0) - settled);
-                    most.fade[i] = std::max(most.fade[i], loudest_faded(from, to, in, ramps[i]) - settled);
+                const auto   from    = order_of<S>(o[0], c.hertz / rate, c.highpass);
+                const auto   to      = order_of<S>(o[1], c.hertz / rate, c.highpass);
+                const double settled = [&] {
+                    const std::vector<S> still = half_scale<S>(2 * change, tone);
+                    return std::max(settled_level(from, still), settled_level(to, still));
+                }();
+                for (std::size_t place = 0; place < places; ++place) {
+                    const double            turn = pi * static_cast<double>(place) / static_cast<double>(places);
+                    const std::vector<S>    in   = half_scale<S>(change + ramps.back() + after, tone, turn);
+                    const stage_t           stage(from, 0);
+                    const plain_t           plain(from);
+                    const plain_t           next(to);
+                    typename stage_t::state st{};
+                    typename plain_t::state st_next{};
+                    std::vector<S>          one(in.size());
+                    std::vector<S>          other(in.size());
+                    catenae::stage_traits<stage_t>::reset(stage, st);
+                    run(stage, st, in, one, 0, change);
+                    typename plain_t::state st_plain = histories<S, 1, 4>(st); // the old filter, going on
+                    run(plain, st_plain, in, one, change, in.size() - change);
+                    run(next, st_next, in, other, change - 4800, in.size() - (change - 4800));
+                    for (std::size_t i = 0; i < ramps.size(); ++i) {
+                        most.ramp[i] = std::max(
+                            most.ramp[i], loudest_ramped<S, 4>(stage, st, to, in, change, ramps[i], after) - settled);
+                        most.fade[i] = std::max(most.fade[i], loudest_faded(one, other, ramps[i], after) - settled);
+                    }
                 }
             }
         }
@@ -1307,7 +1374,7 @@ namespace {
         const double                 named   = loudest_through<TypeParam>({one, two, two}, in, 1024, 0);
         std::printf("0.5 through a 20 Hz high-pass, order 1 to 2 over 1024 frames: %.3g, settled %.3g\n", named,
                     settled);
-        const excess most = across_parity<TypeParam>(false);
+        const excess most = across_parity<TypeParam>(false, 1, change);
         print("a constant of 0.5", most);
         double restarted = 0.0;
 #if !defined(CATENAE_TEST_EMULATED)
@@ -1333,48 +1400,117 @@ namespace {
         constexpr bool single = std::is_same<TypeParam, float>::value;
         // The case named: not above what a settled design gives, 7.6e-5 in float; below 1e-12 in double.
         EXPECT_LT(named, single ? 7.7e-5 : 1e-12);
-        // Every case, the ramp of 48,000 frames the largest: 5.2e-4 in float, and below 2e-12 in double.
+        // Every case: in float the low-passes at 20 and 40 Hz leave the most, whose settled levels
+        // are off by as much themselves.
         for (std::size_t i = 0; i < ramps.size(); ++i) {
-            const double float_bound = ramps[i] <= 1024 ? 1.7e-5 : 5.2e-4;
-            EXPECT_LT(most.ramp[i], single ? float_bound : 2e-12) << ramps[i];
+            EXPECT_LT(most.ramp[i], single ? 8e-4 : 2e-11) << ramps[i];
         }
         EXPECT_LT(restarted, single ? 1.7e-5 : 1e-11);
     }
 
-    // The same on a 50 Hz tone, which stands in or near the cuts' transitions, the change made at eight places in
-    // half its period: no ramp is silent there, and two stages faded by the host are quieter.
+    // The same on a 50 Hz tone, which stands in or near the cuts' transitions, the change made at places evenly
+    // spaced in half its period: no ramp is silent there, and two stages faded by the host are quieter.
     // @relation(CAT-RAMPED-BIQUAD-022, scope=function)
     TYPED_TEST(ramped_biquad_formats, AToneIsHeardThroughAChangeOfOrderAndLessThroughAFade) {
-        excess most;
 #if defined(CATENAE_TEST_EMULATED)
         constexpr std::size_t places = 1;
 #else
-        constexpr std::size_t places = 8;
+        constexpr std::size_t places = 16;
 #endif
-        for (std::size_t k = 0; k < places; ++k) {
-            const excess at = across_parity<TypeParam>(true, k);
-            for (std::size_t i = 0; i < ramps.size(); ++i) {
-                most.ramp[i] = std::max(most.ramp[i], at.ramp[i]);
-                most.fade[i] = std::max(most.fade[i], at.fade[i]);
-            }
-        }
+        const excess most = across_parity<TypeParam>(true, places, 9600);
         print("a 50 Hz tone of 0.5", most);
-        double least    = most.ramp[0];
-        double largest  = most.ramp[0];
-        double by_fades = 0.0;
-        for (std::size_t i = 0; i < ramps.size(); ++i) {
-            least    = std::min(least, most.ramp[i]);
-            largest  = std::max(largest, most.ramp[i]);
-            by_fades = std::max(by_fades, most.fade[i]);
-        }
+        const double largest  = *std::max_element(most.ramp.begin(), most.ramp.end());
+        const double by_fades = *std::max_element(most.fade.begin(), most.fade.end());
 #if defined(CATENAE_TEST_EMULATED)
         EXPECT_LT(largest, 0.25);
 #else
-        EXPECT_NEAR(least, 0.188, 0.0005);
-        EXPECT_NEAR(largest, 0.247, 0.0005);
-        EXPECT_GT(by_fades, 0.008);
+        EXPECT_NEAR(*std::min_element(most.ramp.begin(), most.ramp.end()), 0.244, 0.0005);
+        EXPECT_NEAR(largest, 0.295, 0.0005);
+        EXPECT_GT(by_fades, 0.01);
 #endif
-        EXPECT_LT(by_fades, 0.0093);
+        EXPECT_LT(by_fades, 0.0125);
+    }
+
+    /// A fourth-order cut as `order_of` writes one, or with a corner of 0 sections that pass their input.
+    template <typename S>
+    catenae::biquad_design<S, 4> fourth_order_at(double hertz, bool highpass) {
+        return order_of<S>(hertz > 0.0 ? 4 : 0, hertz / rate, highpass);
+    }
+
+    // A full-scale tone above a low corner that a short ramp brings in: the new filter takes up the old one's last
+    // outputs as its own past. Beside it `biquad`, stepped, whose histories are products. The numbers the requirement
+    // quotes are this test's own, printed here.
+    // @relation(CAT-RAMPED-BIQUAD-023, scope=function)
+    TYPED_TEST(ramped_biquad_formats, AShortRampToALowCornerIsLoudUnderATone) {
+        using stage_t                              = catenae::ramped_biquad<TypeParam, 1, 4>;
+        using plain_t                              = catenae::biquad<TypeParam, 1, 4>;
+        constexpr std::size_t              settled = 24000;
+        constexpr std::size_t              after   = 9600;
+        const std::array<double, 3>        tones   = {1000.0, 3000.0, 10000.0};
+        const std::array<std::uint32_t, 6> lengths = {0, 16, 64, 480, 1024, 4800};
+        struct move {
+            double from;
+            double to;
+            bool   highpass;
+        };
+#if defined(CATENAE_TEST_EMULATED)
+        const std::array<move, 1> moves  = {{{200.0, 20.0, true}}};
+        constexpr std::size_t     places = 1;
+#else
+        const std::array<move, 4> moves = {
+            {{80.0, 40.0, true}, {200.0, 20.0, true}, {1000.0, 20.0, true}, {0.0, 100.0, false}}};
+        constexpr std::size_t places = 16;
+#endif
+        std::array<std::array<double, 6>, 4> ramped{};
+        std::array<double, 4>                stepped{};
+        for (std::size_t m = 0; m < moves.size(); ++m) {
+            const auto from = fourth_order_at<TypeParam>(moves[m].from, moves[m].highpass);
+            const auto to   = fourth_order_at<TypeParam>(moves[m].to, moves[m].highpass);
+            for (const double hertz : tones) {
+                for (std::size_t place = 0; place < places; ++place) {
+                    std::vector<TypeParam> in(settled + lengths.back() + after);
+                    for (std::size_t n = 0; n < in.size(); ++n) {
+                        const double turn = pi * static_cast<double>(place) / static_cast<double>(places);
+                        in[n] =
+                            static_cast<TypeParam>(std::sin(2.0 * pi * hertz / rate * static_cast<double>(n) + turn));
+                    }
+                    const stage_t           stage(from, 0);
+                    typename stage_t::state st{};
+                    std::vector<TypeParam>  out(in.size());
+                    catenae::stage_traits<stage_t>::reset(stage, st);
+                    run(stage, st, in, out, 0, settled);
+                    for (std::size_t i = 0; i < lengths.size(); ++i) {
+                        ramped[m][i] = std::max(
+                            ramped[m][i], loudest_ramped<TypeParam, 4>(stage, st, to, in, settled, lengths[i], after));
+                    }
+                    const plain_t           jumped(to);
+                    typename plain_t::state st_jumped = histories<TypeParam, 1, 4>(st);
+                    run(jumped, st_jumped, in, out, settled, after);
+                    stepped[m] = std::max(stepped[m], loudest(out, settled, settled + after));
+                }
+            }
+            std::printf(
+                "a full-scale tone through order 4, %g to %g Hz, %s: %.3g, %.3g, %.3g, %.3g, %.3g and %.3g over "
+                "0, 16, 64, 480, 1024 and 4800 frames; biquad stepped %.3g\n",
+                moves[m].from, moves[m].to, moves[m].highpass ? "high-pass" : "low-pass", ramped[m][0], ramped[m][1],
+                ramped[m][2], ramped[m][3], ramped[m][4], ramped[m][5], stepped[m]);
+        }
+#if defined(CATENAE_TEST_EMULATED)
+        EXPECT_GT(ramped[0][0], stepped[0]); // one place: louder than the step, and quiet over 1,024 frames
+        EXPECT_LT(ramped[0][4], 1.06);
+#else
+        // The requirement's table, to one in a hundred.
+        const std::array<std::array<double, 7>, 4> stated = {{{1.80, 1.70, 1.11, 1.01, 1.01, 1.00, 1.10},
+                                                              {8.29, 7.40, 1.95, 1.12, 1.05, 1.02, 2.43},
+                                                              {40.4, 32.2, 38.2, 1.89, 1.66, 1.56, 21.9},
+                                                              {74.2, 28.1, 43.9, 40.5, 16.6, 32.2, 0.0383}}};
+        for (std::size_t m = 0; m < stated.size(); ++m) {
+            for (std::size_t i = 0; i < lengths.size(); ++i) {
+                EXPECT_NEAR(ramped[m][i] / stated[m][i], 1.0, 0.01) << moves[m].from << " over " << lengths[i];
+            }
+            EXPECT_NEAR(stepped[m] / stated[m][6], 1.0, 0.01) << moves[m].from;
+        }
+#endif
     }
 
 } // namespace

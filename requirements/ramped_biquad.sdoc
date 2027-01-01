@@ -189,18 +189,23 @@ TITLE: A constant is left by rounding
 KIND: Limit
 WHEN: >>>
 In float or double, a constant input of 1 is settled in a low-pass at 0.01 of the rate, which
-becomes one at 0.1, or the other way, both of Q 0.7071 and of unity gain at DC, as is every row
-between them, at ramps of 0, 48, 480 and 4,800 frames.
+becomes one at 0.1, or the other way, at ramps of 0, 48, 480 and 4,800 frames; or in one at 20 Hz at
+48 kHz, which becomes one at 40 Hz, or the other way, at ramps of 0, 480, 4,800 and 48,000. All are of
+Q 0.7071 and of unity gain at DC, as is every row between them.
 <<<
 THEN: >>>
-The output leaves 1 by less than 3.5e-5 in float and 2e-13 in double, at every length, where the
-low-pass at 0.01 settles away from it by 3.5e-5 and 9e-14 itself.
+Between 0.01 and 0.1 the output leaves 1 by less than 3.5e-5 in float and 2e-13 in double, at every
+length, where the low-pass at 0.01 settles away from it by 3.5e-5 and 9e-14 itself. Between 20 and 40 Hz
+it leaves it by up to 0.013 in float, the most over 48,000 frames and 0.0033 up to 480, where the two
+settle away from it by up to 0.0033; and by less than 4.5e-11 in double, as they do.
 <<<
 RATIONALE: >>>
 A frame's output is direct form I's by its own rows (CAT-RAMPED-BIQUAD-002), over the input's and the
 output's own past, so a row of unity gain at DC holds a settled constant whatever the rows were
 before. What is left is rounding: a row's coefficients are rounded one by one, so its gain at DC is 1
-within a few ULPs, which a filter at a low frequency amplifies, and the histories' rounding with it.
+within an ULP or so of a1 over 1 + a1 + a2, and the histories' rounding with it. At 20 Hz that sum is
+6.9e-6, of which float's ULP of a1 is 1.7 %; a filter at rest holds one such row, and a long ramp runs
+through thousands, slowly enough for the output to follow the worst.
 <<<
 
 [REQUIREMENT]
@@ -225,14 +230,14 @@ KIND: Limit
 WHEN: >>>
 In float or double, full-scale noise runs through changes of 0 frames, which is 3, and of 7 to 4,800
 frames between unlike filters, each pair both ways: eight cookbook sections, of six responses, from
-0.002 to 0.45 of the rate and of Q up to 20, and a Butterworth of order 8 between 0.01 and 0.4. A
-pair's noise is the same at each length.
+0.002 to 0.45 of the rate and of Q up to 20, and a Butterworth of order 8 between 0.01 and 0.4. Each
+pair runs on eight noises, the same at each length.
 <<<
 THEN: >>>
-The output stays finite and below 256 full scales, where the filters' own largest is 4.3. Through
+The output stays finite and below 256 full scales, where the filters' own largest is 4.8. Through
 the Butterworth's ramp the largest seen is 155, from 0.4 to 0.01 over 48 frames, and at a length of 0
-14; between single sections, 17 through a ramp and 63 at a length of 0, from a high shelf of +9 dB at
-0.1 to a low-pass at 0.002.
+23; between single sections, 49 through a ramp and 184 at a length of 0. They are the largest over these
+noises and no bound: another noise can be louder.
 <<<
 RATIONALE: >>>
 That every frame's rows are a stable filter's does not make the output bounded while they move
@@ -381,22 +386,21 @@ WHEN: >>>
 In float or double at 48 kHz, a constant of 0.5 is settled in a Butterworth cut of order 1 to 8, its
 rows a table of four sections, an odd order's one-pole section first and the sections an order does
 not need passing their input, and the order changes between odd and even, 1 and 2, 2 and 3, 3 and 4
-each way and 7 to 8, in high-passes at 20, 40, 80 and 100 Hz and a low-pass at 1 kHz, over ramps of
-0, 64, 1,024, 4,800 and 48,000 frames; or a third order is set while a ramp of 64 or 1,024 frames
-runs.
+each way and 7 to 8, in high-passes at 20, 40, 80 and 100 Hz and low-passes at 20, 40, 50, 100 Hz and
+1 kHz, over ramps of 0, 64, 300, 1,024, 2,400, 4,800 and 48,000 frames; or a third order is set while a
+ramp of 64 or 1,024 frames runs, in high-passes at 20 and 100 Hz.
 <<<
 THEN: >>>
 Through a high-pass at 20 Hz from order 1 to 2 over 1,024 frames the output stays below 7.7e-5 in
 float, where the settled stage gives 7.6e-5, and below 1e-12 in double. Over every case it passes the
-louder of the two filters' settled levels by less than 5.2e-4 in float, the most at 48,000 frames and
-1.7e-5 up to 1,024, and by less than 2e-12 in double; and with a third order set, by less than 1.7e-5
-and 1e-11.
+louder of the two filters' settled levels by less than 8e-4 in float and 2e-11 in double, at every
+length; and with a third order set, by less than 1.7e-5 and 1e-11.
 <<<
 RATIONALE: >>>
 Where a section gains or loses its second pole its histories' products change scale; each is made
 with the rows of the frame that reads it, so none is read at the wrong one. What is left is the
-rounding of the rows between, whose gain at DC is not exactly the cut's and which a longer ramp has
-more of.
+rounding of the rows between, whose gain at DC is not exactly the cut's, as a settled low-pass's at a
+low corner is not either (CAT-RAMPED-BIQUAD-011).
 <<<
 
 [REQUIREMENT]
@@ -404,19 +408,47 @@ UID: CAT-RAMPED-BIQUAD-022
 TITLE: A tone through a change of order, and a fade beside it
 KIND: Limit
 WHEN: >>>
-The same cuts, changes and lengths run on a 50 Hz tone of amplitude 0.5, the change made at eight
+The same cuts, changes and lengths run on a 50 Hz tone of amplitude 0.5, the change made at sixteen
 places evenly spaced in half its period; or a host runs two ``biquad`` stages, the new filter's on
 the input for 4,800 frames before the change, and fades linearly from the one's output to the
 other's over the ramp's length.
 <<<
 THEN: >>>
-The worst case of each length passes the louder settled level, through the ramp by 0.188 of full scale
-at a length of 0, which is 3 frames, and by up to 0.247 at the longer ones, and through the fade by
-less than 0.0093 at any.
+The worst case of each length passes the louder settled level, through the ramp by 0.244 of full scale
+at a length of 0, which is 3 frames, and by up to 0.295 at the longer ones, and through the fade by
+less than 0.0125 at any.
 <<<
 RATIONALE: >>>
 The rows between two orders are no design (CAT-RAMPED-BIQUAD-012), and a tone in or near both cuts'
 transitions is heard through them. A fade's output lies between two designs' outputs, so a host that
 moves a cut under such a tone can fade two stages instead, at the cost of the second and of the
 fade.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-023
+TITLE: A short ramp to a low corner, under a tone above it
+KIND: Limit
+WHEN: >>>
+In float or double at 48 kHz, a full-scale tone of 1, 3 or 10 kHz runs through a Butterworth of order
+4, a high-pass moved from 80 to 40 Hz, from 200 to 20 or from 1,000 to 20, or a low-pass at 100 Hz that
+replaces sections that pass their input, the change made at sixteen places evenly spaced in half the
+tone's period, over ramps of 0, 16, 64, 480, 1,024 and 4,800 frames; or ``biquad`` is stepped there
+instead.
+<<<
+THEN: >>>
+The loudest output, in full scales, at each length in turn and then ``biquad``'s: from 80 to 40 Hz 1.80,
+1.70, 1.11, 1.01, 1.01 and 1.00, and 1.10; from 200 to 20 Hz 8.29, 7.40, 1.95, 1.12, 1.05 and 1.02, and
+2.43; from 1,000 to 20 Hz 40.4, 32.2, 38.2, 1.89, 1.66 and 1.56, and 21.9; and the low-pass 74.2, 28.1,
+43.9, 40.5, 16.6 and 32.2, and 0.0383.
+<<<
+RATIONALE: >>>
+The new filter takes up the old one's last two outputs as its own past. Under a tone far above its
+corner the slope between them is steep, and a filter at a low corner carries it on for as long as its
+own response lasts, so the lower the corner, and the faster the ramp, the louder. A change that leaves
+the corners within an octave or so is quiet from some hundreds of frames, and one over a decade from
+about a thousand, as measured here; between filters as unlike as a low corner and none, the rows on the
+way are loud themselves (CAT-RAMPED-BIQUAD-013). ``biquad``'s histories are products of the old rows,
+which carry less of the slope on here, and none of it from sections that passed their input; under a
+constant it is ``biquad``'s step that is the louder.
 <<<

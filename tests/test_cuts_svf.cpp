@@ -109,7 +109,8 @@ namespace {
     /// What two outputs over the same input differ by: the frames that differ, a flushed zero's sign apart, and
     /// the largest difference in the last bit of a fixed-point word.
     struct apart {
-        std::size_t              frames = 0;
+        std::size_t              frames     = 0;
+        std::size_t              not_finite = 0; ///< in either, which a comparison of values does not see
         cuts_support::difference d;
         double                   most = 0.0;
 
@@ -121,7 +122,9 @@ namespace {
             d.cleared += one.cleared;
             d.set += one.set;
             for (std::size_t n = 0; n < a.size(); ++n) {
-                most = std::max(most, std::fabs(static_cast<double>(a[n]) - static_cast<double>(b[n])));
+                const double off = std::fabs(static_cast<double>(a[n]) - static_cast<double>(b[n]));
+                not_finite += std::isfinite(off) ? 0U : 1U;
+                most = std::max(most, off);
             }
         }
     };
@@ -132,10 +135,21 @@ namespace {
     constexpr std::size_t k_frames = 60000;
 #endif
 
+    /// What a comparison of the two types runs beside its defaults: an input of half scale and no resonance.
+    struct asked {
+        double resonance = 0.0;
+        double scale     = 1.0; ///< of the input, a power of two, in a floating format
+    };
+
     /// Noise, and then a third as long of silence, in which a floating tail is flushed to zero.
     template <typename S>
-    std::vector<catenae::storage_t<S>> noise_then_silence() {
+    std::vector<catenae::storage_t<S>> noise_then_silence(double scale) {
         auto in = cuts_support::noise<S>(k_frames, 0.5, 7);
+        if constexpr (!k_fixed<S>) {
+            for (S& x : in) {
+                x *= static_cast<S>(scale);
+            }
+        }
         std::fill(in.begin() + k_frames * 2 / 3, in.end(), typename decltype(in)::value_type{});
         return in;
     }
@@ -143,10 +157,10 @@ namespace {
     /// The same order asked of a type of four sections and in its own, over one input: at rest, and through two
     /// ramps of its corner.
     template <typename S, std::size_t Order>
-    void run_beside_its_own(apart& rest, apart& ramped) {
+    void run_beside_its_own(apart& rest, apart& ramped, const asked& how) {
         constexpr std::size_t   own    = (Order + 1) / 2;
         constexpr std::uint32_t ramp   = k_frames / 50;
-        const auto              in     = noise_then_silence<S>();
+        const auto              in     = noise_then_silence<S>(how.scale);
         const auto              moving = [&in](auto stage, const auto& other) -> std::vector<catenae::storage_t<S>> {
             const auto                            back = stage.design();
             cuts_support::runner<decltype(stage)> run(stage);
@@ -160,8 +174,10 @@ namespace {
         };
         for (const double corner : {100.0 / cuts_support::k_rate, 0.02, 0.2}) {
             for (const svf_response response : k_responses) {
-                const auto spec  = cut<S>(corner, response, static_cast<std::uint32_t>(Order)).with_ramp_frames(ramp);
-                const auto other = spec.with_frequency(static_cast<real_of<S>>(2.0 * corner));
+                const auto spec = cut<S>(corner, response, static_cast<std::uint32_t>(Order))
+                                      .with_resonance(static_cast<real_of<S>>(how.resonance))
+                                      .with_ramp_frames(ramp);
+                const auto           other = spec.with_frequency(static_cast<real_of<S>>(2.0 * corner));
                 const svf<S, 1, own> a(design_of<S, own>(spec));
                 const svf<S, 1, 4>   b(design_of<S, 4>(spec));
                 rest.add(cuts_support::through(a, in), cuts_support::through(b, in));
@@ -176,6 +192,7 @@ namespace {
     void expect_its_own_types_values(const char* what, const apart& a) {
         std::printf("%s: of %zu frames %zu differ, by at most %g; a -0 that is +0: %zu\n", what, a.frames, a.d.values,
                     a.most, a.d.cleared);
+        EXPECT_EQ(a.not_finite, 0U);
         EXPECT_EQ(a.d.set, 0U);
         if constexpr (k_fixed<S>) {
             EXPECT_LE(a.most, 1.0);
@@ -193,7 +210,8 @@ namespace {
         using sample = TypeParam;
         apart rest;
         apart ramped;
-        each_order<6>([&rest, &ramped](auto n) { run_beside_its_own<sample, decltype(n)::value>(rest, ramped); });
+        each_order<6>(
+            [&rest, &ramped](auto n) { run_beside_its_own<sample, decltype(n)::value>(rest, ramped, asked{}); });
         expect_its_own_types_values<sample>("at rest", rest);
         expect_its_own_types_values<sample>("through two ramps", ramped);
 #if !defined(CATENAE_TEST_EMULATED)
@@ -272,37 +290,11 @@ namespace {
         expect_neither_finite<double>();
     }
 
-    // A section that passes its input keeps two states of it, which hold out past the largest input the order's own
-    // states do: at 2^120, 48 dB under float's largest value, the two types are still the same values.
-    // @relation(CAT-SVF-043, scope=function)
-    TEST(svf_order_in_the_spec, TheTwoAreTheSameValuesNearFloatsLargest) {
-        std::size_t values = 0;
-        each_order<6>([&values](auto n) {
-            constexpr std::size_t order = decltype(n)::value;
-            for (const svf_response response : k_responses) {
-                for (const double corner : {0.001, 0.1, 0.45}) {
-                    const auto spec = cut<float>(corner, response, static_cast<std::uint32_t>(order));
-                    auto       in   = cuts_support::noise<float>(2000, 1.0, 9);
-                    for (float& x : in) {
-                        x *= 0x1p120f;
-                    }
-                    const auto own = cuts_support::through(
-                        svf<float, 1, (order + 1) / 2>(design_of<float, (order + 1) / 2>(spec)), in);
-                    EXPECT_EQ(finite_from(own, 0), own.size()) << order << " at " << corner;
-                    values += cuts_support::between(
-                                  own, cuts_support::through(svf<float, 1, 4>(design_of<float, 4>(spec)), in))
-                                  .values;
-                }
-            }
-        });
-        EXPECT_EQ(values, 0U);
-    }
-
     /// An order of four sections and of its own type under one control that sweeps all of a range.
     template <typename S, std::size_t Order>
-    void sweep_beside_its_own(apart& swept) {
+    void sweep_beside_its_own(apart& swept, const asked& how) {
         using real       = real_of<S>;
-        const auto in    = noise_then_silence<S>();
+        const auto in    = noise_then_silence<S>(how.scale);
         const auto range = catenae::svf_control_range<S>{static_cast<real>(0.002), static_cast<real>(0.3)};
         std::vector<svf_cuts_support::control_word<S>> control(in.size());
         for (std::size_t n = 0; n < control.size(); ++n) {
@@ -323,7 +315,8 @@ namespace {
             return out;
         };
         for (const svf_response response : k_responses) {
-            const auto spec = cut<S>(0.05, response, static_cast<std::uint32_t>(Order));
+            const auto spec = cut<S>(0.05, response, static_cast<std::uint32_t>(Order))
+                                  .with_resonance(static_cast<real>(how.resonance));
             swept.add(through(catenae::svf_controlled_design<S, (Order + 1) / 2>::from_spec(spec, range)),
                       through(catenae::svf_controlled_design<S, 4>::from_spec(spec, range)));
         }
@@ -333,8 +326,37 @@ namespace {
     TYPED_TEST(svf_cut_stages, UnderAControlAnOrderIsItsOwnTypesStageInValue) {
         using sample = TypeParam;
         apart swept;
-        each_order<6>([&swept](auto n) { sweep_beside_its_own<sample, decltype(n)::value>(swept); });
+        each_order<6>([&swept](auto n) { sweep_beside_its_own<sample, decltype(n)::value>(swept, asked{}); });
         expect_its_own_types_values<sample>("under a control that sweeps", swept);
+    }
+
+    /// The two types over an input of `scale`, at no resonance and at the largest: at rest, ramping and under a
+    /// control.
+    template <typename S>
+    void expect_the_same_values_at(double scale) {
+        apart rest;
+        apart ramped;
+        apart swept;
+        each_order<6>([&rest, &ramped, &swept, scale](auto n) {
+            constexpr std::size_t order = decltype(n)::value;
+            for (const double resonance : {0.0, 1.0}) {
+                const asked how = {resonance, scale};
+                run_beside_its_own<S, order>(rest, ramped, how);
+                sweep_beside_its_own<S, order>(swept, how);
+            }
+        });
+        std::printf("an input of %.3g:\n", scale);
+        expect_its_own_types_values<S>("  at rest", rest);
+        expect_its_own_types_values<S>("  through two ramps", ramped);
+        expect_its_own_types_values<S>("  under a control that sweeps", swept);
+    }
+
+    // To the largest input the promise is of, every value of both types is finite and the same: 28 doublings under
+    // float's largest and 124 under double's, where no sum of either passes 2^22 of its input.
+    // @relation(CAT-SVF-043, scope=function)
+    TEST(svf_order_in_the_spec, TheTwoAreTheSameValuesToTheLargestInput) {
+        expect_the_same_values_at<float>(0x1p100);
+        expect_the_same_values_at<double>(0x1p900);
     }
 
     /// A stage's output over `in`, in a chain whose entry checks it.

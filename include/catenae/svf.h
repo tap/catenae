@@ -34,9 +34,9 @@
 /// a frame's `a1` takes two Newton steps from the frame before's, dividing only where the divisor
 /// jumps.
 ///
-/// A cut of an order below its type's, by the spec's `order`, runs every section and costs what the type
-/// does; its output is its own type's in value in `float` and `double`, and in fixed point within one of
-/// the last bit. A change of order ramps: a constant passes it, a tone near the corners is heard through it.
+/// A cut of a lower order than its type's, by the spec's `order`, costs what the type does. Its output is its
+/// own type's: in value in `float` and `double`, but near the largest value, where the larger type can overflow
+/// alone; within a last bit in fixed point. A change of order ramps, a tone near the corners heard through it.
 ///
 /// With `svf_control::frequency` its corner is a control's every frame, `unit::frequency`, a
 /// fraction of Nyquist (q31 in fixed point, whatever the audio's format), and its design an
@@ -71,10 +71,10 @@
 /// | Clamp       | to the range, not a number to its lowest; mid-ramp the ranges' intersection or the nearest end    |
 /// | Its limits  | at rest the fit's filter; past the count under a moving control or a ramp; the dead band's     |
 ///
-/// Its requirements, @reqref{CAT-SVF-001} to @reqref{CAT-SVF-047}, are in `requirements/svf.sdoc`,
+/// Its requirements, @reqref{CAT-SVF-001} to @reqref{CAT-SVF-048}, are in `requirements/svf.sdoc`,
 /// its limits @reqref{CAT-SVF-006}, @reqref{CAT-SVF-014}, @reqref{CAT-SVF-015}, @reqref{CAT-SVF-017},
 /// @reqref{CAT-SVF-018}, @reqref{CAT-SVF-023}, @reqref{CAT-SVF-030}, @reqref{CAT-SVF-037} to
-/// @reqref{CAT-SVF-040}, @reqref{CAT-SVF-044} to @reqref{CAT-SVF-047}.
+/// @reqref{CAT-SVF-040}, @reqref{CAT-SVF-044} to @reqref{CAT-SVF-048}.
 //
 // Copyright 2026 Timothy Place
 

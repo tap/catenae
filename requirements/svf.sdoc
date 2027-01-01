@@ -615,20 +615,23 @@ KIND: Promise
 WHEN: >>>
 A float or double ``svf`` runs a design of a lower order than its type's, by the spec's ``order``,
 built with contraction off: at rest, through ramps of its corner, and under a control that sweeps
-it.
+it, on an input of at most 2^100 in float and 2^900 in double.
 <<<
 THEN: >>>
 Every output is the value the stage of that order's own type gives, alone or held by a chain,
-``steady``, ``parallel`` or ``planar_section``, an input of 2^120 in float's among them. Two things
-may differ: a zero that is -0 from the order's own type may be +0 from the larger, never the other
-way; and from an input that is not finite on, neither output is finite, but the one may be an
-infinity where the other is not a number. It passes the tests every stage runs.
+``steady``, ``parallel`` or ``planar_section``, and finite. One thing may differ: a zero that is -0
+from the order's own type may be +0 from the larger, never the other way. From an input that is not
+finite on, neither output is finite, but the one may be an infinity where the other is not a number.
+It passes the tests every stage runs.
 <<<
 RATIONALE: >>>
 A section that passes its input multiplies it by 1 and adds its two nodes times 0: the value is the
 input's, and -0 plus +0 is +0, which a tail flushed to zero meets, and a signal at the bottom of
-float's range on a thread that does not flush. 0 times an infinity is not a number. Where a compiler
-may fuse a multiply and an add the two types are two programs, and can round apart.
+float's range on a thread that does not flush. 0 times an infinity is not a number. The input's
+bound keeps every sum under the format's largest value: at a steady corner none passes 2^22 of the
+input, at the highest corner and resonance there are. A larger input can overflow the larger type
+alone (CAT-SVF-048). Where a compiler may fuse a multiply and an add the two types are two programs,
+and can round apart.
 <<<
 
 [REQUIREMENT]
@@ -716,4 +719,25 @@ The states are the band and the low-pass themselves and not products of the old 
 passes a change of parity at no length. Under a tone in or near both cuts' transitions the rows on
 the way between two orders are neither order's, and the faster they pass the more is heard; no
 length is silent.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-048
+TITLE: An order in the spec, near the format's largest value
+KIND: Limit
+WHEN: >>>
+A float or double ``svf`` of four sections runs a high-pass of each order from 1 to 6, its corner at
+0.01 of the rate, over an input of 0.26 to 0.47 of the format's largest value, its signs those that
+add up in the section that passes the cut.
+<<<
+THEN: >>>
+That section overflows where the order's own type does not: the larger type's output is not finite
+from there to a reset, and the own type's is finite throughout, up to 0.93 of the largest value. The
+largest sum a section that passes the cut forms of any input is 1.11 to 1.16 times the order's own
+sections' there.
+<<<
+RATIONALE: >>>
+The section that passes the cut runs as the others do, and its states and its sums are of the cut's
+output, which for a high-pass is up to twice its input and more. What is not finite in them is in the
+output by a product with 0.
 <<<

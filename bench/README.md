@@ -1666,7 +1666,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: the 16 `crossover_*_q4_27` scenarios and `multiband_3_q4_27`, every key, and `callmax_design_crossover_q4_27` and `callmax_design_crossover` again, every key but `host`; `ceilings.json`: the probe set `crossover_fixed`, and the probe set `crossover` again, every key but `host` | Bench run [52806836737](https://github.com/tap/catenae/actions/runs/52806836737) at `dcd66ea5`, 2026-12-30 (pull request 189): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The crossover's first counts and figures in Q4.27, which failed that run's gates for want of a record and are recorded as measured; nothing else failed. The designer, in float still, now makes either format's words, and `callmax_design_crossover` moved by -0.12 % to +1.23 % and the probe `crossover`'s designer by at most 64 bytes a figure, each within its margin, recorded so that the two formats' figures are one run's. Every other count within the tolerance of its record, the records kept (the largest `host`'s `feedback_delay_glide_f32` at +2.88 % and `m55`'s at +2.86 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.CrossoverFixedImageHasNoSoftwareDouble` among its tests |
 | `baselines.json`: the nine `crossover_*_f32` scenarios of orders 2, 3 and 16, `crossover_steps_lr8_4_f32` and the three `crossover_*_lr16_4_q4_27`, every key, and `callmax_design_crossover_pole` and `callmax_design_crossover_lr16`, every key but `host` | Bench run [52916046627](https://github.com/tap/catenae/actions/runs/52916046627) at `5d4582a7`, 2026-12-31 (pull request 191): its `measured-<key>.json` artifacts, the counts copied. The crossover's other orders, their first counts, which failed that run's gates for want of a record and are recorded as measured; nothing else failed. Every other count within the tolerance of its record, the records kept (the largest `host`'s `feedback_delay_glide_f32` at +2.88 % and `m55`'s at +2.86 %), every figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key |
 | `baselines.json`: the biquad's, the K-weighting's, the state-variable filter's and the filter bank's `callmax_design_` scenarios, every key but `host`; `ceilings.json`: the probe sets `designers`, `designers_fixed` and `svf_float_designer`, every key but `host` | Bench run [53116255737](https://github.com/tap/catenae/actions/runs/53116255737) at `2b6035d0`, 2027-01-01 (pull request 200): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The designers read a latency from the words a design holds, by one scan they share, and the floating biquad's residue from its rows: most of their counts fell past the tolerance, and their code and stack rose past their ceilings, which failed that run's gates and are recorded as measured. No checksum moved. Every other count within the tolerance of its record, the records kept (the largest `host`'s `feedback_delay_glide_f32` at +2.88 %, `m4-softfp`'s `feedback_delay_hermite_q31` at -2.48 %; `m4f`'s `feedback_delay_hermite_q15` at -2.82 %; `m33`'s `feedback_delay_control_f32` at -2.48 %; `m55`'s `feedback_delay_glide_f32` at +2.86 %; `hexagon`'s `feedback_delay_svf_f32` at -2.68 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17, and the link-stage gate passing on each Arm key. |
-| `baselines.json`: `ramped_biquad_rest` and `ramped_biquad_ramp`, every key | Bench run [53120374516](https://github.com/tap/catenae/actions/runs/53120374516) at `2a4d77c2`, 2027-01-01 (pull request 201): its `measured-<key>.json` artifacts. In `float` and `double` the ramp reads each coefficient in the frame its product is used, so the ramp's output and count both moved, which failed that run's gate on the M4F, the M33, the M55 and Hexagon and are recorded as measured; at rest the checksum is `recursive`'s as it was and the count within the tolerance of its record. Every other count within the tolerance of its record, the records kept |
+| `baselines.json`: `ramped_biquad_rest` and `ramped_biquad_ramp`, every key | Bench run [53138221618](https://github.com/tap/catenae/actions/runs/53138221618) at `f154124f`, 2027-01-01 (pull request 201): its `measured-<key>.json` artifacts. In `float` and `double` the ramp reads each coefficient in the frame its product is used and keeps the second frame's rows from before a new filter is taken up, so the ramp's output and count both moved and are recorded as measured; at rest the checksum is `recursive`'s as it was and the count within the tolerance of its record. Every other count within the tolerance of its record, the records kept |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1763,26 +1763,26 @@ rest the filter is never changed, and the checksum is `recursive`'s on every key
 `bench.ramped_biquad_at_rest_is_recursive` runs the two and compares what they print). The ramp
 gives the stage a new filter before every block, the Butterworth at 0.05 and the one at 0.1 in
 turn, both constant tables, so every frame is a ramp's and a ramp starts with every block. Its
-checksum is `f29f198a55d5da4d` where the compiler fuses no multiply-add (the soft-float M4,
-x86-64) and `c46c9a792bb7dbe4` where it does (the M4F, M33, M55 and Hexagon). Every key counted
+checksum is `dcba29aadcc7b474` where the compiler fuses no multiply-add (the soft-float M4,
+x86-64) and `639db09df9a43d89` where it does (the M4F, M33, M55 and Hexagon). Every key counted
 C++20 and C++23 equal to C++17.
 
 | Key | `recursive` | `ramped_biquad_rest` | `ramped_biquad_ramp` |
 |---|--:|--:|--:|
-| `m4-softfp` | 121,017,351 | 121,193,441 | 181,727,910 |
-| `m4f` | 4,197,123 | 4,259,211 | 6,617,246 |
-| `m33` | 4,325,129 | 4,386,216 | 6,872,250 |
-| `m55` | 3,698,135 | 3,755,218 | 6,392,242 |
-| `hexagon` | 1,507,908 packets | 1,545,076 packets | 2,779,087 packets |
-| `host` | 5,887,167 | 5,928,165 | 12,047,675 |
+| `m4-softfp` | 121,017,351 | 121,194,440 | 181,831,909 |
+| `m4f` | 4,197,123 | 4,259,209 | 6,617,246 |
+| `m33` | 4,325,129 | 4,390,214 | 6,926,249 |
+| `m55` | 3,698,135 | 3,759,217 | 6,519,239 |
+| `hexagon` | 1,507,908 packets | 1,544,076 packets | 2,794,087 packets |
+| `host` | 5,887,167 | 5,932,167 | 9,499,679 |
 
-At rest a call costs 41 instructions more than `biquad`'s on x86-64, 57 to 62 on the three keys
-with a float unit (1.4 % of the M33's block), 176 on the soft-float M4 and 37 packets on
+At rest a call costs 45 instructions more than `biquad`'s on x86-64, 61 to 65 on the three keys
+with a float unit (1.5 % of the M33's block), 177 on the soft-float M4 and 36 packets on
 Hexagon: what it takes to see that the design's ten coefficients are the state's. In a ramp a
-stereo frame costs 107.4 instructions on the M33 where it costs 68.5 at rest, the gain and the
-block's new design among them; the whole workload costs 1.50 to 1.70 times the one at rest on
-the Arm keys, 1.8 times on Hexagon and 2.0 on x86-64. The counts are Bench run
-[53120374516](https://github.com/tap/catenae/actions/runs/53120374516)'s, the ramp reading each coefficient
+stereo frame costs 108.2 instructions on the M33 where it costs 68.6 at rest, the gain and the
+block's new design among them; the whole workload costs 1.50 to 1.73 times the one at rest on
+the Arm keys, 1.8 times on Hexagon and 1.6 on x86-64. The counts are Bench run
+[53138221618](https://github.com/tap/catenae/actions/runs/53138221618)'s, the ramp reading each coefficient
 in the frame its product is used.
 
 ### The state-variable filter

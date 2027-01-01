@@ -145,7 +145,7 @@ two ends and the highest below Nyquist (in fixed point the lowest at least 32,76
 least word, and the highest at most 2,104,534,016), the factor positive and finite, the numbers
 finite and the latency's deviation not below 0; otherwise it reaches the handler with
 ``check::table_rejected``, and a constant does not initialise. The deviation is read by its bits, so
-what is refused is the same whatever the thread's flush-to-zero bits
+whether it is refused is the same whatever the thread's flush-to-zero bits
 (CAT-SVF-CONTROLLED-DESIGN-011). The design states the numbers as given, the deviation as given
 where it is not zero and as 0 where it is, so a deviation of -0 is accepted and stated as 0. A
 fixed-point table's sums are not counted.

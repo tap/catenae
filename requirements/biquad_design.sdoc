@@ -77,10 +77,10 @@ THEN: >>>
 It accepts a stable table bit for bit and refuses a pole on or outside the unit circle or a
 coefficient that is not finite, judged exactly in S, and a latency, a deviation or a residue that
 is not finite or a deviation below 0: in a constant the refusal does not compile, and at run time
-it reaches ``check::table_rejected``. The deviation is read by its bits, so what is refused is the
-same whatever the thread's flush-to-zero bits (CAT-BIQUAD-DESIGN-013). The design states the numbers
-as given, the deviation as given where it is not zero and as 0 where it is, so a deviation of -0 is
-accepted and stated as 0.
+it reaches ``check::table_rejected``. The deviation is read by its bits, so whether it is refused is
+the same whatever the thread's flush-to-zero bits (CAT-BIQUAD-DESIGN-013). The design states the
+numbers as given, the deviation as given where it is not zero and as 0 where it is, so a deviation
+of -0 is accepted and stated as 0.
 <<<
 RATIONALE: >>>
 A table in ROM is a design no designer has made, so it is checked where it becomes one; judged

@@ -248,7 +248,7 @@ WHEN: >>>
 <<<
 THEN: >>>
 At every control of the range the design reads as the Butterworth of that order at that corner,
-within 8e-4 of 1 in ``float`` and fixed point and 1e-9 in ``double``, the sections the order does
+within 1.2e-3 of 1 in ``float``, 2e-4 in fixed point and 5e-11 in ``double``, the sections the order does
 not need passing their input wherever the control is. Its numbers over the range, its clamp and its
 rest are, bit for bit, those of the type with the order's own sections over the same range, and it
 is refused as ``svf_design::from_spec()`` refuses the spec.

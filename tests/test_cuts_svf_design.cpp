@@ -57,6 +57,10 @@ namespace {
     template <typename S>
     constexpr bool k_fixed = catenae::format_traits<S>::is_fixed_point;
 
+    /// How near a cut's words are to its formula's magnitude: what the requirements state.
+    template <typename S>
+    constexpr double k_from_the_formula = k_fixed<S> ? 2e-4 : (std::is_same<S, double>::value ? 5e-11 : 1.2e-3);
+
     template <typename S>
     class svf_cuts : public ::testing::Test {};
 
@@ -255,7 +259,66 @@ namespace {
             most                           = std::max(most, beside_the_formula<sample, sections>(2 * sections - 1, 5));
         });
         std::printf("; the most of every type %.3g\n", most);
-        EXPECT_LT(most, (std::is_same<sample, double>::value ? 3e-11 : (k_fixed<sample> ? 1.2e-4 : 8e-4)));
+        EXPECT_LT(most, k_from_the_formula<sample>);
+    }
+
+    /// The corner furthest from the formula of those a wide run drew (tools/cuts/svf_distance.cpp, `50000 1`), a
+    /// design's and a control's of a design over the format's range: each order 8, where the reading was the most.
+    struct worst_found {
+        svf_response response;
+        double       corner;
+        double       controlled; // a low-pass's in every format
+    };
+    template <typename S>
+    constexpr worst_found k_worst =
+        std::is_same<S, float>::value
+            ? worst_found{svf_response::lowpass, 0.49989190697669983, 0.49989071488380432}
+            : (std::is_same<S, double>::value
+                   ? worst_found{svf_response::lowpass, 0.49998950009301851, 0.49998950009301851}
+                   : (std::is_same<S, q15>::value
+                          ? worst_found{svf_response::highpass, 0.00010036354069598019, 0.4}
+                          : worst_found{svf_response::highpass, 0.48997789621353149, 0.48992466926574707}));
+
+    /// How far a magnitude is from the formula's near a corner, the most over its passband and a little above.
+    template <typename At>
+    double near_the_corner(const At& at, svf_response response, double corner) {
+        double       most = 0.0;
+        const double t    = std::tan(cuts_support::k_pi * corner);
+        for (const double x : {0.8, 0.9, 0.95, 1.0, 1.05, 1.1, 1.25}) {
+            const double f = std::atan(x * t) / cuts_support::k_pi;
+            const auto   h = at(f);
+            const double want =
+                std::sqrt(cuts_support::butterworth_power(8, response == svf_response::highpass, corner, f));
+            most = std::max(most, std::fabs(std::hypot(h.re, h.im) - want));
+        }
+        return most;
+    }
+
+    // @relation(CAT-SVF-DESIGN-036, CAT-SVF-CONTROLLED-DESIGN-013, scope=function)
+    TYPED_TEST(svf_cuts, TheWorstCornersAWideRunFoundAreWithinTheBound) {
+        using sample      = TypeParam;
+        using real        = real_of<sample>;
+        const auto found  = k_worst<sample>;
+        const auto design = svf_design<sample, 4>::from_spec(cut<sample>(found.corner, found.response, 8U));
+        ASSERT_TRUE(design.has_value());
+        const double designed = near_the_corner([&design](double f) { return catenae::response_at(*design, f); },
+                                                found.response, found.corner);
+        const auto   at       = svf_cuts_support::control_of<sample>(found.controlled);
+        const auto   made     = svf_controlled_design<sample, 4>::from_spec(
+            cut<sample>(0.01, svf_response::lowpass, 8U),
+            {catenae::svf_min_frequency<sample>,
+             std::is_same<sample, q15>::value ? static_cast<real>(0.4) : catenae::svf_max_frequency<sample>});
+        ASSERT_TRUE(made.has_value());
+        const double controlled =
+            near_the_corner([&made, at](double f) { return catenae::response_at(*made, catenae::at_control(at), f); },
+                            svf_response::lowpass, svf_cuts_support::corner_of<sample>(at));
+        std::printf("at the worst corners a wide run found: %.3g designed, %.3g under a control\n", designed,
+                    controlled);
+        EXPECT_LT(designed, k_from_the_formula<sample>);
+        EXPECT_LT(controlled, k_from_the_formula<sample>);
+#if defined(__GLIBC__) // where the wide run was made
+        EXPECT_GT(designed, 0.3 * k_from_the_formula<sample>);
+#endif
     }
 
     /// The gain at its corner of a cut at a resonance of a half, in dB, from its words.
@@ -491,7 +554,7 @@ namespace {
             }
         }
         std::printf("under a control, orders 1 to 8: within %.3g of the formula at every corner\n", most);
-        EXPECT_LT(most, (std::is_same<sample, double>::value ? 1e-9 : 1e-3));
+        EXPECT_LT(most, k_from_the_formula<sample>);
     }
 
     /// An order's controlled design asked of four sections beside its own type's, over one range.

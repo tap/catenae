@@ -790,8 +790,9 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_executable(catenae_design_bits "${PROJECT_SOURCE_DIR}/tools/cuts/design_bits.cpp")
     target_link_libraries(catenae_design_bits PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings
                                                       catenae_contraction)
-    foreach(_tool IN ITEMS svf_design_bits svf_last_bit)
+    foreach(_tool IN ITEMS svf_design_bits svf_last_bit svf_distance)
         add_executable(catenae_${_tool} "${PROJECT_SOURCE_DIR}/tools/cuts/${_tool}.cpp")
+        target_include_directories(catenae_${_tool} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
         target_link_libraries(catenae_${_tool} PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings
                                                        catenae_contraction)
     endforeach()

@@ -26,6 +26,7 @@
 #include "catenae/svf.h"
 #include "catenae/svf_controlled_design.h"
 #include "catenae/svf_design.h"
+#include "catenae_test/floating_point.h"
 #include "catenae_test/harness.h"
 #include "cuts_support.h"
 #include "svf_cuts_support.h"
@@ -201,6 +202,100 @@ namespace {
             EXPECT_GT(rest.d.cleared, 0U);
         }
 #endif
+    }
+
+    // The same zero where the thread does not flush: a signal of float's smallest values, whose products round to -0.
+    // @relation(CAT-SVF-043, scope=function)
+    TEST(svf_order_in_the_spec, AMinusZeroCanBeAPlusZeroWithNoFlushing) {
+#if !CATENAE_FLUSH_TO_ZERO || CATENAE_CHECKS != CATENAE_CHECKS_AUDIT // the audit level stops a thread set otherwise
+        if (!catenae::detail::k_subnormal_control<float>) {
+            return;
+        }
+        const catenae_test::flush_to_zero_scope gradual(false);
+        cuts_support::difference                seen;
+        for (std::uint32_t seed = 1; seed <= 16; ++seed) {
+            auto in = cuts_support::noise<float>(1200, 1.0, seed);
+            for (float& x : in) {
+                x *= 1e-20f; // in two steps: no subnormal is made by the compiler
+                x *= 1e-25f;
+            }
+            const auto spec = cut<float>(0.3, svf_response::highpass, 2U);
+            const auto d =
+                cuts_support::between(cuts_support::through(svf<float, 1, 1>(design_of<float, 1>(spec)), in),
+                                      cuts_support::through(svf<float, 1, 4>(design_of<float, 4>(spec)), in));
+            seen.values += d.values;
+            seen.cleared += d.cleared;
+            seen.set += d.set;
+        }
+        std::printf("with no flushing, values that differ: %zu; a -0 that is +0: %zu\n", seen.values, seen.cleared);
+        EXPECT_EQ(seen.values, 0U);
+        EXPECT_GT(seen.cleared, 0U);
+        EXPECT_EQ(seen.set, 0U);
+#endif
+    }
+
+    /// How many outputs are finite, from frame `from` on.
+    template <typename Word>
+    std::size_t finite_from(const std::vector<Word>& v, std::size_t from) {
+        std::size_t n = 0;
+        for (std::size_t i = from; i < v.size(); ++i) {
+            n += std::isfinite(v[i]) ? 1U : 0U;
+        }
+        return n;
+    }
+
+    /// An infinity at frame 300 of 600 through each order's own type and through a type of four sections.
+    template <typename S>
+    void expect_neither_finite() {
+        auto in = cuts_support::noise<S>(600, 0.5, 5);
+        in[300] = std::numeric_limits<S>::infinity();
+        each_order<6>([&in](auto n) {
+            constexpr std::size_t order = decltype(n)::value;
+            for (const svf_response response : k_responses) {
+                const auto spec = cut<S>(0.1, response, static_cast<std::uint32_t>(order));
+                const auto own =
+                    cuts_support::through(svf<S, 1, (order + 1) / 2>(design_of<S, (order + 1) / 2>(spec)), in);
+                const auto wide = cuts_support::through(svf<S, 1, 4>(design_of<S, 4>(spec)), in);
+                for (std::size_t i = 0; i < 300; ++i) {
+                    ASSERT_EQ(own[i], wide[i]) << order << " at " << i;
+                }
+                EXPECT_EQ(finite_from(own, 300), 0U) << order;
+                EXPECT_EQ(finite_from(wide, 300), 0U) << order;
+            }
+        });
+    }
+
+    // From an input that is not finite on, neither type's output is finite until a reset.
+    // @relation(CAT-SVF-043, scope=function)
+    TEST(svf_order_in_the_spec, WhereTheOneIsNotFiniteNeitherIsTheOther) {
+        expect_neither_finite<float>();
+        expect_neither_finite<double>();
+    }
+
+    // A section that passes its input keeps two states of it, which hold out past the largest input the order's own
+    // states do: at 2^120, 48 dB under float's largest value, the two types are still the same values.
+    // @relation(CAT-SVF-043, scope=function)
+    TEST(svf_order_in_the_spec, TheTwoAreTheSameValuesNearFloatsLargest) {
+        std::size_t values = 0;
+        each_order<6>([&values](auto n) {
+            constexpr std::size_t order = decltype(n)::value;
+            for (const svf_response response : k_responses) {
+                for (const double corner : {0.001, 0.1, 0.45}) {
+                    const auto spec = cut<float>(corner, response, static_cast<std::uint32_t>(order));
+                    auto       in   = cuts_support::noise<float>(2000, 1.0, 9);
+                    for (float& x : in) {
+                        x *= 0x1p120f;
+                    }
+                    const auto own = cuts_support::through(
+                        svf<float, 1, (order + 1) / 2>(design_of<float, (order + 1) / 2>(spec)), in);
+                    EXPECT_EQ(finite_from(own, 0), own.size()) << order << " at " << corner;
+                    values += cuts_support::between(
+                                  own, cuts_support::through(svf<float, 1, 4>(design_of<float, 4>(spec)), in))
+                                  .values;
+                }
+            }
+        });
+        EXPECT_EQ(values, 0U);
     }
 
     /// An order of four sections and of its own type under one control that sweeps all of a range.

@@ -619,14 +619,16 @@ it.
 <<<
 THEN: >>>
 Every output is the value the stage of that order's own type gives, alone or held by a chain,
-``steady``, ``parallel`` or ``planar_section``. One thing may differ: where the thread flushes
-subnormals, a zero in the tail that is -0 from the one is +0 from the other. It passes the tests
-every stage runs.
+``steady``, ``parallel`` or ``planar_section``, an input of 2^120 in float's among them. Two things
+may differ: a zero that is -0 from the order's own type may be +0 from the larger, never the other
+way; and from an input that is not finite on, neither output is finite, but the one may be an
+infinity where the other is not a number. It passes the tests every stage runs.
 <<<
 RATIONALE: >>>
 A section that passes its input multiplies it by 1 and adds its two nodes times 0: the value is the
-input's, and -0 plus +0 is +0. Where a compiler may fuse a multiply and an add the two types are two
-programs, and can round apart.
+input's, and -0 plus +0 is +0, which a tail flushed to zero meets, and a signal at the bottom of
+float's range on a thread that does not flush. 0 times an infinity is not a number. Where a compiler
+may fuse a multiply and an add the two types are two programs, and can round apart.
 <<<
 
 [REQUIREMENT]

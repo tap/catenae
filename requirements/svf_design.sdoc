@@ -530,7 +530,7 @@ section, with a ``k`` of 2 and the mixes 0, 1 and 1 of a low-pass and 1, -1 and 
 the pairs follow, sharpest last, the last one's 1/Q times ``1 - resonance`` and at least 1/100; and
 the sections the order does not need pass their input, with a ``k`` of 2 and the mixes 1, 0 and 0,
 each row at the one ``g``. What the words read is the formula's magnitude wherever the format makes
-the order, within 8e-4 of 1 in ``float``, 1.2e-4 in fixed point and 3e-11 in ``double``; at a
+the order, within 1.2e-3 of 1 in ``float``, 2e-4 in fixed point and 5e-11 in ``double``; at a
 resonance of 0.5 every order but 1, which has no pair, is +3.010 dB at its corner. ``q`` is not
 read, at one section either, and ``resonance`` is, at one section too. An order above twice the
 sections is ``out_of_range``, after any member that is not finite, and any order of another response
@@ -539,7 +539,9 @@ is ``unsupported``.
 RATIONALE: >>>
 One type runs every order up to its own, so a host changes a cut's slope by a design and no memory
 moves. The words are ``butterworth_spec``'s, and what differs is on both cards. A cascade of another
-response at an order would be a filter without a name.
+response at an order would be a filter without a name. Over 50,000 corners an order the words are
+within 9.3e-4 in ``float``, 3.4e-11 in ``double`` and, over 2,000, 1.1e-4 in fixed point, each the most
+near an end of its range (``tools/cuts/svf_distance.cpp``: ``catenae_svf_distance 50000 1``).
 <<<
 
 [REQUIREMENT]

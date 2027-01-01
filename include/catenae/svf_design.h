@@ -322,9 +322,7 @@ class svf_design {
             ok = ok && accepted(rows[s], derived[s]);
         }
         check_always(ok, check::table_rejected);
-        svf_design made(rows, derived, numbers, ramp_frames);
-        detail::state_deviation(made.m_numbers);
-        return made;
+        return svf_design(rows, derived, numbers, ramp_frames, detail::from_a_table{});
     }
 
     /// The sections' rows, in the order they run.
@@ -422,6 +420,13 @@ class svf_design {
     , m_derived(derived)
     , m_numbers(numbers)
     , m_ramp_frames(ramp_frames) {}
+
+    /// A table's design: the same, the deviation stated by `stated_bound()` where it stands.
+    constexpr svf_design(const table_type& rows, const derived_type& derived, const svf_numbers& numbers,
+                         std::uint32_t ramp_frames, detail::from_a_table) noexcept
+    : svf_design(rows, derived, numbers, ramp_frames) {
+        detail::state_deviation(m_numbers);
+    }
 
     table_type    m_rows;
     derived_type  m_derived;

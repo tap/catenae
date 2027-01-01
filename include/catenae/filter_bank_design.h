@@ -364,9 +364,7 @@ class filter_bank_design {
             ok = ok && detail::band_section_accepted(sections[i]);
         }
         check_always(ok, check::table_rejected);
-        filter_bank_design made(sections, numbers);
-        detail::state_bounds(made.m_numbers);
-        return made;
+        return filter_bank_design(sections, numbers, detail::from_a_table{});
     }
 
     /// The first section; band b's section s is at `b * Sections + s`.
@@ -408,6 +406,13 @@ class filter_bank_design {
     constexpr filter_bank_design(const rows_holder& sections, const filter_bank_numbers& numbers) noexcept
     : m_sections(sections)
     , m_numbers(numbers) {}
+
+    /// A table's design: the same, the deviation and the residue stated by `stated_bound()` where it stands.
+    constexpr filter_bank_design(const rows_holder& sections, const filter_bank_numbers& numbers,
+                                 detail::from_a_table) noexcept
+    : filter_bank_design(sections, numbers) {
+        detail::state_bounds(m_numbers);
+    }
 
     rows_holder         m_sections;
     filter_bank_numbers m_numbers;

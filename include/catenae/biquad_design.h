@@ -403,9 +403,7 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
                          && detail::finite_number(numbers.flush_residue) && gain_shift >= 0
                          && gain_shift <= (k_fixed ? detail::k_max_gain_shift : 0),
                      check::table_rejected);
-        biquad_design made(rows, numbers, gain_shift);
-        detail::state_deviation(made.m_numbers);
-        return made;
+        return biquad_design(rows, numbers, gain_shift, detail::from_a_table{});
     }
 
     /// The sections, in the order they run.
@@ -450,6 +448,13 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
     : detail::biquad_gain_shift<k_fixed>(gain_shift)
     , m_rows(rows)
     , m_numbers(numbers) {}
+
+    /// A table's design: the same, the deviation stated by `stated_bound()` where it stands.
+    constexpr biquad_design(const table_type& rows, const biquad_numbers& numbers, int gain_shift,
+                            detail::from_a_table) noexcept
+    : biquad_design(rows, numbers, gain_shift) {
+        detail::state_deviation(m_numbers);
+    }
 
     /// The design of the double sections in S: rounded, checked, its tails from the
     /// rounded coefficients and its latency the double design's.

@@ -41,6 +41,11 @@ namespace detail {
         return detail::float_is_zero(bound) ? 0.0f : bound;
     }
 
+    /// Chooses the private constructor by which a table's design states its bounds. A constructor and
+    /// not a named object that `from_table()` changes and returns: MSVC, as it evaluates a constant of
+    /// a function's own, holds such an object's private constructor to the function's access and refuses it.
+    struct from_a_table {};
+
     /// States a table's numbers in the design that holds them: the latency's deviation by
     /// `stated_bound()`, the rest as given. In place, so that a table made at run time builds no
     /// second copy of its numbers.

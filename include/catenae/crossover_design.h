@@ -292,9 +292,7 @@ class crossover_design {
             below = g[s];
         }
         check_always(ok, check::table_rejected);
-        crossover_design made(words, numbers);
-        detail::state_deviation(made.m_numbers);
-        return made;
+        return crossover_design(words, numbers, detail::from_a_table{});
     }
 
     /// Every crossover's words, ascending: `g`; G, where the order has a real pole; and `a1` and `a2` for
@@ -363,6 +361,12 @@ class crossover_design {
     constexpr crossover_design(const words_type& words, const svf_numbers& numbers) noexcept
     : m_words(words)
     , m_numbers(numbers) {}
+
+    /// A table's design: the same, the deviation stated by `stated_bound()` where it stands.
+    constexpr crossover_design(const words_type& words, const svf_numbers& numbers, detail::from_a_table) noexcept
+    : crossover_design(words, numbers) {
+        detail::state_deviation(m_numbers);
+    }
 
     words_type  m_words;
     svf_numbers m_numbers;

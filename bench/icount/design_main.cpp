@@ -12,9 +12,11 @@
 //                                                 cookbook's nine at 0.05 and at 0.2
 //   catenae_icount_callmax_design_butterworth_<N> CATENAE_DESIGN_SECTIONS=N/2: the order-N
 //                                                 Butterworth at 0.45 / 2, 4, 8 and 16
-//   catenae_icount_callmax_design_cut             CATENAE_DESIGN_CUT=1: a high-pass of order 1, 3,
-//                                                 5 and 7, each asked by the spec's order of the
+//   catenae_icount_callmax_design_cut             CATENAE_DESIGN_CUT=8: a high-pass of order 1, 3,
+//                                                 5, 7 and 8, each asked by the spec's order of the
 //                                                 type of order 8, at 0.45 / 2, 4, 8 and 16
+//   catenae_icount_callmax_design_cut_16          CATENAE_DESIGN_CUT=16: the same of order 9, 11, 13,
+//                                                 15 and 16, of the type of order 16
 //
 // In float, or in the format CATENAE_DESIGN_T names: catenae_icount_callmax_design_q31_cookbook,
 // catenae_icount_callmax_design_q31_butterworth_<N> and catenae_icount_callmax_design_q31_cut make the same designs in
@@ -100,6 +102,9 @@
 #endif
 #ifndef CATENAE_DESIGN_CUT
 #define CATENAE_DESIGN_CUT 0
+#endif
+#if CATENAE_DESIGN_CUT != 0 && CATENAE_DESIGN_CUT != 8 && CATENAE_DESIGN_CUT != 16
+#error "CATENAE_DESIGN_CUT: a type of order 8 or 16"
 #endif
 // An svf scenario reads no sections, nor do the crossover's, the filter bank's and the cut's.
 #if !CATENAE_DESIGN_SVF && !CATENAE_DESIGN_CROSSOVER && !CATENAE_DESIGN_FILTER_BANK && !CATENAE_DESIGN_CUT             \
@@ -474,11 +479,11 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
         }
     }
 #elif CATENAE_DESIGN_CUT
-    for (const std::uint32_t order : {1U, 3U, 5U, 7U}) {
+    for (const std::uint32_t below : {7U, 5U, 3U, 1U, 0U}) {
         for (const double divisor : {2.0, 4.0, 8.0, 16.0}) {
             catenae_call_begin();
-            const auto d = catenae::butterworth_design<design_format, 8>::from_spec(
-                {0.45 / divisor, catenae::butterworth_response::highpass, order});
+            const auto d = catenae::butterworth_design<design_format, CATENAE_DESIGN_CUT>::from_spec(
+                {0.45 / divisor, catenae::butterworth_response::highpass, CATENAE_DESIGN_CUT - below});
             catenae_call_end();
             s_ok = s_ok && d.has_value();
             hash = d ? fold(hash, *d) : hash;

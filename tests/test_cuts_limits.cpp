@@ -17,6 +17,7 @@
 
 #include "catenae/biquad.h"
 #include "catenae/ramped_biquad.h"
+#include "catenae/response.h"
 #include "cuts_support.h"
 
 namespace {
@@ -55,27 +56,29 @@ namespace {
     constexpr std::array<std::uint32_t, 2> k_ramps  = {0, 1024};
     constexpr std::size_t                  k_places = 1;
 #else
-    constexpr std::size_t                  k_change = 48000;
-    constexpr std::array<cut, 9>           k_cuts   = {{{20.0 / k_rate, k_high},
-                                                        {40.0 / k_rate, k_high},
-                                                        {80.0 / k_rate, k_high},
-                                                        {100.0 / k_rate, k_high},
-                                                        {20.0 / k_rate, k_low},
-                                                        {40.0 / k_rate, k_low},
-                                                        {50.0 / k_rate, k_low},
-                                                        {100.0 / k_rate, k_low},
-                                                        {1000.0 / k_rate, k_low}}};
-    constexpr std::array<orders, 7>        k_orders = {{{1, 2}, {2, 1}, {2, 3}, {3, 2}, {3, 4}, {4, 3}, {7, 8}}};
-    constexpr std::array<std::uint32_t, 4> k_ramps  = {0, 1024, 4800, 48000};
+    constexpr std::size_t           k_change       = 48000;
+    constexpr std::array<cut, 9>    k_cuts         = {{{20.0 / k_rate, k_high},
+                                                       {40.0 / k_rate, k_high},
+                                                       {80.0 / k_rate, k_high},
+                                                       {100.0 / k_rate, k_high},
+                                                       {20.0 / k_rate, k_low},
+                                                       {40.0 / k_rate, k_low},
+                                                       {50.0 / k_rate, k_low},
+                                                       {100.0 / k_rate, k_low},
+                                                       {1000.0 / k_rate, k_low}}};
+    constexpr std::array<orders, 8> k_orders       = {{{1, 2}, {2, 1}, {2, 3}, {3, 2}, {3, 4}, {4, 3}, {7, 8}, {8, 7}}};
+    constexpr std::array<std::uint32_t, 4> k_ramps = {0, 1024, 4800, 48000};
     constexpr std::size_t                  k_places = 16;
 #endif
     constexpr std::size_t k_ahead = 4800;
     constexpr std::size_t k_after = 9600;
 
     /// How far the output passes the louder of the two filters' settled levels, the most over the cuts and the
-    /// changes of order: `biquad` stepped, `ramped_biquad` at each length, and two `biquad`s faded over it.
+    /// changes of order: `biquad` stepped from an odd order to an even one, where a row gains its second pole, and
+    /// from an even one to an odd; `ramped_biquad` at each length, and two `biquad`s faded over it.
     struct excess {
-        double                             stepped = -1.0;
+        double                             gained = -1.0;
+        double                             lost   = -1.0;
         std::array<double, k_ramps.size()> ramped{};
         std::array<double, k_ramps.size()> faded{};
     };
@@ -111,7 +114,8 @@ namespace {
             on.run(in, one, k_change, in.size());
             stepped.set_design(*to);
             stepped.run(in, out, k_change, in.size());
-            most.stepped = std::max(most.stepped, cuts_support::loudest<S>(out, k_change, in.size()) - settled);
+            double& step = o[0] % 2 == 1 ? most.gained : most.lost;
+            step         = std::max(step, cuts_support::loudest<S>(out, k_change, in.size()) - settled);
             cuts_support::runner<plain> next{plain(*to)};
             next.run(in, other, k_change - k_ahead, in.size());
             cuts_support::runner<ramped> before{ramped(*from, 0)};
@@ -145,8 +149,9 @@ namespace {
                 change_order<S>(c, o, tone, tone ? k_places : 1, most);
             }
         }
-        std::printf("%s, the order changed across parity: past the settled level by %.3g stepped,",
-                    tone ? "a 50 Hz tone of 0.5" : "a constant of 0.5", most.stepped);
+        std::printf("%s, the order changed across parity: past the settled level by %.3g stepped to an even "
+                    "one and %.3g to an odd,",
+                    tone ? "a 50 Hz tone of 0.5" : "a constant of 0.5", most.gained, most.lost);
         for (std::size_t i = 0; i < k_ramps.size(); ++i) {
             std::printf(" %.3g", most.ramped[i]);
         }
@@ -167,7 +172,7 @@ namespace {
 
     /// Whether a change was made at all: q15's lowest corner is above an emulated core's only cut.
     bool was_run(const excess& most) {
-        return most.stepped > -1.0;
+        return most.gained > -1.0;
     }
 
     // @relation(CAT-BIQUAD-023, CAT-RAMPED-BIQUAD-025, scope=function)
@@ -177,17 +182,20 @@ namespace {
         if (!was_run(most)) {
             return;
         }
-        // A section that gains its second pole reads products made by a row with one.
+        // A section that gains its second pole reads products made by a row with one: loud, and that way alone.
         if (k_floating<sample>) {
-            EXPECT_NEAR(most.stepped, 87.1, 0.1);
+            EXPECT_NEAR(most.gained, 87.1, 0.1);
+            EXPECT_LT(most.lost, 0.5);
         }
         else {
-            EXPECT_LT(most.stepped, 1e-4);
+            EXPECT_LT(most.gained, 1e-4);
+            EXPECT_LT(most.lost, 1e-4);
         }
-        for (const double ramped : most.ramped) {
-            EXPECT_LT(ramped, (std::is_same<sample, float>::value    ? 8e-4
-                               : std::is_same<sample, double>::value ? 2e-11
-                                                                     : 1e-4));
+        for (std::size_t i = 0; i < k_ramps.size(); ++i) {
+            EXPECT_LT(most.ramped[i], (std::is_same<sample, float>::value    ? (k_ramps[i] < 48000 ? 1e-3 : 0.01)
+                                       : std::is_same<sample, double>::value ? 2e-11
+                                                                             : 1.2e-4))
+                << k_ramps[i];
         }
         // The new cut's own settling, 4,800 frames into the constant.
         for (const double faded : most.faded) {
@@ -211,8 +219,38 @@ namespace {
         for (const double ramped : most.ramped) {
             EXPECT_GT(ramped, 0.23);
         }
-        EXPECT_NEAR(most.stepped, k_floating<sample> ? 32.3 : 0.24, k_floating<sample> ? 0.2 : 0.01);
+        EXPECT_NEAR(most.gained, k_floating<sample> ? 32.3 : 0.24, k_floating<sample> ? 0.2 : 0.01);
+        EXPECT_LT(most.lost, k_floating<sample> ? 0.55 : 0.245);
 #endif
+    }
+
+    /// How far a constant of 0.5 passes its settled level where a high-pass at `hertz` goes from order 1 to 2.
+    template <typename S>
+    double gains_a_pole_at(double hertz) {
+        using type = butterworth_design<S, 2>;
+        const butterworth_spec                         spec{hertz / k_rate, k_high};
+        const auto                                     in  = cuts_support::constant<S>(2 * k_change, 0.5);
+        auto                                           out = in;
+        cuts_support::runner<catenae::biquad<S, 1, 1>> run{
+            catenae::biquad<S, 1, 1>(*type::from_spec(spec.with_order(1U)))};
+        run.run(in, out, 0, k_change);
+        run.set_design(*type::from_spec(spec.with_order(2U)));
+        run.run(in, out, k_change, in.size());
+        return cuts_support::loudest<S>(out, k_change, in.size());
+    }
+
+    // @relation(CAT-BIQUAD-023, scope=function)
+    TEST(butterworth_limits, TheStepToAnEvenOrderDoublesAsTheCornerHalves) {
+        const std::array<double, 3> at   = {gains_a_pole_at<float>(20.0), gains_a_pole_at<float>(10.0),
+                                            gains_a_pole_at<float>(5.0)};
+        const double                wide = gains_a_pole_at<double>(5.0);
+        std::printf("a constant of 0.5, a high-pass from order 1 to 2: %.4g at 20 Hz, %.4g at 10 and %.4g at 5, and in "
+                    "double %.4g\n",
+                    at[0], at[1], at[2], wide);
+        EXPECT_NEAR(at[1] / at[0], 2.0, 0.05);
+        EXPECT_NEAR(at[2] / at[1], 2.0, 0.05);
+        EXPECT_NEAR(at[2], 340.0, 10.0);
+        EXPECT_NEAR(wide, 348.0, 2.0);
     }
 
 #if !defined(CATENAE_TEST_EMULATED) // millions of frames
@@ -246,27 +284,56 @@ namespace {
         return g;
     }
 
+    /// Each order's tone and its output's largest value, in dB, to `within` of them, wider where what the sections
+    /// round is the output: that moves with a target's sines.
+    void expect_gains(const std::array<gains, 3>& got, const std::array<double, 3>& ran,
+                      const std::array<double, 3>& largest, const std::array<double, 3>& within) {
+        for (std::size_t i = 0; i < got.size(); ++i) {
+            EXPECT_NEAR(got[i].ran, ran[i], within[i]) << i;
+            EXPECT_NEAR(got[i].largest, largest[i], within[i]) << i;
+        }
+    }
+
     // @relation(CAT-BIQUAD-024, scope=function)
     TEST(butterworth_limits, FloatAtItsLowestCorner) {
-        const cut  low{1e-4, k_low};
-        const cut  high{1e-4, k_high};
-        const auto corner = gains_at<float>("a float low-pass", low, 1e-4);
-        EXPECT_NEAR(corner[0].ran, -2.94, 0.05);
-        EXPECT_NEAR(corner[1].ran, -3.95, 0.1);
-        EXPECT_NEAR(corner[2].ran, -9.83, 0.1);
-        // Above it, a high order's floor is its rounding and not its skirt.
-        const auto above = gains_at<float>("a float low-pass", low, 3e-4);
-        EXPECT_NEAR(above[0].ran, above[0].formula, 0.1);
-        EXPECT_NEAR(above[1].ran, above[1].formula, 0.5);
-        EXPECT_GT(above[2].ran, -115.0);
-        const auto at = gains_at<float>("a float high-pass", high, 1e-4);
-        EXPECT_NEAR(at[1].ran, -3.12, 0.1);
-        EXPECT_NEAR(at[2].ran, -3.96, 0.1);
-        // A decade under a high-pass the output holds what the sections round, at any order past 2.
-        const auto under = gains_at<float>("a float high-pass", high, 1e-5);
-        EXPECT_NEAR(under[0].ran, under[0].formula, 1.5);
-        EXPECT_NEAR(under[1].largest, -57.6, 3.0);
-        EXPECT_NEAR(under[2].largest, -58.7, 3.0);
+        const cut low{1e-4, k_low};
+        const cut high{1e-4, k_high};
+        expect_gains(gains_at<float>("a float low-pass", low, 1e-4), {-2.94, -3.95, -9.83}, {-2.90, -3.84, -9.78},
+                     {0.1, 0.1, 0.1});
+        // Above it, a high order's output is its rounding and not its skirt.
+        expect_gains(gains_at<float>("a float low-pass", low, 3e-4), {-19.10, -76.1, -110.3}, {-19.07, -67.6, -61.3},
+                     {0.1, 1.0, 3.0});
+        expect_gains(gains_at<float>("a float high-pass", high, 1e-4), {-3.02, -3.12, -3.96}, {-2.95, -3.00, -3.87},
+                     {0.1, 0.1, 0.1});
+        // And a decade under a high-pass.
+        expect_gains(gains_at<float>("a float high-pass", high, 1e-5), {-40.9, -106.5, -119.5}, {-39.7, -57.6, -58.7},
+                     {0.5, 3.0, 3.0});
+    }
+
+    /// What a design's words read at a frequency, its magnitude.
+    template <typename Design>
+    double words_at(const Design& design, double f) {
+        const auto h = catenae::response_at(design, f);
+        return std::hypot(h.re, h.im);
+    }
+
+    // Between one corner and the next the words round another way, so the lowest corner is not the worst: the worst of
+    // 100,000 a little above it, and the same of q31.
+    // @relation(CAT-BIQUAD-024, scope=function)
+    TEST(butterworth_limits, JustAboveItsLowestCorner) {
+        const cut   low{1.1058161826638316e-4, k_low};
+        const auto  design = *butterworth_design<float, 15>::from_spec({low.corner, low.response});
+        const gains ran    = gains_of<float, 15>(low, 5e-5);
+        std::printf(
+            "a float low-pass of order 15 at %.17g: its words read %.4f at DC, and a tone at 5e-5 is at %.2f dB, "
+            "the output's largest %.2f\n",
+            low.corner, words_at(design, 0.0), ran.ran, ran.largest);
+        EXPECT_NEAR(words_at(design, 0.0), 2.77, 0.01);
+        EXPECT_NEAR(ran.ran, 9.9, 0.5);
+        const cut   fixed{1.0226347112716097e-4, k_low};
+        const gains held = gains_of<q31, 16>(fixed, 8.1e-5);
+        std::printf("a q31 low-pass of order 16 at %.17g: a tone at 8.1e-5 is at %.3f dB\n", fixed.corner, held.ran);
+        EXPECT_NEAR(held.ran, 0.145, 0.005);
     }
 
     // @relation(CAT-BIQUAD-024, scope=function)

@@ -155,10 +155,12 @@ foreach(_order IN ITEMS 2 4 8 16)
     catenae_add_icount(callmax_design_butterworth_${_order} icount/design_main.cpp
                        DEFINITIONS CATENAE_DESIGN_SECTIONS=${_sections})
 endforeach()
-# A high-pass of an odd order, asked of a larger type by the spec's order, in float and in q31.
-catenae_add_icount(callmax_design_cut icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_CUT=1)
+# A high-pass of an odd order or its type's own, by the spec's order, in float
+# and in q31: an odd order's designs cost more than an even one's, so the largest type has a row too.
+catenae_add_icount(callmax_design_cut icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_CUT=8)
+catenae_add_icount(callmax_design_cut_16 icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_CUT=16)
 catenae_add_icount(callmax_design_q31_cut icount/design_main.cpp
-                   DEFINITIONS CATENAE_DESIGN_CUT=1 CATENAE_DESIGN_T=catenae::q31)
+                   DEFINITIONS CATENAE_DESIGN_CUT=8 CATENAE_DESIGN_T=catenae::q31)
 # The same of svf_design, a high-pass of an odd order asked of four sections.
 catenae_add_icount(callmax_design_svf_cut icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_SVF=5)
 catenae_add_icount(callmax_design_svf_cut_q31 icount/design_main.cpp

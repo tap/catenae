@@ -465,7 +465,7 @@ and through a ramp to twice the corner and one back, built with contraction off.
 <<<
 THEN: >>>
 Every output is the value the stage of that order's own type gives through the same ramps, in every
-format, but for a flushed tail's -0 that is +0 (CAT-BIQUAD-022).
+format, but for the two things CAT-BIQUAD-022 names: a -0 that is +0, and what is not finite.
 <<<
 RATIONALE: >>>
 A row that passes its input stays that row through a ramp between two designs of one order, every
@@ -483,11 +483,13 @@ on the input for 4,800 frames before the change, and fades linearly from the one
 other's over the ramp's length.
 <<<
 THEN: >>>
-On the constant the output passes the louder settled level by less than 8e-4 of full scale in float,
-2e-11 in double and 1e-4 in q15, q31 and Q4.27, at every length. On the 50 Hz tone it passes it by
-0.244 at a length of 0 and by up to 0.295 at the longer ones, and in q15, whose lowest cut is at 50 Hz,
-by 0.237 to 0.269: no length is silent. The fade passes it by less than 0.0125 on the tone and 0.025 on
-the constant at any length, in every format.
+On the constant the output passes the louder settled level by less than 2e-11 of full scale in double
+and 1.2e-4 in q15, q31 and Q4.27, at every length, and in float by less than 1e-3 at the first three and
+0.01 over 48,000 frames: the gain at DC of the rows between two low-passes, of orders 8 and 7 at 40 Hz,
+where float holds no gain exactly. On the 50 Hz tone it passes it by 0.244 at a length of 0 and by up to
+0.295 at the longer ones, and in q15, whose lowest cut is at 50 Hz, by 0.237 to 0.269: no length is
+silent. The fade passes it by less than 0.0125 on the tone and 0.025 on the constant at any length, in
+every format.
 <<<
 RATIONALE: >>>
 The rows between two orders are no design (CAT-RAMPED-BIQUAD-012), and a tone in or near both cuts'

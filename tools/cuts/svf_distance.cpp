@@ -81,51 +81,68 @@ namespace {
         return r;
     }
 
-    template <typename S>
-    void survey(const char* format, long corners, std::uint64_t seed) {
+    /// One format's largest departures by order, designed and under a control, and what was refused.
+    struct findings {
         std::array<worst, 9> designed{};
         std::array<worst, 9> controlled{};
-        const long           designs  = catenae::format_traits<S>::is_fixed_point ? corners / 25 : corners;
         long                 refused  = 0;
         long                 no_range = 0;
-        for (std::uint32_t order = 1; order <= 8; ++order) {
-            const double lowest  = static_cast<double>(catenae::svf_min_frequency<S>);
-            const double highest = svf_cuts_support::highest_corner<S>(order);
-            for (const svf_response response : svf_cuts_support::k_responses) {
-                const bool                  high = response == svf_response::highpass;
-                cuts_support::corner_source source(lowest, seed * 1000 + order);
-                const auto                  ranged = catenae::svf_controlled_design<S, 4>::from_spec(
-                    cut<S>(0.01, response, order), {catenae::svf_min_frequency<S>, static_cast<real_of<S>>(highest)});
-                no_range += ranged.has_value() ? 0 : 1;
-                for (long i = 0; i < corners; ++i) {
-                    const double drawn  = source.next(); // mirrored toward Nyquist, which is here the highest corner
-                    const double within = drawn > 0.25 ? highest - ((0.5 - drawn) - lowest) : drawn;
-                    const auto   corner = static_cast<real_of<S>>(std::min(highest, std::max(lowest, within)));
-                    const double at     = static_cast<double>(corner);
-                    if (i < designs) {
-                        const auto spec   = cut<S>(0.0, response, order).with_frequency(corner);
-                        const auto design = catenae::svf_design<S, 4>::from_spec(spec);
-                        if (design.has_value()) {
-                            const auto read = [&design](double f) { return catenae::response_at(*design, f); };
-                            designed[order].take(from_the_formula(read, order, high, at), order, high, at);
-                        }
-                        else {
-                            ++refused;
-                        }
-                    }
-                    if (ranged.has_value()) {
-                        const auto   control = svf_cuts_support::control_of<S>(at);
-                        const double asked   = svf_cuts_support::corner_of<S>(control);
-                        const auto   read    = [&ranged, control](double f) {
-                            return catenae::response_at(*ranged, catenae::at_control(control), f);
-                        };
-                        controlled[order].take(from_the_formula(read, order, high, asked), order, high, asked);
-                    }
-                }
+    };
+
+    /// The design made at a corner.
+    template <typename S>
+    void read_designed(real_of<S> corner, svf_response response, std::uint32_t order, findings& into) {
+        const auto spec   = cut<S>(0.0, response, order).with_frequency(corner);
+        const auto design = catenae::svf_design<S, 4>::from_spec(spec);
+        if (!design.has_value()) {
+            ++into.refused;
+            return;
+        }
+        const bool   high = response == svf_response::highpass;
+        const double at   = static_cast<double>(corner);
+        const auto   read = [&design](double f) { return catenae::response_at(*design, f); };
+        into.designed[order].take(from_the_formula(read, order, high, at), order, high, at);
+    }
+
+    /// One order and response at the corners drawn: a design at each, and one over the range with each as its control.
+    template <typename S>
+    void survey_cut(svf_response response, std::uint32_t order, long corners, std::uint64_t seed, findings& into) {
+        const long   designs = catenae::format_traits<S>::is_fixed_point ? corners / 25 : corners;
+        const double lowest  = static_cast<double>(catenae::svf_min_frequency<S>);
+        const double highest = svf_cuts_support::highest_corner<S>(order);
+        const bool   high    = response == svf_response::highpass;
+        const auto   ranged  = catenae::svf_controlled_design<S, 4>::from_spec(
+            cut<S>(0.01, response, order), {catenae::svf_min_frequency<S>, static_cast<real_of<S>>(highest)});
+        into.no_range += ranged.has_value() ? 0 : 1;
+        cuts_support::corner_source source(lowest, seed * 1000 + order);
+        for (long i = 0; i < corners; ++i) {
+            const double drawn  = source.next(); // mirrored toward Nyquist, which is here the highest corner
+            const double within = drawn > 0.25 ? highest - ((0.5 - drawn) - lowest) : drawn;
+            const auto   corner = static_cast<real_of<S>>(std::min(highest, std::max(lowest, within)));
+            if (i < designs) {
+                read_designed<S>(corner, response, order, into);
+            }
+            if (ranged.has_value()) {
+                const auto   control = svf_cuts_support::control_of<S>(static_cast<double>(corner));
+                const double asked   = svf_cuts_support::corner_of<S>(control);
+                const auto   read    = [&ranged, control](double f) {
+                    return catenae::response_at(*ranged, catenae::at_control(control), f);
+                };
+                into.controlled[order].take(from_the_formula(read, order, high, asked), order, high, asked);
             }
         }
-        say(format, "designed", designed, refused);
-        say(format, "under a control", controlled, no_range);
+    }
+
+    template <typename S>
+    void survey(const char* format, long corners, std::uint64_t seed) {
+        findings found;
+        for (std::uint32_t order = 1; order <= 8; ++order) {
+            for (const svf_response response : svf_cuts_support::k_responses) {
+                survey_cut<S>(response, order, corners, seed, found);
+            }
+        }
+        say(format, "designed", found.designed, found.refused);
+        say(format, "under a control", found.controlled, found.no_range);
     }
 
 } // namespace

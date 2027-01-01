@@ -12,11 +12,12 @@
 //
 // Everything is in the type R the stage's words are in, each constant written in R: the float
 // designer calls `tan`, `atan`, `exp`, `sqrt`, `log` and `log1p` in single precision and nothing
-// else of the maths library, so an image that links it links no software double. It scans no grid
-// of a thousand points and searches nothing: the latency's points are under a hundred and fifty,
-// each evaluated as it is met and none kept, and the tails are a recurrence of at most 64 passes. A
-// controlled design repeats a design's work at each of its range's points, fewer than three hundred,
-// each made as it is met and only the largest of each number kept.
+// else of the maths library, so an image that links it links no software double. The latency is
+// of the words a stage holds, read in R by the scan every designer shares (latency_scan.h): for
+// a cascade at one corner under a hundred and fifty points, each read as it is met and none kept;
+// a fixed-point design's is read in float from its integers. The tails are a recurrence of at most
+// 64 passes. A controlled design repeats a design's work at each of its range's points, fewer than
+// three hundred, each made as it is met and only the largest of each number kept.
 
 #include "catenae/svf_design.h"
 
@@ -31,6 +32,7 @@
 #include "catenae/expected.h"
 #include "catenae/span.h"
 #include "catenae/svf_controlled_design.h"
+#include "latency_scan.h"
 #include "svf_design_parts.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -51,39 +53,6 @@ namespace detail {
         constexpr std::array<R, 2> k_q_of_two = k_butterworth_qs<R, 4>;
         template <typename R>
         constexpr std::array<R, 4> k_q_of_four = k_butterworth_qs<R, 8>;
-
-        /// The eight points of an octave, 2^(j/8).
-        template <typename R>
-        constexpr std::array<R, 8> k_octave = {static_cast<R>(1.0),
-                                               static_cast<R>(1.0905077326652577),
-                                               static_cast<R>(1.189207115002721),
-                                               static_cast<R>(1.2968395546510096),
-                                               static_cast<R>(1.4142135623730951),
-                                               static_cast<R>(1.5422108254079407),
-                                               static_cast<R>(1.681792830507429),
-                                               static_cast<R>(1.8340080864093424)};
-
-        /// 2^-4 to 2^4.
-        template <typename R>
-        constexpr std::array<R, 9> k_octaves = {static_cast<R>(0.0625), static_cast<R>(0.125), static_cast<R>(0.25),
-                                                static_cast<R>(0.5),    static_cast<R>(1.0),   static_cast<R>(2.0),
-                                                static_cast<R>(4.0),    static_cast<R>(8.0),   static_cast<R>(16.0)};
-
-        /// The grid's finite points above 0: four octaves each side of the corner, eight an octave.
-        constexpr std::size_t k_grid_points = 65;
-
-        /// How far from its centre each point about a corner is, in halves of its width.
-        template <typename R>
-        constexpr std::array<R, 9> k_skirt = {static_cast<R>(-1.0),   static_cast<R>(-0.5), static_cast<R>(-0.25),
-                                              static_cast<R>(-0.125), static_cast<R>(0.0),  static_cast<R>(0.125),
-                                              static_cast<R>(0.25),   static_cast<R>(0.5),  static_cast<R>(1.0)};
-
-        /// The points a section's row knows about itself: nine about its corner, two at its
-        /// gain's peak, nine about its numerator's corner.
-        constexpr std::size_t k_known_points = 20;
-
-        /// The bisections that find an edge of the band.
-        constexpr int k_edge_bisections = 24;
 
         /// Whether the response reads its gain, which only one section can have.
         constexpr bool has_gain(svf_response r) noexcept {
@@ -138,134 +107,11 @@ namespace detail {
                     stop[i][1] + t * (stop[i + 1][1] - stop[i][1]), stop[i][2] + t * (stop[i + 1][2] - stop[i][2])};
         }
 
-        // --- Latency: the group delay as a rational function of x = tan(pi f) / g --------------
+        // --- Latency: of the words a stage holds, by the designers' one scan ---------------------
         //
         // The functions marked CATENAE_NOINLINE here and below are kept out of line for their
         // callers' frames: where double is computed in software (the Cortex-M33) or instrumented
         // (TSan on arm64), their copies inlined took a caller past the 512 bytes a frame may take.
-
-        /// A section's numerator, n2 s^2 + n1 s + n0, over s^2 + k s + 1.
-        template <typename R>
-        struct numerator {
-            R n2;
-            R n1;
-            R n0;
-        };
-
-        template <typename R>
-        numerator<R> numerator_of(const svf_row<R>& row) noexcept {
-            return {row[2], row[2] * row[1] + row[3], row[2] + row[4]};
-        }
-
-        /// The cascade's power gain at x, and at Nyquist, where x is without bound.
-        template <typename R>
-        CATENAE_NOINLINE R power_gain(span<const svf_row<R>> rows, R x) noexcept {
-            const R xx  = x * x;
-            const R u   = (R{1} - x) * (R{1} + x); // 1 - x^2, with no cancellation beside the corner
-            R       out = R{1};
-            for (const svf_row<R>& row : rows) {
-                const numerator<R> n  = numerator_of(row);
-                const R            re = n.n0 - n.n2 * xx;
-                out *= (re * re + n.n1 * n.n1 * xx) / (u * u + row[1] * row[1] * xx);
-            }
-            return out;
-        }
-
-        template <typename R>
-        R power_gain_at_nyquist(span<const svf_row<R>> rows) noexcept {
-            R out = R{1};
-            for (const svf_row<R>& row : rows) {
-                out *= row[2] * row[2];
-            }
-            return out;
-        }
-
-        /// The cascade's group delay at x, in frames: each section's denominator's less its
-        /// numerator's (none where the numerator is a constant or a pure power of s), times the
-        /// bilinear map's dx / d omega.
-        template <typename R>
-        CATENAE_NOINLINE R group_delay(span<const svf_row<R>> rows, R x) noexcept {
-            const R xx  = x * x;
-            const R u   = (R{1} - x) * (R{1} + x);
-            R       sum = R{0};
-            for (const svf_row<R>& row : rows) {
-                const R            g    = row[0];
-                const R            k    = row[1];
-                const numerator<R> n    = numerator_of(row);
-                const R            re   = n.n0 - n.n2 * xx;
-                const R            mag  = re * re + n.n1 * n.n1 * xx;
-                const R            den  = k * (R{1} + xx) / (u * u + k * k * xx);
-                const R            num  = mag > R{0} ? n.n1 * (n.n0 + n.n2 * xx) / mag : R{0};
-                const R            warp = (R{1} + g * g * xx) / (R{2} * g);
-                sum += (den - num) * warp;
-            }
-            return sum;
-        }
-
-        template <typename R>
-        R group_delay_at_nyquist(span<const svf_row<R>> rows) noexcept {
-            R sum = R{0};
-            for (const svf_row<R>& row : rows) {
-                const numerator<R> n   = numerator_of(row);
-                R                  num = R{0};
-                if (magnitude(n.n2) > R{0}) {
-                    num = n.n1 / n.n2;
-                }
-                else if (magnitude(n.n1) > R{0}) {
-                    num = n.n0 / n.n1;
-                }
-                sum += (row[1] - num) * row[0] / R{2};
-            }
-            return sum;
-        }
-
-        /// What a row knows of where its delay turns: the half-width of its corner, its gain's
-        /// peak (0 where it has none), its numerator's corner (0 where it has none) and that
-        /// corner's half-width.
-        template <typename R>
-        struct landmarks {
-            R width;
-            R peak;
-            R zero;
-            R zero_width;
-        };
-
-        template <typename R>
-        landmarks<R> landmarks_of(const svf_row<R>& row) noexcept {
-            const R            k = row[1];
-            const numerator<R> n = numerator_of(row);
-            landmarks<R>       m = {smaller(k, R{1}), R{0}, R{0}, R{0}};
-            if (k * k < R{2}) {
-                m.peak = std::sqrt(R{1} - k * k / R{2});
-            }
-            if (n.n0 * n.n2 > R{0}) {
-                m.zero       = std::sqrt(n.n0 / n.n2);
-                m.zero_width = smaller(magnitude(n.n1) / std::sqrt(n.n0 * n.n2), R{1});
-            }
-            return m;
-        }
-
-        /// The j-th of a row's known points, in three ascending runs (0 to 8, 9 and 10, 11 to 19);
-        /// not above 0 where the row has no such point.
-        template <typename R>
-        R known_point(const landmarks<R>& m, std::size_t j) noexcept {
-            if (j < 9) {
-                return R{1} + k_skirt<R>[j] * m.width;
-            }
-            if (j < 11) {
-                if (!(m.peak > R{0})) {
-                    return R{0};
-                }
-                return j == 9 ? m.peak : R{1} / m.peak;
-            }
-            return m.zero * (R{1} + k_skirt<R>[j - 11] * m.zero_width);
-        }
-
-        /// The i-th finite point of the grid above 0: 2^((i - 32) / 8).
-        template <typename R>
-        R grid_point(std::size_t i) noexcept {
-            return k_octave<R>[i % 8] * k_octaves<R>[i / 8];
-        }
 
         /// Where a response's nominal latency is read.
         enum class reference : std::uint8_t { dc, corner, nyquist };
@@ -282,166 +128,21 @@ namespace detail {
             return reference::dc;
         }
 
-        /// The largest power gain over the grid, the rows' known points and Nyquist.
-        template <typename R>
-        CATENAE_NOINLINE R largest_gain(span<const svf_row<R>> rows) noexcept {
-            R most = larger(power_gain(rows, R{0}), power_gain_at_nyquist(rows));
-            for (std::size_t i = 0; i < k_grid_points; ++i) {
-                most = larger(most, power_gain(rows, grid_point<R>(i)));
+        /// `{nominal, deviation}` in frames, of the words a stage holds, a row and its derived pair
+        /// a section, read in R: the group delay at the response's reference, and its largest
+        /// departure over the band, or everywhere for a response with no stopband.
+        template <typename R, typename W>
+        CATENAE_NOINLINE stage_latency latency_of(const svf_request<R>& request, span<const svf_row<W>> rows,
+                                                  span<const svf_pair<W>> derived) noexcept {
+            std::array<s_section<R>, 4> held;
+            for (std::size_t s = 0; s < rows.size(); ++s) {
+                held[s] = detail::section_of_svf<R, W>(rows[s], derived[s]);
             }
-            for (const svf_row<R>& row : rows) {
-                const landmarks<R> m = landmarks_of(row);
-                for (std::size_t j = 0; j < k_known_points; ++j) {
-                    const R x = known_point(m, j);
-                    if (x > R{0}) {
-                        most = larger(most, power_gain(rows, x));
-                    }
-                }
-            }
-            return most;
-        }
-
-        /// The points in ascending order, each met once and none kept: the grid and, for each
-        /// section, its three runs of known points, merged by their heads.
-        template <typename R>
-        class point_walk {
-          public:
-            explicit point_walk(span<const svf_row<R>> rows) noexcept
-            : m_sections(rows.size()) {
-                for (std::size_t s = 0; s < m_sections; ++s) {
-                    m_marks[s] = landmarks_of(rows[s]);
-                }
-                for (std::size_t source = 0; source < 1 + 3 * m_sections; ++source) {
-                    m_next[source] = 0;
-                    settle(source);
-                }
-            }
-
-            /// The next point into `x`, or false when there are no more.
-            bool next(R& x) noexcept {
-                std::size_t from = k_none;
-                R           low  = std::numeric_limits<R>::max();
-                for (std::size_t source = 0; source < 1 + 3 * m_sections; ++source) {
-                    if (m_head[source] < low) {
-                        low  = m_head[source];
-                        from = source;
-                    }
-                }
-                if (from == k_none) {
-                    return false;
-                }
-                x = low;
-                ++m_next[from];
-                settle(from);
-                return true;
-            }
-
-          private:
-            static constexpr std::size_t k_none    = 13;
-            static constexpr std::size_t k_sources = 13; // the grid, and three runs a section
-
-            /// How many points a source has, and its i-th.
-            static std::size_t count_of(std::size_t source) noexcept {
-                if (source == 0) {
-                    return k_grid_points;
-                }
-                return (source - 1) % 3 == 1 ? std::size_t{2} : std::size_t{9};
-            }
-
-            R point_of(std::size_t source, std::size_t i) const noexcept {
-                if (source == 0) {
-                    return grid_point<R>(i);
-                }
-                const std::size_t run   = (source - 1) % 3;
-                const std::size_t first = run == 0 ? std::size_t{0} : (run == 1 ? std::size_t{9} : std::size_t{11});
-                return known_point(m_marks[(source - 1) / 3], first + i);
-            }
-
-            /// The source's head at its cursor, past any point not above 0; R's largest when the
-            /// source has no more.
-            void settle(std::size_t source) noexcept {
-                m_head[source] = std::numeric_limits<R>::max();
-                while (m_next[source] < count_of(source)) {
-                    const R x = point_of(source, m_next[source]);
-                    if (x > R{0}) {
-                        m_head[source] = x;
-                        return;
-                    }
-                    ++m_next[source];
-                }
-            }
-
-            std::size_t                         m_sections;
-            std::array<landmarks<R>, 4>         m_marks{};
-            std::array<R, k_sources>            m_head{};
-            std::array<std::uint8_t, k_sources> m_next{};
-        };
-
-        /// The edge of the band between `inside`, whose power gain is at least `floor`, and
-        /// `outside`, whose is not, found by bisecting their geometric mean.
-        template <typename R>
-        R edge_of(span<const svf_row<R>> rows, R inside, R outside, R floor) noexcept {
-            for (int pass = 0; pass < k_edge_bisections; ++pass) {
-                const R mid = std::sqrt(inside * outside);
-                if (power_gain(rows, mid) >= floor) {
-                    inside = mid;
-                }
-                else {
-                    outside = mid;
-                }
-            }
-            return inside;
-        }
-
-        /// `worst` raised to the largest departure of the group delay from `nominal` over the
-        /// walk's points that are in the band, `all` or at least `floor`, an edge of the band
-        /// found between two neighbours one of which is in it. The walk is the caller's, so that
-        /// no one frame holds both it and the loop.
-        template <typename R>
-        CATENAE_NOINLINE R deviation_over_walk(span<const svf_row<R>> rows, point_walk<R>& walk, R nominal, R floor,
-                                               bool all, R worst) noexcept {
-            R    x        = R{0};
-            R    before   = R{0};
-            bool was_in   = false;
-            bool any_seen = false;
-            while (walk.next(x)) {
-                const bool in = all || power_gain(rows, x) >= floor;
-                if (in) {
-                    worst = larger(worst, magnitude(group_delay(rows, x) - nominal));
-                }
-                if (any_seen && in != was_in) {
-                    const R edge = edge_of(rows, in ? x : before, in ? before : x, floor);
-                    worst        = larger(worst, magnitude(group_delay(rows, edge) - nominal));
-                }
-                before   = x;
-                was_in   = in;
-                any_seen = true;
-            }
-            return worst;
-        }
-
-        /// `{nominal, deviation}` in frames: the group delay at the response's reference, and
-        /// its largest departure over the points that are in the band, at 0, along the walk and
-        /// at Nyquist.
-        template <typename R>
-        CATENAE_NOINLINE stage_latency latency_of(const svf_request<R>& request, span<const svf_row<R>> rows) noexcept {
-            const reference at      = reference_of(request);
-            const R         nominal = at == reference::nyquist ? group_delay_at_nyquist(rows)
-                                                               : group_delay(rows, at == reference::corner ? R{1} : R{0});
-            const bool all = passes_everywhere(request.response);
-            // Half power less a sixty-fourth: at half power exactly a Butterworth's cutoff is a
-            // tie, which a float design and a double one would break differently.
-            const R floor = all ? R{0} : static_cast<R>(0.4921875) * largest_gain(rows);
-            R       worst = R{0};
-            if (all || power_gain(rows, R{0}) >= floor) {
-                worst = magnitude(group_delay(rows, R{0}) - nominal);
-            }
-            point_walk<R> walk(rows);
-            worst = deviation_over_walk(rows, walk, nominal, floor, all, worst);
-            if (all || power_gain_at_nyquist(rows) >= floor) {
-                worst = larger(worst, magnitude(group_delay_at_nyquist(rows) - nominal));
-            }
-            return {static_cast<float>(nominal), static_cast<float>(worst)};
+            const reference at = reference_of(request);
+            const R         f =
+                at == reference::nyquist ? static_cast<R>(0.5) : (at == reference::corner ? request.frequency : R{0});
+            return detail::scanned_latency<4, R>(span<const s_section<R>>(held.data(), rows.size()),
+                                                 detail::response_point_of(f), passes_everywhere(request.response));
         }
 
         // --- Tails: from the words a stage holds ------------------------------------------------
@@ -644,10 +345,11 @@ namespace detail {
         }
 
         /// The design: the spec refused or its rows made, their words checked, and the numbers
-        /// of those words.
+        /// of those words; without `latent`, its latency left at 0 for a caller that reads the
+        /// latency of other words, a fixed-point design's.
         template <typename R>
         expected<svf_numbers, status> designed(const svf_request<R>& request, span<svf_row<R>> rows,
-                                               span<svf_pair<R>> derived) noexcept {
+                                               span<svf_pair<R>> derived, bool latent) noexcept {
             const std::size_t count  = rows.size();
             const bool        one    = count == 1;
             const bool        gained = has_gain(request.response);
@@ -672,10 +374,11 @@ namespace detail {
                     return unexpected(status::out_of_range);
                 }
             }
-            const span<const svf_row<R>> made(rows.data(), count);
-            const stage_latency          latency = latency_of(request, made);
-            svf_numbers                  numbers = {latency.nominal, latency.deviation, 0, 0, 0.0f};
-            tails_of(made, span<const svf_pair<R>>(derived.data(), count), numbers);
+            const span<const svf_row<R>>  made(rows.data(), count);
+            const span<const svf_pair<R>> pairs(derived.data(), count);
+            const stage_latency latency = latent ? latency_of<R, R>(request, made, pairs) : stage_latency{0.0f, 0.0f};
+            svf_numbers         numbers = {latency.nominal, latency.deviation, 0, 0, 0.0f};
+            tails_of(made, pairs, numbers);
             if (!svf_finite(numbers.nominal_latency) || !svf_finite(numbers.latency_deviation)
                 || !svf_finite(numbers.flush_residue)) {
                 return unexpected(status::out_of_range);
@@ -688,6 +391,16 @@ namespace detail {
         // A fixed-point design is the float one rounded to the words, in float: the words'
         // damping is taken from the integers exactly, and the forms of the tails then run in
         // float from it, with the two roundings of a frame where a float frame has its flushes.
+        // Its latency is the words' own, read in float from the integers.
+
+        /// The float design, with its latency or without. Out of line, so that `designed<float>`
+        /// has this one caller and is taken into it, as a float image has it.
+        CATENAE_NOINLINE expected<svf_numbers, status> float_designed(const svf_request<float>& request,
+                                                                      span<svf_row<float>>      rows,
+                                                                      span<svf_pair<float>>     derived,
+                                                                      bool                      latent) noexcept {
+            return designed<float>(request, rows, derived, latent);
+        }
 
         /// The frames the count adds before it carries a partial sum into its total, so that no
         /// sum of millions of terms is made one term at a time.
@@ -888,10 +601,9 @@ namespace detail {
         }
 
         /// The float design's rows rounded to the words, `a1` and `a2` by the reciprocal, the
-        /// words checked and each section's numbers for the count; the float design's numbers,
-        /// or the status. Out of line, so that its float rows are not in the frame of the
-        /// designer that counts. The float design is made through `svf_designed`, whose comment
-        /// says why.
+        /// words checked and each section's numbers for the count; the float design's numbers
+        /// less its latency, or the status. Out of line, so that its float rows are not in the
+        /// frame of the designer that counts.
         CATENAE_NOINLINE expected<svf_numbers, status> words_of_float(const svf_request<float>&    request,
                                                                       span<svf_row<std::int32_t>>  rows,
                                                                       span<svf_pair<std::int32_t>> derived,
@@ -899,8 +611,8 @@ namespace detail {
             const std::size_t                   count = rows.size();
             std::array<svf_row<float>, 4>       made{};
             std::array<svf_pair<float>, 4>      pairs{};
-            const expected<svf_numbers, status> designed_float = svf_designed(
-                request, span<svf_row<float>>(made.data(), count), span<svf_pair<float>>(pairs.data(), count));
+            const expected<svf_numbers, status> designed_float = float_designed(
+                request, span<svf_row<float>>(made.data(), count), span<svf_pair<float>>(pairs.data(), count), false);
             if (!designed_float) {
                 return unexpected(designed_float.error());
             }
@@ -918,7 +630,7 @@ namespace detail {
         }
 
         /// The fixed-point design: the float one's rows rounded to the words, the count made, and
-        /// the numbers of those words with the float design's latency.
+        /// the numbers of those words, their latency among them.
         expected<svf_numbers, status> designed_fixed(const svf_request<float>& request, const svf_fixed_format& format,
                                                      span<svf_row<std::int32_t>>  rows,
                                                      span<svf_pair<std::int32_t>> derived) noexcept {
@@ -929,8 +641,14 @@ namespace detail {
             if (!made) {
                 return unexpected(made.error());
             }
+            const stage_latency latency =
+                latency_of<float, std::int32_t>(request, span<const svf_row<std::int32_t>>(rows.data(), count),
+                                                span<const svf_pair<std::int32_t>>(derived.data(), count));
+            if (!svf_finite(latency.nominal) || !svf_finite(latency.deviation)) {
+                return unexpected(status::out_of_range);
+            }
             const span<const fixed_section> words(sections.data(), count);
-            svf_numbers                     numbers = {made->nominal_latency, made->latency_deviation, 0, 0, 0.0f};
+            svf_numbers                     numbers = {latency.nominal, latency.deviation, 0, 0, 0.0f};
             fixed_tails_of(words, format, numbers);
             if (!within_limits(words, numbers.practical_tail_frames, format)) {
                 return unexpected(status::out_of_range);
@@ -1018,10 +736,10 @@ namespace detail {
         }
 
         /// The numbers of the design `request` asks for, of `sections` sections, its rows in a
-        /// frame of their own.
+        /// frame of their own; without `latent`, its latency left at 0.
         template <typename R>
-        CATENAE_NOINLINE expected<svf_numbers, status> numbers_at(const svf_request<R>& request,
-                                                                  std::size_t           sections) noexcept;
+        CATENAE_NOINLINE expected<svf_numbers, status> numbers_at(const svf_request<R>& request, std::size_t sections,
+                                                                  bool latent) noexcept;
 
         /// The numbers of a float or double controlled design over its range.
         template <typename R>
@@ -1034,7 +752,7 @@ namespace detail {
                     return unexpected(status::out_of_range);
                 }
             }
-            const expected<svf_numbers, status> rest = numbers_at(request, sections);
+            const expected<svf_numbers, status> rest = numbers_at(request, sections, true);
             if (!rest) {
                 return unexpected(rest.error());
             }
@@ -1043,7 +761,7 @@ namespace detail {
             svf_request<R> at    = request;
             const bool all = for_each_report_point(range.lowest, range.highest, range.factor, [&](R corner) noexcept {
                 at.frequency                              = corner;
-                const expected<svf_numbers, status> there = numbers_at(at, sections);
+                const expected<svf_numbers, status> there = numbers_at(at, sections, true);
                 if (!there) {
                     error = there.error();
                     return false;
@@ -1083,9 +801,11 @@ namespace detail {
 
         /// A fixed section's words at a control's word: the design's row with the fit's `g` times
         /// the factor, `a1` and `a2` its quotient's; false where the words are not damped as the row
-        /// asks or `g` leaves the makers' bounds.
+        /// asks or `g` leaves the makers' bounds. The words themselves go into `moved` and `pairs`
+        /// where a caller reads them, which are then as long as `rows`.
         bool words_at(span<const svf_row<std::int32_t>> rows, std::int32_t control, std::int32_t factor,
-                      const svf_request<float>& request, span<fixed_section> sections) noexcept {
+                      const svf_request<float>& request, span<fixed_section> sections,
+                      span<svf_row<std::int32_t>> moved = {}, span<svf_pair<std::int32_t>> pairs = {}) noexcept {
             const std::int32_t g = svf_times_factor(svf_fit_g_q26(control), factor);
             if (g < svf_word_of(request.g_low) || g > svf_word_of(request.g_high)) {
                 return false;
@@ -1098,6 +818,10 @@ namespace detail {
                     return false;
                 }
                 sections[s] = as_numbers(row, pair);
+                if (!moved.empty()) {
+                    moved[s] = row;
+                    pairs[s] = pair;
+                }
             }
             return true;
         }
@@ -1160,37 +884,71 @@ namespace detail {
             return true;
         }
 
-        template <typename R>
-        expected<svf_numbers, status> numbers_at(const svf_request<R>& request, std::size_t sections) noexcept {
-            std::array<svf_row<R>, 4>  rows{};
-            std::array<svf_pair<R>, 4> derived{};
-            return svf_designed(request, span<svf_row<R>>(rows.data(), sections),
-                                span<svf_pair<R>>(derived.data(), sections));
+        expected<svf_numbers, status> designed_in(const svf_request<float>& request, span<svf_row<float>> rows,
+                                                  span<svf_pair<float>> derived, bool latent) noexcept {
+            return float_designed(request, rows, derived, latent);
         }
 
-        /// A fixed-point design's numbers at a control's word: the float designer's latency at its
-        /// corner, and the tails and the residue of the words at the fit's `g`.
+        expected<svf_numbers, status> designed_in(const svf_request<double>& request, span<svf_row<double>> rows,
+                                                  span<svf_pair<double>> derived, bool latent) noexcept {
+            return designed<double>(request, rows, derived, latent);
+        }
+
+        template <typename R>
+        expected<svf_numbers, status> numbers_at(const svf_request<R>& request, std::size_t sections,
+                                                 bool latent) noexcept {
+            std::array<svf_row<R>, 4>  rows{};
+            std::array<svf_pair<R>, 4> derived{};
+            return designed_in(request, span<svf_row<R>>(rows.data(), sections),
+                               span<svf_pair<R>>(derived.data(), sections), latent);
+        }
+
+        /// A fixed-point design's numbers at a control's word, all of the words at the fit's `g`:
+        /// their latency, its reference the word's corner, and their tails and residue. False
+        /// where the float designer refuses that corner or the words are refused.
         CATENAE_NOINLINE bool fixed_numbers_at(span<const svf_row<std::int32_t>> rows, std::int32_t control,
                                                std::int32_t factor, const svf_request<float>& request,
                                                const svf_fixed_format& format, svf_numbers& numbers) noexcept {
-            svf_request<float> at                     = request;
-            at.frequency                              = corner_of_word(control);
-            const expected<svf_numbers, status> there = numbers_at(at, rows.size());
-            std::array<fixed_section, 4>        sections{};
-            if (!there
-                || !words_at(rows, control, factor, request, span<fixed_section>(sections.data(), rows.size()))) {
+            const std::size_t  count = rows.size();
+            svf_request<float> at    = request;
+            at.frequency             = corner_of_word(control);
+            std::array<fixed_section, 4>          sections{};
+            std::array<svf_row<std::int32_t>, 4>  moved{};
+            std::array<svf_pair<std::int32_t>, 4> pairs{};
+            if (!numbers_at(at, count, false)
+                || !words_at(rows, control, factor, request, span<fixed_section>(sections.data(), count),
+                             span<svf_row<std::int32_t>>(moved.data(), count),
+                             span<svf_pair<std::int32_t>>(pairs.data(), count))) {
                 return false;
             }
-            const span<const fixed_section> words(sections.data(), rows.size());
-            numbers = there.value_or(svf_numbers{});
+            const stage_latency latency =
+                latency_of<float, std::int32_t>(at, span<const svf_row<std::int32_t>>(moved.data(), count),
+                                                span<const svf_pair<std::int32_t>>(pairs.data(), count));
+            if (!svf_finite(latency.nominal) || !svf_finite(latency.deviation)) {
+                return false;
+            }
+            const span<const fixed_section> words(sections.data(), count);
+            numbers = {latency.nominal, latency.deviation, 0, 0, 0.0f};
             fixed_tails_of(words, format, numbers);
             numbers.flush_residue = fixed_residue_of(words, format, numbers.practical_tail_frames);
             return true;
         }
 
+        /// The latency of a fixed-point design's words at rest, as the design itself states it:
+        /// its rows with the pairs their `g` and `k` derive.
+        CATENAE_NOINLINE stage_latency fixed_rest_latency(const svf_request<float>&         request,
+                                                          span<const svf_row<std::int32_t>> rows) noexcept {
+            std::array<svf_pair<std::int32_t>, 4> pairs{};
+            for (std::size_t s = 0; s < rows.size(); ++s) {
+                pairs[s] = svf_derived(rows[s][0], rows[s][1]);
+            }
+            return latency_of<float, std::int32_t>(request, rows,
+                                                   span<const svf_pair<std::int32_t>>(pairs.data(), rows.size()));
+        }
+
         /// A fixed-point controlled design's numbers: the count over the range, then the numbers
-        /// over the report's points, the latency the float designer's and the tails and the
-        /// residue the words'.
+        /// over the report's points, each the words' there: the latency at rest the design's own,
+        /// widened over the points, and the largest tails and residue.
         expected<svf_numbers, status> controlled_fixed(const svf_request<float>&         request,
                                                        const svf_fixed_format&           format,
                                                        span<const svf_row<std::int32_t>> rows,
@@ -1200,23 +958,24 @@ namespace detail {
             const bool  counted     = for_each_count_point(words, real_factor, [&](std::int32_t w) noexcept {
                 return counted_at(rows, w, factor, request, format, raised);
             });
-            const expected<svf_numbers, status> rest = numbers_at(request, rows.size());
+            const expected<svf_numbers, status> rest = numbers_at(request, rows.size(), false);
             if (!rest) {
                 return unexpected(rest.error());
             }
             if (!counted) {
                 return unexpected(status::out_of_range);
             }
-            // value_or and not *: a checked accessor left the trap's body in this object, which
-            // an image that links no handler, the designers' probe, cannot link.
-            const svf_numbers at_rest = rest.value_or(svf_numbers{});
-            svf_numbers       over{at_rest.nominal_latency, at_rest.latency_deviation, 0, 0, 0.0f};
-            const auto        one = [&](std::int32_t w) noexcept {
+            const stage_latency at_rest = fixed_rest_latency(request, rows);
+            if (!svf_finite(at_rest.nominal) || !svf_finite(at_rest.deviation)) {
+                return unexpected(status::out_of_range);
+            }
+            svf_numbers over{at_rest.nominal, at_rest.deviation, 0, 0, 0.0f};
+            const auto  one = [&](std::int32_t w) noexcept {
                 svf_numbers numbers{};
                 if (!fixed_numbers_at(rows, w, factor, request, format, numbers)) {
                     return false;
                 }
-                widen(over, numbers, at_rest.nominal_latency);
+                widen(over, numbers, at_rest.nominal);
                 return true;
             };
             const bool all =
@@ -1235,16 +994,14 @@ namespace detail {
 
     } // namespace
 
-    // Out of line, so that the fixed-point designer that calls it does not take it in and give
-    // `designed<float>` a second caller: with one, that is inlined here, as a float image has it.
-    CATENAE_NOINLINE expected<svf_numbers, status>
-    svf_designed(const svf_request<float>& request, span<svf_row<float>> rows, span<svf_pair<float>> derived) noexcept {
-        return designed<float>(request, rows, derived);
+    expected<svf_numbers, status> svf_designed(const svf_request<float>& request, span<svf_row<float>> rows,
+                                               span<svf_pair<float>> derived) noexcept {
+        return float_designed(request, rows, derived, true);
     }
 
     expected<svf_numbers, status> svf_designed(const svf_request<double>& request, span<svf_row<double>> rows,
                                                span<svf_pair<double>> derived) noexcept {
-        return designed<double>(request, rows, derived);
+        return designed<double>(request, rows, derived, true);
     }
 
     expected<svf_numbers, status> svf_designed_fixed(const svf_request<float>& request, const svf_fixed_format& format,

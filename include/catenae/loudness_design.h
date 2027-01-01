@@ -77,8 +77,8 @@ namespace detail {
     expected<std::array<biquad_row<double>, 2>, status> k_weighting_sections(double sample_rate_hz,
                                                                              double low) noexcept;
 
-    /// The latency by the card's rule.
-    stage_latency k_weighting_latency(span<const biquad_row<double>> sections, double sample_rate_hz) noexcept;
+    /// Where the latency is read: its nominal at 1 kHz, its deviation over the band.
+    latency_reference k_weighting_reference(double sample_rate_hz) noexcept;
 
 } // namespace detail
 
@@ -115,8 +115,7 @@ class k_weighting_design {
         }
         // Taken once, where the compiler sees it is there: no check is left to reach a handler.
         const std::array<detail::biquad_row<double>, 2> sections = *exact;
-        return design_type::from_double(
-            sections, detail::k_weighting_latency(span<const detail::biquad_row<double>>(sections), sample_rate_hz));
+        return design_type::from_double(sections, detail::k_weighting_reference(sample_rate_hz));
     }
 };
 

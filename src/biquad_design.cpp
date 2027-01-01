@@ -1,21 +1,20 @@
 /// @file biquad_design.cpp
-/// @brief The recursive designers: the cookbook's sections, the Butterworth's, and their group
-/// delay, in double (design-time arithmetic, compiled once).
+/// @brief The recursive designers: the cookbook's sections, the Butterworth's, and the latency of
+/// the rows a design holds, in double (design-time arithmetic, compiled once).
 //
 // Copyright 2026 Timothy Place
 //
 // The cookbook's formulas are Bristow-Johnson's ("Cookbook formulae for audio EQ biquad filter
 // coefficients"), with 1 - cos w0 written as 2 sin^2(w0 / 2) and 1 + cos w0 as 2 cos^2(w0 / 2):
 // the same numbers in exact arithmetic, without the cancellation that costs a low-frequency
-// low-pass its precision. The Butterworth's sections and both group-delay functions are carried
-// from DspTap at b26a7db (butterworth.h's design_butterworth_lowpass and
-// butterworth_latency_deviation, iir_design.h's sections_group_delay; NOTICE.md).
+// low-pass its precision. The Butterworth's sections are carried from DspTap at b26a7db
+// (butterworth.h's design_butterworth_lowpass; NOTICE.md). A design's latency is read from the rows
+// it holds by the scan every designer shares (latency_scan.h), over the response kernel.
 
 #include "catenae/biquad_design.h"
 
 #include <array>
 #include <cmath>
-#include <complex>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -23,6 +22,7 @@
 #include "catenae/expected.h"
 #include "catenae/span.h"
 #include "catenae/stage_traits.h"
+#include "latency_scan.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -33,8 +33,8 @@ namespace detail {
 
         constexpr double k_pi = 3.141592653589793238462643383279502884;
 
-        /// The grid both latency scans use: 1,024 intervals.
-        constexpr int k_grid = 1024;
+        /// The most sections a design holds.
+        constexpr std::size_t k_held_sections = 8;
 
         bool finite(double x) noexcept {
             return x <= std::numeric_limits<double>::max() && x >= -std::numeric_limits<double>::max();
@@ -132,49 +132,28 @@ namespace detail {
         }
     }
 
-    double cascade_group_delay(span<const biquad_row<double>> sections, double f) noexcept {
-        const std::complex<double> zi  = std::polar(1.0, -2.0 * k_pi * f);
-        const std::complex<double> zi2 = zi * zi;
-        double                     tau = 0.0;
-        for (const biquad_row<double>& c : sections) {
-            const std::complex<double> b = c[0] + c[1] * zi + c[2] * zi2;
-            const std::complex<double> a = 1.0 + c[3] * zi + c[4] * zi2;
-            tau += std::real((c[1] * zi + 2.0 * c[2] * zi2) / b) - std::real((c[3] * zi + 2.0 * c[4] * zi2) / a);
+    namespace {
+
+        /// A row as the kernel reads it. Out of line: where double is software its sums' temporaries
+        /// would be in the frame that holds the eight sections.
+        CATENAE_NOINLINE void held_section(const biquad_row<double>& row, s_section<double>& out) noexcept {
+            out = detail::section_of<double, double>(row);
         }
-        return tau;
+
+    } // namespace
+
+    latency_reference cookbook_reference(const biquad_spec& spec) noexcept {
+        return {reference_frequency(spec), passes_everywhere(spec.response)};
     }
 
-    double cascade_magnitude(span<const biquad_row<double>> sections, double f) noexcept {
-        const std::complex<double> zi  = std::polar(1.0, -2.0 * k_pi * f);
-        const std::complex<double> zi2 = zi * zi;
-        std::complex<double>       r   = 1.0;
-        for (const biquad_row<double>& c : sections) {
-            r *= (c[0] + c[1] * zi + c[2] * zi2) / (1.0 + c[3] * zi + c[4] * zi2);
+    stage_latency held_latency(span<const biquad_row<double>> held, latency_reference at) noexcept {
+        std::array<s_section<double>, k_held_sections> sections;
+        const std::size_t count = held.size() < k_held_sections ? held.size() : k_held_sections;
+        for (std::size_t s = 0; s < count; ++s) {
+            held_section(held[s], sections[s]);
         }
-        return std::abs(r);
-    }
-
-    stage_latency cookbook_latency(const biquad_row<double>& section, const biquad_spec& spec) noexcept {
-        const span<const biquad_row<double>> s(&section, 1);
-        const double                         nominal = cascade_group_delay(s, reference_frequency(spec));
-        const bool                           all     = passes_everywhere(spec.response);
-        double                               peak    = 0.0;
-        if (!all) {
-            for (int i = 0; i <= k_grid; ++i) {
-                const double m = cascade_magnitude(s, 0.5 * static_cast<double>(i) / k_grid);
-                peak           = m > peak ? m : peak;
-            }
-        }
-        const double floor = peak / std::sqrt(2.0);
-        double       dev   = 0.0;
-        for (int i = 0; i <= k_grid; ++i) {
-            const double f = 0.5 * static_cast<double>(i) / k_grid;
-            if (all || cascade_magnitude(s, f) >= floor) {
-                const double d = std::fabs(cascade_group_delay(s, f) - nominal);
-                dev            = d > dev ? d : dev;
-            }
-        }
-        return {static_cast<float>(nominal), static_cast<float>(dev)};
+        return detail::scanned_latency<k_held_sections, double>(span<const s_section<double>>(sections.data(), count),
+                                                                detail::response_point_of(at.frequency), at.everywhere);
     }
 
     namespace {
@@ -381,17 +360,6 @@ namespace detail {
             }
         }
         return -1;
-    }
-
-    stage_latency butterworth_latency(span<const biquad_row<double>> sections, double cutoff) noexcept {
-        const double nominal = cascade_group_delay(sections, 0.0);
-        double       dev     = 0.0;
-        for (int i = 0; i <= k_grid; ++i) {
-            const double f = cutoff * static_cast<double>(i) / k_grid;
-            const double d = std::fabs(cascade_group_delay(sections, f) - nominal);
-            dev            = d > dev ? d : dev;
-        }
-        return {static_cast<float>(nominal), static_cast<float>(dev)};
     }
 
 } // namespace detail

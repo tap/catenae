@@ -1,8 +1,10 @@
 /// @file test_response_kernel.cpp
-/// @brief The response kernel (include/catenae/detail/response_kernel.h) against the closed forms.
+/// @brief The response kernel (include/catenae/detail/response_kernel.h), and that every design's
+/// nominal latency is the kernel's reading of the words the design holds, bit for bit.
 //
 // Copyright 2026 Timothy Place
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <complex>
@@ -12,11 +14,14 @@
 #include <cstring>
 #include <limits>
 #include <type_traits>
+#include <vector>
 
 #include <gtest/gtest.h>
 
 #include "catenae/biquad_design.h"
 #include "catenae/detail/response_kernel.h"
+#include "catenae/loudness_design.h"
+#include "catenae/svf_controlled_design.h"
 #include "catenae/svf_design.h"
 
 namespace {
@@ -349,6 +354,446 @@ namespace {
             }
         }
         EXPECT_EQ(read, 243);
+    }
+
+    /// The kernel's reading of a biquad design's rows at f, in double, as a float: what the design
+    /// states as its nominal latency.
+    template <typename S, std::size_t K>
+    float reading_of(const catenae::biquad_design<S, K>& design, double f) {
+        using word = typename catenae::biquad_design<S, K>::coefficient_type;
+        std::array<s_section<double>, K> held{};
+        for (std::size_t s = 0; s < K; ++s) {
+            held[s] = section_of<double, word>(design.table()[s]);
+        }
+        return static_cast<float>(sections_delay(held.data(), K, response_terms_of(response_point_of(f))));
+    }
+
+    /// The same of a state-variable design's words, in the type its designer reads in: double for a
+    /// double design, float for every other.
+    template <typename S, std::size_t Sections>
+    float reading_of(const catenae::svf_design<S, Sections>& design, typename catenae::svf_spec<S>::real f) {
+        using real = typename catenae::svf_spec<S>::real;
+        using word = std::remove_cv_t<std::remove_reference_t<decltype(design.rows()[0][0])>>;
+        std::array<s_section<real>, Sections> held{};
+        for (std::size_t s = 0; s < Sections; ++s) {
+            held[s] = section_of_svf<real, word>(design.rows()[s], design.derived()[s]);
+        }
+        return static_cast<float>(sections_delay(held.data(), Sections, response_terms_of(response_point_of(f))));
+    }
+
+    // --- The deviation, by the rule as it is stated: every point listed, sorted and read --------
+
+    /// A tangent's terms, as the scan reads a point: p over q with the larger of them 1.
+    template <typename R>
+    response_terms<R> terms_at(R t) {
+        return response_terms_of(t <= R{1} ? response_point<R>{t, R{1}} : response_point<R>{R{1}, R{1} / t});
+    }
+
+    constexpr std::array<float, 9> k_across = {-1.0f, -0.5f, -0.25f, -0.125f, 0.0f, 0.125f, 0.25f, 0.5f, 1.0f};
+
+    bool beside(float a, float b) {
+        const float ratio = a / b;
+        return ratio > 0.957603281f && ratio < 1.044273782f; // a 16th of an octave
+    }
+
+    /// The 65 points of a grid about a centre: 2^(j / 8) of it, j from -32 to 32.
+    void grid_about(float centre, std::vector<float>& points) {
+        constexpr std::array<float, 8> octave = {1.0f,
+                                                 1.0905077326652577f,
+                                                 1.189207115002721f,
+                                                 1.2968395546510096f,
+                                                 1.4142135623730951f,
+                                                 1.5422108254079407f,
+                                                 1.681792830507429f,
+                                                 1.8340080864093424f};
+        for (int i = 0; i < 65; ++i) {
+            points.push_back(centre * (octave[static_cast<std::size_t>(i % 8)] * std::ldexp(1.0f, i / 8 - 4)));
+        }
+    }
+
+    /// The corners of a quadratic's real roots that bring a grid: both real and apart, neither
+    /// within a 16th of an octave of the quadratic's own corner.
+    template <typename R>
+    std::array<float, 2> real_roots(const std::array<R, 3>& q) {
+        std::array<float, 2> out   = {0.0f, 0.0f};
+        const R              c0    = std::fabs(q[0]);
+        const R              c1    = std::fabs(q[1]);
+        const R              c2    = std::fabs(q[2]);
+        const R              under = c1 * c1 - static_cast<R>(4) * q[0] * q[2];
+        if (!(c1 > R{0}) || !(under > R{0})) {
+            return out;
+        }
+        const R     half   = (c1 + std::sqrt(under)) / R{2};
+        const float corner = c0 > R{0} && c2 > R{0} ? static_cast<float>(std::sqrt(c0 / c2)) : 0.0f;
+        const auto  keep   = [corner](R x) {
+            const auto f = static_cast<float>(x);
+            return f > 0.0f && f < std::numeric_limits<float>::max() && !(corner > 0.0f && beside(f, corner)) ? f
+                                                                                                                 : 0.0f;
+        };
+        out[0] = keep(c0 / half);
+        out[1] = c2 > R{0} ? keep(half / c2) : 0.0f;
+        return out;
+    }
+
+    /// A section's own points but its grid's into `points`: across its corner, beside its peak and
+    /// across its numerator's zeros. Returns its corner.
+    template <typename R>
+    float points_beside(const s_section<R>& s, std::vector<float>& points) {
+        float   corner = 1.0f;
+        float   width  = 1.0f;
+        const R across = s.d[0] * s.d[2];
+        if (across > R{0}) {
+            const R k = s.d[1] / std::sqrt(across);
+            corner    = static_cast<float>(std::sqrt(s.d[0] / s.d[2]));
+            width     = static_cast<float>(k < R{1} ? k : R{1});
+            if (k * k < R{2}) {
+                const auto peak = static_cast<float>(std::sqrt(R{1} - k * k / R{2}));
+                points.push_back(corner * peak);
+                points.push_back(corner / peak);
+            }
+        }
+        for (const float a : k_across) {
+            points.push_back(corner * (1.0f + a * width));
+        }
+        const R zeros = s.n[0] * s.n[2];
+        if (zeros > R{0}) {
+            const R    k          = std::fabs(s.n[1]) / std::sqrt(zeros);
+            const auto zero       = static_cast<float>(std::sqrt(s.n[0] / s.n[2]));
+            const auto wide_of_it = static_cast<float>(k < R{1} ? k : R{1});
+            for (const float a : k_across) {
+                points.push_back(zero * (1.0f + a * wide_of_it));
+            }
+        }
+        return corner;
+    }
+
+    /// A grid about `centre` into `points`, unless a grid already brought is beside it.
+    inline void grid_unless_beside(float centre, std::vector<float>& centres, std::vector<float>& points) {
+        for (const float c : centres) {
+            if (beside(centre, c)) {
+                return;
+            }
+        }
+        centres.push_back(centre);
+        grid_about(centre, points);
+    }
+
+    /// Every point of the scan above 0, ascending, each once.
+    template <typename R>
+    std::vector<float> points_of(const std::vector<s_section<R>>& sections) {
+        std::vector<float> points;
+        std::vector<float> centres; // of the grids brought so far
+        // A section's grid, unless an earlier section's grid is beside its corner.
+        for (const s_section<R>& s : sections) {
+            grid_unless_beside(points_beside(s, points), centres, points);
+        }
+        // Then each real root's grid, unless a section's grid or an earlier root's is beside it.
+        for (const s_section<R>& s : sections) {
+            const std::array<float, 2> poles = real_roots(s.d);
+            const std::array<float, 2> nulls = real_roots(s.n);
+            for (const float root : {poles[0], poles[1], nulls[0], nulls[1]}) {
+                if (root > 0.0f) {
+                    grid_unless_beside(root, centres, points);
+                }
+            }
+        }
+        std::vector<float> kept;
+        for (const float t : points) {
+            if (t > 0.0f && t < std::numeric_limits<float>::max()) {
+                kept.push_back(t);
+            }
+        }
+        std::sort(kept.begin(), kept.end());
+        kept.erase(std::unique(kept.begin(), kept.end()), kept.end());
+        return kept;
+    }
+
+    /// The deviation by the rule: the largest gain over every point, DC and Nyquist; the band at
+    /// 0.4921875 of it; the delay's largest departure from the nominal over the band's points and
+    /// at each edge, found by 24 bisections between the two neighbours it lies between.
+    template <typename R>
+    float deviation_by_rule(const std::vector<s_section<R>>& sections, R nominal, bool everywhere) {
+        const auto power = [&](const response_terms<R>& at) {
+            return catenae::detail::sections_power(sections.data(), sections.size(), at);
+        };
+        const auto apart = [&](const response_terms<R>& at) {
+            return std::fabs(sections_delay(sections.data(), sections.size(), at) - nominal);
+        };
+        const response_terms<R>  dc      = {R{1}, R{0}, R{0}, static_cast<R>(0.5)};
+        const response_terms<R>  nyquist = {R{0}, R{1}, R{0}, static_cast<R>(0.5)};
+        const std::vector<float> points  = points_of(sections);
+        R                        most    = std::fmax(power(dc), power(nyquist));
+        for (const float t : points) {
+            most = std::fmax(most, power(terms_at(static_cast<R>(t))));
+        }
+        const R    floor = everywhere ? R{0} : static_cast<R>(0.4921875) * most;
+        const auto in    = [&](const response_terms<R>& at) { return everywhere || power(at) >= floor; };
+        const auto edge  = [&](R inside, R outside) {
+            for (int pass = 0; pass < 24; ++pass) {
+                const R mid                                        = std::sqrt(inside * outside);
+                (power(terms_at(mid)) >= floor ? inside : outside) = mid;
+            }
+            return apart(terms_at(inside));
+        };
+        R    worst  = R{0};
+        bool was_in = in(dc);
+        if (was_in) {
+            worst = apart(dc);
+        }
+        R before = R{0};
+        for (std::size_t i = 0; i < points.size(); ++i) {
+            const R    x    = static_cast<R>(points[i]);
+            const bool here = in(terms_at(x));
+            if (here) {
+                worst = std::fmax(worst, apart(terms_at(x)));
+            }
+            if (here != was_in) {
+                const R below = i == 0 ? x * static_cast<R>(0x1p-40f) : before;
+                worst         = std::fmax(worst, here ? edge(x, below) : edge(below, x));
+            }
+            before = x;
+            was_in = here;
+        }
+        const bool last = in(nyquist);
+        if (last) {
+            worst = std::fmax(worst, apart(nyquist));
+        }
+        if (!points.empty() && last != was_in) {
+            const R above = before / static_cast<R>(0x1p-40f);
+            worst         = std::fmax(worst, was_in ? edge(before, above) : edge(above, before));
+        }
+        return static_cast<float>(worst);
+    }
+
+    template <typename S, std::size_t K>
+    std::vector<s_section<double>> sections_of(const catenae::biquad_design<S, K>& design) {
+        using word = typename catenae::biquad_design<S, K>::coefficient_type;
+        std::vector<s_section<double>> held;
+        for (std::size_t s = 0; s < K; ++s) {
+            held.push_back(section_of<double, word>(design.table()[s]));
+        }
+        return held;
+    }
+
+    template <typename S, std::size_t Sections>
+    std::vector<s_section<typename catenae::svf_spec<S>::real>>
+    sections_of(const catenae::svf_design<S, Sections>& design) {
+        using real = typename catenae::svf_spec<S>::real;
+        using word = std::remove_cv_t<std::remove_reference_t<decltype(design.rows()[0][0])>>;
+        std::vector<s_section<real>> held;
+        for (std::size_t s = 0; s < Sections; ++s) {
+            held.push_back(section_of_svf<real, word>(design.rows()[s], design.derived()[s]));
+        }
+        return held;
+    }
+
+    /// Whether a design's stated deviation is the rule's, bit for bit; `reference` is where its
+    /// nominal is read.
+    template <typename Design, typename F>
+    bool states_the_rule(const Design& design, F reference, bool everywhere) {
+        const auto sections = sections_of(design);
+        using real          = std::remove_cv_t<std::remove_reference_t<decltype(sections[0].d[0])>>;
+        const real nominal  = sections_delay(sections.data(), sections.size(),
+                                             response_terms_of(response_point_of(static_cast<real>(reference))));
+        return bits_of(design.latency().deviation) == bits_of(deviation_by_rule(sections, nominal, everywhere));
+    }
+
+    template <typename T>
+    class held_latency_formats : public ::testing::Test {};
+
+    using every_format = ::testing::Types<float, double, catenae::q15, catenae::q31, catenae::q4_27>;
+    TYPED_TEST_SUITE(held_latency_formats, every_format, );
+
+    double reference_of(const biquad_spec& spec) {
+        if (spec.response == biquad_response::highpass) {
+            return 0.5;
+        }
+        return spec.response == biquad_response::bandpass_skirt || spec.response == biquad_response::bandpass_peak
+                   ? spec.frequency
+                   : 0.0;
+    }
+
+    // A cookbook design's nominal latency is the kernel's reading, in double, of the rows the
+    // design holds, at its reference: the same bits, in every format and at every design made of
+    // the nine responses at seven corners, four Qs and three gains.
+    // @relation(CAT-BIQUAD-DESIGN-013, CAT-LATENCY-SCAN-001, CAT-LATENCY-SCAN-002, scope=function)
+    TYPED_TEST(held_latency_formats, ACookbookDesignsNominalIsTheReadingOfItsRows) {
+        using sample = TypeParam;
+        int made     = 0;
+        int differ   = 0;
+        int unruly   = 0;
+        for (unsigned response = 0; response < 9; ++response) {
+            for (const double frequency : {1e-4, 1e-3, 0.01, 0.1, 0.25, 0.4, 0.49}) {
+                for (const double q : {0.1, 0.7071067811865476, 4.0, 40.0}) {
+                    for (const double gain_db : {-6.0, 3.0, 12.0}) {
+                        const biquad_spec spec{static_cast<biquad_response>(response), frequency, q, gain_db};
+                        const auto        design = catenae::biquad_design<sample>::from_spec(spec);
+                        if (!design.has_value()) {
+                            continue;
+                        }
+                        ++made;
+                        differ +=
+                            bits_of(design->latency().nominal) != bits_of(reading_of(*design, reference_of(spec)));
+                        const bool everywhere = spec.response == biquad_response::allpass
+                                                || spec.response == biquad_response::peaking
+                                                || spec.response == biquad_response::low_shelf
+                                                || spec.response == biquad_response::high_shelf;
+                        unruly += !states_the_rule(*design, reference_of(spec), everywhere);
+                    }
+                }
+            }
+        }
+        std::printf("cookbook designs made: %d, whose nominal is not the reading: %d, whose deviation is not the "
+                    "rule's: %d\n",
+                    made, differ, unruly);
+        EXPECT_GT(made, 300);
+        EXPECT_EQ(differ, 0);
+        EXPECT_EQ(unruly, 0);
+    }
+
+    template <typename S, std::size_t Order>
+    void butterworths(int& made, int& differ, int& unruly) {
+        for (const double cutoff : {1e-4, 1e-3, 0.01, 0.1, 0.25, 0.4, 0.49}) {
+            const auto design = catenae::butterworth_design<S, Order>::from_spec(catenae::butterworth_spec{cutoff});
+            if (design.has_value()) {
+                ++made;
+                differ += bits_of(design->latency().nominal) != bits_of(reading_of(*design, 0.0));
+                unruly += !states_the_rule(*design, 0.0, false);
+            }
+        }
+    }
+
+    // A Butterworth's nominal latency is the reading of its rows at DC, and the K-weighting's of
+    // its rows at 997 Hz: the same bits in every format, at orders 2 to 16 and at five rates.
+    // @relation(CAT-BIQUAD-DESIGN-013, CAT-K-WEIGHTING-003, CAT-LATENCY-SCAN-002, scope=function)
+    TYPED_TEST(held_latency_formats, AButterworthsAndTheKWeightingsNominalIsTheReadingOfTheirRows) {
+        using sample = TypeParam;
+        int made     = 0;
+        int differ   = 0;
+        int unruly   = 0;
+        butterworths<sample, 2>(made, differ, unruly);
+        butterworths<sample, 4>(made, differ, unruly);
+        butterworths<sample, 6>(made, differ, unruly);
+        butterworths<sample, 8>(made, differ, unruly);
+        butterworths<sample, 16>(made, differ, unruly);
+        EXPECT_GT(made, 20);
+        EXPECT_EQ(differ, 0);
+        int weighted = 0;
+        for (const double rate : {32000.0, 44100.0, 48000.0, 96000.0, 192000.0}) {
+            const auto design = catenae::k_weighting_design<sample>::from_spec(catenae::loudness_spec{rate});
+            if (design.has_value()) {
+                ++weighted;
+                differ += bits_of(design->latency().nominal) != bits_of(reading_of(*design, 997.0 / rate));
+                unruly += !states_the_rule(*design, 997.0 / rate, false);
+            }
+        }
+        std::printf("Butterworths made: %d, K-weightings: %d, whose nominal is not the reading: %d, whose deviation "
+                    "is not the rule's: %d\n",
+                    made, weighted, differ, unruly);
+        EXPECT_GT(weighted, 0); // q15 refuses the rates whose shelf its Q2.14 row cannot hold
+        EXPECT_EQ(differ, 0);
+        EXPECT_EQ(unruly, 0);
+    }
+
+    template <typename S>
+    typename catenae::svf_spec<S>::real reference_of(const catenae::svf_spec<S>& spec) {
+        using real = typename catenae::svf_spec<S>::real;
+        if (spec.response == svf_response::highpass) {
+            return static_cast<real>(0.5);
+        }
+        const bool at_corner = spec.response == svf_response::bandpass
+                               || (spec.response == svf_response::morph && spec.position <= static_cast<real>(0.5));
+        return at_corner ? spec.frequency : real{0};
+    }
+
+    /// One spec's design, where it is made: whether its nominal is the reading and its deviation
+    /// the rule's.
+    template <typename S, std::size_t Sections>
+    void state_variable(const catenae::svf_spec<S>& spec, int& made, int& differ, int& unruly) {
+        const auto design = catenae::svf_design<S, Sections>::from_spec(spec);
+        if (!design.has_value()) {
+            return;
+        }
+        ++made;
+        differ += bits_of(design->latency().nominal) != bits_of(reading_of(*design, reference_of(spec)));
+        const bool everywhere = spec.response == svf_response::allpass || spec.response == svf_response::bell
+                                || spec.response == svf_response::low_shelf
+                                || spec.response == svf_response::high_shelf;
+        unruly += !states_the_rule(*design, reference_of(spec), everywhere);
+    }
+
+    template <typename S, std::size_t Sections>
+    void state_variables(int& made, int& differ, int& unruly) {
+        using real = typename catenae::svf_spec<S>::real;
+        for (unsigned response = 0; response < 10; ++response) {
+            for (const double frequency : {1e-4, 1e-3, 0.01, 0.1, 0.25, 0.4, 0.49}) {
+                for (const double q : {0.1, 0.7071067811865476, 4.0, 40.0}) {
+                    for (const double position : {0.2, 0.8}) {
+                        const catenae::svf_spec<S> spec{static_cast<svf_response>(response),
+                                                        static_cast<real>(frequency),
+                                                        static_cast<real>(q),
+                                                        static_cast<real>(q > 1.0 ? 0.6 : 0.0),
+                                                        static_cast<real>(position),
+                                                        static_cast<real>(position > 0.5 ? 9.0 : -6.0)};
+                        state_variable<S, Sections>(spec, made, differ, unruly);
+                    }
+                }
+            }
+        }
+    }
+
+    // A state-variable design's nominal latency is the kernel's reading of its held words at its
+    // reference, in double for a double design and in float for every other: the same bits, at
+    // one, two and four sections.
+    // @relation(CAT-SVF-DESIGN-032, CAT-LATENCY-SCAN-001, CAT-LATENCY-SCAN-002, scope=function)
+    TYPED_TEST(held_latency_formats, AStateVariableDesignsNominalIsTheReadingOfItsWords) {
+        using sample = TypeParam;
+        int made     = 0;
+        int differ   = 0;
+        int unruly   = 0;
+        state_variables<sample, 1>(made, differ, unruly);
+        const int one = made;
+        state_variables<sample, 2>(made, differ, unruly);
+        state_variables<sample, 4>(made, differ, unruly);
+        std::printf("state-variable designs made: %d at one section, %d at two and four, whose nominal is not the "
+                    "reading: %d, whose deviation is not the rule's: %d\n",
+                    one, made - one, differ, unruly);
+        EXPECT_GT(one, 200);
+        EXPECT_GT(made - one, 100);
+        EXPECT_EQ(differ, 0);
+        EXPECT_EQ(unruly, 0);
+    }
+
+    // A controlled design's nominal latency is its design's at rest, the reading of those words,
+    // in every format: the same bits.
+    // @relation(CAT-SVF-CONTROLLED-DESIGN-011, scope=function)
+    TYPED_TEST(held_latency_formats, AControlledDesignsNominalIsItsDesignsAtRest) {
+        using sample = TypeParam;
+        using real   = typename catenae::svf_spec<sample>::real;
+        int made     = 0;
+        for (unsigned response = 0; response < 10; ++response) {
+            for (const double frequency : {0.01, 0.05, 0.2}) {
+                const catenae::svf_spec<sample>          spec{static_cast<svf_response>(response),
+                                                     static_cast<real>(frequency),
+                                                     static_cast<real>(0.7071067811865476),
+                                                     real{0},
+                                                     static_cast<real>(0.3),
+                                                     static_cast<real>(3.0)};
+                const catenae::svf_control_range<sample> range{static_cast<real>(frequency / 4),
+                                                               static_cast<real>(0.3)};
+                const auto design = catenae::svf_controlled_design<sample, 1>::from_spec(spec, range);
+                if (!design.has_value()) {
+                    continue;
+                }
+                ++made;
+                EXPECT_EQ(bits_of(design->latency().nominal), bits_of(design->design().latency().nominal));
+                EXPECT_EQ(bits_of(design->latency().nominal),
+                          bits_of(reading_of(design->design(), reference_of(spec))));
+                EXPECT_GE(design->latency().deviation, design->design().latency().deviation);
+            }
+        }
+        std::printf("controlled designs made: %d\n", made);
+        EXPECT_GT(made, 12);
     }
 
 } // namespace

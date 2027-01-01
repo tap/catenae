@@ -52,3 +52,15 @@ RATIONALE: >>>
 The shelf's b1, -2.69 at 48 kHz, is past Q2.30, and the high-pass carries the shelf's +4 dB, so
 the high-pass's numerator takes a gain shift of 1.
 <<<
+
+[REQUIREMENT]
+UID: CAT-K-WEIGHTING-003
+TITLE: The latency is the held rows'
+KIND: Promise
+WHEN: ``k_weighting_design<S>::from_spec()`` makes a design, in any format.
+THEN: >>>
+Its nominal latency is the group delay of the two rows it holds at 997 Hz, bit for bit the
+response kernel's reading of them in ``double``, and its deviation the designers' scan's over the
+band about that reference.
+<<<
+RATIONALE: As ``biquad_design``'s: the K-weighting is two of its sections, and states what they do.

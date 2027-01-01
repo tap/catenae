@@ -191,3 +191,23 @@ RATIONALE: >>>
 The search is binary, over the transition's powers of two: it finds a frame at which the bound
 holds, which a later frame can miss again.
 <<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-013
+TITLE: The latency is the held rows'
+KIND: Promise
+WHEN: >>>
+``biquad_design<S, Sections>::from_spec()`` or ``butterworth_design<S, Order>::from_spec()`` makes a
+design, in any format.
+<<<
+THEN: >>>
+Its nominal latency is the group delay of the rows it holds, each as the number it is exactly
+(a fixed-point row its Q2.30 words), read in ``double`` by the designers' scan at the design's
+reference (DC; Nyquist for a high-pass; f0 for a band-pass, and for a notch, whose delay there is
+the limit's), bit for bit the response kernel's reading of those rows; and its deviation is the
+scan's over the band, everywhere for a peaking, shelving or all-pass section.
+<<<
+RATIONALE: >>>
+A design states what its stage does. Where rounding to the format moves the filter, as a
+``float`` row at a very low corner does, the stated latency follows the rows and not the request.
+<<<

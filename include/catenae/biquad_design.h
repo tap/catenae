@@ -209,18 +209,21 @@ namespace detail {
     /// cutoff within the double bounds.
     void butterworth_sections(std::size_t order, double cutoff, span<biquad_row<double>> out) noexcept;
 
-    /// The cascade's group delay at f cycles per sample, in frames.
-    double cascade_group_delay(span<const biquad_row<double>> sections, double f) noexcept;
+    /// Where a design's nominal latency is read, and whether its deviation is read at every
+    /// frequency or over the band alone.
+    struct latency_reference {
+        double frequency;  ///< cycles per sample
+        bool   everywhere; ///< a response with no stopband
+    };
 
-    /// The cascade's magnitude at f.
-    double cascade_magnitude(span<const biquad_row<double>> sections, double f) noexcept;
+    /// A cookbook section's reference: DC, Nyquist for the high-pass and f0 for the band-passes;
+    /// everywhere for peaking, shelving and all-pass.
+    latency_reference cookbook_reference(const biquad_spec& spec) noexcept;
 
-    /// A cookbook section's latency, by the card's rule.
-    stage_latency cookbook_latency(const biquad_row<double>& section, const biquad_spec& spec) noexcept;
-
-    /// A Butterworth's latency: the group delay at DC and the largest departure from it
-    /// over 1,025 points from 0 to the cutoff.
-    stage_latency butterworth_latency(span<const biquad_row<double>> sections, double cutoff) noexcept;
+    /// The latency of the rows a design holds, each given as the double it is exactly: the
+    /// delay of those rows at the reference, and its largest departure over the band, read by the
+    /// designers' one scan (src/latency_scan.h). At most eight rows are read.
+    stage_latency held_latency(span<const biquad_row<double>> held, latency_reference at) noexcept;
 
     /// The peak magnitude of each partial cascade, sections 0 to i, over [0, 1/2]: the
     /// largest of 1,025 uniform points and of 65 about each complex pole pair's angle, over
@@ -385,7 +388,7 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
             return unexpected(designed.error());
         }
         const std::array<detail::biquad_row<double>, 1> exact = {{*designed}};
-        return from_double(exact, detail::cookbook_latency(*designed, spec));
+        return from_double(exact, detail::cookbook_reference(spec));
     }
 
     /// A design from its rows and numbers, checked: every row's poles inside the unit
@@ -445,10 +448,10 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
     , m_rows(rows)
     , m_numbers(numbers) {}
 
-    /// The design of the double sections in S: rounded, checked, its tails from the
-    /// rounded coefficients and its latency the double design's.
+    /// The design of the double sections in S: rounded, checked, and its latency and its tails
+    /// those of the rounded coefficients, the rows it holds.
     static expected<biquad_design, status> from_double(const std::array<detail::biquad_row<double>, Sections>& exact,
-                                                       stage_latency latency) noexcept {
+                                                       detail::latency_reference reference) noexcept {
         table_type                                       rows{};
         std::array<detail::biquad_row<double>, Sections> rounded{};
         int                                              shift = 0;
@@ -479,6 +482,7 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
         if (!detail::stable_table(rows)) {
             return unexpected(status::out_of_range);
         }
+        const stage_latency  latency = detail::held_latency(span<const detail::biquad_row<double>>(rounded), reference);
         const biquad_numbers numbers = {latency.nominal, latency.deviation,
                                         detail::design_exact_tail<S, Sections>(rounded),
                                         detail::practical_tail_frames<Sections>(rounded), detail::design_residue<S>()};
@@ -523,8 +527,7 @@ class butterworth_design {
         }
         std::array<detail::biquad_row<double>, Order / 2> exact{};
         detail::butterworth_sections(Order, cutoff, span<detail::biquad_row<double>>(exact));
-        return design_type::from_double(
-            exact, detail::butterworth_latency(span<const detail::biquad_row<double>>(exact), cutoff));
+        return design_type::from_double(exact, detail::latency_reference{0.0, false});
     }
 };
 

@@ -36,9 +36,6 @@ namespace detail {
         /// BS.1770-4's reference frequency (Annex 1, its Notes 1 and 2).
         constexpr double k_reference_hz = 997.0;
 
-        /// The grid the latency scan uses: 1,024 intervals, the cookbook's.
-        constexpr int k_loudness_grid = 1024;
-
         /// An analog second-order section, (Vh s^2 + Vb s / Q + Vl) / (s^2 + s / Q + 1)
         /// with s normalised to its f0.
         struct analog_section {
@@ -99,23 +96,8 @@ namespace detail {
             {transformed(shelf, sample_rate_hz), transformed(highpass, sample_rate_hz)}};
     }
 
-    stage_latency k_weighting_latency(span<const biquad_row<double>> sections, double sample_rate_hz) noexcept {
-        const double nominal = cascade_group_delay(sections, k_reference_hz / sample_rate_hz);
-        double       peak    = 0.0;
-        for (int i = 0; i <= k_loudness_grid; ++i) {
-            const double m = cascade_magnitude(sections, 0.5 * static_cast<double>(i) / k_loudness_grid);
-            peak           = m > peak ? m : peak;
-        }
-        const double floor = peak / std::sqrt(2.0);
-        double       dev   = 0.0;
-        for (int i = 0; i <= k_loudness_grid; ++i) {
-            const double f = 0.5 * static_cast<double>(i) / k_loudness_grid;
-            if (cascade_magnitude(sections, f) >= floor) {
-                const double d = std::fabs(cascade_group_delay(sections, f) - nominal);
-                dev            = d > dev ? d : dev;
-            }
-        }
-        return {static_cast<float>(nominal), static_cast<float>(dev)};
+    latency_reference k_weighting_reference(double sample_rate_hz) noexcept {
+        return {k_reference_hz / sample_rate_hz, false};
     }
 
 } // namespace detail

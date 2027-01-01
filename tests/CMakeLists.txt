@@ -195,7 +195,8 @@ endif()
 
 # The state-variable filter (CS): its designs and the stage, with the reference its battery holds
 # them against (svf_reference.h). An image of their own, as the analyzers are. The response
-# kernel's battery is here too: the main image is near the M55's 2 MB of code.
+# kernel's battery is here too, with every recursive design's nominal latency against the kernel's
+# reading of the words the design holds: the main image is near the M55's 2 MB of code.
 catenae_add_test_image(catenae_tests_svf
     SOURCES
         test_response_kernel.cpp

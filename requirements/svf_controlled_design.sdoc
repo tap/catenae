@@ -187,3 +187,16 @@ RATIONALE: >>>
 A band-pass's coefficients made at reset ask for a tangent, and a stage that calls no maths
 library there takes the fit the filter already has, so the two compute the same words.
 <<<
+
+[REQUIREMENT]
+UID: CAT-SVF-CONTROLLED-DESIGN-011
+TITLE: The nominal is the design's at rest
+KIND: Promise
+WHEN: >>>
+``svf_controlled_design<S, Sections>::from_spec()`` makes a design over a range, in any format.
+<<<
+THEN: >>>
+Its nominal latency is bit for bit that of the ``svf_design`` it holds, the reading of the held
+words at the rest corner; in fixed point of the integer words.
+<<<
+RATIONALE: The controlled filter at rest is the designed filter, and states the same latency.

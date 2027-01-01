@@ -415,3 +415,20 @@ RATIONALE: >>>
 A product of 63 bits at most, a half added and a shift: rounding to nearest halves the bias a floor
 would leave, and the stage's distance from the ideal design (CAT-SVF-023) is measured with it.
 <<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-032
+TITLE: The latency is the held words'
+KIND: Promise
+WHEN: ``svf_design<S, Sections>::from_spec()`` makes a design, in any format.
+THEN: >>>
+Its nominal latency is the group delay of the words it holds at the design's reference, read by
+the designers' scan in the design's own type (in ``float`` from a fixed-point design's integer
+words), bit for bit the response kernel's reading of those words; and its deviation is the scan's
+over the band, everywhere for an all-pass, a bell or a shelf.
+<<<
+RATIONALE: >>>
+The designer works in the stage's type, so a ``float`` design's numbers cost no software
+double; and the words are what the stage runs, so in fixed point the latency is that of the
+rounded words.
+<<<

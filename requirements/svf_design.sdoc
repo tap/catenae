@@ -194,8 +194,9 @@ KIND: Promise
 WHEN: A design's nominal latency is read.
 THEN: >>>
 It is the group delay at the response's reference (DC; the corner for a band-pass and a morph up
-to its high-pass stop; Nyquist for a high-pass) of the filter its words make, a high-pass's, a
-notch's and a peak's read with no middle term in the numerator (CAT-RESPONSE-KERNEL-007): within
+to its high-pass stop; Nyquist for a high-pass) of the filter its words make, the numerator
+of a high-pass, a notch, a peak and a morph from its high-pass to its notch read with no middle term
+(CAT-RESPONSE-KERNEL-007): within
 5.4e-8 in ``double`` and 4.3e-7 in ``float`` of that transfer function's delay by its closed form,
 and, from 1e-3 of the rate, within 1.8e-7 and 3.3e-3 of the slope of the phase of the transfer
 function asked for, each of the larger of a frame and the delay.
@@ -464,8 +465,9 @@ THEN: >>>
 Its nominal latency is the response kernel's reading of the words it holds at the design's
 reference, bit for bit, in the design's own type (in ``float`` from a fixed-point design's integer
 words); and its deviation is the designers' scan's over the band, everywhere for an all-pass, a bell
-or a shelf. The reading is the group delay of those words, but for the middle term of a high-pass's,
-a notch's and a peak's numerator (CAT-RESPONSE-KERNEL-007).
+or a shelf. The reading is the group delay of those words, but for the middle term of the
+numerator of a high-pass, a notch, a peak and a morph from its high-pass to its notch
+(CAT-RESPONSE-KERNEL-007).
 <<<
 RATIONALE: >>>
 The designer works in the stage's type, so a ``float`` design's numbers cost no software

@@ -346,14 +346,30 @@ namespace {
                 bits_of(section_delay(notch, at)),
                 bits_of(catenae::detail::denominator_delay(notch.d, catenae::detail::quadratic_read(notch.d, at), at)));
         }
-        // A pair of zeros a rounding off the circle, (1 + e s + s^2), reads 0 at its corner and not
-        // the spike of a zero the point only just misses.
+        // A pair of zeros a rounding off the circle, (1 + e s + s^2), has its own delay at its corner,
+        // (1 + 1) / (2 e) (1 + 1), and not the limit of a pair on it.
         const real                 tiny    = std::numeric_limits<real>::epsilon() * static_cast<real>(0.25);
         const s_section<real>      near    = {{real{1}, tiny, real{1}}, {real{1}, real{1}, real{1}}};
         const response_terms<real> quarter = response_terms_of(response_point<real>{real{1}, real{1}});
         EXPECT_EQ(bits_of(section_delay(near, quarter)),
                   bits_of(catenae::detail::denominator_delay(near.d, catenae::detail::quadratic_read(near.d, quarter),
-                                                             quarter)));
+                                                             quarter)
+                          - real{2} / tiny));
+        // Where the squares of a numerator that is not 0 leave the type's range, its delay is the one it
+        // has: s (1 + s) beside DC, and the same numerator scaled to the ends of the range.
+        const s_section<real> far = {{real{0}, real{1}, real{1}}, {real{1}, real{1}, real{0}}};
+        for (const real f : {static_cast<real>(1e-20), static_cast<real>(1e-30)}) {
+            EXPECT_EQ(bits_of(section_delay(far, response_terms_of(response_point_of(f)))),
+                      bits_of(static_cast<real>(0.5 - 0.5)));
+        }
+        const response_terms<real> at    = response_terms_of(response_point_of(static_cast<real>(0.125)));
+        const s_section<real>      plain = {{real{2}, real{1}, real{1}}, {real{1}, real{1}, real{1}}};
+        for (const real scale :
+             {std::numeric_limits<real>::min() * real{4}, std::numeric_limits<real>::max() / real{16}}) {
+            const s_section<real> scaled = {{real{2} * scale, scale, scale}, plain.d};
+            EXPECT_NEAR(section_delay(scaled, at), section_delay(plain, at),
+                        static_cast<real>(8) * std::numeric_limits<real>::epsilon());
+        }
     }
 
     // The power and the delay read at once are the two read apart, bit for bit, and a cascade's

@@ -68,13 +68,13 @@ and the three mixes, with ``a1`` and ``a2``), floating or fixed, and the section
 <<<
 THEN: >>>
 The reading is that of the transfer function the frame's own equations have with those words, but
-for the middle term of a high-pass's, a notch's and a peak's numerator, read as 0
-(CAT-RESPONSE-KERNEL-007): in ``double`` from ``double`` words, over the ten responses at one
-section and at four and corners from 0.002 to 0.45 of the rate, the power within 1e-9 of itself
-and the delay within 1e-9 of the larger of a frame and itself; in ``float`` from Q5.26 and Q1.30
-words, over the same designs and the readings at which a section's power gain is at least a
-thousandth, the power within 1e-5 of itself and the delay within 2e-3 of the larger of a frame and
-itself.
+for the middle term of the numerator of a high-pass, a notch, a peak and a morph from its high-pass
+to its notch, read as 0 (CAT-RESPONSE-KERNEL-007): in ``double`` from ``double`` words, over the ten
+responses at one section and at four and corners from 0.002 to 0.45 of the rate, the power within
+1e-9 of itself and the delay within 1e-9 of the larger of a frame and itself; in ``float`` from
+Q5.26 and Q1.30 words, over the same designs and the readings at which a section's power gain is at
+least a thousandth, the power within 1e-5 of itself and the delay within 2e-3 of the larger of a
+frame and itself.
 <<<
 RATIONALE: >>>
 The words a design holds are what its stage runs, so a reading of them is the delay of the
@@ -84,20 +84,24 @@ reader's type by its scale, a power of two.
 
 [REQUIREMENT]
 UID: CAT-RESPONSE-KERNEL-004
-TITLE: A zero on the circle reads its limit
+TITLE: A zero on the circle reads its limit, and one beside it its own delay
 KIND: Promise
-WHEN: A section whose numerator is 0 at the point is read there.
+WHEN: A section whose numerator is 0 at the point, or nearly, is read there.
 THEN: >>>
-``section_delay`` is the limit of the delay at the frequencies beside it. Of the numerator
-``c0 + c1 s + c2 s^2``, a zero at DC (``c0`` of 0) leaves ``c2 / (2 c1)`` frames and a zero at Nyquist
-(``c2`` of 0) ``c0 / (2 c1)``, exactly; a numerator with no middle term, a pair of zeros on the circle,
-has no delay at its zeros or beside them; and a pair of zeros a rounding off the circle reads as
-one on it at its corner, and not the spike of a zero the point only just misses.
+Where the numerator is 0, ``section_delay`` is the limit of the delay at the frequencies beside it.
+Of the numerator ``c0 + c1 s + c2 s^2``, a zero at DC (``c0`` of 0) leaves ``c2 / (2 c1)`` frames
+and a zero at Nyquist (``c2`` of 0) ``c0 / (2 c1)``, exactly; and a numerator with no middle term, a
+pair of zeros on the circle, has no delay at its zeros or beside them. A zero beside the circle
+takes no limit: its delay is the one its words have, a pair a quarter of an epsilon off it 8 over
+epsilon frames at its corner, and a numerator whose squares leave the type's range has its own delay
+too.
 <<<
 RATIONALE: >>>
 A notch at its own centre, a high-pass at DC and a low-pass at Nyquist pass nothing, and the
 phase steps there; the delay either side is finite and continuous, and a designer whose reference
-is such a point states it.
+is such a point states it. A pair only near the circle turns the phase by a half cycle within its
+distance from it, and its delay there is as large as that is small: a limit read in its place is
+another filter's.
 <<<
 
 [REQUIREMENT]
@@ -133,21 +137,21 @@ beside 1: the differences a delay is made of lose digits there. The designers wh
 
 [REQUIREMENT]
 UID: CAT-RESPONSE-KERNEL-007
-TITLE: A high-pass, a notch and a peak have no middle term
+TITLE: A high-pass, a notch, a peak and a morph between them have no middle term
 KIND: Limit
 WHEN: >>>
-A state-variable section whose row has ``m0 k + m1`` of 0, a high-pass, a notch or a peak, is read
-by its words, and the running filter's own numerator has the middle term that the roundings of
-``a1`` and ``a2`` leave it.
+A state-variable section whose row has ``m0 k + m1`` of 0, a high-pass, a notch, a peak or a morph
+at any position from its high-pass to its notch, is read by its words, and the running filter's own
+numerator has the middle term that the roundings of ``a1`` and ``a2`` leave it.
 <<<
 THEN: >>>
 The section is read with a middle term of exactly 0, and a ``float`` design's stated latency departs
-from that of its words with the term left in. Over the three responses at Qs from 0.1 to 100, in
-eight steps of 1 % from each corner: the nominal by up to 1.80 % of itself from 1e-4 of the rate,
-0.145 % from 1e-3 and 0.0037 % from 0.01, and the deviation by 3.49 %, 0.294 % and 0.046 %; as far
-below Nyquist, from 1.001e-4, 1e-3 and 0.01, by 1.32 %, 0.294 % and 0.0052 %, and 2.70 %, 0.596 % and
-0.046 %. A q31 design's from 1e-3 departs by less than 0.006 % in either, and a ``double`` design's
-by less than 1e-7 of either at all of these.
+from that of its words with the term left in. Over a high-pass, a notch and a peak at Qs from 0.1 to
+100, in eight steps of 1 % from each corner: the nominal by up to 1.80 % of itself from 1e-4 of the
+rate, 0.145 % from 1e-3 and 0.0037 % from 0.01, and the deviation by 3.49 %, 0.294 % and 0.046 %; as
+far below Nyquist, from 1.001e-4, 1e-3 and 0.01, by 1.32 %, 0.294 % and 0.0052 %, and 2.70 %, 0.596
+% and 0.046 %. A q31 design's from 1e-3 departs by less than 0.006 % in either, and a ``double``
+design's by less than 1e-7 of either at all of these.
 <<<
 RATIONALE: >>>
 The delay of a high-pass at DC and of a notch at its centre is a limit, which a remainder in the

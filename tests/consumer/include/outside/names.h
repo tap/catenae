@@ -56,9 +56,12 @@ struct found_by_lookup {
     typename found_by_lookup<First, Rest...>::type name(const First&, const Rest&...) noexcept;
 
 // What the library's headers call: a chain's parts, a control, a stage made, a holder's reset, a
-// played call's pieces.
+// played call's pieces, a design read at a frequency.
+OUTSIDE_NEVER_FOUND(at_control)
 OUTSIDE_NEVER_FOUND(control)
+OUTSIDE_NEVER_FOUND(group_delay_at)
 OUTSIDE_NEVER_FOUND(handed_on)
+OUTSIDE_NEVER_FOUND(in_series)
 OUTSIDE_NEVER_FOUND(made)
 OUTSIDE_NEVER_FOUND(packed)
 OUTSIDE_NEVER_FOUND(play)
@@ -66,6 +69,7 @@ OUTSIDE_NEVER_FOUND(play_earliest)
 OUTSIDE_NEVER_FOUND(play_piece)
 OUTSIDE_NEVER_FOUND(play_scan)
 OUTSIDE_NEVER_FOUND(play_take)
+OUTSIDE_NEVER_FOUND(response_at)
 OUTSIDE_NEVER_FOUND(stage)
 
 // What the test support calls: the harnesses' and the instruments'.

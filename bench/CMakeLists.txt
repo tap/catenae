@@ -536,6 +536,15 @@ if(NOT _catenae_bare_metal)
     endforeach()
 endif()
 
+# A design read at a frequency (CE): one point in float of each kind that is read.
+set(_kind 0)
+foreach(_row IN ITEMS response_biquad_f32 group_delay_biquad_f32 response_svf_f32 group_delay_svf_f32 response_svf_q31
+                      response_svf_control_f32 response_fir_63_f32 group_delay_fir_63_f32 response_fft_fir_64_f32)
+    catenae_add_icount(${_row} icount/response_main.cpp DEFINITIONS CATENAE_RESPONSE_KIND=${_kind})
+    target_link_libraries(catenae_icount_${_row} PRIVATE catenae::trap_handler)
+    math(EXPR _kind "${_kind} + 1")
+endforeach()
+
 # The filter bank (CQ): the static form at ten octave bands and 31 third-octaves, one section and three,
 # and the moving one at rest and with a new design before every buffer at 10 of one and 31 of three, one
 # channel, in float; and the band meter over the static form's bands at each shape.
@@ -800,8 +809,11 @@ catenae_add_probe(multiband probe/multiband_probe.cpp)
 # D76's, the filter bank: the 31 third-octaves of the example's table, three sections a band, as a
 # static bank, as one that ramps and as the band meter in a tap, one channel, in float.
 catenae_add_probe(filter_bank probe/filter_bank_probe.cpp)
+# A design read at a frequency: one point in float of each kind a float product reads, every design a
+# constant.
+catenae_add_probe(response probe/response_probe.cpp)
 foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key midi
-                        crossover crossover_fixed multiband filter_bank)
+                        crossover crossover_fixed multiband filter_bank response)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -954,6 +966,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.FilterBankImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_filter_bank>)
+    add_test(NAME link_gate.ResponseImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_response>)
     # CAT-CROSSOVER-030: the audio path of both forms alone holds no function of the maths library; the
     # probe above, whose designer calls some, is refused by the same pattern.
     set(_float_libm "^(tan|sin|cos|sincos|atan|atan2|exp|exp2|expm1|log|log2|log10|log1p|pow|sqrt|cbrt)f$|^__(ieee754|kernel)_")
@@ -962,6 +977,10 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.CrossoverAudioPathLinksNoMathsLibrary
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --refuse ${_float_libm}
                      $<TARGET_FILE:catenae_gate_crossover_audio_path>)
+    # CAT-RESPONSE-003: a reading calls no function of the maths library.
+    add_test(NAME link_gate.ResponseImageLinksNoMathsLibrary
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     --refuse ${_float_libm} $<TARGET_FILE:catenae_probe_response>)
     add_test(NAME link_gate.ACrossoversDesignerLinksTheMathsLibrary
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --expect-refusal
                      --refuse ${_float_libm} $<TARGET_FILE:catenae_probe_crossover>)

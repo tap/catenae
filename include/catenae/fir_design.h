@@ -37,6 +37,7 @@
 /// | Table     | `from_table`: taps finite and, at linear phase, symmetric or antisymmetric exactly, by their bits |
 /// | Latency   | (Taps - 1) / 2 frames at linear phase; else as stated: finite, of either sign                     |
 /// | Deviation | 0 at linear phase; else as stated: finite and not below 0 by its bits; -0 is stated as 0          |
+/// | Read at   | `response_at()` and `group_delay_at()`, at any frequency (`catenae/response.h`)                   |
 /// | Formats   | float, double, q15, q31, Q4.27                                                                    |
 ///
 /// Its requirements, @reqref{CAT-FIR-DESIGN-001} to @reqref{CAT-FIR-DESIGN-006}, are in

@@ -42,6 +42,7 @@
 /// | Count      | fixed point: the ends, two to the octave, the fractions to 24ths and their sides    |
 /// | Margin     | a range wider than one word refused where its largest sum raised by 1/16 passes     |
 /// | Numbers    | the latency at rest, widened over the points; the largest tails and residue there   |
+/// | Read at    | `response_at()` and `group_delay_at()`, at a control (`catenae/response.h`)         |
 /// | Rejects    | the spec's own; `out_of_range` for a range outside the bounds or not holding it     |
 /// | Table      | `from_table(design, lowest, highest, rest, factor, numbers)`; `check::table_rejected` |
 /// | Deviation  | a table's: finite, not below 0 by its bits, whatever the thread flushes; -0 as 0    |

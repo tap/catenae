@@ -1666,7 +1666,7 @@ that states one is recorded again); the ramp (the `float` and `double` `ramped_b
 the design calls *ahead*, which moves every such ramp's bits); the reader; the rows; the cuts in
 `biquad` (every order from 1 to 16, and an `order` in the spec); and the cuts in `svf` (three
 sections beside 1, 2 and 4, and an `order` in its spec), with the page. The first is written, below,
-and the second, the ramp, whose record is D56's paragraph above.
+the second, the ramp, whose record is D56's paragraph above, and the third, the reading, after the mend.
 The rows and sections it amends (D56, D58, `PLAN.md` 3.3) keep their words until the pull request
 that changes the header each describes. Beside the design the maintainer chose the same day two
 small pull requests of their own, each as recommended: what a table may state, which is written and is
@@ -1693,6 +1693,26 @@ CAT-K-WEIGHTING-003, CAT-SVF-DESIGN-033 and 034 and CAT-SVF-CONTROLLED-DESIGN-00
 The designers' counts, and the ceilings of the probe sets `designers`, `designers_fixed` and
 `svf_float_designer`, are Bench run 53116255737's: a cookbook section on the M33 is 909,244 instructions
 where it was 28,189,561.
+**The reading**, the third of CE's six. `catenae/response.h` has `response_at(design, f)` and
+`group_delay_at(design, f)`, constant expressions in the frequency's type, `float` or `double`, over the kernel the
+designers' scan reads (`catenae/detail/response_kernel.h`), so a design's stated nominal is the reading at its reference bit
+for bit (CAT-RESPONSE-008, with contraction off); they read a `biquad_design`, a `ramped_biquad_design` at the filter it goes to, an
+`svf_design`, an `svf_controlled_design` at `at_control(c)`, a `gain_design` and a `fir_design`, its sums in two words of the reader's
+type (`catenae/detail/fir_response.h`) and its delay from its taps, and `in_series()` multiplies two responses. An `fft_fir_design` is read at any frequency by
+`catenae/fft_fir_response.h`, in the FFT namespace, its response alone. A stage, a chain and any other design are refused,
+each by a message that prints alone; a finite frequency is folded onto 0 to 1/2, and one that is not finite reads as not a
+number. A numerator's zero on the unit circle takes the delay's limit and one beside it does not (CAT-RESPONSE-006 and 007;
+CAT-RESPONSE-KERNEL-004 reworded). Whether an `svf` row's numerator has a middle term is asked in one function,
+`detail::svf_middle_is_zero` (CAT-RESPONSE-KERNEL-007), so a `float` notch reads deeper than its words and its stage are
+(CAT-RESPONSE-022). Its battery is an image of its own, `catenae_tests_response`
+(`tests/test_response.cpp`, `test_response_fir.cpp` and `test_response_limits.cpp`, over `tests/response_support.h`, which
+reads the same words in long double), with eleven compile-fail cases (`response_*`); its requirements are
+`requirements/response.sdoc` (CAT-RESPONSE-001 to 023, its limits from 017: `float` to a Q of 90, a delay beside a zero, an
+FIR's in `float` and beside zeros, what a reading leaves out, a notch's depth and a control too low for its square); the ratchet's nine rows are
+`bench/icount/response_main.cpp`'s, and the probe set is `response`, with `link_gate.ResponseImageHasNoSoftwareDouble` and
+`link_gate.ResponseImageLinksNoMathsLibrary`, their baselines and ceilings Bench run
+53174750517's. The outside project reads its strip through the header and
+declares functions of the four names.
 **What a table may state** (the maintainer's choices of 2026-12-31): a table's deviation is finite and
 not below 0 in every design that takes one. `biquad_design`, `svf_design`, `svf_controlled_design` and
 `crossover_design` with its ramped form had asked only that it be finite, so one below 0 was accepted

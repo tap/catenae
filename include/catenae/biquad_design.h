@@ -30,6 +30,7 @@
 /// | Frequencies | `min_frequency<S>` to 1/2 less it: 1e-5 in double, 1e-4 in float, q31 and Q4.27, 1e-3 in q15    |
 /// | Rejects     | `status::invalid_argument`: a bad argument; `status::out_of_range`: a bad frequency or design   |
 /// | Latency     | its rows' `{nominal, deviation}`: the group delay at the reference, and its departure           |
+/// | Read at     | `response_at()` and `group_delay_at()`, at any frequency (`catenae/response.h`)                 |
 /// | Table       | `from_table(rows, numbers)`, checked exactly in S; in fixed point a gain shift of 0 to 3 too    |
 /// | Deviation   | a table's: finite and not below 0 by its bits, whatever the thread flushes; -0 is stated as 0   |
 /// | Formats     | float, double, q15, q31 and Q4.27                                                               |

@@ -447,6 +447,51 @@ namespace {
         EXPECT_EQ(std::memcmp(out.data(), want.data(), out.size() * sizeof(TypeParam)), 0);
     }
 
+    // A call of no frames starts no ramp: a filter set and replaced before any frame ran leaves the
+    // stage as it was, at rest and while a ramp runs, and one that stays is ramped to from the next
+    // frame.
+    // @relation(CAT-RAMPED-BIQUAD-005, scope=function)
+    TYPED_TEST(ramped_biquad_formats, ACallOfNoFramesStartsNoRamp) {
+        const auto first                = cookbook<TypeParam>(biquad_response::lowpass, 20.0 / 48000.0, 0.7071);
+        const auto second               = cookbook<TypeParam>(biquad_response::lowpass, 0.2, 0.7071);
+        const auto third                = cookbook<TypeParam>(biquad_response::highpass, 0.03, 2.0);
+        using stage_t                   = catenae::ramped_biquad<TypeParam, 1>;
+        const std::vector<TypeParam> in = noise<TypeParam>(3000, 43);
+        for (const std::uint32_t length : {0u, 64u, 480u}) {
+            std::vector<TypeParam>  out(in.size());
+            std::vector<TypeParam>  want(in.size());
+            stage_t                 stage(first, length);
+            stage_t                 still(first, length);
+            typename stage_t::state st{};
+            typename stage_t::state st_still{};
+            catenae::stage_traits<stage_t>::reset(stage, st);
+            catenae::stage_traits<stage_t>::reset(still, st_still);
+            const auto set_and_replaced = [&](const auto& other, const auto& back, std::size_t at) {
+                stage.set_design(stage.design().with_filter(other));
+                run(stage, st, in, out, at, 0);
+                stage.set_design(stage.design().with_filter(back));
+                run(stage, st, in, out, at, 0);
+            };
+            run(stage, st, in, out, 0, 1000);
+            run(still, st_still, in, want, 0, 1000);
+            set_and_replaced(second, first, 1000); // at rest
+            EXPECT_EQ(st.remaining, 0u);
+            run(stage, st, in, out, 1000, 1000);
+            run(still, st_still, in, want, 1000, 1000);
+            stage.set_design(stage.design().with_filter(second));
+            still.set_design(still.design().with_filter(second));
+            run(stage, st, in, out, 2000, 0); // the filter stays: its ramp starts with the next frame
+            EXPECT_EQ(st.remaining, 0u);
+            run(stage, st, in, out, 2000, 20);
+            run(still, st_still, in, want, 2000, 20);
+            EXPECT_EQ(st.remaining, whole(length) > 20 ? length - 20 : 0);
+            set_and_replaced(third, second, 2020); // while it runs
+            run(stage, st, in, out, 2020, 980);
+            run(still, st_still, in, want, 2020, 980);
+            EXPECT_EQ(std::memcmp(out.data(), want.data(), out.size() * sizeof(TypeParam)), 0) << length;
+        }
+    }
+
     // @relation(CAT-RAMPED-BIQUAD-006, scope=function)
     TYPED_TEST(ramped_biquad_formats, ANewLengthAloneStartsNoRamp) {
         constexpr std::uint32_t length  = 24;

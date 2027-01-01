@@ -247,11 +247,14 @@ class ramped_biquad : public one_to_one {
         const int         k    = m_design.filter.gain_shift();
         // A new filter starts a ramp from where the rows are. So does a length shorter than what
         // a running ramp has left: its rest takes the new length, and no ramp is left more frames
-        // than the length the tail is reported from.
-        if (!same_rows(st.goal, rows) || !same_shift(st, k) || st.remaining > whole_ramp()) {
+        // than the length the tail is reported from. In float and double a call of no frames starts
+        // none: the rows a ramp starts from are worked out from the last one's goal and steps, so a
+        // filter set and replaced before any frame ran would leave them rounded.
+        const std::size_t frames = in.size() / Ch;
+        if ((!same_rows(st.goal, rows) || !same_shift(st, k) || st.remaining > whole_ramp())
+            && (k_fixed || frames > 0)) {
             start(st, rows, k);
         }
-        const std::size_t frames  = in.size() / Ch;
         const std::size_t ramping = frames < st.remaining ? frames : st.remaining;
         if (ramping > 0) {
             ramp(st, in.data(), ramping, out.data());

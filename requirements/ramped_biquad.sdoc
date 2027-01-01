@@ -91,11 +91,15 @@ Another filter starts a ramp of R frames from where the rows are: in float and d
 frames keep the rows the running ramp was to give them, and the new line starts from the second's;
 in fixed point it starts from the rows applied to the frame before. The same filter, compared by its
 rows' bits, changes nothing: at rest no ramp starts, and a running ramp keeps its count and its
-steps.
+steps. In float and double a call of no frames starts no ramp, so a filter set and replaced before any
+frame ran leaves the output as it would have been, bit for bit.
 <<<
 RATIONALE: >>>
 A control that sends a filter every call then moves the rows a fraction of the way each time,
-and one that sends its value whether or not it changed does not hold the ramp at its start.
+and one that sends its value whether or not it changed does not hold the ramp at its start. In float
+and double the rows a ramp starts from are worked out from the goal and the steps of the one before, so
+a ramp no frame had run of would leave them rounded; in fixed point the state holds the rows applied,
+and a call of no frames takes the filter up as any other does.
 <<<
 
 [REQUIREMENT]

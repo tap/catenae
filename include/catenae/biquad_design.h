@@ -8,26 +8,26 @@
 /// skirt gain Q or of 0 dB peak, a notch, an all-pass, a peaking section, and a low or a high
 /// shelf, at f0 and Q, the last three with a gain in dB.
 /// `butterworth_design<S, Order>::from_spec()` makes a Butterworth low-pass or high-pass of order 1
-/// to 16, -3 dB at its cutoff, by the bilinear transform with pre-warping, as a cascade of sections in increasing pole
-/// radius (Oppenheim and Schafer, "Discrete-Time Signal Processing", 3rd ed., 7.2; DspTap,
-/// NOTICE.md): a pair of poles to a section, an odd order's one alone first, its b2 and a2 zeros. A
-/// spec's `order` asks a type for a lower one, the sections it does not need passing their input by
-/// the row {1, 0, 0, 0, 0}, in no tail and no scaling, so one type runs every order up to its own.
-/// `svf_spec` (`svf_design.h`) asks the other family for the same two cuts in the same words,
-/// `lowpass` and `highpass`, and differs so: its order is its stage's, 4 or 8 by two or four
-/// sections, and one section has the spec's `q`; it has a `resonance`, a ramp and eight more
-/// responses; its numbers are in the designer's type; and its member is `frequency` where this
-/// one's is `cutoff`. What each costs and where each is accurate is on its own card. `from_table()`
-/// takes rows and numbers, checking exactly in S each row's poles inside the unit circle and its
-/// coefficients finite. Frequencies are in cycles per sample, from `min_frequency<S>` to 1/2 less
-/// it: 1e-5 in double, 1e-4 in float (whose gain holds from 1e-3), q31 and Q4.27, and 1e-3 in q15,
-/// the reasons beside it. The latency is that of the rows the design holds, as they are rounded,
-/// read in double: `{nominal, deviation}` in frames, the group delay at DC (Nyquist for a
-/// high-pass, f0 for the band-passes), and its largest departure over the band, the points within
-/// 3.08 dB of the largest gain (every point for peaking, shelving and all-pass), points placed by
-/// each section's own corners. So a design states what its stage does, and not what was asked for
-/// where rounding parts the two. Fixed point, the tails, the residue and what `from_spec()` costs
-/// are the class's card's.
+/// to 16, -3 dB at its cutoff, by the bilinear transform with pre-warping, as a cascade of sections
+/// in increasing pole radius (Oppenheim and Schafer, "Discrete-Time Signal Processing", 3rd ed.,
+/// 7.2; DspTap, NOTICE.md): a pair of poles to a section, an odd order's one alone first, its b2
+/// and a2 zeros. A spec's `order` asks a type for a lower one, the sections it does not need
+/// passing their input by the row {1, 0, 0, 0, 0}, in no tail and no scaling, so one type runs
+/// every order up to its own. `svf_spec` (`svf_design.h`) asks the other family for the same two
+/// cuts in the same words, `lowpass` and `highpass`, and differs so: its order is its stage's, 4 or
+/// 8 by two or four sections, and one section has the spec's `q`; it has a `resonance`, a ramp and
+/// eight more responses; its numbers are in the designer's type; and its member is `frequency`
+/// where this one's is `cutoff`. What each costs and where each is accurate is on its own card.
+/// `from_table()` takes rows and numbers, checking exactly in S each row's poles inside the unit
+/// circle and its coefficients finite. Frequencies are in cycles per sample, from
+/// `min_frequency<S>` to 1/2 less it: 1e-5 in double, 1e-4 in float (whose gain holds from 1e-3),
+/// q31 and Q4.27, and 1e-3 in q15, the reasons beside it. The latency is that of the rows the
+/// design holds, as they are rounded, read in double: `{nominal, deviation}` in frames, the group
+/// delay at DC (Nyquist for a high-pass, f0 for the band-passes), and its largest departure over
+/// the band, the points within 3.08 dB of the largest gain (every point for peaking, shelving and
+/// all-pass), points placed by each section's own corners. So a design states what its stage does,
+/// and not what was asked for where rounding parts the two. Fixed point, the tails, the residue and
+/// what `from_spec()` costs are the class's card's.
 ///
 /// | Contract    |                                                                                                 |
 /// |-------------|-------------------------------------------------------------------------------------------------|

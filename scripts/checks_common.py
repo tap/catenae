@@ -1,12 +1,22 @@
 # Copyright 2026 Timothy Place
-"""What the check scripts share: the files they read and the clang-query runner.
+"""What the check scripts share: the files they read, how a source's text is read, and the
+clang-query runner.
 
 The checks of PLAN.md section 7.3 that a compiler cannot make (D30's prefixes, D40's guards,
 raw signed shifts, the suppression count, the requirements trace, the length budgets) are scripts in
 the tidy job. Each takes --root, the tree it checks (the repository by default), so its
 self-test (scripts/tests/) can point it at a fixture tree.
+
+A check that reads a source's text reads it as a compiler's first phases leave it, and not line by
+line as it is written: its continued lines joined, a comment a space, a directive found wherever
+its "#" is the first thing on a line, and an include's path taken by its segments. `includes` and
+`code` are that reading for a check that asks only what a file includes and what its code names;
+`Source` is the same reading with the line of the file each thing stands on, for a check that
+reports one.
 """
+import bisect
 import concurrent.futures
+import functools
 import json
 import os
 import pathlib
@@ -15,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import tomllib
+import typing
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 
@@ -104,6 +115,155 @@ def source_files(root: pathlib.Path, dirs=CODE_DIRS, suffixes=(".h", ".c", ".cpp
             if path.is_file() and path.suffix in suffixes and not excluded(rel):
                 found.append(path)
     return sorted(found)
+
+
+# A continued line's break, and what may stand before a directive's "#" and between its tokens.
+SPLICE = re.compile(r"\\\r?\n")
+GAP = r"(?:[ \t\f\v]|/\*(?:[^*]|\*(?!/))*\*/)*"
+INCLUDE = re.compile(rf'^{GAP}#{GAP}include{GAP}["<]([^">\n]+)[">]', re.MULTILINE)
+# What is not code: a comment, and each literal a comment's opening or a macro's name may stand in (a
+# raw string, a string, a character, which a digit separator does not open), then a directive's line.
+# A raw string opens where its R, with its prefix, is no identifier's last letter.
+COMMENT = r"//[^\n]*|/\*.*?\*/"
+RAW_HEAD = r'(?<![A-Za-z0-9_])(?:u8|[uUL])?R"'
+RAW_DELIMITER = r"[^()\\\s]{0,16}"
+LITERAL = (rf'{RAW_HEAD}(?P<delimiter>{RAW_DELIMITER})\(.*?\)(?P=delimiter)"'
+           r'|"(?:\\.|[^"\\\n])*"'
+           r"|(?:(?<![0-9A-Fa-f])|(?<=u8))'(?:\\.|[^'\\\n])*'")
+NOT_CODE = re.compile(f"{COMMENT}|{LITERAL}", re.DOTALL)
+DIRECTIVE = re.compile(r"^[ \t\f\v]*#[^\n]*", re.MULTILINE)
+# The directives that include a file. `Source` reads all three; `includes` reads the first.
+INCLUDING = ("include", "include_next", "import")
+# What `Source` takes whole, each before a comment's opening is looked for in it: the beginning of a
+# directive (its "#", or the digraph for it), with the header it includes where that is written out, since
+# "//" in a header's name opens no comment; then a comment; then a literal.
+_BLANK = r"[ \t\f\v]"
+_INCLUDES = "|".join(INCLUDING)
+_TOKEN = re.compile(rf'(?P<directive>^{GAP}(?:#|%:)(?:{GAP}(?:{_INCLUDES}){GAP}(?P<header>["<][^">\n]+[">]))?)'
+                    rf"|(?P<comment>{COMMENT})|{LITERAL}", re.DOTALL | re.MULTILINE)
+_BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
+_NAMED = re.compile(rf"{_BLANK}*#{_BLANK}*([A-Za-z_]\w*)?")
+_HEADER = re.compile(rf'{_BLANK}*#{_BLANK}*(?:{_INCLUDES}){_BLANK}*(["<])([^">\n]+)([">])')
+
+
+def normal(path: str) -> str:
+    """A path by its segments alone, as a file is found by it: a backslash a slash, no empty or "."
+    segment, and each ".." taken with the segment before it. One that climbs out of where it starts
+    keeps its leading "..", and one from the file system's root is read from the tree's."""
+    parts: list[str] = []
+    for part in path.replace("\\", "/").split("/"):
+        if part == ".." and parts and parts[-1] != "..":
+            parts.pop()
+        elif part not in ("", "."):
+            parts.append(part)
+    return "/".join(parts)
+
+
+def beside(rel: str, include: str) -> str:
+    """The normal path of the file an include names beside the file `rel` that writes it."""
+    return normal(f"{pathlib.PurePosixPath(rel).parent.as_posix()}/{include}")
+
+
+class Traced:
+    """A text made from a file's by replacements, which knows where in the file each place of it stood."""
+
+    def __init__(self, text: str, source: "Traced | None" = None, places=(0,), ahead=(0,)):
+        self.text, self._source, self._places, self._ahead = text, source, places, ahead
+
+    def sub(self, pattern: re.Pattern, repl) -> "Traced":
+        """This text with each match of `pattern` replaced by `repl`, a string or what it gives for the
+        match: `pattern.sub(repl, text)`, traced."""
+        out, places, ahead, at, length = [], [0], [0], 0, 0
+        for match in pattern.finditer(self.text):
+            new = repl(match) if callable(repl) else repl
+            out += [self.text[at:match.start()], new]
+            length += match.start() - at + len(new)
+            places.append(length)
+            ahead.append(match.end() - length)
+            at = match.end()
+        out.append(self.text[at:])
+        return Traced("".join(out), self, places, ahead)
+
+    def back(self, place: int) -> int:
+        """Where the character at `place` stood in the text this one was made from. One of a replacement
+        stands that far into what it replaced, so its first character stands where that began."""
+        return place + self._ahead[bisect.bisect_right(self._places, place) - 1]
+
+    def origin(self, place: int) -> int:
+        """Where the character at `place` stood in the file's text."""
+        return place if self._source is None else self._source.origin(self.back(place))
+
+    def file(self) -> str:
+        """The file's text."""
+        return self.text if self._source is None else self._source.file()
+
+    def line(self, place: int) -> int:
+        """The line of the file, from 1, that the character at `place` stood on."""
+        return self.file().count("\n", 0, self.origin(place)) + 1
+
+
+class Directive(typing.NamedTuple):
+    """A preprocessor directive as `Source` reads it."""
+
+    line: int          # the line of the file it begins on, which is where a comment before its "#" begins
+    name: str          # "include", "define" and the like; empty where no name follows the "#"
+    text: str          # the whole of it on one line, each comment a space and a digraph's "#" written "#"
+    path: str | None   # of one that includes (INCLUDING) a header written out: the path as it is written
+    quoted: bool       # that path stands between quotes, not angle brackets
+    in_literal: bool   # it is a line of a raw string, which a compiler takes for no directive
+
+
+class Source:
+    """A source's text as a check reads it. `joined` is the text with its continued lines joined;
+    `uncommented` that with each comment a space, its literals and its directives kept; `code` that
+    without its literals and its directives, where a macro written in it is expanded. Each is `Traced`,
+    so what is found in one is reported by its line of the file."""
+
+    def __init__(self, text: str):
+        self.joined = Traced(text).sub(SPLICE, "")
+        self._began: set[int] = set()   # where each directive begins in `joined`
+
+    @functools.cached_property
+    def uncommented(self) -> Traced:
+        return self.joined.sub(_TOKEN, self._kept)
+
+    @functools.cached_property
+    def code(self) -> Traced:
+        return self.joined.sub(NOT_CODE, " ").sub(DIRECTIVE, "")
+
+    def _kept(self, match: re.Match) -> str:
+        if match.group("comment") is not None:
+            return " "
+        if match.group("directive") is None:
+            return match.group(0)
+        self._began.add(match.start())
+        header = match.group("header") or ""
+        opening = match.group(0)[:len(match.group(0)) - len(header)]
+        return _BLOCK_COMMENT.sub(" ", opening).replace("%:", "#", 1) + header
+
+    def directives(self) -> list[Directive]:
+        """Each directive, in the file's order: every line whose first mark is a "#", a line of a raw
+        string among them, which `in_literal` tells apart."""
+        found, read = [], self.uncommented
+        for match in DIRECTIVE.finditer(read.text):
+            text = match.group(0)
+            header = _HEADER.match(text)
+            found.append(Directive(read.line(match.start()), _NAMED.match(text).group(1) or "", text,
+                                   header.group(2) if header else None,
+                                   bool(header) and header.group(1) == header.group(3) == '"',
+                                   read.back(match.start()) not in self._began))
+        return found
+
+
+def includes(text: str) -> list[str]:
+    """The path of each include of a file, as it is written, its continued lines joined."""
+    return INCLUDE.findall(SPLICE.sub("", text))
+
+
+def code(text: str) -> str:
+    """A file's text where a macro written in it is expanded: its continued lines joined, then without
+    its comments and literals, then without its preprocessor directives."""
+    return DIRECTIVE.sub("", NOT_CODE.sub(" ", SPLICE.sub("", text)))
 
 
 def compile_db(build: pathlib.Path) -> list[str]:

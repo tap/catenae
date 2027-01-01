@@ -20,7 +20,8 @@ namespace by the rule above, and the umbrella, catenae/catenae.h, which includes
 file of a second tree that includes the umbrella is held to the rule whatever it uses of it; one
 that holds no transform includes the headers it uses.
 
-What is read is the macros and the includes, in a file's text. A macro is read wherever it stands
+What is read is the macros and the includes, in a file's text, by the reading the checks share
+(`includes` and `code` of scripts/checks_common.py). A macro is read wherever it stands
 in a file's code: indented, or behind other code on its line; not in a comment, a literal or a
 preprocessor directive, so not where it is defined. An include is read by its path, however that
 is written (a "." or ".." segment, a doubled slash, a backslash): it names the file beside the one
@@ -45,16 +46,6 @@ import sys
 import checks_common as common
 
 SEED = "include/catenae/fft.h"
-# A continued line's break, and what may stand before a directive's "#" and between its tokens.
-SPLICE = re.compile(r"\\\r?\n")
-GAP = r"(?:[ \t\f\v]|/\*(?:[^*]|\*(?!/))*\*/)*"
-INCLUDE = re.compile(rf'^{GAP}#{GAP}include{GAP}["<]([^">\n]+)[">]', re.MULTILINE)
-# What is not code: a comment, and each literal a comment's opening or a macro's name may stand in (a
-# raw string, a string, a character, which a digit separator does not open), then a directive's line.
-NOT_CODE = re.compile(r'//[^\n]*|/\*.*?\*/|(?<![A-Za-z0-9_])(?:u8|[uUL])?R"([^()\\\s]{0,16})\(.*?\)\1"'
-                      r'|"(?:\\.|[^"\\\n])*"'
-                      r"|(?:(?<![0-9A-Fa-f])|(?<=u8))'(?:\\.|[^'\\\n])*'", re.DOTALL)
-DIRECTIVE = re.compile(r"^[ \t\f\v]*#[^\n]*", re.MULTILINE)
 
 
 def library(root: pathlib.Path) -> dict[str, str]:
@@ -63,41 +54,16 @@ def library(root: pathlib.Path) -> dict[str, str]:
             for p in common.source_files(root, dirs=common.LIBRARY_DIRS)}
 
 
-def normal(path: str) -> str:
-    """A path by its segments alone, as a file is found by it: a backslash a slash, no empty or "."
-    segment, and each ".." taken with the segment before it. One that climbs out of where it starts
-    keeps its leading "..", and one from the file system's root is read from the tree's."""
-    parts: list[str] = []
-    for part in path.replace("\\", "/").split("/"):
-        if part == ".." and parts and parts[-1] != "..":
-            parts.pop()
-        elif part not in ("", "."):
-            parts.append(part)
-    return "/".join(parts)
-
-
-def includes(text: str) -> list[str]:
-    """The path of each include of a file, as it is written, its continued lines joined."""
-    return INCLUDE.findall(SPLICE.sub("", text))
-
-
-def code(text: str) -> str:
-    """A file's text where a macro written in it is expanded: its continued lines joined, then without
-    its comments and literals, then without its preprocessor directives."""
-    return DIRECTIVE.sub("", NOT_CODE.sub(" ", SPLICE.sub("", text)))
-
-
 def opens(text: str, macro: str) -> bool:
     """Whether a file's code names `macro`, wherever on a line."""
-    return re.search(rf"\b{re.escape(macro)}\b", code(text)) is not None
+    return re.search(rf"\b{re.escape(macro)}\b", common.code(text)) is not None
 
 
 def names(rel: str, include: str) -> set[str]:
     """What an include of the file `rel` may name, each a normal path: a header another tree is included
     by or a file at the tree's root, the file beside the includer, and a public header. Which of them a
     compiler takes is its include directories' to say, so each is one the includer may reach."""
-    beside = f"{pathlib.PurePosixPath(rel).parent.as_posix()}/{include}"
-    return {normal(include), normal(beside), normal(f"include/{include}")}
+    return {common.normal(include), common.beside(rel, include), common.normal(f"include/{include}")}
 
 
 def reached(texts: dict[str, str], seeds: set[str]) -> set[str]:
@@ -105,7 +71,8 @@ def reached(texts: dict[str, str], seeds: set[str]) -> set[str]:
     that includes one, itself or through another file, whatever namespace it opens. A seed is
     included by its own path or by a longer one that ends with it."""
     tails = tuple(f"/{seed}" for seed in seeds)
-    named = {rel: set().union(*(names(rel, include) for include in includes(text))) for rel, text in texts.items()}
+    named = {rel: set().union(*(names(rel, include) for include in common.includes(text)))
+             for rel, text in texts.items()}
     reach = {rel for rel, paths in named.items() if any(path.endswith(tails) for path in paths)} | seeds
     grew = True
     while grew:

@@ -26,6 +26,8 @@
 #include "catenae/async.h"
 #include "catenae/band_meter.h"
 #include "catenae/bands.h"
+#include "catenae/biquad.h"
+#include "catenae/biquad_design.h"
 #include "catenae/chain.h"
 #include "catenae/config.h"
 #include "catenae/crossover.h"
@@ -38,13 +40,16 @@
 #include "catenae/narrow.h"
 #include "catenae/play.h"
 #include "catenae/queue.h"
+#include "catenae/ramped_biquad.h"
 #include "catenae/redesign.h"
+#include "catenae/response.h"
 #include "catenae/sample_format.h"
 #include "catenae/svf.h"
 #include "catenae/svf_design.h"
 #include "catenae/tap.h"
 #include "catenae_c.h"
 #include "channel_strip.h"
+#include "cuts.h"
 #include "freeze.h"
 #include "lfo_sweep.h"
 #include "midi_voice.h"
@@ -1277,6 +1282,212 @@ namespace {
                 return catenae_c_split_steps_q4_27_make(c, size, lo, hi);
             });
     }
+
+    /// A cut's row, a value in and one out: its functions, and its maker and its reading where it has them.
+    template <typename V>
+    struct cut_row {
+        void (*layout)(catenae_c_layout*);
+        catenae_c_status (*copy)(void*, std::size_t);
+        catenae_c_status (*init)(const void*, std::size_t, void*, std::size_t);
+        catenae_c_status (*process)(const void*, std::size_t, void*, std::size_t, void*, std::size_t, const V*,
+                                    std::size_t, V*, std::size_t, std::size_t*);
+        catenae_c_status (*reading)(const void*, std::size_t, const void*, std::size_t, double*, std::size_t);
+    };
+
+    /// A float sample as V's: itself, or in q15 and q31 its nearest word.
+    template <typename V>
+    V full_scale_as(float v) {
+        if constexpr (std::is_integral<V>::value) {
+            return catenae::round_sat<V>(static_cast<double>(v) * -static_cast<double>(std::numeric_limits<V>::min()));
+        }
+        else {
+            return static_cast<V>(v);
+        }
+    }
+
+    /// Runs a row beside `first`, which `make` sets it to before its reset, and gives both `next` between two
+    /// calls of 37 frames; then compares the row's reading with what `response` and `delay` say of `next`.
+    template <typename V, typename Chain, typename First, typename Next, typename Read>
+    void expect_its_cut(const cut_row<V>& row, const Chain& first, const Chain& next, const First& make_first,
+                        const Next& make_next, const Read& read) {
+        entry_memory m(row.layout);
+        const auto&  l = m.l;
+        ASSERT_EQ(row.copy(m.configuration->get(), l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(make_first(m.configuration->get(), l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(row.init(m.configuration->get(), l.configuration_size, m.state->get(), l.state_size), CATENAE_C_OK);
+        Chain                     chain = first;
+        catenae::memory_of<Chain> mem{};
+        chain.reset(mem.state);
+        std::uint32_t         seed   = 79;
+        constexpr std::size_t frames = 37;
+        for (int call = 0; call < 100; ++call) {
+            if (call == 40) {
+                chain = next; // the state runs on
+                ASSERT_EQ(make_next(m.configuration->get(), l.configuration_size), CATENAE_C_OK);
+            }
+            const std::vector<float> samples = noise(frames, seed);
+            std::vector<V>           in(frames);
+            std::transform(samples.begin(), samples.end(), in.begin(), full_scale_as<V>);
+            std::vector<V> want(frames);
+            std::vector<V> got(frames);
+            std::size_t    written = 0;
+            ASSERT_EQ(chain.process(mem, in, want), frames);
+            ASSERT_EQ(row.process(m.configuration->get(), l.configuration_size, m.state->get(), l.state_size,
+                                  m.workspace->get(), l.workspace_size, in.data(), in.size(), got.data(), got.size(),
+                                  &written),
+                      CATENAE_C_OK);
+            ASSERT_EQ(written, frames);
+            ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(V)), 0) << call;
+        }
+        if (row.reading != nullptr) {
+            std::vector<double> reading(900);
+            ASSERT_EQ(row.reading(m.configuration->get(), l.configuration_size, m.state->get(), l.state_size,
+                                  reading.data(), reading.size()),
+                      CATENAE_C_OK);
+            EXPECT_EQ(reading.front(), 0.5);
+            for (std::size_t k = 0; k < reading.size(); k += 4) {
+                const auto [h, delay] = read(chain, reading[k]);
+                EXPECT_EQ(reading[k + 1], h.re) << reading[k];
+                EXPECT_EQ(reading[k + 2], h.im) << reading[k];
+                EXPECT_EQ(reading[k + 3], delay) << reading[k];
+            }
+        }
+    }
+
+    /// The reading of a chain of one cut.
+    struct one_cut {
+        template <typename Chain>
+        auto operator()(const Chain& chain, double f) const {
+            const auto& design = catenae::stage<0>(chain).design();
+            return std::pair(catenae::response_at(design, f), catenae::group_delay_at(design, f));
+        }
+    };
+
+    /// The reading of the example's two cuts, in series.
+    struct both_cuts {
+        template <typename Chain>
+        auto operator()(const Chain& chain, double f) const {
+            const auto& low  = catenae::stage<example::low_cut>(chain).design();
+            const auto& high = catenae::stage<example::high_cut>(chain).design();
+            return std::pair(catenae::in_series(catenae::response_at(low, f), catenae::response_at(high, f)),
+                             catenae::group_delay_at(low, f) + catenae::group_delay_at(high, f));
+        }
+    };
+
+/// A row's functions by its name, with its reading.
+#define CATENAE_C_TEST_CUT(name)                                                                                       \
+    {                                                                                                                  \
+        catenae_c_##name##_layout, catenae_c_##name##_configuration_copy, catenae_c_##name##_init,                     \
+            catenae_c_##name##_process, catenae_c_##name##_reading                                                     \
+    }
+
+    /// The direct form's row in S: a low cut of order 3 going to a high cut of order 16.
+    template <typename S, typename V, typename Make>
+    void expect_biquad_cut(const cut_row<V>& row, const Make& make) {
+        using stage    = catenae::ramped_butterworth<S, 1, 16>;
+        const auto cut = [](catenae::butterworth_response response, double cutoff, std::uint32_t order) {
+            return catenae::chain(
+                stage(*catenae::butterworth_design<S, 16>::from_spec({cutoff, response, order}), 100));
+        };
+        expect_its_cut<V>(
+            row, cut(catenae::butterworth_response::highpass, 0.02, 3),
+            cut(catenae::butterworth_response::lowpass, 0.2, 16),
+            [&make](void* c, std::size_t size) { return make(c, size, 1, 3u, 0.02, 100u); },
+            [&make](void* c, std::size_t size) {
+                EXPECT_EQ(make(c, size, 2, 3u, 0.02, 100u), CATENAE_C_INVALID_ARGUMENT);
+                EXPECT_EQ(make(c, size, 1, 17u, 0.02, 100u), CATENAE_C_OUT_OF_RANGE);
+                EXPECT_EQ(make(c, size, 1, 3u, 0.5, 100u), CATENAE_C_OUT_OF_RANGE);
+                return make(c, size, 0, 16u, 0.2, 100u);
+            },
+            one_cut{});
+    }
+
+    /// The state-variable filter's in S: the same low cut going to a high cut of order 8.
+    template <typename S, typename V, typename Make>
+    void expect_svf_cut(const cut_row<V>& row, const Make& make) {
+        using stage    = catenae::svf<S, 1, 4>;
+        using real     = typename catenae::svf_spec<S>::real;
+        const auto cut = [](catenae::svf_response response, double frequency, std::uint32_t order) {
+            return catenae::chain(*stage::from_spec(catenae::svf_spec<S>{}
+                                                        .with_response(response)
+                                                        .with_frequency(static_cast<real>(frequency))
+                                                        .with_order(order)
+                                                        .with_ramp_frames(100)));
+        };
+        expect_its_cut<V>(
+            row, cut(catenae::svf_response::highpass, 0.02, 3), cut(catenae::svf_response::lowpass, 0.2, 8),
+            [&make](void* c, std::size_t size) { return make(c, size, 1, 3u, 0.02, 100u); },
+            [&make](void* c, std::size_t size) {
+                EXPECT_EQ(make(c, size, 2, 3u, 0.02, 100u), CATENAE_C_INVALID_ARGUMENT);
+                EXPECT_EQ(make(c, size, 1, 9u, 0.02, 100u), CATENAE_C_OUT_OF_RANGE);
+                EXPECT_EQ(make(c, size, 1, 3u, 0.5, 100u), CATENAE_C_OUT_OF_RANGE);
+                return make(c, size, 0, 8u, 0.2, 100u);
+            },
+            one_cut{});
+    }
+
+    // Each cut alone is its stage, bit for bit, in each family and each format, through a new order and a
+    // new response between two calls; its reading is its design's; and a response, an order and a corner its
+    // designer refuses change nothing.
+    //
+    // @relation(CAT-CAPI-006, scope=function)
+    TEST(capi, EachCutIsItsStageBitForBit) {
+        const flushing_as_built flushing;
+        expect_biquad_cut<float, float>(CATENAE_C_TEST_CUT(cut_biquad), catenae_c_cut_biquad_make);
+        expect_biquad_cut<double, double>(CATENAE_C_TEST_CUT(cut_biquad_f64), catenae_c_cut_biquad_f64_make);
+        expect_biquad_cut<catenae::q31, std::int32_t>(CATENAE_C_TEST_CUT(cut_biquad_q31),
+                                                      catenae_c_cut_biquad_q31_make);
+        expect_biquad_cut<catenae::q15, std::int16_t>(CATENAE_C_TEST_CUT(cut_biquad_q15),
+                                                      catenae_c_cut_biquad_q15_make);
+        expect_svf_cut<float, float>(CATENAE_C_TEST_CUT(cut_svf), catenae_c_cut_svf_make);
+        expect_svf_cut<double, double>(CATENAE_C_TEST_CUT(cut_svf_f64), catenae_c_cut_svf_f64_make);
+        expect_svf_cut<catenae::q31, std::int32_t>(CATENAE_C_TEST_CUT(cut_svf_q31), catenae_c_cut_svf_q31_make);
+        expect_svf_cut<catenae::q15, std::int16_t>(CATENAE_C_TEST_CUT(cut_svf_q15), catenae_c_cut_svf_q15_make);
+
+        const auto steps = [](catenae::butterworth_response response, double cutoff, std::uint32_t order) {
+            return catenae::chain(catenae::butterworth<float, 1, 16>(
+                *catenae::butterworth_design<float, 16>::from_spec({cutoff, response, order})));
+        };
+        expect_its_cut<float>(
+            {catenae_c_cut_biquad_steps_layout, catenae_c_cut_biquad_steps_configuration_copy,
+             catenae_c_cut_biquad_steps_init, catenae_c_cut_biquad_steps_process, nullptr},
+            steps(catenae::butterworth_response::highpass, 0.02, 3),
+            steps(catenae::butterworth_response::lowpass, 0.2, 16),
+            [](void* c, std::size_t size) { return catenae_c_cut_biquad_steps_make(c, size, 1, 3u, 0.02); },
+            [](void* c, std::size_t size) { return catenae_c_cut_biquad_steps_make(c, size, 0, 16u, 0.2); }, one_cut{});
+    }
+
+    /// The example's channel in a family: the cuts it starts with, and another slope for each.
+    template <typename Family, typename Make>
+    void expect_its_channel(const cut_row<float>& row, const Make& make) {
+        using example::slope;
+        const auto first = example::make_cuts<Family>({100.0f, slope::db_24}, {8000.0f, slope::db_12}, 48000.0f);
+        auto       next  = first;
+        ASSERT_TRUE(next);
+        ASSERT_TRUE((example::set_cut<Family, example::low_cut>(*next, {80.0f, slope::db_18}, 48000.0f)));
+        ASSERT_TRUE((example::set_cut<Family, example::high_cut>(*next, {5000.0f, slope::db_48}, 48000.0f)));
+        expect_its_cut<float>(
+            row, *first, *next, [](void*, std::size_t) { return CATENAE_C_OK; }, // the row ships the first
+            [&make](void* c, std::size_t size) {
+                EXPECT_EQ(make(c, size, 80.0, 0u, 5000.0, 8u), CATENAE_C_OUT_OF_RANGE);
+                EXPECT_EQ(make(c, size, 80.0, 3u, 5000.0, 9u), CATENAE_C_OUT_OF_RANGE);
+                EXPECT_EQ(make(c, size, 80.0, 3u, 24000.0, 8u), CATENAE_C_OUT_OF_RANGE);
+                return make(c, size, 80.0, 3u, 5000.0, 8u);
+            },
+            both_cuts{});
+    }
+
+    // The channel's cuts are the example's in each family, bit for bit, where a host chooses another corner
+    // and another slope for each between two calls; its reading is the two designs' in series.
+    //
+    // @relation(CAT-CAPI-006, scope=function)
+    TEST(capi, TheChannelsCutsAreTheExamplesBitForBit) {
+        const flushing_as_built flushing;
+        expect_its_channel<example::in_biquad>(CATENAE_C_TEST_CUT(cuts_in_biquad), catenae_c_cuts_in_biquad_make);
+        expect_its_channel<example::in_svf>(CATENAE_C_TEST_CUT(cuts_in_svf), catenae_c_cuts_in_svf_make);
+    }
+
+#undef CATENAE_C_TEST_CUT
 
     /// An analyzer's or a bank's row: its functions, `Values` floats a frame out.
     struct bands_row {

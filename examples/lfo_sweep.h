@@ -47,9 +47,9 @@ namespace example {
     /// from_spec(lfo_spec, lfo_range): its tail is the longest over the range, at 100 Hz.
     inline constexpr auto lfo_design = lfo_design_t::from_table(
         lfo_design_t::inner_type::from_table({{{0x1.0c774ep-4f, 0x1p-2f, 0x0p+0f, 0x0p+0f, 0x1p+0f}}},
-                                             {0x1.e839c4p+0f, 0x1.db10e4p+5f, 10437, 879, 0x1.4c863cp-116f}, 64),
+                                             {0x1.e83a0ep+0f, 0x1.db1098p+5f, 10437, 879, 0x1.4c863cp-116f}, 64),
         0x1.111112p-8f, 0x1.555556p-2f, 0x1.555556p-5f, 0x1p+0f,
-        {0x1.e839c4p+0f, 0x1.30a1f2p+9f, 102681, 8743, 0x1.7892ap-113f});
+        {0x1.e83a0ep+0f, 0x1.30a378p+9f, 102681, 8743, 0x1.7892ap-113f});
 
     /// The filter, a constant: a static chain of it is built by constant initialisation.
     inline constexpr lfo_filter_t lfo_filter{lfo_design};

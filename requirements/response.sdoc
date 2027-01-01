@@ -225,12 +225,15 @@ The response is the sum of h[n] e^(-j 2 pi f n) over the held taps and the delay
 it: in ``double``, in every format, taps that decay, one late tap, white taps and a windowed
 low-pass's, the response within 1e-14 of the taps' magnitudes added at 63 taps and 1e-13 at 1,023,
 and the delay, where the response is -60 dB or more of that sum, within 1e-12 of the larger of a
-frame and itself and 1e-11.
+frame and itself and 1e-11. An FIR of ``float`` taps times a power of two, its largest from 2^-123 to
+2^126, reads in either type as it does times 1, within 1e-6.
 <<<
 RATIONALE: >>>
 The latency an FIR of any phase states is what its table said; its delay is what its taps do. Both are
 Horner's rule, each sum carried with what its roundings left out: a low-pass's sum in its stopband is a
-small part of its taps, and a plain sum's error grows with their number.
+small part of its taps, and a plain sum's error grows with their number. What is left out is a second
+number far smaller than the first, and the products of taps far from 1 would leave the type's range, so
+the taps are read times a power of two that puts them near 1.
 <<<
 
 [REQUIREMENT]
@@ -244,11 +247,13 @@ a frequency where the sum of its taps is 0.
 THEN: >>>
 Taps that mirror have (Taps - 1) / 2 frames at every frequency, exactly, on their zeros and off
 them, and whatever phase and latency the design states. Any others have, where their sum is exactly
-0 for one zero of the circle there, two together or three, the limit of the delay beside it, from 15
+0 for one zero of the circle there or up to seven together, the limit of the delay beside it, from 15
 taps to 1,023: within 1e-6 of the larger of a frame and itself in ``float`` and 1e-12 in ``double``.
 A zero beside the circle has its words' delay and no limit: taps of 1, 0 and one ``float`` step
 under 1 have -33,554,430 frames at a quarter of the rate, in ``float`` and in ``double``, as a
-``biquad_design`` of those words has.
+``biquad_design`` of those words has; taps of 1, -1 and 1e-12 have -1e12 at DC; and taps with two zeros
+close together 4e-9 off the circle, 23, -131, 197, -93 and one ``float`` step under 4, have 2,091.97 at
+1e-5 of the rate, within 1e-5 of itself in ``float``.
 <<<
 RATIONALE: >>>
 Half of a symmetric FIR's stopband is zeros of the circle, where n h[n] and h[n] both sum to nothing.
@@ -349,23 +354,26 @@ with the number of taps.
 
 [REQUIREMENT]
 UID: CAT-RESPONSE-020
-TITLE: An FIR's delay beside zeros of the circle
+TITLE: An FIR's delay far down beside its zeros
 KIND: Limit
 WHEN: >>>
-The delay of taps that do not mirror is read beside one zero of the circle, or several together, and not
-on them.
+The delay of taps that do not mirror is read beside one zero, or up to three together, on the unit
+circle or off it by what a step of each tap moves it, and not exactly on one.
 <<<
 THEN: >>>
-In ``float``, over taps of whole numbers, it is within 0.01 of the larger of a frame and itself
-beside one zero, 0.2 beside two and 1 beside three at 31 taps, and within 0.1, 10 and 10 at 255; in
-``double``, within 1e-3. And taps held in ``double`` whose zero is nearer the circle than the square
-of ``float``'s epsilon are read in ``float`` as on it: 1, 0 and one ``double`` step under 1 read 1
-frame at a quarter of the rate, where in ``double`` they have their own -1.8e16.
+How near the delay is to the taps' own goes by the response's level under the taps' magnitudes added,
+of 5 taps, 31 and 255. In ``float`` it is within 2e-4 of the larger of a frame and itself where the
+level is -100 dB or more, within 0.005 from -120 dB and within 0.05 from -160 dB; further down it can be
+off by more than itself, and by tens of times that beside three zeros together. In ``double`` it is
+within 1e-3 from -240 dB, and within 0.01 at any level where the zeros are on the circle. On more than
+seven zeros together the delay of taps that do not mirror is not a number.
 <<<
 RATIONALE: >>>
 The sum of the taps falls with the distance from a zero, by its power where there are several, and a
-delay divides by it. Two ``float`` words run out where the distance does. On the zeros the limit is
-taken, and mirrored taps have no such place. A stopband's delay is read in ``double``.
+delay divides by it: two ``float`` words hold some 14 digits of the largest sum, and -160 dB is 8 of
+them gone. Where the quotient has so few digits that the delay of zeros on the circle is as likely,
+that delay is what is read. Mirrored taps have no such place, and a filter's delay that far down is
+heard by no one; a program that wants it reads in ``double``.
 <<<
 
 [REQUIREMENT]

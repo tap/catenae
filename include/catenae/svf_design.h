@@ -55,6 +55,7 @@
 /// | Damping     | both makers refuse words whose `1 - a1 - g a2`, exactly, is not above 0 and within 1/8 of `k a2`   |
 /// | Latency     | the group delay at the response's reference, and its largest departure over the card's points      |
 /// | Table       | `from_table(rows, numbers, ramp_frames)`, checked as `from_spec()` checks; `check::table_rejected` |
+/// | Deviation   | a table's: finite and not below 0 by its bits, whatever the thread flushes; -0 is stated as 0      |
 /// | Formats     | float and double; q15, q31 and Q4.27 made in float, rounded to the words, their sums counted       |
 /// | Contraction | `from_spec()` is compiled with it off; `from_table()` derives `a1` under its caller's flags        |
 /// | Limits      | a cascade's other responses; a morph's level; a boost's latency; long tails; float's low corners   |
@@ -75,6 +76,7 @@
 #include <type_traits>
 
 #include "catenae/check.h"
+#include "catenae/detail/stated_bound.h"
 #include "catenae/detail/svf_kernel.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
@@ -308,22 +310,23 @@ class svf_design {
     }
 
     /// A design from its rows, its numbers and its ramp, checked: every word finite, `g` and
-    /// `k` inside their bounds, the words damped as the row asks, the numbers finite and the
-    /// ramp at most 2^24 frames; in fixed point the mixes within what the output's sum holds.
-    /// `a1` and `a2` are derived here. A table that fails does not initialise a constant; at run
-    /// time it reaches the handler. The numbers are its author's, and a fixed-point table's sums
-    /// are not counted.
+    /// `k` inside their bounds, the words damped as the row asks, the numbers finite, the latency's
+    /// deviation not below 0 and the ramp at most 2^24 frames; in fixed point the mixes within what
+    /// the output's sum holds. `a1` and `a2` are derived here. A table that fails does not
+    /// initialise a constant; at run time it reaches the handler. The numbers are its author's, the
+    /// deviation read by its bits whatever the thread's flush-to-zero setting (a subnormal one below
+    /// 0 refused, -0 stated as 0), and a fixed-point table's sums are not counted.
     static constexpr svf_design from_table(const table_type& rows, const svf_numbers& numbers,
                                            std::uint32_t ramp_frames = 0) noexcept {
         derived_type derived{};
         bool         ok = detail::svf_finite_number(numbers.nominal_latency)
-                  && detail::svf_finite_number(numbers.latency_deviation)
+                  && detail::stated_bound_ok(numbers.latency_deviation)
                   && detail::svf_finite_number(numbers.flush_residue) && ramp_frames <= detail::k_svf_max_ramp_frames;
         for (std::size_t s = 0; s < Sections; ++s) {
             ok = ok && accepted(rows[s], derived[s]);
         }
         check_always(ok, check::table_rejected);
-        return svf_design(rows, derived, numbers, ramp_frames);
+        return svf_design(rows, derived, numbers, ramp_frames, detail::from_a_table{});
     }
 
     /// The sections' rows, in the order they run.
@@ -421,6 +424,13 @@ class svf_design {
     , m_derived(derived)
     , m_numbers(numbers)
     , m_ramp_frames(ramp_frames) {}
+
+    /// A table's design: the same, the deviation stated by `stated_bound()` where it stands.
+    constexpr svf_design(const table_type& rows, const derived_type& derived, const svf_numbers& numbers,
+                         std::uint32_t ramp_frames, detail::from_a_table) noexcept
+    : svf_design(rows, derived, numbers, ramp_frames) {
+        detail::state_deviation(m_numbers);
+    }
 
     table_type    m_rows;
     derived_type  m_derived;

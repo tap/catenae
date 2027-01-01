@@ -76,12 +76,17 @@ KIND: Promise
 WHEN: ``from_table`` is given a table.
 THEN: >>>
 It accepts a stable table bit for bit and refuses a pole on or outside the unit circle or a
-coefficient that is not finite, judged exactly in S: in a constant the refusal does not compile,
-and at run time it reaches ``check::table_rejected``.
+coefficient that is not finite, judged exactly in S, and a latency, a deviation or a residue that
+is not finite or a deviation below 0: in a constant the refusal does not compile, and at run time
+it reaches ``check::table_rejected``. The deviation is read by its bits, so whether it is refused is
+the same whatever the thread's flush-to-zero bits (CAT-BIQUAD-DESIGN-013). The design states the
+numbers as given, the deviation as given where it is not zero and as 0 where it is, so a deviation
+of -0 is accepted and stated as 0.
 <<<
 RATIONALE: >>>
 A table in ROM is a design no designer has made, so it is checked where it becomes one; judged
-in S's own arithmetic, a pole a rounding away from the unit circle is judged as it will run.
+in S's own arithmetic, a pole a rounding away from the unit circle is judged as it will run. A
+deviation is a distance, so none below 0 is stated.
 <<<
 
 [REQUIREMENT]
@@ -194,6 +199,26 @@ its bound fails, and the bound holds for good from 18 frames after it.
 RATIONALE: >>>
 The search is binary, over the transition's powers of two: it finds a frame at which the bound
 holds, which a later frame can miss again.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-013
+TITLE: A subnormal deviation under either flush-to-zero setting
+KIND: Promise
+WHEN: >>>
+``biquad_design``'s ``from_table`` is given a deviation that is subnormal, in a constant or when the
+program runs, on a thread whose flush-to-zero bits are set or clear.
+<<<
+THEN: >>>
+One below 0 is refused, as any deviation below 0 is, and one above 0 is accepted and stated as
+given, bit for bit. The answer is the same in a constant and at run time, and whatever the thread's
+bits.
+<<<
+RATIONALE: >>>
+A thread that flushes subnormals to zero reads a subnormal operand as zero, so a comparison made
+there would not tell a subnormal below 0 from zero, nor one above 0 from none. The check reads the
+value's bits as integers, by the compiler's bit cast, which a constant expression evaluates too, so
+``from_table`` stays one function for a constant and for a run and gives one answer.
 <<<
 
 [REQUIREMENT]

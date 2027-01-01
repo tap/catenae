@@ -56,15 +56,16 @@
 /// | Rejects     | `invalid_argument`: not finite, not ascending; `out_of_range`: a corner outside those, two of one |
 /// |             | `g`, a ramp above 2^24 frames; a table by the same rules, `check::table_rejected`                 |
 /// | Latency     | the sum's group delay at DC, and its largest departure over the stated points; at order 1 none    |
+/// | Deviation   | a table's: finite and not below 0 by its bits, whatever the thread flushes; -0 is stated as 0     |
 /// | Tails       | the longest band's, exact and practical, bounds; a running ramp is in neither                     |
 /// | Formats     | float, double and q4_27, whose spec is in float; a q15 or q31 chain converts to q4_27 and back    |
 /// | Contraction | `from_spec()` is compiled with it off; `from_table()` derives `a1` under its caller's flags, but  |
 /// |             | in Q4.27 in integers, which no flag moves                                                         |
 /// | Limits      | the deviation between its points; tails longer than the decay; numbers over a range of corners    |
 ///
-/// Its requirements, @reqref{CAT-CROSSOVER-DESIGN-001} to @reqref{CAT-CROSSOVER-DESIGN-032}, are in
+/// Its requirements, @reqref{CAT-CROSSOVER-DESIGN-001} to @reqref{CAT-CROSSOVER-DESIGN-033}, are in
 /// `requirements/crossover_design.sdoc`, its limits @reqref{CAT-CROSSOVER-DESIGN-023} to
-/// @reqref{CAT-CROSSOVER-DESIGN-026} and from @reqref{CAT-CROSSOVER-DESIGN-031}.
+/// @reqref{CAT-CROSSOVER-DESIGN-026}, @reqref{CAT-CROSSOVER-DESIGN-031} and @reqref{CAT-CROSSOVER-DESIGN-032}.
 //
 // Copyright 2026 Timothy Place
 
@@ -79,6 +80,7 @@
 #include "catenae/bands.h"
 #include "catenae/check.h"
 #include "catenae/detail/crossover_kernel.h"
+#include "catenae/detail/stated_bound.h"
 #include "catenae/detail/svf_kernel.h"
 #include "catenae/expected.h"
 #include "catenae/made.h"
@@ -272,12 +274,14 @@ class crossover_design {
     }
 
     /// The design of a table, checked: each crossover's `g`, ascending, in Q4.27 as a Q5.26 word, and
-    /// the numbers its stage reports, its author's. The other words are derived here. A table that fails does not
-    /// initialise a constant; at run time it reaches the handler.
+    /// the numbers its stage reports, its author's, finite, the latency's deviation not below 0. The
+    /// other words are derived here. A table that fails does not initialise a constant; at run time it
+    /// reaches the handler. The deviation is read by its bits, whatever the thread's flush-to-zero
+    /// setting: a subnormal one below 0 is refused, one above 0 stated as given, and -0 as 0.
     static constexpr crossover_design from_table(const gs_type& g, const svf_numbers& numbers) noexcept {
         words_type words{};
         bool       ok = detail::svf_finite_number(numbers.nominal_latency)
-                  && detail::svf_finite_number(numbers.latency_deviation)
+                  && detail::stated_bound_ok(numbers.latency_deviation)
                   && detail::svf_finite_number(numbers.flush_residue);
         word_type below = word_type{0};
         for (std::size_t s = 0; s < splits; ++s) {
@@ -288,7 +292,7 @@ class crossover_design {
             below = g[s];
         }
         check_always(ok, check::table_rejected);
-        return crossover_design(words, numbers);
+        return crossover_design(words, numbers, detail::from_a_table{});
     }
 
     /// Every crossover's words, ascending: `g`; G, where the order has a real pole; and `a1` and `a2` for
@@ -357,6 +361,12 @@ class crossover_design {
     constexpr crossover_design(const words_type& words, const svf_numbers& numbers) noexcept
     : m_words(words)
     , m_numbers(numbers) {}
+
+    /// A table's design: the same, the deviation stated by `stated_bound()` where it stands.
+    constexpr crossover_design(const words_type& words, const svf_numbers& numbers, detail::from_a_table) noexcept
+    : crossover_design(words, numbers) {
+        detail::state_deviation(m_numbers);
+    }
 
     words_type  m_words;
     svf_numbers m_numbers;

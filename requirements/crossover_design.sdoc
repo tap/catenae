@@ -176,13 +176,14 @@ KIND: Promise
 WHEN: ``from_table(g, numbers)`` is given a made design's ``g()`` and ``numbers()``.
 THEN: >>>
 It is that design: the same words, bit for bit, in ``float`` and ``double`` with contraction off,
-and the numbers as they were given. It calls nothing and is a constant expression, for the static
-form's design and for the moving form's.
+and the numbers as they were given, a deviation as given where it is not zero and as 0 where it is,
+so one of -0 is stated as 0. It calls nothing and is a constant expression, for the static form's
+design and for the moving form's.
 <<<
 RATIONALE: >>>
 A constant crossover on a device is its ``g`` and the five numbers in ROM, with no designer in the
-image. The numbers are its author's word: the check reads whether they are finite and cannot know
-whether they are those of the ``g``.
+image. The numbers are its author's word: the check reads whether they are finite and the deviation
+not below 0, a distance, and cannot know whether they are those of the ``g``.
 <<<
 
 [REQUIREMENT]
@@ -193,15 +194,20 @@ WHEN: >>>
 ``from_table()`` is given at run time a ``g`` that is not finite, is under 3.1415e-4 in ``float`` or
 3.1415e-5 in ``double``, which are a part in 34,000 under the lowest corner's, is above the tangent
 halfway from the highest corner to the next number of the format or is not above the one before it, a
-latency, a deviation or a residue that is not finite, or, for the moving form, a length above 2^24.
+latency, a deviation or a residue that is not finite, a deviation below 0, or, for the moving form, a
+length above 2^24.
 <<<
-THEN: It reaches the handler, ``check::table_rejected``, at either check level.
+THEN: >>>
+It reaches the handler, ``check::table_rejected``, at either check level. The deviation is read by
+its bits, so what is refused is the same whatever the thread's flush-to-zero bits
+(CAT-CROSSOVER-DESIGN-033).
+<<<
 
 [REQUIREMENT]
 UID: CAT-CROSSOVER-DESIGN-012
 TITLE: A table that fails, in a constant
 KIND: Promise
-WHEN: A constant is initialised by ``from_table()`` with a table that fails, a ``g`` above the highest corner's.
+WHEN: A constant is initialised by ``from_table()`` with a table that fails, a ``g`` above the highest corner's or a deviation below 0.
 THEN: It does not compile.
 
 [REQUIREMENT]
@@ -482,8 +488,8 @@ THEN: >>>
 Of a made design's ``g()`` and ``numbers()`` it is that design, whatever flags its caller is
 compiled with, and it is a constant expression. A word under 21082 or above 2135443840, the ``g``
 halfway from the highest corner's to the next ``float``'s, one not above the one before it, a number
-that is not finite and a length above 2^24 reach the handler, ``check::table_rejected``, at either
-check level.
+that is not finite, a deviation below 0 as CAT-CROSSOVER-DESIGN-011 reads one, and a length above
+2^24 reach the handler, ``check::table_rejected``, at either check level.
 <<<
 
 [REQUIREMENT]
@@ -534,4 +540,25 @@ It is 0, the sum's, and the bands are not on time: of four bands from 40 Hz to 1
 RATIONALE: >>>
 At every order the latency is the sum's (CAT-CROSSOVER-DESIGN-018); at this one the sum is the
 input, so the number says nothing at all of what a stage in a band meets.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSSOVER-DESIGN-033
+TITLE: A subnormal deviation under either flush-to-zero setting
+KIND: Promise
+WHEN: >>>
+``from_table`` of a crossover's design, of either form and in any format, is given a deviation that
+is subnormal, in a constant or when the program runs, on a thread whose flush-to-zero bits are set
+or clear.
+<<<
+THEN: >>>
+One below 0 is refused, as any deviation below 0 is, and one above 0 is accepted and stated as
+given, bit for bit. The answer is the same in a constant and at run time, and whatever the thread's
+bits.
+<<<
+RATIONALE: >>>
+A thread that flushes subnormals to zero reads a subnormal operand as zero, so a comparison made
+there would not tell a subnormal below 0 from zero, nor one above 0 from none. The check reads the
+value's bits as integers, by the compiler's bit cast, which a constant expression evaluates too, so
+``from_table`` stays one function for a constant and for a run and gives one answer.
 <<<

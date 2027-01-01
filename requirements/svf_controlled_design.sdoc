@@ -148,9 +148,16 @@ WHEN: ``from_table(design, lowest, highest, rest, factor, numbers)`` is called.
 THEN: >>>
 It returns the design where the values are numbers with the lowest above 0, the rest between the
 two ends and the highest below Nyquist (in fixed point the lowest at least 32,768, the fit's
-least word, and the highest at most 2,104,534,016), the factor positive and finite and the
-numbers finite; otherwise it reaches the handler with ``check::table_rejected``, and a constant
-does not initialise. A fixed-point table's sums are not counted.
+least word, and the highest at most 2,104,534,016), the factor positive and finite, the numbers
+finite and the latency's deviation not below 0; otherwise it reaches the handler with
+``check::table_rejected``, and a constant does not initialise. The deviation is read by its bits, so
+whether it is refused is the same whatever the thread's flush-to-zero bits
+(CAT-SVF-CONTROLLED-DESIGN-011). The design states the numbers as given, the deviation as given
+where it is not zero and as 0 where it is, so a deviation of -0 is accepted and stated as 0. A
+fixed-point table's sums are not counted.
+<<<
+RATIONALE: >>>
+A deviation is a distance, so none below 0 is stated.
 <<<
 
 [REQUIREMENT]
@@ -192,6 +199,26 @@ is a constant expression.
 RATIONALE: >>>
 A band-pass's coefficients made at reset ask for a tangent, and a stage that calls no maths
 library there takes the fit the filter already has, so the two compute the same words.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-CONTROLLED-DESIGN-011
+TITLE: A subnormal deviation under either flush-to-zero setting
+KIND: Promise
+WHEN: >>>
+``svf_controlled_design``'s ``from_table`` is given a deviation that is subnormal, in a constant or
+when the program runs, on a thread whose flush-to-zero bits are set or clear.
+<<<
+THEN: >>>
+One below 0 is refused, as any deviation below 0 is, and one above 0 is accepted and stated as
+given, bit for bit. The answer is the same in a constant and at run time, and whatever the thread's
+bits.
+<<<
+RATIONALE: >>>
+A thread that flushes subnormals to zero reads a subnormal operand as zero, so a comparison made
+there would not tell a subnormal below 0 from zero, nor one above 0 from none. The check reads the
+value's bits as integers, by the compiler's bit cast, which a constant expression evaluates too, so
+``from_table`` stays one function for a constant and for a run and gives one answer.
 <<<
 
 [REQUIREMENT]

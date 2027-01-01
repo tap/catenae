@@ -31,7 +31,7 @@
 ///
 /// One point costs, on a Cortex-M4F at -O3, 154 instructions for a `float` biquad section's response
 /// and 181 for its delay, 172 and 187 for a `float` state-variable section's, 236 for a q31 one's
-/// response, and 7,062 and 19,751 for an FIR of 63 taps that do not mirror, the loop's own among them
+/// response, and 7,776 and 19,860 for an FIR of 63 taps that do not mirror, the loop's own among them
 /// (the ratchet's `response_*` and `group_delay_*`). A `float` reading of a `float` or a fixed-point
 /// design links no software double; a reading of a `double` design, in either type, does where
 /// `double` is software.
@@ -48,8 +48,9 @@
 /// | On a zero  | the response 0, the delay its limit; beside a zero, the delay the words have          |
 /// | Gain       | its level at every frequency, and no delay                                            |
 /// | In series  | `in_series(first, second)`: the product; the delays add                               |
-/// | Limits     | in `float`, a recursive design and an FIR; beside a zero; a notch's depth; a table's  |
-/// |            | control of 1e-12; what a reading leaves out                                           |
+/// | Limits     | in `float`, a recursive design and an FIR; an FIR's delay more than 120 dB under its  |
+/// |            | taps, or on more than seven zeros together; a notch's depth; a table's control of     |
+/// |            | 1e-12; what a reading leaves out                                                      |
 ///
 /// Its requirements, @reqref{CAT-RESPONSE-001} to @reqref{CAT-RESPONSE-023}, are in
 /// `requirements/response.sdoc`, its limits from @reqref{CAT-RESPONSE-017}.

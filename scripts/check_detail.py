@@ -38,13 +38,15 @@ another name for one of these is made, and in every branch of a conditional, com
     path is read by its segments (a "." or ".." segment, a doubled slash, a backslash) and without
     regard to case, as a file system that does not tell case finds it; it is under catenae/detail/
     where the segments `catenae` and `detail` stand together anywhere in it, so by a longer path
-    too. A directive's quoted path is also read as the file it names beside the one that includes
-    it, and refused where that is under catenae/detail/ by a `detail` the include itself writes
-    ("detail/x.h" from a file of a directory catenae/); a file that is itself under a directory
-    catenae/detail/ includes what it likes. A header that is not written out between quotes or angle
-    brackets is read from what stands in its place (`#include NAMED(catenae/detail/x.h)`), and a
-    #define whose text holds such a path, between quotes or angle brackets or bare, is refused where
-    it stands, since an `#include HEADER` after it shows no path.
+    too, and not where the path leaves that directory again (catenae/detail/../gain.h is
+    catenae/gain.h). A directive's quoted path is also read as the file it names beside the one
+    that includes it, and refused where that is under catenae/detail/ by a `detail` the include
+    itself writes ("detail/x.h" from a file of a directory catenae/); a file that is itself under a
+    directory catenae/detail/ includes what it likes. A header that is not written out between
+    quotes or angle brackets is read from what stands in its place (`#include
+    NAMED(catenae/detail/x.h)`), and a #define whose text holds such a path, between quotes or
+    angle brackets or bare, is refused where it stands, since an `#include HEADER` after it shows
+    no path.
   - The name is `catenae`, `::` and `detail`, with any names between them (`catenae::boundary::detail`),
     blanks, comments and line ends where a compiler allows them. Whether a name between is a
     namespace of catenae's is not read, so a public class of catenae's with a member named `detail`

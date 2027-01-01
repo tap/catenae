@@ -147,7 +147,15 @@ namespace {
         static_cast<void>(fresh.run(held, ws, catenae::span<const TypeParam>(in.data() + frames, frames),
                                     catenae::span<TypeParam>(want)));
         EXPECT_EQ(std::memcmp(want.data(), out.data() + frames, frames * sizeof(TypeParam)), 0);
-        EXPECT_EQ(std::memcmp(&stage.design(), &second, sizeof(second)), 0);
+        // The stage holds the new design, member by member: what pads it holds no value.
+        const auto& held_rows = stage.design().table();
+        EXPECT_EQ(std::memcmp(&held_rows, &second.table(), sizeof(held_rows)), 0);
+        EXPECT_EQ(stage.design().gain_shift(), second.gain_shift());
+        EXPECT_EQ(stage.latency().nominal, second.latency().nominal);
+        EXPECT_EQ(stage.latency().deviation, second.latency().deviation);
+        EXPECT_EQ(stage.tail_frames(), second.tail_frames());
+        EXPECT_EQ(stage.practical_tail_frames(), second.practical_tail_frames());
+        EXPECT_EQ(stage.flush_residue(), second.flush_residue());
     }
 
     // @relation(CAT-BIQUAD-003, scope=function)

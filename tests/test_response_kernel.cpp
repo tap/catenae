@@ -733,11 +733,24 @@ namespace {
         unruly += !states_the_rule(*design, reference_of(spec), everywhere);
     }
 
+    /// The lowest corner the designs are made at. A fixed-point designer counts over the frames of
+    /// its tail, which under an emulator is minutes at a low corner.
+    template <typename S>
+    constexpr double lowest_corner =
+#if defined(CATENAE_TEST_EMULATED)
+        catenae::format_traits<S>::is_fixed_point ? 0.01 : 1e-4;
+#else
+        1e-4;
+#endif
+
     template <typename S, std::size_t Sections>
     void state_variables(int& made, int& differ, int& unruly) {
         using real = typename catenae::svf_spec<S>::real;
         for (unsigned response = 0; response < 10; ++response) {
             for (const double frequency : {1e-4, 1e-3, 0.01, 0.1, 0.25, 0.4, 0.49}) {
+                if (frequency < lowest_corner<S>) {
+                    continue;
+                }
                 for (const double q : {0.1, 0.7071067811865476, 4.0, 40.0}) {
                     for (const double position : {0.2, 0.8}) {
                         const catenae::svf_spec<S> spec{static_cast<svf_response>(response),

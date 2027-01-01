@@ -1041,7 +1041,7 @@ namespace {
     TEST(svf_design, TheDeviationIsWithinItsMarginsOfADenseSearch) {
 #if defined(CATENAE_TEST_EMULATED)
         // At 4,001 points the search misses a notch's whole peak, which the design's own points
-        // find; at 40,001 it is under by 1.88 % and over by 2.89 %, as the emulated legs print.
+        // find; at 40,001 it is under by 1.62 % and over by 2.89 %, as the emulated legs print.
         const std::vector<double> frequencies = {0.01};
         constexpr std::size_t     points      = 40001;
         constexpr double          margin      = 0.10; // a search this coarse misses more than the design does

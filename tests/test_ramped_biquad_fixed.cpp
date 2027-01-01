@@ -683,8 +683,7 @@ namespace {
     }
 
     // Direct form I's histories are the signal's own past, and every row of a ramp between two
-    // low-passes of unity gain at DC has nearly that gain: a constant is all but left alone, where
-    // the floating stage, transposed, swells.
+    // low-passes of unity gain at DC has nearly that gain: a constant is all but left alone.
     // @relation(CAT-RAMPED-BIQUAD-018, scope=function)
     TEST(ramped_biquad_fixed, AConstantIsAllButLeftAlone) {
         std::array<long, 8> q15{};

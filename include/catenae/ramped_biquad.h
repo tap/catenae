@@ -4,17 +4,32 @@
 ///
 /// A `ramped_biquad_design<S, Sections>` holds a filter, a `biquad_design`, and a ramp of R frames.
 /// At rest the stage is `biquad` of that filter, bit for bit. A design with another filter, set
-/// between calls, starts a linear ramp of every coefficient of every section from the rows applied
-/// now to the new filter's: each frame's rows are computed from the goal, not accumulated, so the
-/// R-th frame runs the new filter's rows exactly and the stage is `biquad` of it from there on;
-/// R = 0 jumps, as `biquad` does but for a fixed-point history's level, below. A filter set while
-/// a ramp runs starts another from where the rows are, so a new filter each call moves the rows a
-/// fraction of the way each time; a length set shorter than what a running ramp has left gives its
-/// rest the new length, so no ramp outlasts the length the design holds. Every frame's rows lie on
-/// the straight line between two stable filters' and so, in exact arithmetic, are a stable
-/// filter's themselves; each is rounded, and between the battery's designs it stays one. They are
-/// not a design's: halfway between two low-passes is no low-pass, and its resonance can stand above
-/// either's. The ramp makes a redesign quiet; it does not make a filter that sweeps.
+/// between calls, starts a linear ramp of every coefficient of every section from the rows reached
+/// to the new filter's: each frame's rows are computed from the goal, not accumulated, so the R-th
+/// frame runs the new filter's rows exactly and the stage is `biquad` of it from there on. In float
+/// and double a section's two histories hold products made for the next two frames, so each
+/// coefficient is read ahead, in the frame its product is used: b0 in its own, b1 and a1 a frame
+/// before, b2 and a2 two. A frame's output is then direct form I's by that frame's rows, but for
+/// rounding, and a constant through filters of unity gain at DC is left by the rounding of the rows
+/// alone: in float by under 3.5e-5 between 0.01 and 0.1 of the rate, by 1 % between 20 and 40 Hz at
+/// 48 kHz over a second. The two frames whose products are made keep the rows they were to have, the
+/// line takes the other R - 2, and a length below 3 is 3. In fixed point, direct form I itself, R = 0
+/// jumps. A filter set while a ramp runs starts another from where the rows are; a length set shorter
+/// than what a running ramp has left gives its rest the new length, so no ramp outlasts the tail's.
+/// Every frame's rows lie on the straight line between two stable filters' and so, in exact
+/// arithmetic, are a stable filter's themselves; each is rounded, and between the battery's designs
+/// it stays one. They are not a design's: halfway between two low-passes is no low-pass, and its
+/// resonance can stand above either's. The ramp makes a redesign quiet, not a filter that sweeps.
+///
+/// A short ramp to a low corner is loud under a tone above it: the new filter takes up the old one's
+/// last outputs as its own past and carries on the slope between them. A full-scale tone of 1 to 10 kHz
+/// through a fourth-order high-pass moved from 200 to 20 Hz at 48 kHz reaches 8.3 full scales at a
+/// length of 0 and 2 over 64 frames, and passes its level by 0.12 over 480; `biquad`, stepped, reaches
+/// 2.4. A low-pass at 100 Hz that replaces a filter that passes the tone is loud at every length to
+/// 4,800. A tone in or near the transition of both filters is heard too: 50 Hz at half scale, through
+/// cuts at 20 Hz to 1 kHz whose order moves between odd and even, passes its level by up to 0.3. Two
+/// `biquad`s and a host's linear fade between their outputs, the new one run on the input for 4,800
+/// frames first, pass it by about 0.01 there, at more than twice `biquad`'s cost.
 ///
 /// It is in every format `biquad` is. A fixed-point design's output is its last joint times 2^k,
 /// k its own gain shift, so a ramp runs at the larger of the two shifts: the other filter's last
@@ -32,33 +47,34 @@
 /// | Ports       | `port<S, Ch>` in and out                                                                         |
 /// | Ratio       | 1:1, in place, input group 1                                                                     |
 /// | Configured  | a `ramped_biquad_design<S, Sections>`: a filter and a ramp length; `set_design()` between calls  |
-/// | State       | the rows applied now, their goal and their steps; the frames left; fixed, the gain shift of the  |
-/// |             | rows and of the goal; each channel's histories                                                   |
+/// | State       | the rows ramped to and their steps; the frames left; each channel's histories; floating, the     |
+/// |             | next frame's b0s; fixed, the rows applied now, their gain shift and the goal's                   |
 /// | Rest        | at its filter with no ramp running and the histories empty, by `reset`, not zero                 |
 /// | Workspace   | none                                                                                             |
 /// | Arithmetic  | `biquad`'s in S: a ramp's frames one at a time, the rest in one run                              |
-/// | Ramp        | linear, each row `goal - step x frames left`, one count for every coefficient; fixed, in         |
-/// |             | integers at the larger gain shift, the last joint's history taken to it and back                 |
+/// | Ramp        | linear, each frame's row `goal - step x frames left`; floating, over R - 2 frames after two, R   |
+/// |             | at least 3; fixed, in integers at the larger gain shift, the last joint's history taken there    |
 /// | Overflow    | fixed: `biquad`'s, `unchecked` or `saturates`, at the joints and where a history is taken up     |
 /// | Latency     | not exact: the filter's `{nominal, deviation}`, the new filter's from the moment it is set       |
-/// | Tail        | the filter's exact and practical tails, each plus the ramp's length; the filter's residue bound  |
+/// | Tail        | the filter's exact and practical tails, each plus the ramp's frames; the filter's residue bound  |
 /// | Subnormals  | `biquad`'s: the host's flush-to-zero setting as the build states it, checked at audit            |
 /// | Formats     | float, double, q15, q31 and Q4.27                                                                |
 /// | Contraction | floating, pinned with it off; under a caller's flags a fused multiply-add can move a ramp's rows |
 /// |             | by an ULP                                                                                        |
-/// | Cost        | at rest `biquad`'s and a look at the rows and the count a call; a ramp's frame adds a multiply   |
-/// |             | and a subtraction a coefficient, whatever the channel count, and in fixed point a shift          |
-/// | Limits      | a transient that is smaller, not none; rows between two filters that are no design and can be    |
-/// |             | louder than either; stability while they move, not proven; a non-finite input, as `biquad`;      |
-/// |             | two filters' coefficients further apart than S's largest value, whose ramp is not finite; fixed, |
+/// | Cost        | at rest `biquad`'s and a look at the rows and the count a call; a ramp's frame, and a call in    |
+/// |             | one, adds a multiply and a subtraction a coefficient for all channels, in fixed point a shift    |
+/// | Limits      | a tone heard through a ramp, and loud through a short one to a low corner; rows between two      |
+/// |             | filters that are no design, louder than either, as a jump can be; stability while they move, not |
+/// |             | proven; a constant left by the rows' rounding; a non-finite input, as `biquad`; filters whose    |
+/// |             | coefficients are further apart than S's largest value, whose ramp is not finite; fixed,          |
 /// |             | a constant left by a few LSB of q31; adjustments inside the word as measured, and between unlike |
 /// |             | filters a joint past it, which can leave the output wrong until a reset                          |
 ///
 /// Its requirements, @reqref{CAT-RAMPED-BIQUAD-001} to @reqref{CAT-RAMPED-BIQUAD-013} and
-/// @reqref{CAT-RAMPED-BIQUAD-015} to @reqref{CAT-RAMPED-BIQUAD-020}, are in
+/// @reqref{CAT-RAMPED-BIQUAD-015} to @reqref{CAT-RAMPED-BIQUAD-023}, are in
 /// `requirements/ramped_biquad.sdoc`, its limits @reqref{CAT-RAMPED-BIQUAD-011} to
 /// @reqref{CAT-RAMPED-BIQUAD-013}, @reqref{CAT-RAMPED-BIQUAD-015} and @reqref{CAT-RAMPED-BIQUAD-018}
-/// to @reqref{CAT-RAMPED-BIQUAD-020}.
+/// to @reqref{CAT-RAMPED-BIQUAD-023}.
 //
 // Copyright 2026 Timothy Place
 
@@ -79,7 +95,7 @@ struct ramped_biquad_design {
     using filter_type = biquad_design<S, Sections>; ///< the sections and the numbers they report
 
     filter_type   filter;      ///< the filter it runs, or is ramping to
-    std::uint32_t ramp_frames; ///< the frames a change of filter is spread over; 0 jumps
+    std::uint32_t ramp_frames; ///< the frames a change of filter is spread over; in float and double at least 3
 
     /// One section from the cookbook with a ramp of `frames`, or the designer's status. Outside
     /// the audio path.
@@ -105,15 +121,16 @@ struct ramped_biquad_design {
 
 namespace detail {
 
-    /// What a floating ramped cascade keeps: the rows applied now, their goal and their steps,
-    /// the frames of ramp left, and each channel's histories.
+    /// What a floating ramped cascade keeps: the rows ramped to and their steps, the next frame's b0
+    /// of each section, the frames of ramp left, and each channel's histories, which hold the other
+    /// four coefficients of the next frame and b2 and a2 of the one after.
     template <typename S, std::size_t Ch, std::size_t Sections, bool Fixed = format_traits<S>::is_fixed_point>
     struct ramped_biquad_state {
         using table_type = typename biquad_design<S, Sections>::table_type; ///< every section's row
 
-        table_type                                  current;   ///< the rows applied to the last frame
-        table_type                                  goal;      ///< the rows being ramped to
+        table_type                                  goal;      ///< the rows being ramped to, or run at rest
         table_type                                  step;      ///< per frame, while a ramp runs
+        std::array<storage_t<S>, Sections>          next_b0;   ///< each section's b0 in the next frame
         std::uint32_t                               remaining; ///< frames of ramp left
         std::array<storage_t<S>, Ch * 2 * Sections> z;         ///< per channel z1 then z2 of each section
     };
@@ -208,13 +225,18 @@ class ramped_biquad : public one_to_one {
 
     /// At the configured filter, with no ramp running and the histories empty.
     void reset(state& st) const noexcept {
-        st.current   = m_design.filter.table();
         st.goal      = m_design.filter.table();
         st.step      = {};
         st.remaining = 0;
         if constexpr (k_fixed) {
+            st.current    = m_design.filter.table();
             st.shift      = m_design.filter.gain_shift();
             st.goal_shift = m_design.filter.gain_shift();
+        }
+        else {
+            for (std::size_t s = 0; s < Sections; ++s) {
+                st.next_b0[s] = st.goal[s][0];
+            }
         }
         st.z = {};
     }
@@ -230,15 +252,31 @@ class ramped_biquad : public one_to_one {
         const table_type& rows = m_design.filter.table();
         const int         k    = m_design.filter.gain_shift();
         // A new filter starts a ramp from where the rows are. So does a length shorter than what
-        // a running ramp has left: its rest takes the new length, or jumps at 0, and no ramp is
-        // left more frames than the length the tail is reported from.
-        if (!same_rows(st.goal, rows) || !same_shift(st, k) || st.remaining > m_design.ramp_frames) {
-            start(st, rows, k);
-        }
+        // a running ramp has left: its rest takes the new length, and no ramp is left more frames
+        // than the length the tail is reported from. In float and double a call of no frames starts
+        // none: the rows a ramp starts from are worked out from the last one's goal and steps, so a
+        // filter set and replaced before any frame ran would leave them rounded.
         const std::size_t frames  = in.size() / Ch;
-        const std::size_t ramping = frames < st.remaining ? frames : st.remaining;
-        if (ramping > 0) {
-            ramp(st, in.data(), ramping, out.data());
+        const bool        changed = !same_rows(st.goal, rows) || !same_shift(st, k) || st.remaining > whole_ramp();
+        std::size_t       ramping = 0;
+        if constexpr (k_fixed) {
+            if (changed) {
+                start_fixed(st, rows, k);
+            }
+            ramping = frames < st.remaining ? frames : st.remaining;
+            if (ramping > 0) {
+                ramp_fixed(st, in.data(), ramping, out.data());
+            }
+        }
+        else if (frames > 0 && (changed || st.remaining > 0)) {
+            // The second frame's rows are worked out while the state still holds the goal and the
+            // steps that settled them: back from a new goal, they would be rounded by its size.
+            const table_type second = second_rows(st);
+            if (changed) {
+                start(st, rows, second);
+            }
+            ramping = frames < st.remaining ? frames : st.remaining;
+            ramp(st, second, in.data(), ramping, out.data());
         }
         // The rest is at the filter: `biquad`'s kernel over a run, on the histories the ramp left.
         if constexpr (k_fixed) {
@@ -257,16 +295,16 @@ class ramped_biquad : public one_to_one {
         return m_design.filter.latency();
     }
 
-    /// The filter's exact tail and the ramp's length: a ramp that is running ends within the
-    /// length configured, run() shortening one that has more left, and the filter's tail holds
-    /// from any history.
+    /// The filter's exact tail and the ramp's length, at least 3 in float and double: a ramp that
+    /// is running ends within it, run() shortening one that has more left, and the filter's tail
+    /// holds from any history.
     std::size_t tail_frames() const noexcept {
-        return m_design.filter.tail_frames() + m_design.ramp_frames;
+        return m_design.filter.tail_frames() + whole_ramp();
     }
 
     /// The filter's practical tail and the ramp's length.
     std::size_t practical_tail_frames() const noexcept {
-        return m_design.filter.practical_tail_frames() + m_design.ramp_frames;
+        return m_design.filter.practical_tail_frames() + whole_ramp();
     }
 
     /// The filter's residue bound.
@@ -276,6 +314,12 @@ class ramped_biquad : public one_to_one {
 
   private:
     using joint = typename detail::biquad_history<S>::type;
+
+    /// The frames a change of filter takes: the length configured, and in float and double at least
+    /// 3, since the next two frames' rows are already in the histories.
+    constexpr std::uint32_t whole_ramp() const noexcept {
+        return (k_fixed || m_design.ramp_frames > 3) ? m_design.ramp_frames : 3;
+    }
 
     /// Whether two tables hold the same rows, bit for bit: every coefficient read into an integer
     /// (DEV-006) and the differences gathered. Not one comparison of the tables' bytes, which is
@@ -310,85 +354,108 @@ class ramped_biquad : public one_to_one {
         }
     }
 
-    /// A ramp from the rows applied now to `rows`, at gain shift `k` in fixed point, over the
-    /// design's length; at a length of 0, the jump to them.
-    void start(state& st, const table_type& rows, int k) const noexcept {
-        const std::uint32_t length = m_design.ramp_frames;
-        st.goal                    = rows;
-        if constexpr (k_fixed) {
-            st.goal_shift = k;
-            if (length == 0) {
-                rescale_last(st, st.shift - k);
-                st.current   = rows;
-                st.shift     = k;
-                st.remaining = 0;
-                return;
-            }
-            // The ramp runs at the larger shift: the rows applied now are taken there, and so is
-            // the last joint's history, and the goal is ramped to as it is there.
-            if (k > st.shift) {
-                at_shift(st.current, k - st.shift);
-                rescale_last(st, st.shift - k);
-                st.shift = k;
-            }
-            table_type target = rows;
-            at_shift(target, st.shift - k);
-            for (std::size_t s = 0; s < Sections; ++s) {
-                for (std::size_t j = 0; j < 5; ++j) {
-                    const std::int64_t difference = std::int64_t{target[s][j]} - std::int64_t{st.current[s][j]};
-                    st.step[s][j]                 = shift_left(difference, 30) / static_cast<std::int64_t>(length);
-                }
+    /// The steps to go in the second of a ramp's frames with `left` left: none once the ramp is there.
+    static constexpr value_type steps_after(std::uint32_t left) noexcept {
+        return static_cast<value_type>(left > 2 ? left - 2 : 0);
+    }
+
+    /// The rows `steps` steps before the goal. In float and double.
+    static table_type rows_before(const state& st, value_type steps) noexcept {
+        table_type rows{};
+        for (std::size_t s = 0; s < Sections; ++s) {
+            for (std::size_t j = 0; j < 5; ++j) {
+                rows[s][j] = st.goal[s][j] - st.step[s][j] * steps;
             }
         }
-        else {
-            static_cast<void>(k);
-            if (length == 0) {
-                st.current   = rows;
-                st.remaining = 0;
-                return;
+        return rows;
+    }
+
+    /// The rows of the second frame from here as the state has them: the goal's at rest. The first
+    /// history holds a product made with that frame's b1 and a1 in the frame before it. In float
+    /// and double.
+    static table_type second_rows(const state& st) noexcept {
+        return st.remaining > 0 ? rows_before(st, steps_after(st.remaining)) : st.goal;
+    }
+
+    /// A ramp to `rows` over the design's length, in float and double. The histories hold products
+    /// made for the next two frames, so those keep their rows, and the line to the new ones starts
+    /// from the second's, `second`, over the length less 2.
+    void start(state& st, const table_type& rows, const table_type& second) const noexcept {
+        const std::uint32_t length = whole_ramp();
+        const value_type    frames = static_cast<value_type>(length - 2);
+        for (std::size_t s = 0; s < Sections; ++s) {
+            for (std::size_t j = 0; j < 5; ++j) {
+                st.step[s][j] = (rows[s][j] - second[s][j]) / frames;
             }
-            const value_type frames = static_cast<value_type>(length);
-            for (std::size_t s = 0; s < Sections; ++s) {
-                for (std::size_t j = 0; j < 5; ++j) {
-                    st.step[s][j] = (rows[s][j] - st.current[s][j]) / frames;
-                }
+        }
+        st.goal      = rows;
+        st.remaining = length;
+    }
+
+    /// The same in fixed point, from the rows applied now to `rows` at gain shift `k`; a length of
+    /// 0 is the jump to them.
+    void start_fixed(state& st, const table_type& rows, int k) const noexcept {
+        const std::uint32_t length = whole_ramp();
+        st.goal                    = rows;
+        st.goal_shift              = k;
+        if (length == 0) {
+            rescale_last(st, st.shift - k);
+            st.current   = rows;
+            st.shift     = k;
+            st.remaining = 0;
+            return;
+        }
+        // The ramp runs at the larger shift: the rows applied now are taken there, and so is
+        // the last joint's history, and the goal is ramped to as it is there.
+        if (k > st.shift) {
+            at_shift(st.current, k - st.shift);
+            rescale_last(st, st.shift - k);
+            st.shift = k;
+        }
+        table_type target = rows;
+        at_shift(target, st.shift - k);
+        for (std::size_t s = 0; s < Sections; ++s) {
+            for (std::size_t j = 0; j < 5; ++j) {
+                const std::int64_t difference = std::int64_t{target[s][j]} - std::int64_t{st.current[s][j]};
+                st.step[s][j]                 = shift_left(difference, 30) / static_cast<std::int64_t>(length);
             }
         }
         st.remaining = length;
     }
 
-    /// `n` frames of a ramp that has at least `n` left: each frame's rows from the goal, the
-    /// goal less as many steps as there are frames left, then every channel through them by the
-    /// per-frame kernel. The rows of the last frame are left in the state, where another ramp
-    /// starts from; a ramp that ends here leaves the goal's.
-    static void ramp(state& st, const value_type* in, std::size_t n, value_type* out) noexcept {
-        if constexpr (k_fixed) {
-            ramp_fixed(st, in, n, out);
-        }
-        else {
-            table_type    rows = st.current;
-            std::uint32_t left = st.remaining;
-            for (std::size_t f = 0; f < n; ++f) {
-                --left;
-                const value_type to_go = static_cast<value_type>(left);
-                for (std::size_t s = 0; s < Sections; ++s) {
-                    for (std::size_t j = 0; j < 5; ++j) {
-                        rows[s][j] = st.goal[s][j] - st.step[s][j] * to_go;
-                    }
-                }
-                for (std::size_t c = 0; c < Ch; ++c) {
-                    out[f * Ch + c] = detail::biquad_cascade_frame<value_type, Sections>(
-                        rows, st.z.data() + c * 2 * Sections, in[f * Ch + c]);
-                }
+    /// `n` frames of a ramp that has at least `n` left, the second's rows `second`, in float and
+    /// double. A frame's rows are the goal less as many steps as there are frames left after it, but
+    /// the first two's are settled before the ramp, and every coefficient is read where its product is
+    /// used: a frame runs its own b0, b1 and a1 of the next frame and b2 and a2 of the one after
+    /// that, since what the kernel writes into z1 is added to the next frame's output and what it
+    /// writes into z2 to the one after's. Its output is then direct form I's by its own rows,
+    /// exactly but for rounding, with no product in it made by another frame's.
+    static void ramp(state& st, const table_type& second, const value_type* in, std::size_t n,
+                     value_type* out) noexcept {
+        std::uint32_t left = st.remaining;
+        auto          b0   = st.next_b0;
+        table_type    next = second;
+        table_type    rows{};
+        for (std::size_t f = 0; f < n; ++f) {
+            --left;
+            const table_type after = rows_before(st, steps_after(left));
+            for (std::size_t s = 0; s < Sections; ++s) {
+                rows[s] = {b0[s], next[s][1], after[s][2], next[s][3], after[s][4]};
+                b0[s]   = next[s][0];
             }
-            st.remaining = left;
-            st.current   = left == 0 ? st.goal : rows;
+            next = after;
+            for (std::size_t c = 0; c < Ch; ++c) {
+                out[f * Ch + c] = detail::biquad_cascade_frame<value_type, Sections>(
+                    rows, st.z.data() + c * 2 * Sections, in[f * Ch + c]);
+            }
         }
+        st.remaining = left;
+        st.next_b0   = b0;
     }
 
-    /// The same in fixed point: the goal is taken to the ramp's shift for the ramp, and the ramp's
-    /// last frame runs the goal's own rows at its own shift, the last joint's history taken there
-    /// first.
+    /// `n` frames of a ramp that has at least `n` left, in fixed point: the goal is taken to the
+    /// ramp's shift for the ramp, and the ramp's last frame runs the goal's own rows at its own
+    /// shift, the last joint's history taken there first.
     static void ramp_fixed(state& st, const value_type* in, std::size_t n, value_type* out) noexcept {
         table_type    rows   = st.current;
         table_type    target = st.goal;

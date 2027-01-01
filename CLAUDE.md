@@ -1016,15 +1016,20 @@ And a redesign that ramps (D56, the maintainer's choices of 2026-12-04, the row 
 day). `ramped_biquad<S, Ch, Sections>` (`catenae/ramped_biquad.h`, with
 `ramped_butterworth`) is `biquad` at rest, bit for bit, and ramps every coefficient linearly to a
 new filter over the length its design holds (`ramped_biquad_design`, a `biquad_design` and
-`ramp_frames`), each frame's rows computed from the goal and not accumulated; after the ramp it is
+`ramp_frames`), each frame's rows computed from the goal and not accumulated, and in `float` and
+`double` each coefficient read in the frame its product is used, b1 and a1 a frame ahead and b2 and a2
+two (the maintainer's choice of 2026-12-31), so a frame's output is direct form I's by its own rows, the
+next two frames keep theirs when a design is set, and a length below 3 is 3; after the ramp it is
 `biquad` of the new filter. A length set shorter than what a running ramp has left gives its rest
 that length, so the tail the design reports covers any ramp that is running (the maintainer's
 choice of 2026-12-05, CAT-RAMPED-BIQUAD-006). Its header was written in the moved form and its
 requirements are the third StrictDoc document (`requirements/ramped_biquad.sdoc`), its limits
-measured and pinned there (CAT-RAMPED-BIQUAD-011 to 013 and 015): a swell under a constant input
-that falls more slowly than the click, rows between two filters that are no design and can be
-louder than either, stability while they move, which is not proven, and coefficients further apart
-than the format's largest value, whose ramp is not finite. Its ratchet rows are
+measured and pinned there (CAT-RAMPED-BIQUAD-011 to 013, 015 and 021 to 023): a constant left by the
+rows' rounding alone, a change of a cut's order between odd and even included; a short ramp to a low
+corner loud under a tone above it, where `biquad`'s step is quieter; a tone heard through a change of
+order, where a host's fade of two `biquad`s, the new one run ahead, is quieter; rows between two filters
+that are no design and can be louder than either, and a jump that can be; stability while they move,
+which is not proven; and coefficients further apart than the format's largest value, whose ramp is not finite. Its ratchet rows are
 `ramped_biquad_rest`, whose output is `recursive`'s, and `ramped_biquad_ramp`, a new filter before
 every block.
 Then the maintainer's choices of 2026-12-06, on an exploration whose findings are
@@ -1660,7 +1665,8 @@ over the reader's kernel, tuned so that the svf's `float` designer does not doub
 that states one is recorded again); the ramp (the `float` and `double` `ramped_biquad` in the form
 the design calls *ahead*, which moves every such ramp's bits); the reader; the rows; the cuts in
 `biquad` (every order from 1 to 16, and an `order` in the spec); and the cuts in `svf` (three
-sections beside 1, 2 and 4, and an `order` in its spec), with the page. The first is written, below.
+sections beside 1, 2 and 4, and an `order` in its spec), with the page. The first is written, below,
+and the second, the ramp, whose record is D56's paragraph above.
 The rows and sections it amends (D56, D58, `PLAN.md` 3.3) keep their words until the pull request
 that changes the header each describes. Beside the design the maintainer chose the same day two
 small pull requests of their own, each as recommended: what a table may state, which is written and is

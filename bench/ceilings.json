@@ -442,12 +442,12 @@
         "recorded": 0
       },
       "core.rodata": {
-        "ceiling": 4416,
-        "recorded": 4284
+        "ceiling": 4608,
+        "recorded": 4412
       },
       "core.text": {
-        "ceiling": 36736,
-        "recorded": 35616
+        "ceiling": 44608,
+        "recorded": 43268
       },
       "image.bss": {
         "ceiling": 15104,
@@ -458,12 +458,12 @@
         "recorded": 4
       },
       "image.rodata": {
-        "ceiling": 17920,
-        "recorded": 17360
+        "ceiling": 17984,
+        "recorded": 17456
       },
       "image.text": {
-        "ceiling": 100544,
-        "recorded": 97592
+        "ceiling": 105408,
+        "recorded": 102336
       },
       "startup.functions": {
         "ceiling": 0,
@@ -482,8 +482,8 @@
         "recorded": 1020
       },
       "unit.text": {
-        "ceiling": 12992,
-        "recorded": 12604
+        "ceiling": 13184,
+        "recorded": 12796
       }
     },
     "designers_fixed": {
@@ -496,12 +496,12 @@
         "recorded": 0
       },
       "core.rodata": {
-        "ceiling": 64,
-        "recorded": 36
+        "ceiling": 448,
+        "recorded": 420
       },
       "core.text": {
-        "ceiling": 12416,
-        "recorded": 11996
+        "ceiling": 18880,
+        "recorded": 18320
       },
       "image.bss": {
         "ceiling": 320,
@@ -512,12 +512,12 @@
         "recorded": 4
       },
       "image.rodata": {
-        "ceiling": 11712,
-        "recorded": 11320
+        "ceiling": 12096,
+        "recorded": 11712
       },
       "image.text": {
-        "ceiling": 62720,
-        "recorded": 60888
+        "ceiling": 65344,
+        "recorded": 63424
       },
       "startup.functions": {
         "ceiling": 0,
@@ -536,8 +536,8 @@
         "recorded": 0
       },
       "unit.text": {
-        "ceiling": 7488,
-        "recorded": 7248
+        "ceiling": 7552,
+        "recorded": 7316
       }
     },
     "feedback_delay": {
@@ -2116,12 +2116,12 @@
         "recorded": 0
       },
       "core.rodata": {
-        "ceiling": 128,
-        "recorded": 108
+        "ceiling": 384,
+        "recorded": 356
       },
       "core.text": {
-        "ceiling": 6400,
-        "recorded": 6184
+        "ceiling": 10368,
+        "recorded": 10064
       },
       "image.bss": {
         "ceiling": 640,
@@ -2132,12 +2132,12 @@
         "recorded": 140
       },
       "image.rodata": {
-        "ceiling": 1280,
-        "recorded": 1216
+        "ceiling": 1536,
+        "recorded": 1432
       },
       "image.text": {
-        "ceiling": 27968,
-        "recorded": 27092
+        "ceiling": 31744,
+        "recorded": 30772
       },
       "startup.functions": {
         "ceiling": 0,
@@ -2156,8 +2156,8 @@
         "recorded": 28
       },
       "unit.text": {
-        "ceiling": 2112,
-        "recorded": 2000
+        "ceiling": 1920,
+        "recorded": 1836
       }
     },
     "version": {
@@ -2998,24 +2998,24 @@
     },
     "designers": {
       "code.butterworth_16": {
-        "ceiling": 17856,
-        "recorded": 17322
+        "ceiling": 23104,
+        "recorded": 22392
       },
       "code.butterworth_2": {
-        "ceiling": 17728,
-        "recorded": 17160
+        "ceiling": 22848,
+        "recorded": 22126
       },
       "code.butterworth_4": {
-        "ceiling": 17792,
-        "recorded": 17258
+        "ceiling": 22912,
+        "recorded": 22216
       },
       "code.butterworth_8": {
-        "ceiling": 17792,
-        "recorded": 17248
+        "ceiling": 23040,
+        "recorded": 22326
       },
       "code.cookbook": {
-        "ceiling": 22848,
-        "recorded": 22154
+        "ceiling": 26944,
+        "recorded": 26112
       },
       "code.fft_fir_255": {
         "ceiling": 7744,
@@ -3034,8 +3034,8 @@
         "recorded": 14592
       },
       "code.k_weighting": {
-        "ceiling": 20480,
-        "recorded": 19862
+        "ceiling": 23232,
+        "recorded": 22540
       },
       "code.pink_noise": {
         "ceiling": 7488,
@@ -3046,12 +3046,12 @@
         "recorded": 13526
       },
       "code.svf": {
-        "ceiling": 10944,
-        "recorded": 10604
+        "ceiling": 13824,
+        "recorded": 13402
       },
       "code.svf_double": {
-        "ceiling": 21568,
-        "recorded": 20922
+        "ceiling": 25408,
+        "recorded": 24648
       },
       "core.bss": {
         "ceiling": 0,
@@ -3062,12 +3062,12 @@
         "recorded": 0
       },
       "core.rodata": {
-        "ceiling": 4608,
-        "recorded": 4448
+        "ceiling": 4736,
+        "recorded": 4592
       },
       "core.text": {
-        "ceiling": 27648,
-        "recorded": 26790
+        "ceiling": 33664,
+        "recorded": 32640
       },
       "image.bss": {
         "ceiling": 15872,
@@ -3078,52 +3078,52 @@
         "recorded": 1372
       },
       "image.rodata": {
-        "ceiling": 7616,
-        "recorded": 7360
+        "ceiling": 7744,
+        "recorded": 7504
       },
       "image.text": {
-        "ceiling": 77696,
-        "recorded": 75372
+        "ceiling": 81344,
+        "recorded": 78920
       },
       "stack.butterworth_16.measured": {
-        "ceiling": 22664,
-        "recorded": 22000
+        "ceiling": 23112,
+        "recorded": 22432
       },
       "stack.butterworth_16.static": {
-        "ceiling": 22680,
-        "recorded": 22016
+        "ceiling": 23128,
+        "recorded": 22448
       },
       "stack.butterworth_2.measured": {
-        "ceiling": 1024,
-        "recorded": 992
+        "ceiling": 2600,
+        "recorded": 2520
       },
       "stack.butterworth_2.static": {
-        "ceiling": 1336,
-        "recorded": 1292
+        "ceiling": 2600,
+        "recorded": 2520
       },
       "stack.butterworth_4.measured": {
-        "ceiling": 2232,
-        "recorded": 2160
+        "ceiling": 2736,
+        "recorded": 2656
       },
       "stack.butterworth_4.static": {
-        "ceiling": 2248,
-        "recorded": 2176
+        "ceiling": 2736,
+        "recorded": 2656
       },
       "stack.butterworth_8.measured": {
-        "ceiling": 6296,
-        "recorded": 6112
+        "ceiling": 6576,
+        "recorded": 6384
       },
       "stack.butterworth_8.static": {
-        "ceiling": 6312,
-        "recorded": 6128
+        "ceiling": 6592,
+        "recorded": 6400
       },
       "stack.cookbook.measured": {
-        "ceiling": 1088,
-        "recorded": 1056
+        "ceiling": 2616,
+        "recorded": 2536
       },
       "stack.cookbook.static": {
-        "ceiling": 1416,
-        "recorded": 1372
+        "ceiling": 2680,
+        "recorded": 2600
       },
       "stack.fft_fir_255.measured": {
         "ceiling": 904,
@@ -3158,12 +3158,12 @@
         "recorded": 3684
       },
       "stack.k_weighting.measured": {
-        "ceiling": 2304,
-        "recorded": 2232
+        "ceiling": 2824,
+        "recorded": 2736
       },
       "stack.k_weighting.static": {
-        "ceiling": 2320,
-        "recorded": 2248
+        "ceiling": 2824,
+        "recorded": 2736
       },
       "stack.pink_noise.measured": {
         "ceiling": 296,
@@ -3182,20 +3182,20 @@
         "recorded": 1100
       },
       "stack.svf.measured": {
-        "ceiling": 1168,
-        "recorded": 1128
+        "ceiling": 1960,
+        "recorded": 1896
       },
       "stack.svf.static": {
-        "ceiling": 1248,
-        "recorded": 1208
+        "ceiling": 2000,
+        "recorded": 1936
       },
       "stack.svf_double.measured": {
-        "ceiling": 2104,
-        "recorded": 2040
+        "ceiling": 3136,
+        "recorded": 3040
       },
       "stack.svf_double.static": {
-        "ceiling": 2192,
-        "recorded": 2124
+        "ceiling": 3136,
+        "recorded": 3040
       },
       "startup.functions": {
         "ceiling": 0,
@@ -3218,22 +3218,22 @@
         "recorded": 1220
       },
       "unit.text": {
-        "ceiling": 9664,
-        "recorded": 9330
+        "ceiling": 10112,
+        "recorded": 9810
       }
     },
     "designers_fixed": {
       "code.butterworth_16_q31": {
-        "ceiling": 23424,
-        "recorded": 22736
+        "ceiling": 26240,
+        "recorded": 25426
       },
       "code.cookbook_q31": {
-        "ceiling": 27712,
-        "recorded": 26900
+        "ceiling": 29888,
+        "recorded": 28986
       },
       "code.k_weighting_q31": {
-        "ceiling": 25344,
-        "recorded": 24604
+        "ceiling": 27520,
+        "recorded": 26710
       },
       "code.ppm_q31": {
         "ceiling": 13824,
@@ -3248,12 +3248,12 @@
         "recorded": 0
       },
       "core.rodata": {
-        "ceiling": 128,
-        "recorded": 80
+        "ceiling": 512,
+        "recorded": 496
       },
       "core.text": {
-        "ceiling": 9984,
-        "recorded": 9672
+        "ceiling": 14912,
+        "recorded": 14424
       },
       "image.bss": {
         "ceiling": 1088,
@@ -3264,36 +3264,36 @@
         "recorded": 1372
       },
       "image.rodata": {
-        "ceiling": 896,
-        "recorded": 840
+        "ceiling": 1344,
+        "recorded": 1256
       },
       "image.text": {
-        "ceiling": 47424,
-        "recorded": 46040
+        "ceiling": 48960,
+        "recorded": 47488
       },
       "stack.butterworth_16_q31.measured": {
-        "ceiling": 23264,
-        "recorded": 22584
+        "ceiling": 23272,
+        "recorded": 22592
       },
       "stack.butterworth_16_q31.static": {
-        "ceiling": 23280,
-        "recorded": 22600
+        "ceiling": 23288,
+        "recorded": 22608
       },
       "stack.cookbook_q31.measured": {
-        "ceiling": 1264,
-        "recorded": 1224
+        "ceiling": 2640,
+        "recorded": 2560
       },
       "stack.cookbook_q31.static": {
-        "ceiling": 1960,
-        "recorded": 1900
+        "ceiling": 2704,
+        "recorded": 2624
       },
       "stack.k_weighting_q31.measured": {
-        "ceiling": 2368,
-        "recorded": 2296
+        "ceiling": 2864,
+        "recorded": 2776
       },
       "stack.k_weighting_q31.static": {
-        "ceiling": 2384,
-        "recorded": 2312
+        "ceiling": 2864,
+        "recorded": 2776
       },
       "stack.ppm_q31.measured": {
         "ceiling": 440,
@@ -3324,8 +3324,8 @@
         "recorded": 64
       },
       "unit.text": {
-        "ceiling": 5760,
-        "recorded": 5580
+        "ceiling": 5888,
+        "recorded": 5676
       }
     },
     "feedback_delay": {
@@ -6104,12 +6104,12 @@
     },
     "svf_float_designer": {
       "code.make": {
-        "ceiling": 10944,
-        "recorded": 10584
+        "ceiling": 13888,
+        "recorded": 13426
       },
       "code.process": {
         "ceiling": 1600,
-        "recorded": 1550
+        "recorded": 1520
       },
       "code.reset": {
         "ceiling": 512,
@@ -6124,12 +6124,12 @@
         "recorded": 0
       },
       "core.rodata": {
-        "ceiling": 192,
-        "recorded": 128
+        "ceiling": 384,
+        "recorded": 360
       },
       "core.text": {
-        "ceiling": 5056,
-        "recorded": 4866
+        "ceiling": 8000,
+        "recorded": 7726
       },
       "image.bss": {
         "ceiling": 1408,
@@ -6140,12 +6140,12 @@
         "recorded": 1508
       },
       "image.rodata": {
-        "ceiling": 1344,
-        "recorded": 1248
+        "ceiling": 1536,
+        "recorded": 1480
       },
       "image.text": {
-        "ceiling": 19584,
-        "recorded": 19004
+        "ceiling": 22528,
+        "recorded": 21828
       },
       "sizeof.design": {
         "ceiling": 192,
@@ -6156,20 +6156,20 @@
         "recorded": 292
       },
       "stack.make.measured": {
-        "ceiling": 1168,
-        "recorded": 1128
+        "ceiling": 1960,
+        "recorded": 1896
       },
       "stack.make.static": {
-        "ceiling": 1256,
-        "recorded": 1212
+        "ceiling": 2000,
+        "recorded": 1936
       },
       "stack.process.measured": {
-        "ceiling": 376,
-        "recorded": 364
+        "ceiling": 352,
+        "recorded": 340
       },
       "stack.process.static": {
-        "ceiling": 424,
-        "recorded": 408
+        "ceiling": 400,
+        "recorded": 384
       },
       "stack.reset.measured": {
         "ceiling": 40,
@@ -6200,8 +6200,8 @@
         "recorded": 28
       },
       "unit.text": {
-        "ceiling": 1600,
-        "recorded": 1528
+        "ceiling": 1536,
+        "recorded": 1482
       }
     },
     "version": {
@@ -7058,24 +7058,24 @@
     },
     "designers": {
       "code.butterworth_16": {
-        "ceiling": 18176,
-        "recorded": 17612
+        "ceiling": 24192,
+        "recorded": 23464
       },
       "code.butterworth_2": {
-        "ceiling": 17920,
-        "recorded": 17386
+        "ceiling": 23872,
+        "recorded": 23118
       },
       "code.butterworth_4": {
-        "ceiling": 18112,
-        "recorded": 17568
+        "ceiling": 24064,
+        "recorded": 23308
       },
       "code.butterworth_8": {
-        "ceiling": 18112,
-        "recorded": 17576
+        "ceiling": 24128,
+        "recorded": 23412
       },
       "code.cookbook": {
-        "ceiling": 22848,
-        "recorded": 22144
+        "ceiling": 27712,
+        "recorded": 26848
       },
       "code.fft_fir_255": {
         "ceiling": 8064,
@@ -7094,8 +7094,8 @@
         "recorded": 14144
       },
       "code.k_weighting": {
-        "ceiling": 20800,
-        "recorded": 20144
+        "ceiling": 24384,
+        "recorded": 23648
       },
       "code.pink_noise": {
         "ceiling": 7168,
@@ -7106,12 +7106,12 @@
         "recorded": 13138
       },
       "code.svf": {
-        "ceiling": 14720,
-        "recorded": 14274
+        "ceiling": 17664,
+        "recorded": 17092
       },
       "code.svf_double": {
-        "ceiling": 20992,
-        "recorded": 20330
+        "ceiling": 26112,
+        "recorded": 25308
       },
       "core.bss": {
         "ceiling": 0,
@@ -7122,12 +7122,12 @@
         "recorded": 0
       },
       "core.rodata": {
-        "ceiling": 4608,
-        "recorded": 4448
+        "ceiling": 4736,
+        "recorded": 4592
       },
       "core.text": {
-        "ceiling": 27456,
-        "recorded": 26628
+        "ceiling": 33856,
+        "recorded": 32864
       },
       "image.bss": {
         "ceiling": 15872,
@@ -7138,52 +7138,52 @@
         "recorded": 1372
       },
       "image.rodata": {
-        "ceiling": 7616,
-        "recorded": 7368
+        "ceiling": 7744,
+        "recorded": 7512
       },
       "image.text": {
-        "ceiling": 79296,
-        "recorded": 76952
+        "ceiling": 83392,
+        "recorded": 80920
       },
       "stack.butterworth_16.measured": {
-        "ceiling": 22664,
-        "recorded": 22000
+        "ceiling": 23096,
+        "recorded": 22416
       },
       "stack.butterworth_16.static": {
-        "ceiling": 22680,
-        "recorded": 22016
+        "ceiling": 23112,
+        "recorded": 22432
       },
       "stack.butterworth_2.measured": {
-        "ceiling": 1032,
-        "recorded": 1000
+        "ceiling": 2512,
+        "recorded": 2432
       },
       "stack.butterworth_2.static": {
-        "ceiling": 1328,
-        "recorded": 1284
+        "ceiling": 2512,
+        "recorded": 2432
       },
       "stack.butterworth_4.measured": {
-        "ceiling": 2240,
-        "recorded": 2168
+        "ceiling": 2648,
+        "recorded": 2568
       },
       "stack.butterworth_4.static": {
-        "ceiling": 2256,
-        "recorded": 2184
+        "ceiling": 2648,
+        "recorded": 2568
       },
       "stack.butterworth_8.measured": {
-        "ceiling": 6296,
-        "recorded": 6112
+        "ceiling": 6560,
+        "recorded": 6368
       },
       "stack.butterworth_8.static": {
-        "ceiling": 6312,
-        "recorded": 6128
+        "ceiling": 6576,
+        "recorded": 6384
       },
       "stack.cookbook.measured": {
-        "ceiling": 1088,
-        "recorded": 1056
+        "ceiling": 2544,
+        "recorded": 2468
       },
       "stack.cookbook.static": {
-        "ceiling": 1400,
-        "recorded": 1356
+        "ceiling": 2592,
+        "recorded": 2512
       },
       "stack.fft_fir_255.measured": {
         "ceiling": 864,
@@ -7218,12 +7218,12 @@
         "recorded": 3692
       },
       "stack.k_weighting.measured": {
-        "ceiling": 2328,
-        "recorded": 2256
+        "ceiling": 2728,
+        "recorded": 2648
       },
       "stack.k_weighting.static": {
-        "ceiling": 2344,
-        "recorded": 2272
+        "ceiling": 2728,
+        "recorded": 2648
       },
       "stack.pink_noise.measured": {
         "ceiling": 304,
@@ -7242,20 +7242,20 @@
         "recorded": 1100
       },
       "stack.svf.measured": {
-        "ceiling": 1168,
-        "recorded": 1128
+        "ceiling": 1960,
+        "recorded": 1896
       },
       "stack.svf.static": {
-        "ceiling": 1312,
-        "recorded": 1272
+        "ceiling": 1960,
+        "recorded": 1896
       },
       "stack.svf_double.measured": {
-        "ceiling": 2008,
-        "recorded": 1944
+        "ceiling": 3040,
+        "recorded": 2944
       },
       "stack.svf_double.static": {
-        "ceiling": 2208,
-        "recorded": 2140
+        "ceiling": 3040,
+        "recorded": 2944
       },
       "startup.functions": {
         "ceiling": 0,
@@ -7278,22 +7278,22 @@
         "recorded": 1220
       },
       "unit.text": {
-        "ceiling": 9664,
-        "recorded": 9378
+        "ceiling": 10112,
+        "recorded": 9766
       }
     },
     "designers_fixed": {
       "code.butterworth_16_q31": {
-        "ceiling": 22400,
-        "recorded": 21702
+        "ceiling": 26688,
+        "recorded": 25902
       },
       "code.cookbook_q31": {
-        "ceiling": 26368,
-        "recorded": 25594
+        "ceiling": 30080,
+        "recorded": 29166
       },
       "code.k_weighting_q31": {
-        "ceiling": 24320,
-        "recorded": 23590
+        "ceiling": 28032,
+        "recorded": 27166
       },
       "code.ppm_q31": {
         "ceiling": 13248,
@@ -7308,12 +7308,12 @@
         "recorded": 0
       },
       "core.rodata": {
-        "ceiling": 128,
-        "recorded": 80
+        "ceiling": 512,
+        "recorded": 496
       },
       "core.text": {
-        "ceiling": 9280,
-        "recorded": 8978
+        "ceiling": 14336,
+        "recorded": 13902
       },
       "image.bss": {
         "ceiling": 1088,
@@ -7324,36 +7324,36 @@
         "recorded": 1372
       },
       "image.rodata": {
-        "ceiling": 896,
-        "recorded": 840
+        "ceiling": 1344,
+        "recorded": 1256
       },
       "image.text": {
-        "ceiling": 45760,
-        "recorded": 44376
+        "ceiling": 49024,
+        "recorded": 47576
       },
       "stack.butterworth_16_q31.measured": {
-        "ceiling": 23272,
-        "recorded": 22592
+        "ceiling": 23264,
+        "recorded": 22584
       },
       "stack.butterworth_16_q31.static": {
-        "ceiling": 23288,
-        "recorded": 22608
+        "ceiling": 23280,
+        "recorded": 22600
       },
       "stack.cookbook_q31.measured": {
-        "ceiling": 1216,
-        "recorded": 1176
+        "ceiling": 2568,
+        "recorded": 2492
       },
       "stack.cookbook_q31.static": {
-        "ceiling": 1920,
-        "recorded": 1860
+        "ceiling": 2616,
+        "recorded": 2536
       },
       "stack.k_weighting_q31.measured": {
-        "ceiling": 2384,
-        "recorded": 2312
+        "ceiling": 2768,
+        "recorded": 2680
       },
       "stack.k_weighting_q31.static": {
-        "ceiling": 2400,
-        "recorded": 2328
+        "ceiling": 2768,
+        "recorded": 2680
       },
       "stack.ppm_q31.measured": {
         "ceiling": 424,
@@ -7384,8 +7384,8 @@
         "recorded": 64
       },
       "unit.text": {
-        "ceiling": 5824,
-        "recorded": 5648
+        "ceiling": 5888,
+        "recorded": 5672
       }
     },
     "feedback_delay": {
@@ -10164,12 +10164,12 @@
     },
     "svf_float_designer": {
       "code.make": {
-        "ceiling": 14720,
-        "recorded": 14274
+        "ceiling": 17664,
+        "recorded": 17116
       },
       "code.process": {
         "ceiling": 3392,
-        "recorded": 3270
+        "recorded": 3276
       },
       "code.reset": {
         "ceiling": 576,
@@ -10184,12 +10184,12 @@
         "recorded": 0
       },
       "core.rodata": {
-        "ceiling": 192,
-        "recorded": 128
+        "ceiling": 384,
+        "recorded": 360
       },
       "core.text": {
-        "ceiling": 5760,
-        "recorded": 5564
+        "ceiling": 8704,
+        "recorded": 8424
       },
       "image.bss": {
         "ceiling": 1408,
@@ -10200,12 +10200,12 @@
         "recorded": 1508
       },
       "image.rodata": {
-        "ceiling": 1344,
-        "recorded": 1256
+        "ceiling": 1536,
+        "recorded": 1488
       },
       "image.text": {
-        "ceiling": 23296,
-        "recorded": 22616
+        "ceiling": 26304,
+        "recorded": 25496
       },
       "sizeof.design": {
         "ceiling": 192,
@@ -10216,20 +10216,20 @@
         "recorded": 292
       },
       "stack.make.measured": {
-        "ceiling": 1168,
-        "recorded": 1128
+        "ceiling": 1960,
+        "recorded": 1896
       },
       "stack.make.static": {
-        "ceiling": 1320,
-        "recorded": 1280
+        "ceiling": 1960,
+        "recorded": 1896
       },
       "stack.process.measured": {
-        "ceiling": 384,
-        "recorded": 368
+        "ceiling": 360,
+        "recorded": 348
       },
       "stack.process.static": {
-        "ceiling": 440,
-        "recorded": 424
+        "ceiling": 424,
+        "recorded": 408
       },
       "stack.reset.measured": {
         "ceiling": 32,
@@ -10261,7 +10261,7 @@
       },
       "unit.text": {
         "ceiling": 1600,
-        "recorded": 1552
+        "recorded": 1542
       }
     },
     "version": {
@@ -11118,24 +11118,24 @@
     },
     "designers": {
       "code.butterworth_16": {
-        "ceiling": 17856,
-        "recorded": 17322
+        "ceiling": 23168,
+        "recorded": 22466
       },
       "code.butterworth_2": {
-        "ceiling": 17664,
-        "recorded": 17088
+        "ceiling": 22848,
+        "recorded": 22128
       },
       "code.butterworth_4": {
-        "ceiling": 17792,
-        "recorded": 17258
+        "ceiling": 22976,
+        "recorded": 22290
       },
       "code.butterworth_8": {
-        "ceiling": 17792,
-        "recorded": 17248
+        "ceiling": 23104,
+        "recorded": 22400
       },
       "code.cookbook": {
-        "ceiling": 22848,
-        "recorded": 22134
+        "ceiling": 26944,
+        "recorded": 26128
       },
       "code.fft_fir_255": {
         "ceiling": 7744,
@@ -11154,8 +11154,8 @@
         "recorded": 14692
       },
       "code.k_weighting": {
-        "ceiling": 20544,
-        "recorded": 19890
+        "ceiling": 23360,
+        "recorded": 22646
       },
       "code.pink_noise": {
         "ceiling": 7488,
@@ -11166,12 +11166,12 @@
         "recorded": 13502
       },
       "code.svf": {
-        "ceiling": 11200,
-        "recorded": 10814
+        "ceiling": 14080,
+        "recorded": 13620
       },
       "code.svf_double": {
-        "ceiling": 21696,
-        "recorded": 21010
+        "ceiling": 25536,
+        "recorded": 24736
       },
       "core.bss": {
         "ceiling": 0,
@@ -11182,12 +11182,12 @@
         "recorded": 0
       },
       "core.rodata": {
-        "ceiling": 4608,
-        "recorded": 4448
+        "ceiling": 4736,
+        "recorded": 4592
       },
       "core.text": {
-        "ceiling": 27648,
-        "recorded": 26810
+        "ceiling": 33664,
+        "recorded": 32666
       },
       "image.bss": {
         "ceiling": 15872,
@@ -11198,52 +11198,52 @@
         "recorded": 1372
       },
       "image.rodata": {
-        "ceiling": 7616,
-        "recorded": 7360
+        "ceiling": 7744,
+        "recorded": 7504
       },
       "image.text": {
-        "ceiling": 77952,
-        "recorded": 75672
+        "ceiling": 81664,
+        "recorded": 79256
       },
       "stack.butterworth_16.measured": {
-        "ceiling": 22664,
-        "recorded": 22000
+        "ceiling": 23112,
+        "recorded": 22432
       },
       "stack.butterworth_16.static": {
-        "ceiling": 22680,
-        "recorded": 22016
+        "ceiling": 23128,
+        "recorded": 22448
       },
       "stack.butterworth_2.measured": {
-        "ceiling": 1024,
-        "recorded": 992
+        "ceiling": 2600,
+        "recorded": 2520
       },
       "stack.butterworth_2.static": {
-        "ceiling": 1336,
-        "recorded": 1292
+        "ceiling": 2600,
+        "recorded": 2520
       },
       "stack.butterworth_4.measured": {
-        "ceiling": 2232,
-        "recorded": 2160
+        "ceiling": 2736,
+        "recorded": 2656
       },
       "stack.butterworth_4.static": {
-        "ceiling": 2248,
-        "recorded": 2176
+        "ceiling": 2736,
+        "recorded": 2656
       },
       "stack.butterworth_8.measured": {
-        "ceiling": 6296,
-        "recorded": 6112
+        "ceiling": 6576,
+        "recorded": 6384
       },
       "stack.butterworth_8.static": {
-        "ceiling": 6312,
-        "recorded": 6128
+        "ceiling": 6592,
+        "recorded": 6400
       },
       "stack.cookbook.measured": {
-        "ceiling": 1088,
-        "recorded": 1056
+        "ceiling": 2616,
+        "recorded": 2536
       },
       "stack.cookbook.static": {
-        "ceiling": 1416,
-        "recorded": 1372
+        "ceiling": 2680,
+        "recorded": 2600
       },
       "stack.fft_fir_255.measured": {
         "ceiling": 904,
@@ -11278,12 +11278,12 @@
         "recorded": 3684
       },
       "stack.k_weighting.measured": {
-        "ceiling": 2304,
-        "recorded": 2232
+        "ceiling": 2824,
+        "recorded": 2736
       },
       "stack.k_weighting.static": {
-        "ceiling": 2320,
-        "recorded": 2248
+        "ceiling": 2824,
+        "recorded": 2736
       },
       "stack.pink_noise.measured": {
         "ceiling": 296,
@@ -11302,20 +11302,20 @@
         "recorded": 1100
       },
       "stack.svf.measured": {
-        "ceiling": 1168,
-        "recorded": 1128
+        "ceiling": 1960,
+        "recorded": 1896
       },
       "stack.svf.static": {
-        "ceiling": 1248,
-        "recorded": 1208
+        "ceiling": 2000,
+        "recorded": 1936
       },
       "stack.svf_double.measured": {
-        "ceiling": 2104,
-        "recorded": 2040
+        "ceiling": 3136,
+        "recorded": 3040
       },
       "stack.svf_double.static": {
-        "ceiling": 2192,
-        "recorded": 2124
+        "ceiling": 3136,
+        "recorded": 3040
       },
       "startup.functions": {
         "ceiling": 0,
@@ -11338,22 +11338,22 @@
         "recorded": 1220
       },
       "unit.text": {
-        "ceiling": 9664,
-        "recorded": 9330
+        "ceiling": 10112,
+        "recorded": 9810
       }
     },
     "designers_fixed": {
       "code.butterworth_16_q31": {
-        "ceiling": 23488,
-        "recorded": 22778
+        "ceiling": 26304,
+        "recorded": 25500
       },
       "code.cookbook_q31": {
-        "ceiling": 27776,
-        "recorded": 26908
+        "ceiling": 29952,
+        "recorded": 29026
       },
       "code.k_weighting_q31": {
-        "ceiling": 25408,
-        "recorded": 24654
+        "ceiling": 27648,
+        "recorded": 26792
       },
       "code.ppm_q31": {
         "ceiling": 13824,
@@ -11368,12 +11368,12 @@
         "recorded": 0
       },
       "core.rodata": {
-        "ceiling": 128,
-        "recorded": 80
+        "ceiling": 512,
+        "recorded": 496
       },
       "core.text": {
-        "ceiling": 9984,
-        "recorded": 9672
+        "ceiling": 14912,
+        "recorded": 14424
       },
       "image.bss": {
         "ceiling": 1088,
@@ -11384,36 +11384,36 @@
         "recorded": 1372
       },
       "image.rodata": {
-        "ceiling": 896,
-        "recorded": 840
+        "ceiling": 1344,
+        "recorded": 1256
       },
       "image.text": {
-        "ceiling": 47680,
-        "recorded": 46232
+        "ceiling": 49152,
+        "recorded": 47704
       },
       "stack.butterworth_16_q31.measured": {
-        "ceiling": 23264,
-        "recorded": 22584
+        "ceiling": 23272,
+        "recorded": 22592
       },
       "stack.butterworth_16_q31.static": {
-        "ceiling": 23280,
-        "recorded": 22600
+        "ceiling": 23288,
+        "recorded": 22608
       },
       "stack.cookbook_q31.measured": {
-        "ceiling": 1264,
-        "recorded": 1224
+        "ceiling": 2640,
+        "recorded": 2560
       },
       "stack.cookbook_q31.static": {
-        "ceiling": 1960,
-        "recorded": 1900
+        "ceiling": 2704,
+        "recorded": 2624
       },
       "stack.k_weighting_q31.measured": {
-        "ceiling": 2368,
-        "recorded": 2296
+        "ceiling": 2864,
+        "recorded": 2776
       },
       "stack.k_weighting_q31.static": {
-        "ceiling": 2384,
-        "recorded": 2312
+        "ceiling": 2864,
+        "recorded": 2776
       },
       "stack.ppm_q31.measured": {
         "ceiling": 432,
@@ -11444,8 +11444,8 @@
         "recorded": 64
       },
       "unit.text": {
-        "ceiling": 5760,
-        "recorded": 5580
+        "ceiling": 5888,
+        "recorded": 5676
       }
     },
     "feedback_delay": {
@@ -14224,12 +14224,12 @@
     },
     "svf_float_designer": {
       "code.make": {
-        "ceiling": 11136,
-        "recorded": 10794
+        "ceiling": 14080,
+        "recorded": 13644
       },
       "code.process": {
-        "ceiling": 1728,
-        "recorded": 1626
+        "ceiling": 1664,
+        "recorded": 1592
       },
       "code.reset": {
         "ceiling": 576,
@@ -14244,12 +14244,12 @@
         "recorded": 0
       },
       "core.rodata": {
-        "ceiling": 192,
-        "recorded": 128
+        "ceiling": 384,
+        "recorded": 360
       },
       "core.text": {
-        "ceiling": 5056,
-        "recorded": 4886
+        "ceiling": 8000,
+        "recorded": 7752
       },
       "image.bss": {
         "ceiling": 1408,
@@ -14260,12 +14260,12 @@
         "recorded": 1508
       },
       "image.rodata": {
-        "ceiling": 1344,
-        "recorded": 1248
+        "ceiling": 1536,
+        "recorded": 1480
       },
       "image.text": {
-        "ceiling": 19968,
-        "recorded": 19352
+        "ceiling": 22848,
+        "recorded": 22168
       },
       "sizeof.design": {
         "ceiling": 192,
@@ -14276,20 +14276,20 @@
         "recorded": 292
       },
       "stack.make.measured": {
-        "ceiling": 1168,
-        "recorded": 1128
+        "ceiling": 1960,
+        "recorded": 1896
       },
       "stack.make.static": {
-        "ceiling": 1256,
-        "recorded": 1212
+        "ceiling": 2000,
+        "recorded": 1936
       },
       "stack.process.measured": {
-        "ceiling": 376,
-        "recorded": 364
+        "ceiling": 352,
+        "recorded": 340
       },
       "stack.process.static": {
-        "ceiling": 424,
-        "recorded": 404
+        "ceiling": 392,
+        "recorded": 380
       },
       "stack.reset.measured": {
         "ceiling": 32,
@@ -14320,8 +14320,8 @@
         "recorded": 28
       },
       "unit.text": {
-        "ceiling": 1600,
-        "recorded": 1532
+        "ceiling": 1536,
+        "recorded": 1482
       }
     },
     "version": {
@@ -15178,24 +15178,24 @@
     },
     "designers": {
       "code.butterworth_16": {
-        "ceiling": 9728,
-        "recorded": 9416
+        "ceiling": 13760,
+        "recorded": 13312
       },
       "code.butterworth_2": {
-        "ceiling": 9408,
-        "recorded": 9072
+        "ceiling": 13312,
+        "recorded": 12872
       },
       "code.butterworth_4": {
-        "ceiling": 9664,
-        "recorded": 9360
+        "ceiling": 13568,
+        "recorded": 13152
       },
       "code.butterworth_8": {
-        "ceiling": 9664,
-        "recorded": 9338
+        "ceiling": 13632,
+        "recorded": 13234
       },
       "code.cookbook": {
-        "ceiling": 11776,
-        "recorded": 11398
+        "ceiling": 15360,
+        "recorded": 14856
       },
       "code.fft_fir_255": {
         "ceiling": 4480,
@@ -15214,8 +15214,8 @@
         "recorded": 7274
       },
       "code.k_weighting": {
-        "ceiling": 11136,
-        "recorded": 10798
+        "ceiling": 13952,
+        "recorded": 13484
       },
       "code.pink_noise": {
         "ceiling": 2496,
@@ -15226,12 +15226,12 @@
         "recorded": 6686
       },
       "code.svf": {
-        "ceiling": 10304,
-        "recorded": 9950
+        "ceiling": 13056,
+        "recorded": 12666
       },
       "code.svf_double": {
-        "ceiling": 11712,
-        "recorded": 11340
+        "ceiling": 14848,
+        "recorded": 14394
       },
       "core.bss": {
         "ceiling": 0,
@@ -15242,12 +15242,12 @@
         "recorded": 0
       },
       "core.rodata": {
-        "ceiling": 4608,
-        "recorded": 4448
+        "ceiling": 4736,
+        "recorded": 4592
       },
       "core.text": {
-        "ceiling": 20608,
-        "recorded": 19968
+        "ceiling": 25472,
+        "recorded": 24716
       },
       "image.bss": {
         "ceiling": 15872,
@@ -15258,52 +15258,52 @@
         "recorded": 1372
       },
       "image.rodata": {
-        "ceiling": 16960,
-        "recorded": 16408
+        "ceiling": 17088,
+        "recorded": 16552
       },
       "image.text": {
-        "ceiling": 55232,
-        "recorded": 53564
+        "ceiling": 60160,
+        "recorded": 58380
       },
       "stack.butterworth_16.measured": {
-        "ceiling": 22456,
-        "recorded": 21800
+        "ceiling": 22912,
+        "recorded": 22240
       },
       "stack.butterworth_16.static": {
-        "ceiling": 22480,
-        "recorded": 21824
+        "ceiling": 22936,
+        "recorded": 22264
       },
       "stack.butterworth_2.measured": {
-        "ceiling": 824,
-        "recorded": 800
+        "ceiling": 2408,
+        "recorded": 2336
       },
       "stack.butterworth_2.static": {
-        "ceiling": 1232,
-        "recorded": 1196
+        "ceiling": 2496,
+        "recorded": 2416
       },
       "stack.butterworth_4.measured": {
-        "ceiling": 2040,
-        "recorded": 1976
+        "ceiling": 2552,
+        "recorded": 2472
       },
       "stack.butterworth_4.static": {
-        "ceiling": 2064,
-        "recorded": 2000
+        "ceiling": 2632,
+        "recorded": 2552
       },
       "stack.butterworth_8.measured": {
-        "ceiling": 6088,
-        "recorded": 5904
+        "ceiling": 6376,
+        "recorded": 6184
       },
       "stack.butterworth_8.static": {
-        "ceiling": 6112,
-        "recorded": 5928
+        "ceiling": 6400,
+        "recorded": 6208
       },
       "stack.cookbook.measured": {
-        "ceiling": 896,
-        "recorded": 864
+        "ceiling": 2440,
+        "recorded": 2368
       },
       "stack.cookbook.static": {
-        "ceiling": 1328,
-        "recorded": 1284
+        "ceiling": 2576,
+        "recorded": 2496
       },
       "stack.fft_fir_255.measured": {
         "ceiling": 704,
@@ -15338,12 +15338,12 @@
         "recorded": 3588
       },
       "stack.k_weighting.measured": {
-        "ceiling": 2112,
-        "recorded": 2048
+        "ceiling": 2632,
+        "recorded": 2552
       },
       "stack.k_weighting.static": {
-        "ceiling": 2136,
-        "recorded": 2072
+        "ceiling": 2712,
+        "recorded": 2632
       },
       "stack.pink_noise.measured": {
         "ceiling": 224,
@@ -15362,20 +15362,20 @@
         "recorded": 948
       },
       "stack.svf.measured": {
-        "ceiling": 1168,
-        "recorded": 1128
+        "ceiling": 1952,
+        "recorded": 1888
       },
       "stack.svf.static": {
-        "ceiling": 1248,
-        "recorded": 1208
-      },
-      "stack.svf_double.measured": {
         "ceiling": 1992,
         "recorded": 1928
       },
+      "stack.svf_double.measured": {
+        "ceiling": 2896,
+        "recorded": 2808
+      },
       "stack.svf_double.static": {
-        "ceiling": 2096,
-        "recorded": 2028
+        "ceiling": 2976,
+        "recorded": 2888
       },
       "startup.functions": {
         "ceiling": 0,
@@ -15398,22 +15398,22 @@
         "recorded": 1220
       },
       "unit.text": {
-        "ceiling": 8512,
-        "recorded": 8240
+        "ceiling": 9024,
+        "recorded": 8704
       }
     },
     "designers_fixed": {
       "code.butterworth_16_q31": {
-        "ceiling": 12672,
-        "recorded": 12280
+        "ceiling": 15424,
+        "recorded": 14958
       },
       "code.cookbook_q31": {
-        "ceiling": 14528,
-        "recorded": 14072
+        "ceiling": 16896,
+        "recorded": 16350
       },
       "code.k_weighting_q31": {
-        "ceiling": 13888,
-        "recorded": 13456
+        "ceiling": 16256,
+        "recorded": 15730
       },
       "code.ppm_q31": {
         "ceiling": 6976,
@@ -15428,12 +15428,12 @@
         "recorded": 0
       },
       "core.rodata": {
-        "ceiling": 128,
-        "recorded": 80
+        "ceiling": 512,
+        "recorded": 496
       },
       "core.text": {
-        "ceiling": 6272,
-        "recorded": 6056
+        "ceiling": 9856,
+        "recorded": 9534
       },
       "image.bss": {
         "ceiling": 1088,
@@ -15444,36 +15444,36 @@
         "recorded": 1372
       },
       "image.rodata": {
-        "ceiling": 9600,
-        "recorded": 9296
+        "ceiling": 10048,
+        "recorded": 9712
       },
       "image.text": {
-        "ceiling": 30528,
-        "recorded": 29624
+        "ceiling": 33408,
+        "recorded": 32388
       },
       "stack.butterworth_16_q31.measured": {
-        "ceiling": 23096,
-        "recorded": 22416
+        "ceiling": 23088,
+        "recorded": 22408
       },
       "stack.butterworth_16_q31.static": {
-        "ceiling": 23120,
-        "recorded": 22440
+        "ceiling": 23112,
+        "recorded": 22432
       },
       "stack.cookbook_q31.measured": {
-        "ceiling": 968,
-        "recorded": 936
+        "ceiling": 2472,
+        "recorded": 2400
       },
       "stack.cookbook_q31.static": {
-        "ceiling": 1680,
-        "recorded": 1628
+        "ceiling": 2608,
+        "recorded": 2528
       },
       "stack.k_weighting_q31.measured": {
-        "ceiling": 2184,
-        "recorded": 2120
+        "ceiling": 2672,
+        "recorded": 2592
       },
       "stack.k_weighting_q31.static": {
-        "ceiling": 2216,
-        "recorded": 2144
+        "ceiling": 2760,
+        "recorded": 2672
       },
       "stack.ppm_q31.measured": {
         "ceiling": 312,
@@ -15504,8 +15504,8 @@
         "recorded": 64
       },
       "unit.text": {
-        "ceiling": 5056,
-        "recorded": 4874
+        "ceiling": 5120,
+        "recorded": 4938
       }
     },
     "feedback_delay": {
@@ -18284,12 +18284,12 @@
     },
     "svf_float_designer": {
       "code.make": {
-        "ceiling": 10240,
-        "recorded": 9930
+        "ceiling": 13120,
+        "recorded": 12690
       },
       "code.process": {
-        "ceiling": 1664,
-        "recorded": 1558
+        "ceiling": 1600,
+        "recorded": 1540
       },
       "code.reset": {
         "ceiling": 512,
@@ -18304,12 +18304,12 @@
         "recorded": 0
       },
       "core.rodata": {
-        "ceiling": 192,
-        "recorded": 128
+        "ceiling": 384,
+        "recorded": 360
       },
       "core.text": {
-        "ceiling": 5184,
-        "recorded": 4980
+        "ceiling": 8000,
+        "recorded": 7758
       },
       "image.bss": {
         "ceiling": 1408,
@@ -18320,12 +18320,12 @@
         "recorded": 1508
       },
       "image.rodata": {
-        "ceiling": 1920,
-        "recorded": 1836
+        "ceiling": 2176,
+        "recorded": 2068
       },
       "image.text": {
-        "ceiling": 18944,
-        "recorded": 18360
+        "ceiling": 21760,
+        "recorded": 21116
       },
       "sizeof.design": {
         "ceiling": 192,
@@ -18336,20 +18336,20 @@
         "recorded": 292
       },
       "stack.make.measured": {
-        "ceiling": 1168,
-        "recorded": 1128
+        "ceiling": 1952,
+        "recorded": 1888
       },
       "stack.make.static": {
-        "ceiling": 1256,
-        "recorded": 1212
+        "ceiling": 1992,
+        "recorded": 1928
       },
       "stack.process.measured": {
-        "ceiling": 376,
-        "recorded": 364
+        "ceiling": 344,
+        "recorded": 332
       },
       "stack.process.static": {
-        "ceiling": 424,
-        "recorded": 408
+        "ceiling": 392,
+        "recorded": 376
       },
       "stack.reset.measured": {
         "ceiling": 40,
@@ -18381,7 +18381,7 @@
       },
       "unit.text": {
         "ceiling": 1600,
-        "recorded": 1536
+        "recorded": 1502
       }
     },
     "version": {

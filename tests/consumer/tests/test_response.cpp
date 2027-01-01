@@ -4,7 +4,8 @@
 // Copyright 2026 Timothy Place
 //
 // The library reads what its own strip does, a filter and a level, through the public header alone.
-// It declares functions named as the reader's are (outside/names.h), which no call of catenae's finds.
+// A reading takes catenae's own types alone, so none of its calls could find a function of this
+// library's, and these tests say nothing of CAT-OUTSIDE-006.
 
 #include <array>
 #include <cmath>
@@ -44,7 +45,7 @@ OUTSIDE_END_NAMESPACE
 namespace {
 
     // A design is read through response.h by a library whose own names are the reader's.
-    // @relation(CAT-OUTSIDE-006, CAT-RESPONSE-011, scope=function)
+    // @relation(CAT-RESPONSE-011, scope=function)
     TEST(outside_response, AStripIsReadFromItsDesigns) {
         const auto cut = catenae::biquad_design<float, 1>::from_spec(
             catenae::biquad_spec{}.with_response(catenae::biquad_response::highpass).with_frequency(0.01));
@@ -57,7 +58,7 @@ namespace {
     }
 
     // And a controlled filter's at a control.
-    // @relation(CAT-OUTSIDE-006, CAT-RESPONSE-012, scope=function)
+    // @relation(CAT-RESPONSE-012, scope=function)
     TEST(outside_response, AControlledDesignIsReadAtAControl) {
         const auto moving = catenae::svf_controlled_design<float, 1>::from_spec(
             catenae::svf_spec<float>{}.with_frequency(0.02f), catenae::svf_control_range<float>{0.01f, 0.2f});

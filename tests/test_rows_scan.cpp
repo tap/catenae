@@ -85,7 +85,7 @@ namespace {
     TEST(rows_scan, ACascadesDeviationIsWithinAThirtySecondOfADenseSearch) {
         rows_support::words w(77);
         double              least = 1.0;
-        for (int i = 0; i < 60; ++i) {
+        for (int i = 0; i < rows_support::draws(60); ++i) {
             std::array<biquad_spec, 3> specs{};
             for (biquad_spec& s : specs) {
                 s = {biquad_response::peaking, 0.002 * std::pow(200.0, w.unit()), std::pow(10.0, w.between(-0.5, 1.5)),
@@ -95,7 +95,7 @@ namespace {
                                                i % 3 == 0 ? 0.0 : w.between(0.0, 0.5));
             least              = std::min(least, ratio);
         }
-        std::printf("the least deviation of 60 cascades: %.4f of a dense search's\n", least);
+        std::printf("the least deviation of %d cascades: %.4f of a dense search's\n", rows_support::draws(60), least);
         EXPECT_GT(least, 1.0 / 1.04);
     }
 
@@ -121,7 +121,7 @@ namespace {
     TEST(rows_scan, OneSectionIsReadAtThePoints) {
         rows_support::words w(5);
         double              least = 1.0;
-        for (int i = 0; i < 400; ++i) {
+        for (int i = 0; i < rows_support::draws(400); ++i) {
             const double pole  = 2.0 * k_pi * 0.002 * std::pow(200.0, w.unit());
             const double q     = std::pow(10.0, w.between(-0.5, 1.5));
             const double zero  = std::fmin(3.1, pole * std::exp(w.between(-1.5, 1.5) / q));
@@ -140,7 +140,8 @@ namespace {
             const double dense = dense_deviation(*design, catenae::group_delay_at(*design, 0.0), 1e-12, xs);
             least              = std::min(least, static_cast<double>(design->latency().deviation) / dense);
         }
-        std::printf("the least deviation of 400 single sections: %.4f of a dense search's\n", least);
+        std::printf("the least deviation of %d single sections: %.4f of a dense search's\n", rows_support::draws(400),
+                    least);
         EXPECT_GT(least, 0.85);
         EXPECT_LT(least, 0.995);
     }

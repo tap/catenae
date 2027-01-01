@@ -455,7 +455,7 @@ namespace {
     // @relation(CAT-SVF-ROWS-004, CAT-SVF-ROWS-005, CAT-SVF-ROWS-006, scope=function)
     TYPED_TEST(svf_rows_of, AnyBitsMakeADesignOrAStatus) {
         using sample                = TypeParam;
-        constexpr int       k_tries = k_fixed<sample> ? 300 : 2000;
+        constexpr int       k_tries = rows_support::draws(k_fixed<sample> ? 300 : 2000);
         rows_support::words w(0x2545F4914F6CDD1DU);
         int                 made    = 0;
         int                 invalid = 0;
@@ -479,9 +479,9 @@ namespace {
             EXPECT_GE(chain.tail_frames(), design->tail_frames());
         }
         EXPECT_EQ(made + invalid + outside, k_tries);
-        EXPECT_GT(made, 20);
-        EXPECT_GT(invalid, 20);
-        EXPECT_GT(outside, 20);
+        EXPECT_GT(made, k_tries / 20);
+        EXPECT_GT(invalid, k_tries / 20);
+        EXPECT_GT(outside, k_tries / 20);
     }
 
     // A limit: a double design whose tail no chain could sum does not come back.

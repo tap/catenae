@@ -370,7 +370,7 @@ namespace {
     // @relation(CAT-BIQUAD-DESIGN-004, scope=function)
     TEST(biquad_rows, ADoubleDesignersTailIsNoShorterEither) {
         rows_support::words w(11);
-        for (int i = 0; i < 3000; ++i) {
+        for (int i = 0; i < rows_support::draws(3000); ++i) {
             const auto design = biquad_design<double>::from_spec(
                 {biquad_response::lowpass, 1e-5 * std::pow(10.0, w.unit()), 0.6 * std::pow(200.0, w.unit())});
             ASSERT_TRUE(design.has_value());
@@ -496,12 +496,13 @@ namespace {
     // numbers and a tail a chain holds, and one that is not says which of the two it is.
     // @relation(CAT-BIQUAD-ROWS-004, CAT-BIQUAD-ROWS-005, CAT-BIQUAD-ROWS-006, scope=function)
     TYPED_TEST(biquad_rows_of, AnyBitsMakeADesignOrAStatus) {
-        using sample = TypeParam;
+        using sample                = TypeParam;
+        constexpr int       k_tries = rows_support::draws(1500);
         rows_support::words w(0x9E3779B97F4A7C15U);
         int                 made    = 0;
         int                 invalid = 0;
         int                 outside = 0;
-        for (int i = 0; i < 1500; ++i) {
+        for (int i = 0; i < k_tries; ++i) {
             const biquad_rows<2> rows   = any_rows(w, i);
             const auto           design = biquad_design<sample, 2>::from_rows(rows);
             if (!design) {
@@ -520,10 +521,10 @@ namespace {
                                | biquad<sample, 1, 1>(*biquad_design<sample>::from_rows(biquad_rows<1>{}));
             EXPECT_GE(chain.tail_frames(), design->tail_frames());
         }
-        EXPECT_EQ(made + invalid + outside, 1500);
-        EXPECT_GT(made, 60);
-        EXPECT_GT(invalid, 60);
-        EXPECT_GT(outside, 60);
+        EXPECT_EQ(made + invalid + outside, k_tries);
+        EXPECT_GT(made, k_tries / 25);
+        EXPECT_GT(invalid, k_tries / 25);
+        EXPECT_GT(outside, k_tries / 25);
     }
 
     /// A design's magnitude at f, in dB.

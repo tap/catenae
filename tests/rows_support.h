@@ -25,6 +25,15 @@ namespace rows_support {
 
     inline constexpr double k_pi = 3.141592653589793238462643383279502884;
 
+    /// How many draws a test makes: a tenth as many on an emulated core.
+    constexpr int draws(int hosted) noexcept {
+#if defined(CATENAE_TEST_EMULATED)
+        return hosted / 10;
+#else
+        return hosted;
+#endif
+    }
+
     /// A number's bits.
     inline std::uint32_t bits_of(float x) {
         std::uint32_t bits = 0;

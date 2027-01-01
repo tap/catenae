@@ -44,8 +44,9 @@ namespace {
 
     using orders = std::array<std::uint32_t, 2>;
 
-    constexpr butterworth_response k_low  = butterworth_response::lowpass;
-    constexpr butterworth_response k_high = butterworth_response::highpass;
+    // An emulated run takes high-passes alone.
+    [[maybe_unused]] constexpr butterworth_response k_low  = butterworth_response::lowpass;
+    constexpr butterworth_response                  k_high = butterworth_response::highpass;
 
     /// A change of order is made at frame `k_change`, and its new filter is run on the input for `k_ahead` frames
     /// before it where a host fades; the frames after a ramp are `k_after`.

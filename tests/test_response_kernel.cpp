@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cfloat>
 #include <cmath>
 #include <complex>
 #include <cstddef>
@@ -46,6 +47,13 @@ namespace {
     using wide = long double;
 
     constexpr wide k_pi = 3.141592653589793238462643383279502884L;
+
+    /// A bound on a reading in double. Where long double is no wider than double (the Arm boards,
+    /// MSVC, AppleClang on arm64) the closed form it is held to rounds as coarsely as the reading,
+    /// and the test allows `narrow` for both.
+    constexpr wide against_wide(wide bound, wide narrow) {
+        return LDBL_MANT_DIG > DBL_MANT_DIG ? bound : narrow;
+    }
 
     std::uint32_t bits_of(float x) {
         std::uint32_t out = 0;
@@ -109,12 +117,15 @@ namespace {
         for (int i = 1; i < 4000; ++i) {
             const real                 f  = static_cast<real>(i) / static_cast<real>(8000);
             const response_point<real> at = response_point_of(f);
-            const wide                 t  = std::tan(k_pi * static_cast<wide>(f));
-            worst = std::fmax(worst, std::fabs(static_cast<wide>(at.p) / static_cast<wide>(at.q) / t - 1));
+            // Past a quarter the cotangent of what is left to a half, exact in real: pi f itself
+            // rounds by more of the tangent the nearer it is to Nyquist.
+            const wide t = f <= static_cast<real>(0.25) ? std::tan(k_pi * static_cast<wide>(f))
+                                                        : 1 / std::tan(k_pi * (wide{0.5L} - static_cast<wide>(f)));
+            worst        = std::fmax(worst, std::fabs(static_cast<wide>(at.p) / static_cast<wide>(at.q) / t - 1));
         }
         std::printf("a point's tangent, %s: within %.3Lg of the tangent, relative\n",
                     std::is_same<real, float>::value ? "float" : "double", worst);
-        const wide bound = std::is_same<real, float>::value ? 3e-7L : 6e-16L;
+        const wide bound = std::is_same<real, float>::value ? 3e-7L : against_wide(6e-16L, 1.2e-15L);
         EXPECT_LT(worst, bound);
         for (const real f : {static_cast<real>(0.125), static_cast<real>(0.3125), static_cast<real>(0.4375)}) {
             const response_point<real> at = response_point_of(f);
@@ -176,8 +187,8 @@ namespace {
                     "larger of a frame and itself\n",
                     read, worst_power, worst_delay);
         EXPECT_GT(read, 1500);
-        EXPECT_LT(worst_power, 1e-9L);
-        EXPECT_LT(worst_delay, 1e-9L);
+        EXPECT_LT(worst_power, against_wide(1e-9L, 1e-8L));
+        EXPECT_LT(worst_delay, against_wide(1e-9L, 1e-8L));
     }
 
     template <typename S>
@@ -266,8 +277,8 @@ namespace {
                     "%.3Lg of the larger of a frame and itself\n",
                     in_double.read, in_double.power, in_double.delay);
         EXPECT_GT(in_double.read, 3000);
-        EXPECT_LT(in_double.power, 1e-9L);
-        EXPECT_LT(in_double.delay, 1e-9L);
+        EXPECT_LT(in_double.power, against_wide(1e-9L, 1e-8L));
+        EXPECT_LT(in_double.delay, against_wide(1e-9L, 1e-8L));
         const misses in_fixed = svf_misses<float, catenae::q31>(0.002, 1e-3L);
         std::printf("a q31 state-variable section in float, %d readings: power within %.3Lg relative, delay within "
                     "%.3Lg of the larger of a frame and itself\n",

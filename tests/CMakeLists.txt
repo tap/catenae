@@ -764,7 +764,7 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # a dense search, what the guard lets through, and the round trip, which CTest samples. What the
     # requirements quote is the same program with its other words and more designs:
     #   catenae_rows_survey floor;  catenae_rows_survey cascades 100000 2;  sections 50000 1;
-    #   guard 20000 5;  trip 20000 1
+    #   guard 200000 2;  trip 20000 1;  near 2000 1;  between 100000 1;  joints 300000 1;  tails 100000 1
     add_executable(catenae_rows_survey "${PROJECT_SOURCE_DIR}/tools/rows/rows_survey.cpp")
     target_include_directories(catenae_rows_survey PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_link_libraries(catenae_rows_survey PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings

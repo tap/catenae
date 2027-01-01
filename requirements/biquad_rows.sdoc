@@ -23,11 +23,17 @@ WHEN: >>>
 THEN: >>>
 Its rows are the given ones in S's words: each rounded to ``float``, kept in ``double``, or in fixed
 point scaled by the rule ``from_spec()`` scales by and rounded to Q2.30, the design's gain shift taken
-from the last numerator. ``biquad_rows<K>{}`` is K rows that pass their input.
+from the last numerator. The peak each joint is scaled to is the larger of the designers' scan's and, where
+it is over that by more than a 1,024th, the largest gain of the rows' scan's points and of the tops between
+them. ``biquad_rows<K>{}`` is K rows that pass their input.
 <<<
 RATIONALE: >>>
 One path from a section in ``double`` to the words makes a caller's section and a designer's the same
-filter where they are the same numbers.
+filter where they are the same numbers. The designers' scan is uniform and looks closer at complex poles
+alone, which is enough of their sections; a caller's can peak at two real poles far under the rate, between
+DC and its first point, and a joint then passed 4 full scales and wrapped. Of 250,588 q31 cascades of three
+made of 300,000 drawn there, no joint's peak is over 4 by a dense search, and the largest is 3.9998
+(``catenae_rows_survey joints 300000 1``).
 <<<
 
 [REQUIREMENT]
@@ -40,7 +46,8 @@ WHEN: >>>
 THEN: >>>
 Its nominal latency is the group delay of the words it holds at ``reference_frequency``, bit for bit
 what ``group_delay_at(design, reference_frequency)`` reads in ``double``, as a ``float``, and its
-deviation the rows' scan's over ``band``.
+deviation the rows' scan's over ``band``, both the same whatever power of two each numerator is of,
+where none leaves the normal numbers.
 <<<
 RATIONALE: >>>
 What a stage delays by is its words' delay and not the given rows'. A caller who reads the design finds
@@ -91,14 +98,19 @@ The answer is ``status::out_of_range`` for a reference outside 0 to 1/2; a state
 read by its bits whatever the thread's flush-to-zero setting; a pole on or outside the unit circle in the
 given rows or in the words; a row with a pole whose corner, sqrt((1 + a1 + a2) / (1 - a1 + a2)) as the
 tangent of pi f, is under 0.9990234375 times that of ``min_frequency<S>`` or over its reciprocal; in fixed
-point a cascade whose peak is 4 or more or a coefficient past Q2.30; and numerators whose largest
-magnitudes multiply to 1e300 or more. Nothing else of the rows is refused: a numerator of zeros, poles at
-0 and a real pole at each end of the spectrum are made.
+point a cascade whose peak is 4 or more or a coefficient past Q2.30; numerators whose largest magnitudes
+in the words, each counted as 1 or more, multiply to 1e50 or more; and a latency worked out that is past
+what a ``float`` holds, where one stated is taken. Nothing else of the rows is refused but by their tails
+and residue: a numerator of zeros, alone, ahead of another section or after it, poles at 0 and a real pole
+at each end of the spectrum are made.
 <<<
 RATIONALE: >>>
 Each is a design whose stage would not be the filter, would not run, or could not say how long it takes
 to end. The corner's room is a 1,024th, so a designer's section at exactly the lowest frequency comes
-back.
+back. The tails are found by powers of the cascade's matrix, whose slowest pole is lost where its part is
+under 1e-154 of the largest: eight sections near the circle spread a power's elements by up to 1e98
+beside their numerators, and past the two together a search ran for minutes or ended early. On a thread
+that flushes subnormals to zero a subnormal word or reference is read as 0, as its stage would.
 <<<
 
 [REQUIREMENT]
@@ -162,10 +174,12 @@ WHEN: >>>
 <<<
 THEN: >>>
 The result is the stage, or the ramped design, of ``biquad_design<S, K>::from_rows()``'s design of the
-same rows and the same stated latency, or its status.
+same rows and the same stated latency, or its status; and of the ramped ones ``status::out_of_range`` where
+either tail and the ramp, 3 frames at least, are 2^31 frames or more together.
 <<<
 RATIONALE: >>>
-A stage made where it is used is written in one line, as from a spec.
+A stage made where it is used is written in one line, as from a spec. A ramp is in the ramped stage's tails,
+so without the bound a design made here could stop a chain.
 <<<
 
 [REQUIREMENT]
@@ -212,7 +226,7 @@ WHEN: >>>
 The rows of a design ``from_spec()`` made are refused.
 <<<
 THEN: >>>
-They are a shelf's whose poles' corner, its own times or over the root of its gain's, is past the
+They are a shelf's whose poles' corner, its own times or over the fourth root of its gain, is past the
 format's lowest frequency or 1/2 less it: 229 of 12,087 shelves in ``catenae_rows_survey trip 20000 1``,
 and no other response; or in ``double`` a section whose exact tail is 2^31 frames or more, 79 of 20,000
 there, which is a corner under about 2.1e-7 of its Q.

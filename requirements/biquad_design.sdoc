@@ -72,7 +72,8 @@ half of what a ``std::size_t`` holds, 2^31 frames on a 32-bit target, is stated 
 <<<
 RATIONALE: >>>
 Of a pole within about 1e-6 of the unit circle the powers' own rounding is a part of its decay, and the
-count alone ended up to a part in a hundred early in ``double``.
+count alone ended early in ``double`` for 86 of 100,000 drawn cookbook sections, by up to 12.14 %
+(``catenae_rows_survey tails 100000 1``).
 <<<
 
 [REQUIREMENT]

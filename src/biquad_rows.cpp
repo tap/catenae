@@ -93,17 +93,30 @@ namespace detail {
             return least < 1.0 ? least : 1.0;
         }
 
+        /// A numerator times a power of two.
+        void scale_numerator(biquad_row<double>& row, int level) noexcept {
+            for (std::size_t j = 0; j < 3; ++j) {
+                row[j] = std::ldexp(row[j], level);
+            }
+        }
+
         /// A row as the kernel reads it, its numerator a power of two nearer 1 where it is far from
         /// it: the band and the delay are of the numerator's shape and not of its level, and the
         /// square of a level past a double's range is none. Out of line: where double is software
         /// its temporaries would be in the frame that holds the eight sections.
         CATENAE_NOINLINE void read_section(const biquad_row<double>& row, s_section<double>& out) noexcept {
             biquad_row<double> shaped = row;
-            const double       scale  = std::ldexp(1.0, detail::rows_level(row[0], row[1], row[2], k_plain_mix));
-            for (std::size_t j = 0; j < 3; ++j) {
-                shaped[j] *= scale;
-            }
+            scale_numerator(shaped, detail::rows_level(row[0], row[1], row[2], k_plain_mix));
             out = detail::section_of<double, double>(shaped);
+        }
+
+        /// The peaks of a cascade's partials, each raised to what the walk finds where that is larger.
+        CATENAE_NOINLINE void raise_peaks(span<const biquad_row<double>> rows, span<double> peaks) noexcept {
+            std::array<s_section<double>, k_held_sections> sections;
+            for (std::size_t s = 0; s < rows.size(); ++s) {
+                sections[s] = detail::section_of<double, double>(rows[s]);
+            }
+            detail::rows_peaks<k_held_sections>(span<const s_section<double>>(sections.data(), rows.size()), peaks);
         }
 
     } // namespace
@@ -164,8 +177,31 @@ namespace detail {
         return frames < static_cast<double>(most / 2) ? static_cast<std::size_t>(frames) + 1 : most;
     }
 
+    double rows_linf_scale(span<biquad_row<double>> sections) noexcept {
+        // A numerator far from 1 is read a power of two nearer it, as for the latency: the sections
+        // but the last are scaled anyway, and the last is given what was taken.
+        int taken = 0;
+        for (biquad_row<double>& row : sections) {
+            const int level = detail::rows_level(row[0], row[1], row[2], k_plain_mix);
+            scale_numerator(row, level);
+            taken -= level;
+        }
+        std::array<double, k_held_sections> peaks{};
+        const span<double>                  found(peaks.data(), sections.size());
+        detail::cascade_partial_peaks(span<const biquad_row<double>>(sections.data(), sections.size()), found);
+        raise_peaks(span<const biquad_row<double>>(sections.data(), sections.size()), found);
+        detail::scale_to_peaks(sections, span<const double>(peaks.data(), sections.size()));
+        scale_numerator(sections[sections.size() - 1], taken);
+        return std::ldexp(found[sections.size() - 1], taken);
+    }
+
     bool rows_products_ok(span<const biquad_row<double>> held) noexcept {
-        constexpr double k_most = 1e300;
+        // The searches keep a power of the cascade's matrix with its largest element at 1, and lose
+        // the slowest pole's own block where that falls under 1e-154, whose square is 0. Beside what
+        // a numerator gives it, a section multiplies the largest element by at most the frames times
+        // the lesser of the frames and one over its angle: under 1e14 at the longest tail and the
+        // lowest corner, so under 1e98 for the seven after the first.
+        constexpr double k_most = 1e50;
         double           room   = k_most;
         for (const biquad_row<double>& c : held) {
             double largest = 1.0;

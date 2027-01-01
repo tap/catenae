@@ -257,6 +257,13 @@ namespace detail {
     /// rest so the cascade is unchanged. Returns the whole cascade's peak.
     double linf_scale(span<biquad_row<double>> sections) noexcept;
 
+    /// That scaling by the partial cascades' peaks as given, one a section. A partial cascade whose
+    /// peak is 0 passes nothing, and its last section and the one after it are left as they are.
+    void scale_to_peaks(span<biquad_row<double>> sections, span<const double> peaks) noexcept;
+
+    /// The rule's form: some sections scaled where they stand, and their cascade's peak.
+    using linf_rule = double (*)(span<biquad_row<double>>) noexcept;
+
     /// Each coefficient times 2^30, rounded half away from zero, into `rows`, the last
     /// section's numerator times 2^-k for the least gain shift k, 0 to 3, that puts it in
     /// Q2.30's [-2, 2): k, or -1 where no k does or another coefficient is outside it. A
@@ -320,8 +327,8 @@ namespace detail {
 
     /// A design's exact tail: S's for a floating format; for a fixed-point one, from the
     /// joints' largest, 4, to one LSB of a joint, 2^-29 or 2^-60, plus a frame a section. In double
-    /// the search can end before the slowest pole's own decay, by a part in a hundred where a pole
-    /// is 1e-6 from the circle, and the larger of the two is taken.
+    /// the search can end before the slowest pole's own decay, by up to an eighth where a pole is
+    /// under 1e-6 from the circle, and the larger of the two is taken.
     template <typename S, std::size_t K>
     std::size_t design_exact_tail(const std::array<biquad_row<double>, K>& rounded) noexcept {
         if constexpr (format_traits<S>::is_fixed_point) {
@@ -527,16 +534,17 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
 
     /// The double sections in S, rounded and checked: false where a row is not stable in S or, in
     /// fixed point, the cascade's peak or a coefficient is past what the joints hold. The first
-    /// `active` are the filter; the rest pass their input and are scaled by nothing.
+    /// `active` are the filter; the rest pass their input and are scaled by nothing. `scale` is the
+    /// L-infinity rule's over a designer's sections or over a caller's.
     static bool hold(const std::array<detail::biquad_row<double>, Sections>& exact, std::size_t active,
-                     held_rows& held) noexcept {
+                     detail::linf_rule scale, held_rows& held) noexcept {
         table_type& rows = held.rows;
         if constexpr (k_fixed) {
             // Scaled by the L-infinity rule, the last numerator's excess factored out as 2^k;
             // refused where the cascade's own peak reaches the joints' two guard bits or a
             // coefficient leaves Q2.30 whatever k is.
             std::array<detail::biquad_row<double>, Sections> scaled = exact;
-            const double gain = detail::linf_scale(span<detail::biquad_row<double>>(scaled.data(), active));
+            const double gain = scale(span<detail::biquad_row<double>>(scaled.data(), active));
             held.shift        = detail::to_q2_30(span<const detail::biquad_row<double>>(scaled.data(), active),
                                                  span<row_type>(rows.data(), active));
             if (!(gain < detail::k_fixed_gain_limit) || held.shift < 0) {
@@ -553,6 +561,7 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
         }
         else {
             static_cast<void>(active);
+            static_cast<void>(scale);
             for (std::size_t s = 0; s < Sections; ++s) {
                 for (std::size_t j = 0; j < 5; ++j) {
                     rows[s][j]         = static_cast<coefficient_type>(exact[s][j]);
@@ -568,7 +577,7 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
     static expected<biquad_design, status> from_double(const std::array<detail::biquad_row<double>, Sections>& exact,
                                                        detail::latency_reference reference) noexcept {
         held_rows held;
-        if (!hold(exact, Sections, held)) {
+        if (!hold(exact, Sections, &detail::linf_scale, held)) {
             return unexpected(status::out_of_range);
         }
         const span<const detail::biquad_row<double>> run(held.rounded);
@@ -590,7 +599,7 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
             return unexpected(active.error());
         }
         held_rows held;
-        if (!hold(exact, *active, held)) {
+        if (!hold(exact, *active, &detail::rows_linf_scale, held)) {
             return unexpected(status::out_of_range);
         }
         const span<const detail::biquad_row<double>> run(held.rounded.data(), *active);

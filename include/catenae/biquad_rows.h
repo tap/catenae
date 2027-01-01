@@ -15,15 +15,17 @@
 /// `out_of_range`: a reference outside 0 to 1/2; a stated deviation below 0, by its bits; a pole on
 /// or outside the unit circle; a row whose poles' corner is below the format's lowest frequency or
 /// above 1/2 less it; in fixed point what `from_spec()` refuses, a cascade's gain of 4 or a
-/// coefficient past Q2.30; an exact tail of 2^31 frames or more, half of what a chain's flush can
-/// count, so a chain of one design made here and as much again does not stop when it is asked for
-/// its tail; and a residue of full scale or more. A row's corner is the root of
-/// (1 + a1 + a2) / (1 - a1 + a2), a tangent, which for two real poles is the geometric mean of
-/// theirs. That lets through rows whose words are another filter, as `from_spec()` does: a `float`
-/// bell of +6 dB at 1e-4 and a Q of 2 holds words 1.593 dB from its rows, and of 19,698 cookbook
-/// sections at 1e-4 to 1e-3 with a Q of 0.1 to 100, 2,921 held words over 3 dB from theirs, 88.71 dB
-/// beside a notch at the worst. What a design holds is there to be read: `response_at(design, f)`
-/// and `group_delay_at(design, f)` (`catenae/response.h`) beside the rows' own.
+/// coefficient past Q2.30; numerators that multiply to 1e50 or more; a latency worked out that no
+/// float holds; an exact tail of 2^31 frames or more, a ramp's frames with it, half of what a
+/// chain's flush can count, so a chain of one design made here and as much again does not stop when
+/// it is asked for its tail; and a residue of full scale or more. A subnormal word is read as 0 on a
+/// thread that flushes them. A row's corner is the root of (1 + a1 + a2) / (1 - a1 + a2), a tangent,
+/// which for two real poles is the geometric mean of theirs. That lets through rows whose words are
+/// another filter, as `from_spec()` does: a `float` bell of +6 dB at 1e-4 and a Q of 2 holds words
+/// 1.593 dB from its rows, and of 19,698 cookbook sections at 1e-4 to 1e-3 with a Q of 0.1 to 100,
+/// 2,921 held words over 3 dB from theirs, 88.71 dB beside a notch at the worst. What a design holds
+/// is there to be read: `response_at(design, f)` and `group_delay_at(design, f)`
+/// (`catenae/response.h`) beside the rows' own.
 ///
 /// A nominal asked where the filter passes nothing is the words' delay there, which rounding can
 /// make anything: a q31 Butterworth low-pass at 0.05, whose words split its two zeros, reads
@@ -127,8 +129,14 @@ namespace detail {
     /// largest where the count does not fit.
     std::size_t slowest_pole_frames(span<const biquad_row<double>> held, double nepers) noexcept;
 
-    /// Whether the numerators of the rows a design holds multiply to under 1e300, so that nothing
-    /// the searches for its tails form is past what a double holds.
+    /// The L-infinity scaling of `linf_scale()` over a caller's sections, whose partial cascades can
+    /// peak where no designer's do: each peak is sought over the rows' scan's points too, and the
+    /// larger of the two is taken where it is over the other by more than a 1,024th. Returns the
+    /// whole cascade's peak.
+    double rows_linf_scale(span<biquad_row<double>> sections) noexcept;
+
+    /// Whether the numerators of the rows a design holds multiply to under 1e50, each counted as 1
+    /// or more, so that nothing the searches for its tails form is past what a double holds.
     bool rows_products_ok(span<const biquad_row<double>> held) noexcept;
 
 } // namespace detail

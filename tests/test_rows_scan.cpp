@@ -81,6 +81,18 @@ namespace {
         EXPECT_NEAR(design->latency().deviation, 41.5707f, 1e-3f);
     }
 
+    // The largest departure stands beside a point that is nine tenths of the largest the points read.
+    // @relation(CAT-ROWS-SCAN-002, scope=function)
+    TEST(rows_scan, AFlankUnderTheLargestPointIsSearchedToo) {
+        const std::array<biquad_spec, 3> specs{{{biquad_response::peaking, 0.0576647, 6.13083, -5.78055},
+                                                {biquad_response::peaking, 0.0190796, 19.0844, -5.98747},
+                                                {biquad_response::peaking, 0.0150277, 3.60864, -3.38674}}};
+        const auto design = biquad_design<double, 3>::from_rows(rows_of(specs, latency_band::passband, 0.0));
+        ASSERT_TRUE(design.has_value());
+        EXPECT_NEAR(design->latency().deviation, 28.2501f, 1e-3f); // 25.468 where it is not
+        EXPECT_GT(against_dense(specs, latency_band::passband, 0.0), 0.999);
+    }
+
     // @relation(CAT-ROWS-SCAN-001, CAT-ROWS-SCAN-003, scope=function)
     TEST(rows_scan, ACascadesDeviationIsWithinAThirtySecondOfADenseSearch) {
         rows_support::words w(77);
@@ -114,6 +126,64 @@ namespace {
                     << f;
             }
         }
+    }
+
+    // The words of a q31 high-pass at the lowest corners part its two zeros, and a floor of 1e-14 of the largest power
+    // reads what stands beside them, up to ten times the filter's own deviation; the millionth of the gain reads 1.86
+    // times at most.
+    // @relation(CAT-ROWS-SCAN-001, scope=function)
+    TEST(rows_scan, TheFloorIsAMillionthOfTheGain) {
+        for (int i = 0; i < 30; ++i) {
+            const double q     = 0.3 + 0.03 * i;
+            const auto   exact = biquad_design<double>::from_spec({biquad_response::highpass, 1.2e-4, q});
+            const auto   held  = biquad_design<q31>::from_rows({exact->table(), 1.2e-4});
+            const auto   truth = biquad_design<double>::from_rows({exact->table(), 1.2e-4});
+            ASSERT_TRUE(held.has_value() && truth.has_value());
+            EXPECT_LT(held->latency().deviation, 2.0f * truth->latency().deviation) << q;
+            EXPECT_GT(held->latency().deviation, 0.95f * truth->latency().deviation) << q;
+        }
+    }
+
+    // A limit: of poles a part in ten million from the circle the points, held in float, stand too far apart, and
+    // one section's deviation is a part of the largest. A cascade's is searched.
+    // @relation(CAT-ROWS-SCAN-003, scope=function)
+    TEST(rows_scan, NearTheCircleOneSectionsDeviationIsShort) {
+        // A q15 row whose poles are 1.7e-8 from the circle, at a tangent of 0.96.
+        const std::array<double, 5> near{0.18858096096664667, 0.017082808539271355, 0.18858096655458212,
+                                         0.090586070902645588, 0.99999996647238731};
+        const auto                  design = biquad_design<catenae::q15>::from_rows({{{near}}});
+        ASSERT_TRUE(design.has_value());
+        const double        corner = std::acos(-0.5 * near[3] / std::sqrt(near[4])) / (2.0 * k_pi);
+        const double        width  = 0.5 * (1.0 - near[4]) / (2.0 * k_pi);
+        const double        about  = catenae::group_delay_at(*design, 0.0);
+        std::vector<double> xs;
+        for (int a = -400; a <= 400; ++a) {
+            xs.push_back(std::tan(k_pi * (corner + width * a / 50.0)));
+        }
+        const double ratio =
+            static_cast<double>(design->latency().deviation) / dense_deviation(*design, about, 1e-12, xs);
+        std::printf("a q15 row whose poles are 1.7e-8 from the circle: %.4f of a dense search's\n", ratio);
+        EXPECT_LT(ratio, 0.5);
+        EXPECT_GT(ratio, 0.01);
+
+        // Two sections as near are searched, as many steps as the narrower asks for.
+        const std::array<std::array<double, 5>, 2> pair{
+            {{5.3085386753082275e-08, 0.0, 0.0, -0.63134225644171238, 0.99999994412064552},
+             {0.1051830193027854, -0.028013037517666817, 0.11769520305097103, -0.25177226960659027,
+              0.99999947845935822}}};
+        const auto two = biquad_design<q31, 2>::from_rows({pair, 0.0, latency_band::passband});
+        ASSERT_TRUE(two.has_value());
+        std::vector<double> ys;
+        for (const std::array<double, 5>& row : pair) {
+            const double angle = std::acos(-0.5 * row[3] / std::sqrt(row[4]));
+            const double reach = 0.5 * (1.0 - row[4]);
+            for (int a = -400; a <= 400; ++a) {
+                ys.push_back(std::tan(0.5 * (angle + reach * a / 100.0)));
+            }
+        }
+        EXPECT_GT(static_cast<double>(two->latency().deviation)
+                      / dense_deviation(*two, catenae::group_delay_at(*two, 0.0), 0.4921875, ys),
+                  0.96);
     }
 
     // A limit: one section is read at the points, and a pair of zeros off its poles turns the delay between them.

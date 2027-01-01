@@ -1667,7 +1667,8 @@ the design calls *ahead*, which moves every such ramp's bits); the reader; the r
 `biquad` (every order from 1 to 16, and an `order` in the spec); and the cuts in `svf` (three
 sections beside 1, 2 and 4, and an `order` in its spec), with the page. The first is written, below,
 the second, the ramp, whose record is D56's paragraph above, the third, the reading, after the mend,
-and the fourth, the rows, after the reading.
+the fourth, the rows, after the reading,
+and the fifth, the cuts in `biquad`, after the rows.
 The rows and sections it amends (D56, D58, `PLAN.md` 3.3) keep their words until the pull request
 that changes the header each describes. Beside the design the maintainer chose the same day two
 small pull requests of their own, each as recommended: what a table may state, which is written and is
@@ -1735,6 +1736,18 @@ adds up in a cascade of all-passes) and `svf_rows.sdoc` (CAT-SVF-ROWS-001 to 011
 The ratchet's seven rows are `bench/icount/rows_design_main.cpp`'s (`callmax_design_biquad_rows_*`, `callmax_design_svf_rows_*`), and the
 probe set is `svf_rows`, with `link_gate.SvfRowsImageHasNoSoftwareDouble`, their baselines and ceilings Bench run 53179439336's. The outside project makes a smoother and
 a resonator from rows of its own.
+**The cuts in `biquad`**, the fifth of CE's six. `butterworth_design`, `butterworth` and `ramped_butterworth` take every order from 1 to 16, in
+(order + 1) / 2 sections, an odd order's one pole a plain row at the front; `butterworth_spec` has a `response` (`butterworth_response`, `lowpass` or
+`highpass`) and an `order` after its cutoff, 0 the type's own, by which a type makes the Butterworth of any order up to its own, the sections it does
+not need passing their input. Such rows are in no tail and no scaling, by one path with a caller's trailing rows (`detail::active_tails`,
+`biquad_design.h`), and every number of an order in the spec is its own type's bit for bit. `biquad` stepped from an odd order to an even one is loud in
+`float` and `double`, and from even to odd is not. Their battery is an image of its own, `catenae_tests_cuts`
+(`tests/test_cuts_design.cpp`, `test_cuts.cpp`, `test_cuts_limits.cpp`, over `tests/cuts_support.h`), with two compile-fail
+cases (`butterworth_order_0`, `_17`); its requirements are CAT-BIQUAD-DESIGN-016 to 018, CAT-BIQUAD-021 to 025 (limits from 023) and CAT-RAMPED-BIQUAD-024 and
+025 (025 a limit). `tools/cuts/design_bits.cpp` (`catenae_design_bits`) prints every bit of the designs a seed draws, for two trees to be compared by,
+`tools/cuts/design_distance.cpp` (`catenae_cut_distance`) is the wide run behind a cut's stated accuracy, and `catenae_biquad_residue --cuts N` holds the residue's bound over every order and both responses. The ratchet's rows are `cut_f32`, `cut_ramp_f32`, `cut_q31` and
+`cut_ramp_q31` (`bench/icount/cuts_main.cpp`) and `callmax_design_cut`, `callmax_design_cut_16` and `callmax_design_q31_cut`, their baselines to be copied from the first Bench run that
+measures them.
 **What a table may state** (the maintainer's choices of 2026-12-31): a table's deviation is finite and
 not below 0 in every design that takes one. `biquad_design`, `svf_design`, `svf_controlled_design` and
 `crossover_design` with its ramped form had asked only that it be finite, so one below 0 was accepted
@@ -2008,7 +2021,7 @@ both builds; `tools/tablegen/` the table generators, whose outputs
 `tablegen.FeedbackDelayTablesAreTheGeneratorsOutput`; the
 asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreTheGeneratorsOutput`);
 `tools/reference/` the generators of the converters' scipy references; `tools/rows/` the survey behind
-the limits of a design made from a caller's rows; `scripts/` the checks and the harness; `guide/` the mdBook source (`guide/print/` its two print editions, the guide's and Getting started's) and
+the limits of a design made from a caller's rows; `tools/cuts/` the programs behind a cut's stated accuracy and its unmoved bits; `scripts/` the checks and the harness; `guide/` the mdBook source (`guide/print/` its two print editions, the guide's and Getting started's) and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox, exchange and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents

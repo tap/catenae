@@ -134,10 +134,10 @@ namespace {
                 const auto             d    = design_of<S, Type>(wide.with_cutoff(2.0 * corner));
                 note(rest, cuts_support::between(cuts_support::through(biquad<S, 1, own_sections>(a), in),
                                                  cuts_support::through(biquad<S, 1, type_sections>(c), in)));
-                const auto two_ramps = [&in](auto stage, const auto& other) {
+                const auto two_ramps = [&in](auto stage, const auto& other) -> std::vector<catenae::storage_t<S>> {
                     const auto                            back = stage.design();
                     cuts_support::runner<decltype(stage)> run(stage);
-                    auto                                  out = in;
+                    std::vector<catenae::storage_t<S>>    out = in;
                     run.run(in, out, 0, first);
                     run.set_design(back.with_filter(other));
                     run.run(in, out, first, second);

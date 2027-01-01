@@ -343,22 +343,20 @@ namespace {
     // its delay in float can be many times its parts off; in double it is the words' own.
     // @relation(CAT-RESPONSE-017, CAT-RESPONSE-002, scope=function)
     TEST(response, AMorphsDelayFarDownItsNotchIsCoarseInFloat) {
-        const auto morph = catenae::svf_design<q31, 1>::from_spec(catenae::svf_spec<q31>{}
-                                                                      .with_response(svf_response::morph)
-                                                                      .with_frequency(0.0504866855f)
-                                                                      .with_q(0.145310311f)
-                                                                      .with_position(0.754428949f));
-        ASSERT_TRUE(morph.has_value());
+        // The words of a morph at 0.0504866855, Q 0.145310311 and position 0.754428949, as x86-64 makes
+        // them: a target whose tangent rounds otherwise makes others, and this far down their delay is another.
+        const auto morph = catenae::svf_design<q31, 1>::from_table(
+            {{{10734207, 461831392, 65919984, -453649728, 1188880}}}, catenae::svf_numbers{}, 0);
         const float        f     = 0.0509301722f;
-        const wide_reading want  = reading_of(sections_of(*morph), static_cast<wide>(f));
-        const float        read  = group_delay_at(*morph, f);
+        const wide_reading want  = reading_of(sections_of(morph), static_cast<wide>(f));
+        const float        read  = group_delay_at(morph, f);
         const double       level = response_support::decibels(std::abs(want.h));
         std::printf("a q31 morph past its notch at %.1f dB: a delay of %.6Lg, read %.6g in float\n", level, want.delay,
                     static_cast<double>(read));
         EXPECT_LT(level, -90.0);
         EXPECT_NEAR(static_cast<double>(want.delay), -47.5, 0.1);
         EXPECT_NEAR(static_cast<double>(read), -733.0, 1.0);
-        EXPECT_NEAR(group_delay_at(*morph, static_cast<double>(f)), static_cast<double>(want.delay), 1e-4);
+        EXPECT_NEAR(group_delay_at(morph, static_cast<double>(f)), static_cast<double>(want.delay), 1e-4);
     }
 
     // A delay that is a small difference of two large ones has few digits in float: a shelf of a tenth of

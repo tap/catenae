@@ -28,10 +28,10 @@ namespace detail {
 
     namespace {
 
-        constexpr double k_pi = 3.141592653589793238462643383279502884;
+        constexpr double k_rows_pi = 3.141592653589793238462643383279502884;
 
         /// The most sections a design holds.
-        constexpr std::size_t k_held_sections = 8;
+        constexpr std::size_t k_rows_held = 8;
 
         /// The part under the format's lowest frequency a corner may stand, a 1,024th: a design at
         /// exactly that frequency has its corner within the rows' rounding of it.
@@ -39,9 +39,9 @@ namespace detail {
 
         /// The largest magnitude of a numerator read as it is, and its reciprocal: eight sections'
         /// powers then multiply inside what a double holds.
-        constexpr double k_plain_mix = 4294967296.0; // 2^32
+        constexpr double k_plain_numerator = 4294967296.0; // 2^32
 
-        bool finite(double x) noexcept {
+        bool is_finite_word(double x) noexcept {
             return x <= std::numeric_limits<double>::max() && x >= -std::numeric_limits<double>::max();
         }
 
@@ -142,17 +142,17 @@ namespace detail {
         /// a double's range is none. Out of line as that is.
         CATENAE_NOINLINE void read_section(const biquad_row<double>& row, s_section<double>& out) noexcept {
             biquad_row<double> shaped = row;
-            scale_numerator(shaped, detail::rows_level(row[0], row[1], row[2], k_plain_mix));
+            scale_numerator(shaped, detail::rows_level(row[0], row[1], row[2], k_plain_numerator));
             convert_section(shaped, out);
         }
 
         /// The peaks of a cascade's partials, each raised to what the walk finds where that is larger.
         CATENAE_NOINLINE void raise_peaks(span<const biquad_row<double>> rows, span<double> peaks) noexcept {
-            std::array<s_section<double>, k_held_sections> sections;
+            std::array<s_section<double>, k_rows_held> sections;
             for (std::size_t s = 0; s < rows.size(); ++s) {
                 convert_section(rows[s], sections[s]);
             }
-            detail::rows_peaks<k_held_sections>(span<const s_section<double>>(sections.data(), rows.size()), peaks);
+            detail::rows_peaks<k_rows_held>(span<const s_section<double>>(sections.data(), rows.size()), peaks);
         }
 
     } // namespace
@@ -161,7 +161,7 @@ namespace detail {
                                                       const biquad_rows_asked&       asked) noexcept {
         bool numbers = asked.stated ? detail::finite_number(asked.latency.nominal)
                                           && detail::finite_number(asked.latency.deviation)
-                                    : finite(asked.reference) && detail::names_a_band(asked.band);
+                                    : is_finite_word(asked.reference) && detail::names_a_band(asked.band);
         for (const biquad_row<double>& row : rows) {
             numbers = numbers && detail::finite_row(row);
         }
@@ -170,7 +170,7 @@ namespace detail {
         }
         bool         inside = asked.stated ? detail::stated_bound_ok(asked.latency.deviation)
                                            : asked.reference >= 0.0 && asked.reference <= 0.5;
-        const double least  = std::tan(k_pi * asked.lowest) * k_corner_room;
+        const double least  = std::tan(k_rows_pi * asked.lowest) * k_corner_room;
         for (const biquad_row<double>& row : rows) {
             inside = inside && detail::stable_row(row) && within(row, least);
         }
@@ -188,14 +188,14 @@ namespace detail {
         if (asked.stated) {
             return {asked.latency.nominal, detail::stated_bound(asked.latency.deviation)};
         }
-        std::array<s_section<double>, k_held_sections> sections;
-        const std::size_t count = held.size() < k_held_sections ? held.size() : k_held_sections;
+        std::array<s_section<double>, k_rows_held> sections;
+        const std::size_t                          count = held.size() < k_rows_held ? held.size() : k_rows_held;
         for (std::size_t s = 0; s < count; ++s) {
             read_section(held[s], sections[s]);
         }
-        return detail::rows_scanned<k_held_sections, double>(span<const s_section<double>>(sections.data(), count),
-                                                             detail::response_point_of(asked.reference),
-                                                             detail::rows_fraction<double>(asked.band));
+        return detail::rows_scanned<k_rows_held, double>(span<const s_section<double>>(sections.data(), count),
+                                                         detail::response_point_of(asked.reference),
+                                                         detail::rows_fraction<double>(asked.band));
     }
 
     std::size_t slowest_pole_frames(span<const biquad_row<double>> held, double nepers) noexcept {
@@ -218,12 +218,12 @@ namespace detail {
         // but the last are scaled anyway, and the last is given what was taken.
         int taken = 0;
         for (biquad_row<double>& row : sections) {
-            const int level = detail::rows_level(row[0], row[1], row[2], k_plain_mix);
+            const int level = detail::rows_level(row[0], row[1], row[2], k_plain_numerator);
             scale_numerator(row, level);
             taken -= level;
         }
-        std::array<double, k_held_sections> peaks{};
-        const span<double>                  found(peaks.data(), sections.size());
+        std::array<double, k_rows_held> peaks{};
+        const span<double>              found(peaks.data(), sections.size());
         detail::cascade_partial_peaks(span<const biquad_row<double>>(sections.data(), sections.size()), found);
         raise_peaks(span<const biquad_row<double>>(sections.data(), sections.size()), found);
         detail::scale_to_peaks(sections, span<const double>(peaks.data(), sections.size()));
@@ -240,7 +240,7 @@ namespace detail {
     }
 
     bool rows_joints_ok(span<const biquad_row<double>> held) noexcept {
-        std::array<double, k_held_sections> peaks{};
+        std::array<double, k_rows_held> peaks{};
         raise_peaks(held, span<double>(peaks.data(), held.size()));
         bool ok = true;
         for (std::size_t s = 0; s < held.size(); ++s) {

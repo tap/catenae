@@ -363,9 +363,9 @@ namespace {
         EXPECT_TRUE(is_status<sample>(rows.with_ramp_frames(16777217), status::out_of_range));
         EXPECT_TRUE((svf_design<sample, 1>::from_rows(rows.with_ramp_frames(16777216)).has_value()));
         const auto with = [&rows](std::size_t j, double x) {
-            svf_rows<sample, 1> out = rows;
-            out.rows[0][j]          = static_cast<real>(x);
-            return out;
+            auto words  = rows.rows;
+            words[0][j] = static_cast<real>(x);
+            return rows.with_rows(words);
         };
         for (const double g : {0.0, -1.0, 3e-5, 4e4}) {
             EXPECT_TRUE(is_status<sample>(with(0, g), status::out_of_range)) << g;

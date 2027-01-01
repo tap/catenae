@@ -1733,7 +1733,7 @@ their requirements are `latency_band.sdoc`, `rows_scan.sdoc`, `biquad_rows.sdoc`
 words of a low corner, a nominal where nothing passes, what does not come back, one fixed-point row's words past 4, an input that
 adds up in a cascade of all-passes) and `svf_rows.sdoc` (CAT-SVF-ROWS-001 to 011, 011 a limit).
 The ratchet's seven rows are `bench/icount/rows_design_main.cpp`'s (`callmax_design_biquad_rows_*`, `callmax_design_svf_rows_*`), and the
-probe set is `svf_rows`, with `link_gate.SvfRowsImageHasNoSoftwareDouble`, their baselines and ceilings to be copied from the first Bench run that measures them. The outside project makes a smoother and
+probe set is `svf_rows`, with `link_gate.SvfRowsImageHasNoSoftwareDouble`, their baselines and ceilings Bench run 53179439336's. The outside project makes a smoother and
 a resonator from rows of its own.
 **What a table may state** (the maintainer's choices of 2026-12-31): a table's deviation is finite and
 not below 0 in every design that takes one. `biquad_design`, `svf_design`, `svf_controlled_design` and
@@ -2007,7 +2007,8 @@ both builds; `tools/tablegen/` the table generators, whose outputs
 `tablegen.BridgeTablesAreTheGeneratorsOutput`, `tablegen.ControlTablesAreTheGeneratorsOutput`,
 `tablegen.FeedbackDelayTablesAreTheGeneratorsOutput`; the
 asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreTheGeneratorsOutput`);
-`tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source (`guide/print/` its two print editions, the guide's and Getting started's) and
+`tools/reference/` the generators of the converters' scipy references; `tools/rows/` the survey behind
+the limits of a design made from a caller's rows; `scripts/` the checks and the harness; `guide/` the mdBook source (`guide/print/` its two print editions, the guide's and Getting started's) and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox, exchange and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents

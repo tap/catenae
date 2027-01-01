@@ -100,21 +100,26 @@ namespace detail {
             }
         }
 
-        /// A row as the kernel reads it, its numerator a power of two nearer 1 where it is far from
-        /// it: the band and the delay are of the numerator's shape and not of its level, and the
-        /// square of a level past a double's range is none. Out of line: where double is software
-        /// its temporaries would be in the frame that holds the eight sections.
+        /// A row as the kernel reads it. Out of line: where double is software its temporaries would be
+        /// in the frame that holds the eight sections.
+        CATENAE_NOINLINE void convert_section(const biquad_row<double>& row, s_section<double>& out) noexcept {
+            out = detail::section_of<double, double>(row);
+        }
+
+        /// That row with its numerator a power of two nearer 1 where it is far from it: the band and
+        /// the delay are of the numerator's shape and not of its level, and the square of a level past
+        /// a double's range is none. Out of line as that is.
         CATENAE_NOINLINE void read_section(const biquad_row<double>& row, s_section<double>& out) noexcept {
             biquad_row<double> shaped = row;
             scale_numerator(shaped, detail::rows_level(row[0], row[1], row[2], k_plain_mix));
-            out = detail::section_of<double, double>(shaped);
+            convert_section(shaped, out);
         }
 
         /// The peaks of a cascade's partials, each raised to what the walk finds where that is larger.
         CATENAE_NOINLINE void raise_peaks(span<const biquad_row<double>> rows, span<double> peaks) noexcept {
             std::array<s_section<double>, k_held_sections> sections;
             for (std::size_t s = 0; s < rows.size(); ++s) {
-                sections[s] = detail::section_of<double, double>(rows[s]);
+                convert_section(rows[s], sections[s]);
             }
             detail::rows_peaks<k_held_sections>(span<const s_section<double>>(sections.data(), rows.size()), peaks);
         }

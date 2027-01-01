@@ -277,7 +277,8 @@ namespace {
         namespace sb = stated_bound_support;
         for (const bool flushed : {false, true}) {
             const catenae_test::flush_to_zero_scope scope(flushed);
-            for (const std::uint32_t below : {sb::k_below | sb::k_least, sb::k_below | sb::k_normal, 0xBF800000U}) {
+            for (const std::uint32_t below :
+                 {sb::k_below | sb::k_least, sb::k_below | sb::k_normal, std::uint32_t{0xBF800000U}}) {
                 const auto made =
                     svf_design<float, 1>::from_rows(lowpass_rows<float>(), stage_latency{1.0f, sb::of_bits(below)});
                 EXPECT_FALSE(made.has_value());

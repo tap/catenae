@@ -134,7 +134,7 @@ namespace detail {
     template <std::size_t K>
     std::size_t decay_frames(const std::array<biquad_row<double>, K>& sections, double start, double goal) noexcept {
         using mat                         = scaled_matrix<2 * K>;
-        constexpr std::size_t k_levels    = std::numeric_limits<std::size_t>::digits - 1;
+        constexpr std::size_t k_levels    = std::numeric_limits<std::size_t>::digits;
         constexpr std::size_t k_saturated = std::numeric_limits<std::size_t>::max();
         const mat             a           = cascade_transition<K>(sections);
         const auto            done        = [start, goal](const mat& p) noexcept { return start + p.log_scale < goal; };

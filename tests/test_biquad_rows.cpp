@@ -246,7 +246,8 @@ namespace {
         for (const bool flushed : {false, true}) {
             const catenae_test::flush_to_zero_scope scope(flushed);
             const biquad_rows<1>                    rows{{{k_lowpass}}};
-            for (const std::uint32_t below : {sb::k_below | sb::k_least, sb::k_below | sb::k_normal, 0xBF800000U}) {
+            for (const std::uint32_t below :
+                 {sb::k_below | sb::k_least, sb::k_below | sb::k_normal, std::uint32_t{0xBF800000U}}) {
                 const auto made = biquad_design<float>::from_rows(rows, stage_latency{1.0f, sb::of_bits(below)});
                 EXPECT_FALSE(made.has_value());
                 EXPECT_EQ(made.error(), status::out_of_range);
@@ -347,6 +348,7 @@ namespace {
     TEST(biquad_rows, TheExactTailIsNoShorterThanTheSlowestPolesDecay) {
         constexpr double nepers = 1416.7901; // (1024 + 1021 + 1) ln 2 is 1418.17; less a part in 1,000
         int              made   = 0;
+        // The last is 1.29e9 frames, between 2^30 and 2^31, a count every target makes.
         for (const double gap : {1e-2, 1e-4, 3e-6, 1.1e-6}) {
             for (const double angle : {0.0007, 0.01, 0.4, 1.3, 3.0}) {
                 const double radius = 1.0 - gap;
@@ -372,6 +374,10 @@ namespace {
             const auto design = biquad_design<double>::from_spec(
                 {biquad_response::lowpass, 1e-5 * std::pow(10.0, w.unit()), 0.6 * std::pow(200.0, w.unit())});
             ASSERT_TRUE(design.has_value());
+            if (design->tail_frames() == std::numeric_limits<std::size_t>::max()) {
+                EXPECT_LE(std::numeric_limits<std::size_t>::digits, 32); // past 2^31 frames there
+                continue;
+            }
             const double decay = -0.5 * std::log1p(design->table()[0][4] - 1.0);
             EXPECT_GE(static_cast<double>(design->tail_frames()) * decay, 1418.17); // (1024 + 1021 + 1) ln 2
         }

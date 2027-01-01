@@ -152,6 +152,13 @@ namespace detail {
     /// or more, so that nothing the searches for its tails form is past what a double holds.
     bool rows_products_ok(span<const biquad_row<double>> held) noexcept;
 
+    /// Whether the numerators after the first, those in a row whose product is largest, multiply to
+    /// over 1,024, as no designer's sections do: a tail is then sought over `rows_coupling()`.
+    bool rows_loud(span<const biquad_row<double>> held) noexcept;
+
+    /// b1 - a1 b0 and b2 - a2 b0, each rounded once.
+    std::array<double, 2> rows_coupling(const biquad_row<double>& c) noexcept;
+
 } // namespace detail
 
 

@@ -619,6 +619,38 @@ namespace {
         EXPECT_GT(saturated[0], 0.999);
     }
 
+    // Loud sections whose zeros stand on the poles ahead, where b1 - a1 b0 formed in double is its rounding: the
+    // tails are those of the cascade's matrix in 113-bit arithmetic, 5,789,005 and 14,567,276 practical.
+    // @relation(CAT-BIQUAD-ROWS-006, scope=function)
+    TEST(biquad_rows, ALoudNumeratorBesideItsPolesIsInTheTail) {
+        struct loud {
+            std::array<row, 2> rows;
+            double             practical;
+            double             exact;
+        };
+        const std::array<loud, 2> cases{
+            {{{{{4.6867900619154233e+23, 9.3735801238308466e+23, 4.6867900619154233e+23, -1.9999744418630683,
+                 0.99997989535361531},
+                {2.0914331301495309e+23, -4.1828127651171173e+23, 2.0913910405787004e+23, -1.9999744217583755,
+                 0.99997987524907017}}},
+              5789005.0,
+              145764465.0},
+             {{{{698284.33310395468, -1396566.2420049394, 698282.2550543797, -1.9999965283440353, 0.99999702406387136},
+                {369766.44553158327, -739531.6062608785, 369765.34402985836, -1.9999965253680976,
+                 0.99999702108793742}}},
+              14567276.0,
+              959703141.0}}};
+        for (const loud& c : cases) {
+            const auto made = biquad_design<double, 2>::from_rows({c.rows});
+            ASSERT_TRUE(made.has_value());
+            std::printf("a loud cascade: a practical tail of %llu frames and an exact one of %llu\n",
+                        static_cast<unsigned long long>(made->practical_tail_frames()),
+                        static_cast<unsigned long long>(made->tail_frames()));
+            EXPECT_NEAR(static_cast<double>(made->practical_tail_frames()), c.practical, 1e-4 * c.practical);
+            EXPECT_NEAR(static_cast<double>(made->tail_frames()), c.exact, 1e-4 * c.exact);
+        }
+    }
+
     // A resonance of two real poles far under the rate, which no uniform scan meets: a cut, a band-pass and a cut
     // whose joint a peak read short let past 4 full scales.
     // @relation(CAT-BIQUAD-ROWS-001, scope=function)

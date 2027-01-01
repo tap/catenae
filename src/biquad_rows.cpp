@@ -108,6 +108,22 @@ namespace detail {
             return is_zero(c[0]) && is_zero(c[1]) && is_zero(c[2]);
         }
 
+        /// b - a c, rounded once: the product in two parts, each factor split in halves whose products are
+        /// exact (T. J. Dekker, "A floating-point technique for extending the available precision", Numerische
+        /// Mathematik 18, 1971). The factors are under 1e50 and 2.
+        double difference_of(double b, double a, double c) noexcept {
+            constexpr double k_split = 134217729.0; // 2^27 + 1
+            const double     at      = k_split * a;
+            const double     ct      = k_split * c;
+            const double     ah      = at - (at - a);
+            const double     ch      = ct - (ct - c);
+            const double     al      = a - ah;
+            const double     cl      = c - ch;
+            const double     product = a * c;
+            const double     left    = ((ah * ch - product) + ah * cl + al * ch) + al * cl;
+            return detail::response_sum3(b, -product, -left);
+        }
+
         /// A numerator times a power of two.
         void scale_numerator(biquad_row<double>& row, int level) noexcept {
             for (std::size_t j = 0; j < 3; ++j) {
@@ -246,6 +262,21 @@ namespace detail {
             room /= largest > 1.0 ? largest : 1.0;
         }
         return room > 1.0;
+    }
+
+    bool rows_loud(span<const biquad_row<double>> held) noexcept {
+        constexpr double k_plain = 1024.0;
+        double           running = 1.0;
+        double           most    = 1.0;
+        for (std::size_t s = 1; s < held.size(); ++s) {
+            running = (running > 1.0 ? running : 1.0) * largest_of_numerator(held[s]);
+            most    = running > most ? running : most;
+        }
+        return most > k_plain;
+    }
+
+    std::array<double, 2> rows_coupling(const biquad_row<double>& c) noexcept {
+        return {difference_of(c[1], c[3], c[0]), difference_of(c[2], c[4], c[0])};
     }
 
 } // namespace detail

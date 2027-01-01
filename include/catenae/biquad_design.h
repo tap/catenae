@@ -46,6 +46,7 @@
 #define CATENAE_BIQUAD_DESIGN_H
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -53,6 +54,7 @@
 
 #include "catenae/biquad_rows.h"
 #include "catenae/check.h"
+#include "catenae/compiler.h"
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/iir_fixed.h"
 #include "catenae/detail/recursive_tail.h"
@@ -342,6 +344,39 @@ namespace detail {
         }
     }
 
+    /// A caller's design's two tails.
+    struct rows_tail_counts {
+        std::size_t exact;
+        std::size_t practical;
+    };
+
+    /// The tails of rows that are loud, which no fixed-point row is. Out of line: its matrix is in no
+    /// other path's frame.
+    template <typename S, std::size_t K>
+    CATENAE_NOINLINE rows_tail_counts loud_rows_tails(const std::array<biquad_row<double>, K>& rounded) noexcept {
+        std::array<std::array<double, 2>, K> couplings{};
+        for (std::size_t s = 0; s < K; ++s) {
+            couplings[s] = detail::rows_coupling(rounded[s]);
+        }
+        const auto a = [&rounded, &couplings]() noexcept { return detail::coupled_transition<K>(rounded, couplings); };
+        return {detail::transition_decay_frames<K>(a, std::log(static_cast<double>(std::numeric_limits<S>::max())),
+                                                   std::log(static_cast<double>(std::numeric_limits<S>::min()))),
+                detail::transition_decay_frames<K>(a, 0.0, std::log(1e-6))};
+    }
+
+    /// The tails of the rows a caller's design holds, `run` those of them that are the filter.
+    template <typename S, std::size_t K>
+    rows_tail_counts rows_tails(const std::array<biquad_row<double>, K>& rounded,
+                                span<const biquad_row<double>>           run) noexcept {
+        if constexpr (!format_traits<S>::is_fixed_point && K > 1) {
+            if (detail::rows_loud(run)) {
+                return detail::loud_rows_tails<S, K>(rounded);
+            }
+        }
+        static_cast<void>(run);
+        return {detail::design_exact_tail<S, K>(rounded), detail::practical_tail_frames<K>(rounded)};
+    }
+
     /// A design's residue after its exact tail. When S floats, the larger of 256 and the bound
     /// made from the rows it holds, in S's smallest normal values, as a float. None in fixed
     /// point, whose magnitude truncation drains the joints to zero there at the battery's
@@ -617,13 +652,12 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
                 return unexpected(status::out_of_range);
             }
         }
-        const std::size_t    idle       = Sections - *active;
-        const stage_latency  latency    = detail::biquad_rows_latency(run, asked);
-        const std::size_t    exact_tail = detail::design_exact_tail<S, Sections>(held.rounded);
-        const std::size_t    practical  = detail::practical_tail_frames<Sections>(held.rounded);
-        const biquad_numbers numbers    = {latency.nominal, latency.deviation,
-                                           detail::with_pole_decay<S>(exact_tail - idle, run), practical - idle,
-                                           detail::design_residue<S>(run)};
+        const std::size_t              idle    = Sections - *active;
+        const stage_latency            latency = detail::biquad_rows_latency(run, asked);
+        const detail::rows_tail_counts tails   = detail::rows_tails<S, Sections>(held.rounded, run);
+        const biquad_numbers           numbers = {latency.nominal, latency.deviation,
+                                                  detail::with_pole_decay<S>(tails.exact - idle, run), tails.practical - idle,
+                                                  detail::design_residue<S>(run)};
         if (!detail::rows_numbers_ok(latency.nominal, latency.deviation, numbers.tail_frames,
                                      numbers.practical_tail_frames, numbers.flush_residue)) {
             return unexpected(status::out_of_range);

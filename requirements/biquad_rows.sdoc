@@ -124,14 +124,18 @@ WHEN: >>>
 ``from_rows()`` works out the tails and the residue.
 <<<
 THEN: >>>
-They are ``from_spec()``'s of the same words, the exact tail the larger of its search and the slowest
-pole's own decay in every format; and where either tail is 2^31 frames or more, or the residue is full
-scale or more, the answer is ``status::out_of_range``. The program does not stop, whatever the rows.
+They are ``from_spec()``'s of the same words, the exact tail the larger of its search and the slowest pole's
+own decay in every format, and where the numerators after the first multiply to over 1,024 by a search in
+which what each section's states take of the output ahead, b1 - a1 b0 and b2 - a2 b0, is rounded once; and
+where either tail is 2^31 frames or more, or the residue is full scale or more, the answer is
+``status::out_of_range``. The program does not stop, whatever the rows.
 <<<
 RATIONALE: >>>
-A chain counts a flush in 32 bits and stops the program where its stages' tails sum past it. Half of
-that leaves a chain of one such design, and as much again, standing. ``size_t`` is 32 bits on a
-Cortex-M, where the search's own count ends at 2^31, so the same rows are made on every target.
+A chain counts a flush in 32 bits and stops the program where its stages' tails sum past it. Half of that
+leaves a chain of one such design, and as much again, standing. ``size_t`` is 32 bits on a Cortex-M, where the
+search's own count ends at 2^31, so the same rows are made on every target. Of a section whose zeros stand
+beside its poles the two differences are far under their terms, and rounded with them were 0: two sections of
+4.7e23 and 2.1e23 whose practical tail is 5,789,005 frames in 113-bit arithmetic stated 1,830,887.
 <<<
 
 [REQUIREMENT]

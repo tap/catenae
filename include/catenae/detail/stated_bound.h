@@ -1,10 +1,13 @@
 /// @file stated_bound.h
-/// @brief What a table may state of a bound, a latency's deviation or a residue: finite and not
-/// below 0, and how a design states it.
+/// @brief What a table may state of a bound, a latency's deviation or a filter bank's residue: finite
+/// and not below 0, and how a design states it.
 //
 // Copyright 2026 Timothy Place
 //
-// A deviation is a distance and a residue a bound on a magnitude, so neither is below 0, and a
+// A deviation is a distance and a residue a bound on a magnitude, so neither is below 0. That is asked
+// here of the deviation of every table that states one, and of a residue by the filter bank's table
+// alone: the other designs ask only that a residue is finite and state it as given, one below 0 among
+// them. What is asked of a bound here is that it is finite and not below 0, so a
 // table's check refuses one that is, as it refuses one that is not finite. A design then states the
 // bound as given where it is not zero and as 0 where it is, so that -0, which is not below 0, is
 // stated as 0 and no design states a bound below 0.

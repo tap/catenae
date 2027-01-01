@@ -147,10 +147,10 @@ namespace {
         constexpr std::size_t   own    = (Order + 1) / 2;
         constexpr std::uint32_t ramp   = k_frames / 50;
         const auto              in     = noise_then_silence<S>();
-        const auto              moving = [&in](auto stage, const auto& other) {
+        const auto              moving = [&in](auto stage, const auto& other) -> std::vector<catenae::storage_t<S>> {
             const auto                            back = stage.design();
             cuts_support::runner<decltype(stage)> run(stage);
-            auto                                  out = in;
+            std::vector<catenae::storage_t<S>>    out = in;
             run.run(in, out, 0, k_frames / 5);
             run.set_design(other);
             run.run(in, out, k_frames / 5, k_frames / 2);
@@ -309,13 +309,13 @@ namespace {
             const double turn = 0.5 + 0.5 * std::sin(0.0037 * static_cast<double>(n));
             control[n]        = svf_cuts_support::control_of<S>(0.002 * std::pow(150.0, turn));
         }
-        const auto through = [&in, &control](const auto& made) {
+        const auto through = [&in, &control](const auto& made) -> std::vector<catenae::storage_t<S>> {
             EXPECT_TRUE(made.has_value());
             using stage_type = svf<S, 1, std::decay_t<decltype(*made)>::sections, svf_control::frequency>;
-            const stage_type           stage(*made);
-            typename stage_type::state st{};
-            catenae::no_workspace      ws{};
-            auto                       out = in;
+            const stage_type                   stage(*made);
+            typename stage_type::state         st{};
+            catenae::no_workspace              ws{};
+            std::vector<catenae::storage_t<S>> out = in;
             stage.reset(st);
             static_cast<void>(stage.run(st, ws, catenae::span<const typename decltype(out)::value_type>(in),
                                         catenae::span<typename decltype(out)::value_type>(out),

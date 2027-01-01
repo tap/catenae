@@ -44,9 +44,10 @@
 /// | Numbers    | the latency at rest, widened over the points; the largest tails and residue there   |
 /// | Rejects    | the spec's own; `out_of_range` for a range outside the bounds or not holding it     |
 /// | Table      | `from_table(design, lowest, highest, rest, factor, numbers)`; `check::table_rejected` |
-/// | Deviation  | a table's: finite, not below 0 by its bits, whatever the thread flushes; -0 as 0    |
+/// | Deviation  | a table's: finite, not below 0; one the comparison reads as zero stated as 0        |
 /// | Fit        | `svf_fit_g(c)`, public: the row's `g` of a control in `float` and `double`          |
 /// | Limits     | a shelf's range; what the points miss; what a ranged `from_spec()` costs            |
+/// |            | a table's subnormal deviation, compared on a thread that flushes, read as zero      |
 ///
 /// Its requirements, @reqref{CAT-SVF-CONTROLLED-DESIGN-001} to
 /// @reqref{CAT-SVF-CONTROLLED-DESIGN-011}, are in `requirements/svf_controlled_design.sdoc`.
@@ -289,9 +290,9 @@ class svf_controlled_design {
     /// between the two ends and the highest below Nyquist (in fixed point, at least the fit's least
     /// word and at most the highest a `from_spec()` gives), the factor positive and finite, the numbers
     /// finite and the latency's deviation not below 0. A table that fails does not initialise a
-    /// constant; at run time it reaches the handler. The numbers are its author's, the deviation
-    /// read by its bits whatever the thread's flush-to-zero setting (a subnormal one below 0 refused,
-    /// -0 stated as 0), and a fixed-point table's sums are not counted.
+    /// constant; at run time it reaches the handler. The numbers are its author's, a deviation the
+    /// comparison reads as zero stated as 0 (-0, and at run time, on a thread that flushes subnormals
+    /// to zero, a subnormal of either sign), and a fixed-point table's sums are not counted.
     static constexpr svf_controlled_design from_table(const inner_type& inner, control_type lowest,
                                                       control_type highest, control_type rest, factor_type factor,
                                                       const svf_numbers& numbers) noexcept {

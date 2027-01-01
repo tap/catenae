@@ -34,10 +34,11 @@
 /// | Rejects   | `invalid_argument`: a NaN, an infinity, a low edge not below the high; `out_of_range`: the bounds |
 /// | Taps      | symmetric bit for bit; q15, q31 and Q4.27 in Q1.14 or Q1.30, the row sum preserved                |
 /// | Storage   | `from_spec(spec)` by value; `from_spec(spec, table, workspace)` into the caller's table, a view   |
-/// | Table     | `from_table`: taps finite and, at linear phase, symmetric or antisymmetric exactly, by their bits |
+/// | Table     | `from_table`: taps finite and, at linear phase, symmetric or antisymmetric exactly                |
 /// | Latency   | (Taps - 1) / 2 frames at linear phase; else as stated: finite, of either sign                     |
-/// | Deviation | 0 at linear phase; else as stated: finite and not below 0 by its bits; -0 is stated as 0          |
+/// | Deviation | 0 at linear phase; else as stated, finite and not below 0; one read as zero is stated as 0        |
 /// | Formats   | float, double, q15, q31, Q4.27                                                                    |
+/// | Limits    | a latency's subnormal deviation, compared at run time on a thread that flushes, is read as zero   |
 ///
 /// Its requirements, @reqref{CAT-FIR-DESIGN-001} to @reqref{CAT-FIR-DESIGN-006}, are in
 /// `requirements/fir_design.sdoc`.
@@ -54,7 +55,6 @@
 #include <type_traits>
 
 #include "catenae/check.h"
-#include "catenae/detail/float_bits.h"
 #include "catenae/detail/stated_bound.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
@@ -329,27 +329,14 @@ namespace detail {
         }
     }
 
-    /// Whether two taps are one value (-0 and +0 alike): a floating pair by their bits
-    /// (`detail/float_bits.h`), so that a thread that flushes subnormals to zero, which reads a
-    /// subnormal tap as zero, tells it from zero and from another as any thread does.
+    /// Whether two taps are one value (-0 and +0 alike), compared in their own type.
     template <typename C>
     constexpr bool fir_same(C a, C b) noexcept {
         if constexpr (std::is_floating_point<C>::value) {
-            return detail::float_same(a, b);
+            return !(a < b) && !(a > b);
         }
         else {
             return static_cast<std::int64_t>(a) == static_cast<std::int64_t>(b);
-        }
-    }
-
-    /// Whether one tap is the other with its sign turned (-0 and +0 alike), told the same way.
-    template <typename C>
-    constexpr bool fir_opposite(C a, C b) noexcept {
-        if constexpr (std::is_floating_point<C>::value) {
-            return detail::float_opposite(a, b);
-        }
-        else {
-            return static_cast<std::int64_t>(a) == -static_cast<std::int64_t>(b);
         }
     }
 
@@ -361,25 +348,32 @@ namespace detail {
         bool symmetric     = true;
         bool antisymmetric = true;
         for (std::size_t k = 0; k < N; ++k) {
-            const C a     = h[k];
-            const C b     = h[N - 1 - k];
-            finite        = finite && fir_finite(a);
-            symmetric     = symmetric && fir_same(a, b);
-            antisymmetric = antisymmetric && fir_opposite(a, b);
+            const C a = h[k];
+            const C b = h[N - 1 - k];
+            finite    = finite && fir_finite(a);
+            symmetric = symmetric && fir_same(a, b);
+            if constexpr (std::is_floating_point<C>::value) {
+                antisymmetric = antisymmetric && fir_same(a, -b);
+            }
+            else {
+                antisymmetric = antisymmetric && static_cast<std::int64_t>(a) == -static_cast<std::int64_t>(b);
+            }
         }
         return finite && (!linear || symmetric || antisymmetric);
     }
 
     /// Whether a latency is one a table may state: its nominal finite, of either sign, and its
-    /// deviation finite and not below 0 (false for a NaN), the deviation by its bits
-    /// (`detail/stated_bound.h`), so a subnormal one below 0 is refused whatever the thread's
-    /// flush-to-zero setting.
+    /// deviation finite and not below 0 (false for a NaN), as the comparison reads them
+    /// (`detail/stated_bound.h`). A thread that flushes subnormals to zero reads a subnormal
+    /// deviation as zero, of either sign, so one below 0 passes on it; its bits would tell, which
+    /// C++17 gives a constant expression no way to read.
     constexpr bool fir_latency_ok(stage_latency latency) noexcept {
         return fir_finite(latency.nominal) && stated_bound_ok(latency.deviation);
     }
 
     /// The latency a table's design states: the nominal as given, and the deviation as given where
-    /// it is not zero and 0 where it is, so that -0 is stated as 0 and no design states one below 0.
+    /// the same comparison reads it above 0 and otherwise 0, so that no design states one below 0:
+    /// -0 anywhere, and a subnormal of either sign on a thread that flushes subnormals to zero.
     constexpr stage_latency fir_latency_stated(stage_latency latency) noexcept {
         return {latency.nominal, stated_bound(latency.deviation)};
     }
@@ -485,8 +479,8 @@ class fir_design : private detail::fir_stored_latency<Phase> {
 
     /// Any FIR from its taps and the latency its generator measured, checked: finite taps, a
     /// finite nominal latency, negative where the group delay is, and a deviation finite and not
-    /// below 0. The deviation is read by its bits, whatever the thread's flush-to-zero setting: a
-    /// subnormal one below 0 is refused, one above 0 is stated as given, and -0 is stated as 0.
+    /// below 0. A deviation the comparison reads as zero is stated as 0: -0, and at run time, on a
+    /// thread that flushes subnormals to zero, a subnormal of either sign.
     static constexpr fir_design from_table(const table_holder& taps, stage_latency latency) noexcept {
         static_assert(Phase == fir_phase::any,
                       "catenae: a linear-phase design's latency is its type's: from_table(taps)");

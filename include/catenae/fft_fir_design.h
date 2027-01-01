@@ -24,10 +24,10 @@
 /// | Made     | `from_taps(taps, table, workspace)`: in double, into `table`;                                         |
 /// |          | `status::out_of_range` if a bin does not fit                                                          |
 /// | Table    | `from_table`: every part finite, DC and Nyquist real; a constant does not compile, else the handler   |
-/// | By bits  | a table's zero imaginary part and its latency's deviation are read by their bits, whatever the thread |
 /// | Latency  | the taps design's: (Taps - 1)/2 frames at linear phase, else as stated: finite, of either sign        |
 /// | Cost     | `from_taps()`: one double transform of N, on the caller's stack, outside the audio path               |
 /// | Formats  | float, double, q31 and Q4.27: one integer design, Q4.27 being q31's integers read 24 dB higher        |
+/// | Limits   | a latency's subnormal deviation, compared at run time on a thread that flushes, is read as zero       |
 ///
 /// Its requirements, @reqref{CAT-FFT-FIR-DESIGN-001} to @reqref{CAT-FFT-FIR-DESIGN-005}, are in
 /// `requirements/fft_fir_design.sdoc`.
@@ -93,8 +93,8 @@ namespace detail {
         return block >= 2 && block <= max_fft_fir_hop && (block & (block - 1u)) == 0u && block + 1 >= taps;
     }
 
-    /// Whether every part of `h` is finite and its DC and Nyquist bins are real: a floating
-    /// imaginary part zero by its bits, so a subnormal one is not, whatever the thread.
+    /// Whether every part of `h` is finite and its DC and Nyquist bins are real, in their
+    /// own type.
     template <typename C, std::size_t Bins>
     constexpr bool fft_fir_table_ok(const complex<C>* h) noexcept {
         bool finite = true;
@@ -202,7 +202,7 @@ class fft_fir_design : private detail::fir_stored_latency<Phase> {
 
     /// Any FFT FIR from its spectrum and the latency its generator measured, checked as the linear
     /// one is, its nominal latency finite, negative where the group delay is, and its deviation
-    /// finite and not below 0, each as an FIR design's table's is: the deviation by its bits, -0
+    /// finite and not below 0, each as an FIR design's table's is: a deviation read as zero is
     /// stated as 0.
     static constexpr fft_fir_design from_table(const table_view<bin_type, bins>& spectrum,
                                                stage_latency                     latency) noexcept {

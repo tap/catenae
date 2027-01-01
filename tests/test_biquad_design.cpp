@@ -610,9 +610,10 @@ namespace {
     // above 0 and as 0 at -0, with the thread's flush-to-zero bits set and clear.
     // @relation(CAT-BIQUAD-DESIGN-005, scope=function)
     TEST(biquad_table_deviation, IsCheckedAlikeWhateverTheFlushToZero) {
-        stated_bound_support::expect_checked_alike(&table_states);
-        stated_bound_support::expect_checked_alike(&fixed_table_states);
-        // In a constant the same: -0 is stated as 0, and a subnormal above 0 as given.
+        using stated_bound_support::states;
+        stated_bound_support::expect_checked_alike(&table_states, states::zero_as_zero);
+        stated_bound_support::expect_checked_alike(&fixed_table_states, states::zero_as_zero);
+        // In a constant the comparison is IEEE's: -0 is stated as 0, and a subnormal above 0 as given.
         using design                         = catenae::biquad_design<float, 1>;
         constexpr float              k_tiny  = std::numeric_limits<float>::denorm_min();
         constexpr design::table_type k_rows  = {{{0.25f, 0.5f, 0.25f, -0.5f, 0.25f}}};
@@ -622,12 +623,13 @@ namespace {
         EXPECT_EQ(stated_bound_support::bits_of(k_above.latency().deviation), stated_bound_support::k_least);
     }
 
-    // A subnormal deviation is read by its bits: one below 0 is refused and one above 0 is stated as
-    // given, whether or not the thread that makes the design flushes subnormals to zero.
+    // A subnormal deviation is what the thread that makes the design reads: zero where it flushes
+    // subnormals to zero, so one below 0 is accepted there, and stated as 0.
     // @relation(CAT-BIQUAD-DESIGN-013, scope=function)
-    TEST(biquad_table_deviation, ASubnormalOneIsReadByItsBits) {
-        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&table_states);
-        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&fixed_table_states);
+    TEST(biquad_table_deviation, ASubnormalOneIsWhatTheThreadReads) {
+        using stated_bound_support::states;
+        stated_bound_support::expect_a_subnormal_is_what_the_thread_reads(&table_states, states::zero_as_zero);
+        stated_bound_support::expect_a_subnormal_is_what_the_thread_reads(&fixed_table_states, states::zero_as_zero);
     }
 
     /// A stage's output from a step of `level` held 40 / f frames, in dB against the level.

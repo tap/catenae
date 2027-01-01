@@ -821,16 +821,17 @@ namespace {
     }
 
     // A deviation or a residue that is not finite or is below 0 is refused, and one that is neither is stated
-    // as given, one of -0 as 0, with the thread's flush-to-zero bits set and clear.
+    // as given, a deviation of -0 as 0, with the thread's flush-to-zero bits set and clear.
     //
     // @relation(CAT-FILTER-BANK-DESIGN-017, scope=function)
     TEST(filter_bank_design_table, ItsBoundsAreCheckedAlikeWhateverTheFlushToZero) {
-        stated_bound_support::expect_checked_alike(&table_states_deviation);
-        stated_bound_support::expect_checked_alike(&ramped_table_states_deviation);
-        stated_bound_support::expect_checked_alike(&table_states_residue);
-        stated_bound_support::expect_checked_alike(&ramped_table_states_residue);
-        // In a constant the same: a deviation or a residue of -0 is stated as 0, and a subnormal above 0 as
-        // given.
+        using stated_bound_support::states;
+        stated_bound_support::expect_checked_alike(&table_states_deviation, states::zero_as_zero);
+        stated_bound_support::expect_checked_alike(&ramped_table_states_deviation, states::zero_as_zero);
+        stated_bound_support::expect_checked_alike(&table_states_residue, states::as_given);
+        stated_bound_support::expect_checked_alike(&ramped_table_states_residue, states::as_given);
+        // In a constant the comparison is IEEE's: a deviation of -0 is stated as 0, and a subnormal above 0 as
+        // given, as a residue is.
         using design_t                      = filter_bank_design<float, 1>;
         constexpr float               tiny  = std::numeric_limits<float>::denorm_min();
         constexpr design_t::rows_type rows  = {{a_section<float>()}};
@@ -839,20 +840,22 @@ namespace {
         EXPECT_EQ(stated_bound_support::bits_of(below.latency().deviation), stated_bound_support::k_zero);
         EXPECT_EQ(stated_bound_support::bits_of(above.latency().deviation), stated_bound_support::k_least);
         EXPECT_EQ(stated_bound_support::bits_of(above.flush_residue()), stated_bound_support::k_least);
-        constexpr design_t none = design_t::from_table(rows, {1.0F, 0.5F, 100, 20, -0.0F});
-        EXPECT_EQ(stated_bound_support::bits_of(none.flush_residue()), stated_bound_support::k_zero);
     }
 
-    // A subnormal bound is read by its bits: one below 0 is refused and one above 0, which a double bank's
-    // residue is, is stated as given, whether or not the thread that makes the design flushes subnormals to
-    // zero.
+    // A subnormal bound is what the thread that makes the design reads: zero where it flushes subnormals to
+    // zero, so one below 0 is accepted there, a deviation stated as 0 and a residue as given. A subnormal
+    // residue above 0, which a double bank's is, is stated as given under either setting.
     //
     // @relation(CAT-FILTER-BANK-DESIGN-032, scope=function)
-    TEST(filter_bank_design_table, ASubnormalBoundIsReadByItsBits) {
-        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&table_states_deviation);
-        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&ramped_table_states_deviation);
-        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&table_states_residue);
-        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&ramped_table_states_residue);
+    TEST(filter_bank_design_table, ASubnormalBoundIsWhatTheThreadReads) {
+        using stated_bound_support::states;
+        stated_bound_support::expect_a_subnormal_is_what_the_thread_reads(&table_states_deviation,
+                                                                          states::zero_as_zero);
+        stated_bound_support::expect_a_subnormal_is_what_the_thread_reads(&ramped_table_states_deviation,
+                                                                          states::zero_as_zero);
+        stated_bound_support::expect_a_subnormal_is_what_the_thread_reads(&table_states_residue, states::as_given);
+        stated_bound_support::expect_a_subnormal_is_what_the_thread_reads(&ramped_table_states_residue,
+                                                                          states::as_given);
     }
 
     // Four epsilon of a word are 4 of its last bits where it is a little over a power of two and 7 where it is

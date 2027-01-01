@@ -104,8 +104,10 @@ int main() {
     std::printf("CATENAE_STACK make %lu\n", static_cast<unsigned long>(make));
     std::printf("CATENAE_STACK make_stated %lu\n", static_cast<unsigned long>(stated));
     std::printf("CATENAE_STACK process %lu\n", static_cast<unsigned long>(process));
-    std::printf("CATENAE_SIZEOF state %lu\n", static_cast<unsigned long>(sizeof(catenae_probe::filter::state)));
-    std::printf("CATENAE_SIZEOF design %lu\n", static_cast<unsigned long>(sizeof(catenae_probe::filter::design_type)));
+    const std::size_t state  = sizeof(catenae_probe::filter::state);
+    const std::size_t design = sizeof(catenae_probe::filter::design_type);
+    std::printf("CATENAE_SIZEOF state %lu\n", static_cast<unsigned long>(state));
+    std::printf("CATENAE_SIZEOF design %lu\n", static_cast<unsigned long>(design));
     const bool ok = made && told && reset < catenae_probe::paint_bytes && make < catenae_probe::paint_bytes
                     && stated < catenae_probe::paint_bytes && process < catenae_probe::paint_bytes;
     std::printf("CATENAE_PROBE_DONE ok=%d\n", ok ? 1 : 0);

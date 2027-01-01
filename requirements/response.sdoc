@@ -304,18 +304,19 @@ KIND: Limit
 WHEN: A recursive design at a corner from 0.002 to 0.45 of the rate is read in ``float``.
 THEN: >>>
 At Qs to 10 the level is within 5e-4 dB of the held words' where it is -20 dB or more, within 0.05
-dB from -60 to -20 dB, and the delay within 5e-5 of a frame or of the delays it is the difference
-of, its numerators' and its denominators' with their magnitudes added, whichever is the larger; at
-Qs from 30 to 90, within 4e-3 dB, 0.4 dB and 1.5e-4. So a delay far smaller than its parts has few
-digits: a shelf of 0.1 dB and a Q of 90 at 0.002 of the rate has parts of 2.3e4 frames and is read
-up to half a frame off. Of a state-variable morph past its notch the delay is within a tenth of its
-parts.
+dB from -60 to -20 dB, and the delay, where the response is -60 dB or more, within 5e-5 of a frame or
+of the delays it is the difference of, its numerators' and its denominators' with their magnitudes
+added, whichever is the larger; at Qs from 30 to 90, within 4e-3 dB, 0.4 dB and 1.5e-4. So a delay
+far smaller than its parts has few digits: a shelf of 0.1 dB and a Q of 90 at 0.002 of the rate has
+parts of 2.3e4 frames and is read up to half a frame off. Of a state-variable morph past its notch the
+delay is within a tenth of its parts at that level, and further down it can be off by many times them:
+a q31 morph read at -98 dB has a delay of -47.5 frames and reads -733.
 <<<
 RATIONALE: >>>
 The frequency itself is a ``float``: a Q of 90 turns a part in ten million of it into a part in a
 hundred thousand of the response, and a zero magnifies it as it does the response. A morph a hair past
-its notch has a middle term that is what is left of two products. A program that needs more reads in
-``double``.
+its notch has a middle term that is what is left of two products, and at its notch nothing else is
+left of the numerator. A program that needs more reads in ``double``.
 <<<
 
 [REQUIREMENT]

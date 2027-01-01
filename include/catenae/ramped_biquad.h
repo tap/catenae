@@ -1,6 +1,6 @@
 /// @file ramped_biquad.h
 /// @brief `ramped_biquad`: a cascade of biquad sections whose coefficients ramp when its filter
-/// changes, so a redesign does not click; `ramped_butterworth` is the cascade of an even order.
+/// changes, so a redesign does not click; `ramped_butterworth` is a Butterworth's, of order 1 to 16.
 ///
 /// A `ramped_biquad_design<S, Sections>` holds a filter, a `biquad_design`, and a ramp of R frames.
 /// At rest the stage is `biquad` of that filter, bit for bit. A design with another filter, set
@@ -71,10 +71,10 @@
 /// |             | filters a joint past it, which can leave the output wrong until a reset                          |
 ///
 /// Its requirements, @reqref{CAT-RAMPED-BIQUAD-001} to @reqref{CAT-RAMPED-BIQUAD-013} and
-/// @reqref{CAT-RAMPED-BIQUAD-015} to @reqref{CAT-RAMPED-BIQUAD-023}, are in
+/// @reqref{CAT-RAMPED-BIQUAD-015} to @reqref{CAT-RAMPED-BIQUAD-025}, are in
 /// `requirements/ramped_biquad.sdoc`, its limits @reqref{CAT-RAMPED-BIQUAD-011} to
 /// @reqref{CAT-RAMPED-BIQUAD-013}, @reqref{CAT-RAMPED-BIQUAD-015} and @reqref{CAT-RAMPED-BIQUAD-018}
-/// to @reqref{CAT-RAMPED-BIQUAD-023}.
+/// to @reqref{CAT-RAMPED-BIQUAD-023}, and @reqref{CAT-RAMPED-BIQUAD-025}.
 //
 // Copyright 2026 Timothy Place
 
@@ -604,7 +604,7 @@ class ramped_biquad : public one_to_one {
 
 template <typename S, std::size_t Ch, std::size_t Order, biquad_overflow Overflow = biquad_overflow::unchecked>
 using ramped_butterworth =
-    ramped_biquad<S, Ch, detail::butterworth_sections_of<Order>::k_value, Overflow>; ///< of order N
+    ramped_biquad<S, Ch, detail::butterworth_sections_of<Order>::k_value, Overflow>; ///< of order `Order`, 1 to 16
 
 template <typename S, std::size_t Ch, std::size_t Sections, biquad_overflow Overflow>
 struct is_stage<ramped_biquad<S, Ch, Sections, Overflow>> : std::true_type {};

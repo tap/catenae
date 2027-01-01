@@ -2,29 +2,34 @@
 /// @brief `biquad`: a cascade of biquad sections, run from a design that cannot fail to apply.
 ///
 /// A `biquad` runs each channel through a cascade of `Sections` biquad sections, a buffer at a
-/// time, from a `biquad_design` (`biquad_design.h`: the Audio EQ Cookbook's nine responses, an
-/// even-order Butterworth, or a checked table), held by value: an order-16 Butterworth in double
-/// is 320 bytes of coefficients. `butterworth` is the cascade of an even order. A floating format
-/// runs transposed direct form II in S (`detail/biquad_kernel.h`); a fixed one runs direct form I
-/// (`detail/iir_fixed.h`) on joints of Q2.29 in q15 and Q2.60 in q31 and Q4.27, whose integers
-/// are q31's, with Q2.30 coefficients, each section truncated toward zero and the output, the
-/// last joint times 2^k, rounded once (Jackson 1969, 1970). A design set between calls applies
-/// to the state as it stands: under a live signal the change is a transient, which this
-/// stage does not smooth; `ramped_biquad` ramps to it. In fixed point the last joint's history
-/// stays at the gain shift that wrote it, so a design of another shift reads it at 2^(new - old)
-/// times its level, a quarter from a shift of 2 to 0; `ramped_biquad` with a ramp of 0 frames is
-/// the same jump with that history taken to the new shift. A recursion delays each frequency its
-/// own way, so the latency is not exact. In fixed point a joint has a word, 4 full scales in q15
-/// and 8 in q31: `from_spec()` scales the sections so that no full-scale sine in the steady state takes
-/// one past 4, but a sine's onset at a low Q near +12 dB, a square wave, an input matched to a
-/// resonance or a redesign under a live signal can. Past it a joint wraps, by default
-/// (`biquad_overflow::unchecked`), or, with `biquad_overflow::saturates`, is clamped there, the
-/// same bits wherever no joint leaves its word: where a wrapped joint inverts the output, a clamped
-/// one clips it, at a coarse sum and a compare a section more; neither brings back every section a
-/// redesign has disturbed. It assumes that `in` and `out` are one buffer or do not overlap and, in
-/// float and double, that the host's flush-to-zero setting is the one the build states,
-/// `CATENAE_FLUSH_TO_ZERO`, on by default, which the audit level checks where a control bit governs
-/// S; with it off, the state decays to a residue of a few subnormals.
+/// time, from a `biquad_design` (`biquad_design.h`: the Audio EQ Cookbook's nine responses, a
+/// Butterworth low-pass or high-pass, or a checked table), held by value: an order-16 Butterworth
+/// in double is 320 bytes of coefficients. `butterworth` is the cascade of an order from 1 to 16. A
+/// lower order, named in the spec, gives the values of that order's own type with contraction off,
+/// a flushed tail's -0 alone coming out +0, and costs what its type's sections cost. A floating
+/// format runs transposed direct form II in S (`detail/biquad_kernel.h`); a fixed one runs direct
+/// form I (`detail/iir_fixed.h`) on joints of Q2.29 in q15 and Q2.60 in q31 and Q4.27, whose
+/// integers are q31's, with Q2.30 coefficients, each section truncated toward zero and the output,
+/// the last joint times 2^k, rounded once (Jackson 1969, 1970). A design set between calls applies
+/// to the state as it stands: under a live signal the change is a transient, which this stage does
+/// not smooth; `ramped_biquad` ramps to it. Where the order goes from odd to even or back that
+/// transient is loud in float and double, whose histories are products of the old rows, at another
+/// scale: a constant of 0.5 through a high-pass at 20 Hz of 48 kHz reaches 87 full scales. In fixed
+/// point the last joint's history stays at the gain shift that wrote it, so a design of another
+/// shift reads it at 2^(new - old) times its level, a quarter from a shift of 2 to 0;
+/// `ramped_biquad` with a ramp of 0 frames is the same jump with that history taken to the new
+/// shift. A recursion delays each frequency its own way, so the latency is not exact. In fixed
+/// point a joint has a word, 4 full scales in q15 and 8 in q31: `from_spec()` scales the sections
+/// so that no full-scale sine in the steady state takes one past 4, but a sine's onset at a low Q
+/// near +12 dB, a square wave, an input matched to a resonance or a redesign under a live signal
+/// can. Past it a joint wraps, by default (`biquad_overflow::unchecked`), or, with
+/// `biquad_overflow::saturates`, is clamped there, the same bits wherever no joint leaves its word:
+/// where a wrapped joint inverts the output, a clamped one clips it, at a coarse sum and a compare
+/// a section more; neither brings back every section a redesign has disturbed. It assumes that `in`
+/// and `out` are one buffer or do not overlap and, in float and double, that the host's
+/// flush-to-zero setting is the one the build states, `CATENAE_FLUSH_TO_ZERO`, on by default, which
+/// the audit level checks where a control bit governs S; with it off, the state decays to a residue
+/// of a few subnormals.
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
@@ -39,11 +44,13 @@
 /// | Overflow    | fixed: a joint past its word wraps (`unchecked`, the default) or is clamped there (`saturates`)    |
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves floating formats' last bits  |
 /// | Limits      | not finite; cycles under flush-to-zero, within the residue; q15 joints wrap; q31 and q15 cycles    |
-/// |             | a redesign under a live signal can leave the output wrong until a reset, wrapped or clamped        |
+/// |             | a redesign under a live signal can leave the output wrong until a reset, wrapped or clamped; an    |
+/// |             | order changed between odd and even is loud floating; float off at 1e-4 and at 20 Hz                |
 ///
-/// Its requirements, @reqref{CAT-BIQUAD-001} to @reqref{CAT-BIQUAD-020}, are in
+/// Its requirements, @reqref{CAT-BIQUAD-001} to @reqref{CAT-BIQUAD-025}, are in
 /// `requirements/biquad.sdoc`, its limits @reqref{CAT-BIQUAD-010} to @reqref{CAT-BIQUAD-014},
-/// @reqref{CAT-BIQUAD-016}, @reqref{CAT-BIQUAD-017} and @reqref{CAT-BIQUAD-020}.
+/// @reqref{CAT-BIQUAD-016}, @reqref{CAT-BIQUAD-017}, @reqref{CAT-BIQUAD-020} and
+/// @reqref{CAT-BIQUAD-023} to @reqref{CAT-BIQUAD-025}.
 //
 // Copyright 2026 Timothy Place
 
@@ -175,20 +182,9 @@ class biquad : public one_to_one {
 };
 
 
-namespace detail {
-
-    /// The sections of an even-order Butterworth.
-    template <std::size_t Order>
-    struct butterworth_sections_of {
-        static_assert(Order >= 2 && Order <= 16 && Order % 2 == 0, "catenae: a Butterworth is of even order 2 to 16");
-        static constexpr std::size_t k_value = Order / 2;
-    };
-
-} // namespace detail
-
-
 template <typename S, std::size_t Ch, std::size_t Order, biquad_overflow Overflow = biquad_overflow::unchecked>
-using butterworth = biquad<S, Ch, detail::butterworth_sections_of<Order>::k_value, Overflow>; ///< of order N
+using butterworth =
+    biquad<S, Ch, detail::butterworth_sections_of<Order>::k_value, Overflow>; ///< of order `Order`, 1 to 16
 
 template <typename S, std::size_t Ch, std::size_t Sections, biquad_overflow Overflow>
 struct is_stage<biquad<S, Ch, Sections, Overflow>> : std::true_type {};

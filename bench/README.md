@@ -1825,6 +1825,17 @@ the Arm keys, 1.8 times on Hexagon and 1.6 on x86-64. The counts are Bench run
 [53138221618](https://github.com/tap/catenae/actions/runs/53138221618)'s, the ramp reading each coefficient
 in the frame its product is used.
 
+### A cut of an odd order
+
+`cut_f32` runs `butterworth<float, 2, 3>` over the `recursive` workload's 1,000 buffers of 64 stereo
+frames, a high-pass at 0.1 whose first section has one pole and runs as the other does; `cut_ramp_f32`
+is the same filter as `ramped_butterworth` with a ramp of 64 frames and a new filter before every
+buffer, 0.05 and 0.1 by turns, so that every frame is a ramp's; `cut_q31` and `cut_ramp_q31` are both in
+q31 (`bench/icount/cuts_main.cpp`, its designs constants). `callmax_design_cut` and
+`callmax_design_q31_cut` count the worst of sixteen `from_spec()` calls of `butterworth_design<S, 8>`, a
+high-pass of order 1, 3, 5 and 7 by the spec's `order` at 0.45 / 2, 4, 8 and 16
+(`bench/icount/design_main.cpp`, QEMU keys only).
+
 ### The state-variable filter
 
 `svf_1`, `svf_2` and `svf_4` run 1000 blocks of 64 stereo frames through

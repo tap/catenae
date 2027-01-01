@@ -216,6 +216,16 @@ catenae_add_test_image(catenae_tests_rows
         test_svf_rows.cpp)
 target_include_directories(catenae_tests_rows PRIVATE support fixtures)
 
+# The Butterworth cuts: every order, both responses, an order in the spec beside its own type, and what
+# a change of order does, in every format. An image of its own, as it holds a designer and a stage of
+# every count of sections.
+catenae_add_test_image(catenae_tests_cuts
+    SOURCES
+        test_cuts.cpp
+        test_cuts_design.cpp
+        test_cuts_limits.cpp)
+target_include_directories(catenae_tests_cuts PRIVATE support fixtures)
+
 # A design read at a frequency: its response and its group delay from the words it holds, in every
 # format and both types of a reading, an FIR's from its taps and an FFT FIR's from its bins. An image
 # of its own, as it holds every recursive designer and the FFT FIR's beside them.
@@ -754,11 +764,22 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # flush-to-zero over many designs, against the bound made from the rows each holds. CTest runs
     # a sample of it; the run the requirement quotes is the same program with more designs:
     #   catenae_biquad_residue --designs 10000 --seed 1     (and --seed 2)
+    #   catenae_biquad_residue --designs 0 --cuts 10000 --seed 1
     add_executable(catenae_biquad_residue "${PROJECT_SOURCE_DIR}/tools/residue/biquad_residue.cpp")
     target_link_libraries(catenae_biquad_residue PRIVATE catenae::catenae catenae::trap_handler catenae::test_support
                                                          catenae_test_warnings catenae_contraction)
     add_test(NAME residue.NoDesignOfASampleKeepsMoreThanItsBound
              COMMAND catenae_biquad_residue --designs 150 --seed 7 --literal 100000 --settle 100000 --watch 200000)
+    add_test(NAME residue.NoCutOfASampleKeepsMoreThanItsBound
+             COMMAND catenae_biquad_residue --designs 0 --cuts 150 --seed 7 --literal 100000 --settle 100000 --watch
+                     200000)
+
+    # Every bit of the designs a tree makes (tools/cuts): one line a design, for a change that means to
+    # move none of them to be compared with the tree before it. No test runs it; it is built so that it
+    # goes on compiling.
+    add_executable(catenae_design_bits "${PROJECT_SOURCE_DIR}/tools/cuts/design_bits.cpp")
+    target_link_libraries(catenae_design_bits PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings
+                                                      catenae_contraction)
 
     # The wide runs behind a caller's own rows (tools/rows): the band's floor, the rows' scan beside
     # a dense search, what the guard lets through, and the round trip, which CTest samples. What the

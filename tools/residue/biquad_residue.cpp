@@ -4,14 +4,16 @@
 /// design would state from the rows it holds.
 ///
 ///   catenae_biquad_residue [--designs N] [--seed S] [--literal FRAMES] [--settle FRAMES] [--watch FRAMES]
-///                          [--q-decades D] [--gain DB]
+///                          [--q-decades D] [--gain DB] [--cuts N]
 ///
 /// For `float` and then `double` it makes N designs from a seed: cookbook sections alone, cascades
 /// of two to eight of them (half about one corner, half anywhere), Butterworths of orders 2 to
 /// 16, and K-weightings. A corner is drawn log-evenly from the format's lowest frequency to a
 /// quarter of the rate and, half the time, mirrored about it toward Nyquist; a Q log-evenly from
 /// 0.001 to 100, `--q-decades` further decades at each end; a gain evenly from -24 to +24 dB, or
-/// over `--gain` either side of 0. Each design that is made runs as
+/// over `--gain` either side of 0. Then, with `--cuts`, N Butterworths more of every order from 1
+/// to 16 and either response, in the type of order 16 by the spec's `order`, drawn after the rest,
+/// so that those are the same designs with it and without. Each design that is made runs as
 /// `biquad<S, 1, K>` under flush-to-zero from six inputs (an impulse, a square of period 64, a
 /// square of period 2, a step, a tone at the angle of the pole nearest the circle, and noise),
 /// each measured twice:
@@ -69,6 +71,7 @@ namespace {
         std::size_t   watch   = 1000000;
         double        decades = 0.0;  ///< how many more a Q is drawn from, at each end
         double        gain    = 24.0; ///< dB, either side of 0
+        std::size_t   cuts    = 0;    ///< Butterworths more, of every order and both responses
     };
 
     /// splitmix64: the run is the same on every host for one seed.
@@ -447,7 +450,7 @@ namespace {
             what += words(" (response %d, f %.9g, Q %.9g, %.6g dB)", static_cast<int>(spec.response), spec.frequency,
                           spec.q, spec.gain_db);
         }
-        const std::size_t             tail    = catenae::detail::design_exact_tail<S, K>(held);
+        const std::size_t             tail    = catenae::detail::design_tail_counts<S, K>(held, held).exact;
         const catenae::biquad_numbers numbers = {0.0f, 0.0f, tail, tail, residue};
         measure(catenae::biquad_design<S, K>::from_table(rows, numbers), what, opt, random, t);
     }
@@ -461,6 +464,24 @@ namespace {
             return;
         }
         measure(*design, words("a Butterworth of order %zu at %.9g", Order, cutoff), opt, random, t);
+    }
+
+    /// A cut of any order to 16, either response, as a type that makes all of them makes it.
+    template <typename S>
+    void cut(const options& opt, random_source& random, tally& t) {
+        const double        cutoff = corner<S>(random);
+        const std::uint32_t order  = 1U + static_cast<std::uint32_t>(random.below(16));
+        const bool          high   = random.below(2) == 1;
+        const auto          design = catenae::butterworth_design<S, 16>::from_spec(
+            {cutoff, high ? catenae::butterworth_response::highpass : catenae::butterworth_response::lowpass, order});
+        if (!design.has_value()) {
+            ++t.refused;
+            return;
+        }
+        measure(*design,
+                words("a Butterworth %s of order %u at %.9g", high ? "high-pass" : "low-pass",
+                      static_cast<unsigned>(order), cutoff),
+                opt, random, t);
     }
 
     template <typename S>
@@ -571,8 +592,16 @@ namespace {
         report(name, "cascades of 2 to 8 cookbook sections", cascades);
         report(name, "Butterworths of orders 2 to 16", butterworths);
         report(name, "K-weightings", weightings);
+        tally cuts;
+        for (std::size_t n = 0; n < opt.cuts; ++n) {
+            cut<S>(opt, random, cuts);
+        }
+        if (opt.cuts != 0) {
+            report(name, "Butterworths of every order to 16, either response", cuts);
+        }
         std::fflush(stdout);
-        return alone.past_bound + cascades.past_bound + butterworths.past_bound + weightings.past_bound;
+        return cuts.past_bound + alone.past_bound + cascades.past_bound + butterworths.past_bound
+               + weightings.past_bound;
     }
 
 } // namespace
@@ -604,10 +633,13 @@ int main(int argc, char** argv) {
         else if (key == "--gain") {
             opt.gain = static_cast<double>(value);
         }
+        else if (key == "--cuts") {
+            opt.cuts = static_cast<std::size_t>(value);
+        }
         else {
             std::fprintf(stderr,
                          "usage: %s [--designs N] [--seed S] [--literal FRAMES] [--settle FRAMES] [--watch FRAMES] "
-                         "[--q-decades D] [--gain DB]\n",
+                         "[--q-decades D] [--gain DB] [--cuts N]\n",
                          argv[0]);
             return 2;
         }

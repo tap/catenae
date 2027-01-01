@@ -454,3 +454,43 @@ way are loud themselves (CAT-RAMPED-BIQUAD-013). ``biquad``'s histories are prod
 which carry less of the slope on here, and none of it from sections that passed their input; under a
 constant it is ``biquad``'s step that is the louder.
 <<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-024
+TITLE: An order in the spec ramps as its own type
+KIND: Promise
+WHEN: >>>
+A ``ramped_butterworth`` of order 8 or 16 runs designs of a lower order, by the spec's ``order``, at rest
+and through a ramp to twice the corner and one back, built with contraction off.
+<<<
+THEN: >>>
+Every output is the value the stage of that order's own type gives through the same ramps, in every
+format, but for a flushed tail's -0 that is +0 (CAT-BIQUAD-022).
+<<<
+RATIONALE: >>>
+A row that passes its input stays that row through a ramp between two designs of one order, every
+step of it being 0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-025
+TITLE: The order changed in the spec, under a signal
+KIND: Limit
+WHEN: >>>
+A ``ramped_butterworth`` of order 8 takes the changes of order, cuts and signals of CAT-BIQUAD-023, over
+ramps of 0, 1,024, 4,800 and 48,000 frames; or a host runs two ``butterworth`` stages, the new order's
+on the input for 4,800 frames before the change, and fades linearly from the one's output to the
+other's over the ramp's length.
+<<<
+THEN: >>>
+On the constant the output passes the louder settled level by less than 8e-4 of full scale in float,
+2e-11 in double and 1e-4 in q15, q31 and Q4.27, at every length. On the 50 Hz tone it passes it by
+0.244 at a length of 0 and by up to 0.295 at the longer ones, and in q15, whose lowest cut is at 50 Hz,
+by 0.237 to 0.269: no length is silent. The fade passes it by less than 0.0125 at any length, in every
+format.
+<<<
+RATIONALE: >>>
+The rows between two orders are no design (CAT-RAMPED-BIQUAD-012), and a tone in or near both cuts'
+transitions is heard through them. A fade's output lies between two designs' outputs, so a host that
+changes the order of a cut under such a tone can fade two stages instead, at the cost of the second.
+<<<

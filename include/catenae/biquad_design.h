@@ -1,34 +1,43 @@
 /// @file biquad_design.h
-/// @brief Recursive designs: a cookbook biquad, an even-order Butterworth, and a checked table.
+/// @brief Recursive designs: a cookbook biquad, a Butterworth of any order to 16, and a checked table.
 ///
-/// A design is what a `biquad` runs: each section's b0, b1, b2, a1 and a2 in the kernel's type,
-/// and the numbers its stage reports, its latency, tails and residue. `biquad_design<S>::from_spec()`
+/// A design is what a `biquad` runs: each section's b0, b1, b2, a1 and a2 in the kernel's type, and
+/// the numbers its stage reports, its latency, tails and residue. `biquad_design<S>::from_spec()`
 /// makes a section from the Audio EQ Cookbook (Bristow-Johnson, "Cookbook formulae for audio EQ
-/// biquad filter coefficients"; the shelves in its Q form): a low-pass, a high-pass, a band-pass
-/// of skirt gain Q or of 0 dB peak, a notch, an all-pass, a peaking section, and a low or a high
-/// shelf, at f0 and Q, the last three with a gain in dB. `butterworth_design<S, Order>::from_spec()`
-/// makes an even-order Butterworth low-pass, 2 to 16, -3 dB at its cutoff, by the bilinear
-/// transform with pre-warping, as a cascade of sections in increasing pole radius (Oppenheim and
-/// Schafer, "Discrete-Time Signal Processing", 3rd ed., 7.2; DspTap, NOTICE.md). `from_table()`
+/// biquad filter coefficients"; the shelves in its Q form): a low-pass, a high-pass, a band-pass of
+/// skirt gain Q or of 0 dB peak, a notch, an all-pass, a peaking section, and a low or a high
+/// shelf, at f0 and Q, the last three with a gain in dB.
+/// `butterworth_design<S, Order>::from_spec()` makes a Butterworth low-pass or high-pass of order 1
+/// to 16, -3 dB at its cutoff, by the bilinear transform with pre-warping, as a cascade of sections in increasing pole
+/// radius (Oppenheim and Schafer, "Discrete-Time Signal Processing", 3rd ed., 7.2; DspTap,
+/// NOTICE.md): a pair of poles to a section, an odd order's one alone first, its b2 and a2 zeros. A
+/// spec's `order` asks a type for a lower one, the sections it does not need passing their input by
+/// the row {1, 0, 0, 0, 0}, in no tail and no scaling, so one type runs every order up to its own.
+/// `svf_spec` (`svf_design.h`) asks the other family for the same two cuts in the same words,
+/// `lowpass` and `highpass`, and differs so: its order is its stage's, 4 or 8 by two or four
+/// sections, and one section has the spec's `q`; it has a `resonance`, a ramp and eight more
+/// responses; its numbers are in the designer's type; and its member is `frequency` where this
+/// one's is `cutoff`. What each costs and where each is accurate is on its own card. `from_table()`
 /// takes rows and numbers, checking exactly in S each row's poles inside the unit circle and its
 /// coefficients finite. Frequencies are in cycles per sample, from `min_frequency<S>` to 1/2 less
-/// it: 1e-5 in double, 1e-4 in float (whose gain holds from 1e-3), q31 and Q4.27, and 1e-3 in
-/// q15, the reasons beside it. The latency is that of the rows the design holds, as they are
-/// rounded, read in double: `{nominal, deviation}` in frames, the group delay at DC (Nyquist for
-/// the high-pass, f0 for the band-passes), and its largest departure over the band, the points
-/// within 3.08 dB of the largest gain (every point for peaking, shelving and all-pass), points
-/// placed by each section's own corners. So a design states what its stage does, and not what was
-/// asked for where rounding parts the two. Fixed point, the tails, the residue and what
-/// `from_spec()` costs are the class's card's.
+/// it: 1e-5 in double, 1e-4 in float (whose gain holds from 1e-3), q31 and Q4.27, and 1e-3 in q15,
+/// the reasons beside it. The latency is that of the rows the design holds, as they are rounded,
+/// read in double: `{nominal, deviation}` in frames, the group delay at DC (Nyquist for a
+/// high-pass, f0 for the band-passes), and its largest departure over the band, the points within
+/// 3.08 dB of the largest gain (every point for peaking, shelving and all-pass), points placed by
+/// each section's own corners. So a design states what its stage does, and not what was asked for
+/// where rounding parts the two. Fixed point, the tails, the residue and what `from_spec()` costs
+/// are the class's card's.
 ///
 /// | Contract    |                                                                                                 |
 /// |-------------|-------------------------------------------------------------------------------------------------|
 /// | Design      | `biquad_design<S, Sections>`: rows b0, b1, b2, a1, a2 and its numbers, made only as below       |
 /// | Cookbook    | `biquad_design<S>::from_spec(biquad_spec)`: nine responses at f0 and Q, three with a gain in dB |
-/// | Butterworth | `butterworth_design<S, Order>::from_spec(butterworth_spec{cutoff})`:                            |
-/// |             | even orders 2 to 16, -3 dB at the cutoff                                                        |
+/// | Butterworth | `butterworth_design<S, Order>::from_spec(butterworth_spec)`, Order 1 to 16: a low-pass or a     |
+/// |             | high-pass, -3 dB at `cutoff`, of the type's order or of a lower one, the spec's `order`         |
 /// | Frequencies | `min_frequency<S>` to 1/2 less it: 1e-5 in double, 1e-4 in float, q31 and Q4.27, 1e-3 in q15    |
-/// | Rejects     | `status::invalid_argument`: a bad argument; `status::out_of_range`: a bad frequency or design   |
+/// | Rejects     | `status::invalid_argument`: a bad argument; `status::out_of_range`: a bad frequency, order or   |
+/// |             | design                                                                                          |
 /// | Latency     | its rows' `{nominal, deviation}`: the group delay at the reference, and its departure           |
 /// | Read at     | `response_at()` and `group_delay_at()`, at any frequency (`catenae/response.h`)                 |
 /// | Table       | `from_table(rows, numbers)`, checked exactly in S; in fixed point a gain shift of 0 to 3 too    |
@@ -36,7 +45,7 @@
 /// | Formats     | float, double, q15, q31 and Q4.27                                                               |
 /// | Limits      | a float design below 1e-3 of the rate; a tail short of the last frame its bound fails           |
 ///
-/// Its requirements, @reqref{CAT-BIQUAD-DESIGN-001} to @reqref{CAT-BIQUAD-DESIGN-015}, are in
+/// Its requirements, @reqref{CAT-BIQUAD-DESIGN-001} to @reqref{CAT-BIQUAD-DESIGN-018}, are in
 /// `requirements/biquad_design.sdoc`, its limits @reqref{CAT-BIQUAD-DESIGN-011} and
 /// @reqref{CAT-BIQUAD-DESIGN-012}.
 //
@@ -81,6 +90,13 @@ enum class biquad_response : std::uint8_t {
     peaking,        ///< peaking EQ: the gain at f0, unity far from it
     low_shelf,      ///< low shelf: the gain below f0, unity above
     high_shelf,     ///< high shelf: the gain above f0, unity below
+};
+
+
+/// A Butterworth's response: which of the two cuts.
+enum class butterworth_response : std::uint8_t {
+    lowpass, ///< passes what is below the cutoff
+    highpass ///< passes what is above it
 };
 
 
@@ -213,10 +229,21 @@ namespace detail {
     /// the card. Checks the arguments, not the format: `from_spec()` does that.
     expected<biquad_row<double>, status> cookbook_section(const biquad_spec& spec, double low) noexcept;
 
-    /// The sections of an order-N Butterworth low-pass at `cutoff`, in increasing pole
-    /// radius, into `out` (N / 2 of them). Precondition: an even N from 2 to 16 and a
-    /// cutoff within the double bounds.
-    void butterworth_sections(std::size_t order, double cutoff, span<biquad_row<double>> out) noexcept;
+    /// The sections of an order-N Butterworth cut at `cutoff` into `out`, in increasing pole radius:
+    /// an odd order's section of one pole, `{b0, b1, 0, a1, 0}`, then its N / 2 pairs, and in the rows
+    /// past them `{1, 0, 0, 0, 0}`, which passes its input. Precondition: N from 1 to 16, (N + 1) / 2
+    /// rows or more, and a cutoff within the double bounds.
+    void butterworth_sections(std::size_t order, double cutoff, butterworth_response response,
+                              span<biquad_row<double>> out) noexcept;
+
+    /// The sections a Butterworth of order `Order` runs, a pair of poles to each and an odd order's
+    /// one alone. Of an order there is none of it is one, so that the message is this one alone.
+    template <std::size_t Order>
+    struct butterworth_sections_of {
+        static constexpr bool k_order = Order >= 1 && Order <= 16;
+        static_assert(k_order, "catenae: a Butterworth is of order 1 to 16");
+        static constexpr std::size_t k_value = k_order ? (Order + 1) / 2 : std::size_t{1};
+    };
 
     /// Where a design's nominal latency is read, and whether its deviation is read at every
     /// frequency or over the band alone.
@@ -327,54 +354,69 @@ namespace detail {
         return pole > frames ? pole : frames;
     }
 
-    /// A design's exact tail: S's for a floating format; for a fixed-point one, from the
-    /// joints' largest, 4, to one LSB of a joint, 2^-29 or 2^-60, plus a frame a section. In double
-    /// the search can end before the slowest pole's own decay, by up to an eighth where a pole is
-    /// under 1e-6 from the circle, and the larger of the two is taken.
-    template <typename S, std::size_t K>
-    std::size_t design_exact_tail(const std::array<biquad_row<double>, K>& rounded) noexcept {
-        if constexpr (format_traits<S>::is_fixed_point) {
-            return fixed_exact_tail_frames<K>(rounded, iir_ladder<storage_t<S>>::k_joint_frac_bits);
-        }
-        else if constexpr (std::is_same<S, double>::value) {
-            return with_pole_decay<S>(exact_tail_frames<S, K>(rounded), span<const biquad_row<double>>(rounded));
-        }
-        else {
-            return exact_tail_frames<S, K>(rounded);
-        }
-    }
-
-    /// A caller's design's two tails.
-    struct rows_tail_counts {
+    /// A design's two tails.
+    struct design_tails {
         std::size_t exact;
         std::size_t practical;
     };
 
+    /// A cascade's two tails from the searches over every row it holds, `idle` of them at its end
+    /// passing their input. Such a row is in no tail: its two states are 0 two frames after anything,
+    /// so it adds nothing to a search but the frame a section that is taken back here.
+    constexpr design_tails active_tails(std::size_t exact, std::size_t practical, std::size_t idle) noexcept {
+        return {exact - idle, practical - idle};
+    }
+
+    /// A design's tails, `run` those of its rows that are the filter. The exact is S's for a floating
+    /// format; for a fixed-point one, from the joints' largest, 4, to one LSB of a joint, 2^-29 or
+    /// 2^-60, plus a frame a section. In double the search can end before the slowest pole's own
+    /// decay, by up to an eighth where a pole is under 1e-6 from the circle, and the larger of the two
+    /// is taken.
+    template <typename S, std::size_t K>
+    design_tails design_tail_counts(const std::array<biquad_row<double>, K>& rounded,
+                                    span<const biquad_row<double>>           run) noexcept {
+        const std::size_t idle = K - run.size();
+        if constexpr (format_traits<S>::is_fixed_point) {
+            return detail::active_tails(
+                fixed_exact_tail_frames<K>(rounded, iir_ladder<storage_t<S>>::k_joint_frac_bits),
+                practical_tail_frames<K>(rounded), idle);
+        }
+        else {
+            design_tails tails =
+                detail::active_tails(exact_tail_frames<S, K>(rounded), practical_tail_frames<K>(rounded), idle);
+            if constexpr (std::is_same<S, double>::value) {
+                tails.exact = with_pole_decay<S>(tails.exact, run);
+            }
+            return tails;
+        }
+    }
+
     /// The tails of rows that are loud, which no fixed-point row is. Out of line: its matrix is in no
     /// other path's frame.
     template <typename S, std::size_t K>
-    CATENAE_NOINLINE rows_tail_counts loud_rows_tails(const std::array<biquad_row<double>, K>& rounded) noexcept {
+    CATENAE_NOINLINE design_tails loud_rows_tails(const std::array<biquad_row<double>, K>& rounded,
+                                                  std::size_t                              idle) noexcept {
         std::array<std::array<double, 2>, K> couplings{};
         for (std::size_t s = 0; s < K; ++s) {
             couplings[s] = detail::rows_coupling(rounded[s]);
         }
         const auto a = [&rounded, &couplings]() noexcept { return detail::coupled_transition<K>(rounded, couplings); };
-        return {detail::transition_decay_frames<K>(a, std::log(static_cast<double>(std::numeric_limits<S>::max())),
-                                                   std::log(static_cast<double>(std::numeric_limits<S>::min()))),
-                detail::transition_decay_frames<K>(a, 0.0, std::log(1e-6))};
+        return detail::active_tails(
+            detail::transition_decay_frames<K>(a, std::log(static_cast<double>(std::numeric_limits<S>::max())),
+                                               std::log(static_cast<double>(std::numeric_limits<S>::min()))),
+            detail::transition_decay_frames<K>(a, 0.0, std::log(1e-6)), idle);
     }
 
     /// The tails of the rows a caller's design holds, `run` those of them that are the filter.
     template <typename S, std::size_t K>
-    rows_tail_counts rows_tails(const std::array<biquad_row<double>, K>& rounded,
-                                span<const biquad_row<double>>           run) noexcept {
+    design_tails rows_tails(const std::array<biquad_row<double>, K>& rounded,
+                            span<const biquad_row<double>>           run) noexcept {
         if constexpr (!format_traits<S>::is_fixed_point && K > 1) {
             if (detail::rows_loud(run)) {
-                return detail::loud_rows_tails<S, K>(rounded);
+                return detail::loud_rows_tails<S, K>(rounded, K - run.size());
             }
         }
-        static_cast<void>(run);
-        return {detail::design_exact_tail<S, K>(rounded), detail::practical_tail_frames<K>(rounded)};
+        return detail::design_tail_counts<S, K>(rounded, run);
     }
 
     /// A design's residue after its exact tail. When S floats, the larger of 256 and the bound
@@ -405,35 +447,35 @@ class k_weighting_design; // catenae/loudness_design.h
 /// `Sections` biquad sections in S's kernel type, with the numbers its stage
 /// reports. A class, not an aggregate: only `from_spec()`, `from_rows()` and `from_table()` produce one.
 ///
-/// In fixed point its rows are Q2.30 in int32, the same for q15, q31 and Q4.27, rounded half
-/// away from zero, and the stability check holds in them. A numerator's zero at z = 1 or z = -1
-/// is kept exact, b2 taking what b0 leaves of the rounded b1, within an LSB of its own rounding:
-/// a high-pass passes no DC, a low-pass nothing at Nyquist. `from_spec()` scales the sections by the
-/// L-infinity rule (Jackson 1970), each inner joint's peak gain 1 and the last carrying the
-/// design's own, G: the cascade is the double design's (DspTap's `apply_section_gains`). The
-/// peaks are found over 257 uniform points over [0, 1/2] and 65 over 8 bandwidths, 1 - r, either
-/// side of each complex pole pair's angle, a scan within 0.98 of the peak refined by golden
-/// section. The gain shift k, 0 to 3, multiplies the last numerator by 2^-k for the least k that
-/// puts it in Q2.30, and the stage's output by 2^k: K-weighting's is 1, and a high shelf's b1
-/// passes -2 from about +2 dB at 0.03 of the rate. `from_spec()` refuses G of 4 or more, the joints'
-/// guard bits (a +12.04 dB peak), and a coefficient outside Q2.30 for every k. The lowest
-/// frequency is 1e-4 in q31 and Q4.27, where Q2.30's numerator keeps the response within
-/// 0.0060 dB (order 2) to 0.0448 (16) of the double design, 1.7 dB at 3e-5; and 1e-3 in q15,
-/// whose joints' noise (`biquad.h`) keeps 12 bits there.
+/// In fixed point its rows are Q2.30 in int32, the same for q15, q31 and Q4.27, rounded half away
+/// from zero, and the stability check holds in them. A numerator's zero at z = 1 or z = -1 is kept
+/// exact, b2 taking what b0 leaves of the rounded b1, within an LSB of its own rounding: a
+/// high-pass passes no DC, a low-pass nothing at Nyquist. `from_spec()` scales the sections by the
+/// L-infinity rule (Jackson 1970), those that pass their input left out, each inner joint's peak
+/// gain 1 and the last carrying the design's own, G: the cascade is the double design's (DspTap's
+/// `apply_section_gains`). The peaks are found over 257 uniform points over [0, 1/2] and 65 over 8
+/// bandwidths, 1 - r, either side of each complex pole pair's angle, a scan within 0.98 of the peak
+/// refined by golden section. The gain shift k, 0 to 3, multiplies the last numerator by 2^-k for
+/// the least k that puts it in Q2.30, and the stage's output by 2^k: K-weighting's is 1, and a high
+/// shelf's b1 passes -2 from about +2 dB at 0.03 of the rate. `from_spec()` refuses G of 4 or more,
+/// the joints' guard bits (a +12.04 dB peak), and a coefficient outside Q2.30 for every k. The
+/// lowest frequency is 1e-4 in q31 and Q4.27, where Q2.30's numerator keeps the response within
+/// 0.0060 dB (order 2) to 0.0448 (16) of the double design, 1.7 dB at 3e-5; and 1e-3 in q15, whose
+/// joints' noise (`biquad.h`) keeps 12 bits there.
 ///
-/// The tails are of the rounded coefficients, plus a frame a section. The exact tail is where
-/// DspTap's binary search over A^(2^j) finds ln(the largest state) + ln of A^n's infinity norm
-/// below ln(the smallest): S's largest and smallest normal floating, and 4 full scales and a
-/// joint's LSB (2^-29, 2^-60) fixed. The practical tail is below ln 1e-6 (120 dB) from full
-/// scale. That norm rises and falls within the slowest pole's period, so the search's n lies
-/// between the first frame the bound holds and the last it fails: 18 frames short of the last at
-/// order 8, 0.01, float. The residue, floating, is the larger of 256 and a bound made from the
-/// rows, in S's smallest normal values: under flush-to-zero each of a section's nine operations a
-/// frame can lose one, and the recursion and the sections after it pass on at most the sums of
-/// their impulse responses' magnitudes. It is an argument and no proof, run against the stage over
-/// tens of thousands of designs; near the unit circle it is far above what a stage keeps. Fixed
-/// point has none, its output zero after the exact tail (`biquad.h` pins its one q31 cycle, whose
-/// output is silent).
+/// The tails are of the rounded coefficients, plus a frame a section that is not one of a cut's
+/// that pass their input. The exact tail is where DspTap's binary search over A^(2^j) finds ln(the
+/// largest state) + ln of A^n's infinity norm below ln(the smallest): S's largest and smallest
+/// normal floating, and 4 full scales and a joint's LSB (2^-29, 2^-60) fixed. The practical tail is
+/// below ln 1e-6 (120 dB) from full scale. That norm rises and falls within the slowest pole's
+/// period, so the search's n lies between the first frame the bound holds and the last it fails: 18
+/// frames short of the last at order 8, 0.01, float. The residue, floating, is the larger of 256
+/// and a bound made from the rows, in S's smallest normal values: under flush-to-zero each of a
+/// section's nine operations a frame can lose one, and the recursion and the sections after it pass
+/// on at most the sums of their impulse responses' magnitudes. It is an argument and no proof, run
+/// against the stage over tens of thousands of designs; near the unit circle it is far above what a
+/// stage keeps. Fixed point has none, its output zero after the exact tail (`biquad.h` pins its one
+/// q31 cycle, whose output is silent).
 ///
 /// `from_spec()` runs on the caller's stack, outside the audio path. On the Cortex-M33 its worst call
 /// (the key `m33` of `scripts/icount.py` and `scripts/ceilings.py`) is, for a cookbook section,
@@ -608,24 +650,25 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
     }
 
     /// The design of the double sections in S: rounded, checked, and its latency and its tails
-    /// those of the rounded coefficients, the rows it holds.
+    /// those of the rounded coefficients, the rows it holds. The first `active` are the filter; the
+    /// rest pass their input, and are in no number.
     static expected<biquad_design, status> from_double(const std::array<detail::biquad_row<double>, Sections>& exact,
-                                                       detail::latency_reference reference) noexcept {
+                                                       detail::latency_reference reference,
+                                                       std::size_t               active = Sections) noexcept {
         held_rows held;
-        if (!hold(exact, Sections, &detail::linf_scale, held)) {
+        if (!hold(exact, active, &detail::linf_scale, held)) {
             return unexpected(status::out_of_range);
         }
-        const span<const detail::biquad_row<double>> run(held.rounded);
+        const span<const detail::biquad_row<double>> run(held.rounded.data(), active);
         const stage_latency                          latency = detail::held_latency(run, reference);
-        const biquad_numbers                         numbers = {
-            latency.nominal, latency.deviation, detail::design_exact_tail<S, Sections>(held.rounded),
-            detail::practical_tail_frames<Sections>(held.rounded), detail::design_residue<S>(run)};
+        const detail::design_tails                   tails = detail::design_tail_counts<S, Sections>(held.rounded, run);
+        const biquad_numbers numbers = {latency.nominal, latency.deviation, tails.exact, tails.practical,
+                                        detail::design_residue<S>(run)};
         return biquad_design(held.rows, numbers, held.shift);
     }
 
     /// The design of a caller's sections, refused as `biquad_rows.h` says. The rows at the end that
-    /// pass their input are in no number: their two states are 0 two frames after anything, so they
-    /// add nothing to the searches but the frame a section that is taken back here.
+    /// pass their input are in no number.
     static expected<biquad_design, status> from_checked(const std::array<detail::biquad_row<double>, Sections>& exact,
                                                         const detail::biquad_rows_asked& asked) noexcept {
         const expected<std::size_t, status> active =
@@ -652,12 +695,11 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
                 return unexpected(status::out_of_range);
             }
         }
-        const std::size_t              idle    = Sections - *active;
-        const stage_latency            latency = detail::biquad_rows_latency(run, asked);
-        const detail::rows_tail_counts tails   = detail::rows_tails<S, Sections>(held.rounded, run);
-        const biquad_numbers           numbers = {latency.nominal, latency.deviation,
-                                                  detail::with_pole_decay<S>(tails.exact - idle, run), tails.practical - idle,
-                                                  detail::design_residue<S>(run)};
+        const stage_latency        latency = detail::biquad_rows_latency(run, asked);
+        const detail::design_tails tails   = detail::rows_tails<S, Sections>(held.rounded, run);
+        const biquad_numbers       numbers = {latency.nominal, latency.deviation,
+                                              detail::with_pole_decay<S>(tails.exact, run), tails.practical,
+                                              detail::design_residue<S>(run)};
         if (!detail::rows_numbers_ok(latency.nominal, latency.deviation, numbers.tail_frames,
                                      numbers.practical_tail_frames, numbers.flush_residue)) {
             return unexpected(status::out_of_range);
@@ -670,40 +712,61 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
 };
 
 
-/// What a Butterworth low-pass is asked for: its cutoff. `butterworth_spec{}` is 1 kHz at a rate
-/// of 48 kHz.
+/// What a Butterworth is asked for: its cutoff, which of the two cuts, and its order.
+/// `butterworth_spec{}` is a low-pass at 1 kHz at a rate of 48 kHz, of its type's order.
+///
+/// Its order is its type's unless the spec names one. An order from 1 to the type's makes a
+/// Butterworth of that order, the sections it does not need passing their input, and one above the
+/// type's is `out_of_range`.
 struct butterworth_spec {
-    double cutoff = 1.0 / 48.0; ///< the -3 dB point, in cycles per sample
+    double               cutoff   = 1.0 / 48.0;                    ///< the -3 dB point, in cycles per sample
+    butterworth_response response = butterworth_response::lowpass; ///< which cut
+    std::uint32_t        order    = 0;                             ///< 1 to the type's order; 0 is the type's own
 
     /// A copy with this `cutoff`.
     constexpr butterworth_spec with_cutoff(double value) const noexcept {
         return with(*this, &butterworth_spec::cutoff, value);
     }
+
+    /// A copy with this `response`.
+    constexpr butterworth_spec with_response(butterworth_response value) const noexcept {
+        return with(*this, &butterworth_spec::response, value);
+    }
+
+    /// A copy with this `order`.
+    constexpr butterworth_spec with_order(std::uint32_t value) const noexcept {
+        return with(*this, &butterworth_spec::order, value);
+    }
 };
 
 
-/// The even-order Butterworth low-pass in S, as `Order / 2` biquad sections.
+/// The Butterworth low-pass or high-pass of order `Order`, or of a lower one its spec names, in S,
+/// as `(Order + 1) / 2` biquad sections.
 template <typename S, std::size_t Order>
 class butterworth_design {
-    static_assert(Order >= 2 && Order <= 16 && Order % 2 == 0, "catenae: a Butterworth is of even order 2 to 16");
+    static constexpr std::size_t k_sections = detail::butterworth_sections_of<Order>::k_value;
 
   public:
-    using design_type                  = biquad_design<S, Order / 2>; ///< what from_spec() returns
-    static constexpr std::size_t order = Order;                       ///< its order
+    using design_type                  = biquad_design<S, k_sections>; ///< what from_spec() returns
+    static constexpr std::size_t order = Order;                        ///< the highest order it makes
 
     /// The design at the spec's cutoff, its -3 dB point (the card's statuses).
     /// Outside the audio path: its stack and instruction count are on the card.
     static expected<design_type, status> from_spec(const butterworth_spec& spec) noexcept {
-        const double cutoff = spec.cutoff;
-        if (!(cutoff <= std::numeric_limits<double>::max() && cutoff >= -std::numeric_limits<double>::max())) {
+        const double cutoff   = spec.cutoff;
+        const bool   highpass = spec.response == butterworth_response::highpass;
+        if (!(cutoff <= std::numeric_limits<double>::max() && cutoff >= -std::numeric_limits<double>::max())
+            || !(highpass || spec.response == butterworth_response::lowpass)) {
             return unexpected(status::invalid_argument);
         }
-        if (cutoff < min_frequency<S> || cutoff > 0.5 - min_frequency<S>) {
+        if (cutoff < min_frequency<S> || cutoff > 0.5 - min_frequency<S> || spec.order > Order) {
             return unexpected(status::out_of_range);
         }
-        std::array<detail::biquad_row<double>, Order / 2> exact{};
-        detail::butterworth_sections(Order, cutoff, span<detail::biquad_row<double>>(exact));
-        return design_type::from_double(exact, detail::latency_reference{0.0, false});
+        const std::size_t                                  poles = spec.order == 0 ? Order : std::size_t{spec.order};
+        std::array<detail::biquad_row<double>, k_sections> exact{};
+        detail::butterworth_sections(poles, cutoff, spec.response, span<detail::biquad_row<double>>(exact));
+        // Read where its gain is 1: at DC, and a high-pass's at Nyquist.
+        return design_type::from_double(exact, detail::latency_reference{highpass ? 0.5 : 0.0, false}, (poles + 1) / 2);
     }
 };
 

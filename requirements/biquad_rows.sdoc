@@ -239,8 +239,9 @@ The rows of a design ``from_spec()`` made are refused, or make another design.
 THEN: >>>
 The refused are a shelf's whose poles' corner, its own times or over the fourth root of its gain, is past the
 format's lowest frequency or 1/2 less it: 229 of 12,087 shelves in ``catenae_rows_survey trip 20000 1``, and
-no other response; or in ``double`` a section whose exact tail is 2^31 frames or more, 79 of 20,000 there,
-which is a corner under about 2.1e-7 of its Q. The others have another deviation and the same words and other
+no other response; or a section whose exact tail is 2^31 frames or more, in ``double`` 79 of 20,000 there,
+a corner under about 2.1e-7 of its Q, and in ``float``, q31 and Q4.27 a Q over 4,000 at the least, at the
+lowest corners. The others have another deviation and the same words and other
 numbers: a bell or a shelf whose gain stands under a millionth of its largest somewhere, a bell of -122.5 dB
 or a low shelf of -10 dB at a Q of 1,000, is read over the rest.
 <<<

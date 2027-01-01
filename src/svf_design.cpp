@@ -710,9 +710,14 @@ namespace detail {
         template <typename R, typename W>
         CATENAE_NOINLINE void read_row(const svf_row<W>& row, const svf_pair<W>& held, s_section<R>& out) noexcept {
             if constexpr (std::is_integral<W>::value) {
-                out        = detail::section_of_svf<R, W>(row, held);
-                const R by = std::ldexp(R{1}, detail::rows_level(out.n[0], out.n[1], out.n[2], k_plain_mix<R>));
-                out.n      = {out.n[0] * by, out.n[1] * by, out.n[2] * by};
+                // By the mixes' level, as below: g is in the numerator, and at a low corner that is small
+                // where the mixes are not.
+                constexpr R lsb = static_cast<R>(1.490116119384765625e-8); // 2^-26
+                out             = detail::section_of_svf<R, W>(row, held);
+                const R by =
+                    std::ldexp(R{1}, detail::rows_level(static_cast<R>(row[2]) * lsb, static_cast<R>(row[3]) * lsb,
+                                                        static_cast<R>(row[4]) * lsb, k_plain_mix<R>));
+                out.n = {out.n[0] * by, out.n[1] * by, out.n[2] * by};
             }
             else {
                 const R by = std::ldexp(R{1}, detail::rows_level(row[2], row[3], row[4], k_plain_mix<R>));

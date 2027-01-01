@@ -159,10 +159,20 @@ namespace {
     TYPED_TEST(svf_rows_of, ACascadesRowsComeBack) {
         using sample = TypeParam;
         using real   = real_of<sample>;
-        for (const svf_response response : {svf_response::lowpass, svf_response::bandpass, svf_response::morph}) {
+        struct shape {
+            svf_response response;
+            double       frequency;
+            double       resonance;
+        };
+        // The last two are cascades whose numerators, g in them, are far under their mixes: four sections of 1e-3 or
+        // less multiply their powers past what a float holds.
+        for (const shape& at : {shape{svf_response::lowpass, 0.03, 0.0}, shape{svf_response::bandpass, 0.03, 0.0},
+                                shape{svf_response::morph, 0.03, 0.0}, shape{svf_response::lowpass, 4e-4, 0.05},
+                                shape{svf_response::morph, 1.5e-3, 0.02}}) {
             const auto spec = svf_spec<sample>{}
-                                  .with_response(response)
-                                  .with_frequency(static_cast<real>(0.03))
+                                  .with_response(at.response)
+                                  .with_frequency(static_cast<real>(at.frequency))
+                                  .with_resonance(static_cast<real>(at.resonance))
                                   .with_position(static_cast<real>(0.6));
             const auto two  = svf_design<sample, 2>::from_spec(spec);
             const auto four = svf_design<sample, 4>::from_spec(spec);
@@ -216,6 +226,34 @@ namespace {
                 EXPECT_GT(made->flush_residue(), plain->flush_residue());
             }
         }
+    }
+
+    // The level is taken out before the bound is worked out, or two mixes of 1e30 and 1e-30 would be past what a
+    // float holds; and the wait for it is the slowest pole's, for the sections before the last.
+    // @relation(CAT-SVF-ROWS-006, scope=function)
+    TEST(svf_rows, ALevelIsTakenOutOfTheTailAndWaitedFor) {
+        const auto of = [](float first, float second) {
+            svf_rows<float, 2> rows{};
+            rows.rows[0] = {0.1f, 1.0f, 0.0f, 0.0f, first};
+            rows.rows[1] = {0.1f, 1.0f, 0.0f, 0.0f, second};
+            return svf_design<float, 2>::from_rows(rows);
+        };
+        const auto plain  = of(4.0f, 1.0f);
+        const auto apart  = of(1e30f, 1e-30f);
+        const auto louder = of(std::ldexp(1.0f, 60), 1.0f);
+        const auto loud   = of(std::ldexp(1.0f, 20), 1.0f);
+        const auto after  = of(4.0f, std::ldexp(1.0f, 20));
+        ASSERT_TRUE(plain && apart && louder && loud && after);
+        // |p|^2 is (1 - g k + g^2) / (1 + g k + g^2).
+        const double decay = 0.5 * std::log(1.11 / 0.91);
+        EXPECT_GE(static_cast<double>(apart->tail_frames() - plain->tail_frames()), 27.0 * std::log(10.0) / decay);
+        const double waited = static_cast<double>(louder->tail_frames() - loud->tail_frames());
+        EXPECT_NEAR(waited, 40.0 * std::log(2.0) / decay, 0.01 * waited);
+        EXPECT_NEAR(static_cast<double>(louder->practical_tail_frames() - loud->practical_tail_frames()), waited,
+                    0.02 * waited);
+        // The last section's level is in the residue alone.
+        EXPECT_NEAR(static_cast<double>(after->tail_frames()), static_cast<double>(plain->tail_frames()), 30.0);
+        EXPECT_GT(after->flush_residue(), 1e5f * plain->flush_residue());
     }
 
     // The tail of rows whose mixes are far from 1 is the stage's: the states after it are under the level they are
@@ -388,6 +426,53 @@ namespace {
                 EXPECT_EQ(a, b);
             }
         }
+    }
+
+    // In fixed point such a section rounds its input, and that is in the residue: a low-pass whose own roundings
+    // come to just under half a bit of q15 states 0, and with three such sections after it one bit.
+    // @relation(CAT-SVF-ROWS-007, scope=function)
+    TEST(svf_rows, AnIdleSectionsRoundingIsInTheResidue) {
+        svf_rows<q15, 1> one{};
+        one.rows[0] = {0.00305f, 1.0f, 0.0f, 0.0f, 1.0f};
+        svf_rows<q15, 4> four{};
+        four.rows[0]     = one.rows[0];
+        const auto alone = svf_design<q15, 1>::from_rows(one);
+        const auto wide  = svf_design<q15, 4>::from_rows(four);
+        ASSERT_TRUE(alone.has_value() && wide.has_value());
+        EXPECT_EQ(alone->flush_residue(), 0.0f);
+        EXPECT_EQ(wide->flush_residue(), 1.0f / 32768.0f);
+    }
+
+    // A last row with a k of 2 and a mix of 1 that adds the band passes another signal, and is in every number.
+    // @relation(CAT-SVF-ROWS-007, scope=function)
+    TYPED_TEST(svf_rows_of, ARowThatAddsTheBandIsNotIdle) {
+        using sample = TypeParam;
+        using real   = real_of<sample>;
+        svf_rows<sample, 2> rows{};
+        rows.rows[0]     = lowpass_rows<sample>().rows[0];
+        const auto plain = svf_design<sample, 2>::from_rows(rows);
+        for (const std::size_t j : {std::size_t{3}, std::size_t{4}}) {
+            svf_rows<sample, 2> moved = rows;
+            moved.rows[1]             = {static_cast<real>(0.002), real{2}, real{1}, real{0}, real{0}};
+            moved.rows[1][j]          = static_cast<real>(0.5);
+            const auto design         = svf_design<sample, 2>::from_rows(moved);
+            ASSERT_TRUE(plain.has_value() && design.has_value());
+            EXPECT_GT(design->tail_frames(), plain->tail_frames());
+            EXPECT_GT(design->latency().deviation, plain->latency().deviation);
+        }
+    }
+
+    // @relation(CAT-SVF-ROWS-003, CAT-SVF-ROWS-005, scope=function)
+    TEST(svf_rows, ALatencyPastAFloatIsRefusedAndAStatedOneIsMade) {
+        const catenae_test::flush_to_zero_scope kept(false); // the float row's mix times its g is under the normals
+        svf_rows<double, 1>                     wide{};
+        wide.rows[0] = {0.1, 1.0, 1e-100, 1.0, 0.0}; // at DC almost nothing passes, and its delay is 1e100's
+        EXPECT_TRUE(is_status<double>(wide, status::out_of_range));
+        EXPECT_TRUE((svf_design<double, 1>::from_rows(wide, stage_latency{0.0f, 1.0f}).has_value()));
+        svf_rows<float, 1> narrow{};
+        narrow.rows[0] = {0.01f, 1.0f, 1.2e-38f, 1.0f, 0.0f};
+        EXPECT_TRUE(is_status<float>(narrow, status::out_of_range));
+        EXPECT_TRUE((svf_design<float, 1>::from_rows(narrow, stage_latency{0.0f, 1.0f}).has_value()));
     }
 
     // @relation(CAT-SVF-ROWS-009, scope=function)

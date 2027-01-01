@@ -18,7 +18,8 @@
 /// 0, by its bits; a `g` or a `k` outside the kernel's range, and words that are not damped as their
 /// row asks; a ramp past 2^24 frames; in fixed point what `from_spec()` refuses, a mix past its word
 /// and states or joints that could pass their limits; an exact tail of 2^31 frames or more, half of
-/// what a chain's flush can count; and a residue of full scale or more. The kernel keeps its poles
+/// what a chain's flush can count; a latency worked out that no float holds; and a residue of full
+/// scale or more. A subnormal, of a word or a product, is 0 on a thread that flushes them. The kernel keeps its poles
 /// inside the circle for every `g` and `k` it takes, so a corner needs no other guard. The mixes may
 /// be of any size a word holds: the band and the delay are of their shape, and where one is past 256
 /// its power of two is taken out before they are read, and put back in the tail and the residue as a

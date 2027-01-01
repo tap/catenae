@@ -102,19 +102,23 @@ refuses one past it.
 UID: CAT-SVF-CONTROLLED-DESIGN-006
 TITLE: What a controlled design reports
 KIND: Promise
-WHEN: ``from_spec()`` makes a design over a range.
+WHEN: ``from_spec()`` makes a design over a range wider than a point.
 THEN: >>>
 Its latency is nominal at the rest corner, and its deviation the least that covers the latency
-band of the design at each of the range's report points: its two ends, two points to the octave
+band, at rest and at each of the range's report points, of the words its stage runs with the
+control held there, whose ``g`` is the fit's: the range's two ends, two points to the octave
 down from the upper end, and the corner at which the row's ``g`` is 1 where the range holds it, a
-quarter of the rate but for a shelf. Its tails and its residue are the largest at those points;
-in fixed point those of the words at each point's control. A band-pass of Q 10 over 0.05 to 0.45
-of the rate reports 54.852 frames of deviation, at rest at either end; a low-pass of Q 10 over
-0.001 to 0.1, at rest at 0.001, 3,167.204.
+quarter of the rate but for a shelf. In ``float`` and ``double`` its tails and its residue are the
+largest of the designs at those points; in fixed point those of the words at each point's control.
+A band-pass of Q 10 over 0.05 to 0.45 of the rate reports 54.852 frames of deviation, at rest at
+either end; a low-pass of Q 10 over 0.001 to 0.1, at rest at 0.001, 3,167.544 in ``float`` and 3,167.204 in ``double``.
 <<<
 RATIONALE: >>>
 A flush holds the control, so the stage is steady through its tail somewhere in the range. A
-band-pass's delay is least near a quarter of the rate, so the two ends alone do not cover it.
+band-pass's delay is least near a quarter of the rate, so the two ends alone do not cover it. The
+deviation is read from the fit's ``g`` because near Nyquist, where a resonance's damping is the
+little that is left of 1, a last bit between it and the designer's tangent moves a ``float``
+filter's delay by a tenth.
 <<<
 
 [REQUIREMENT]
@@ -127,7 +131,9 @@ Each number is the largest over the report points and not over the range: a band
 over 0.2119 to 0.42379 of the rate, at rest at its upper end, reports 1.3727 frames of deviation
 where the corners need 1.4688, 7.00 % more; an all-pass of four sections over 0.2 to 0.3 reports a
 residue of 2.89e-33 where the corners have 1.039 times it; and a shelf's tails are short by at
-most a frame.
+most a frame. The nominal is the designed filter's and not the fit's: a ``float`` band-pass of four
+sections at rest at 0.4999, at resonances from 0 to 1 by twentieths, states one within 1.72 % of
+that of the words that run there, which the deviation covers.
 <<<
 RATIONALE: >>>
 More points to the octave cost a design each and do not close the gap: sixteen still leave a
@@ -213,4 +219,22 @@ A thread that flushes subnormals to zero reads a subnormal operand as zero, so a
 there would not tell a subnormal below 0 from zero, nor one above 0 from none. The check reads the
 value's bits as integers, by the compiler's bit cast, which a constant expression evaluates too, so
 ``from_table`` stays one function for a constant and for a run and gives one answer.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-CONTROLLED-DESIGN-012
+TITLE: The nominal is the design's at rest
+KIND: Promise
+WHEN: >>>
+``svf_controlled_design<S, Sections>::from_spec()`` makes a design over a range, in any format.
+<<<
+THEN: >>>
+Its nominal latency is bit for bit that of the ``svf_design`` it holds, the reading of the held
+words at the rest corner, but for the middle term of a high-pass's, a notch's and a peak's numerator
+(CAT-RESPONSE-KERNEL-007); in fixed point of the integer words.
+<<<
+RATIONALE: >>>
+The controlled filter at rest is the designed filter but for the fit, and states the same nominal;
+where the fit's ``g`` is another word the deviation covers the difference
+(CAT-SVF-CONTROLLED-DESIGN-006).
 <<<

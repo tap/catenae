@@ -19,17 +19,17 @@
 /// and each corner at which the row's `g` is the tangent of pi p/q, p/q a fraction of the rate with
 /// q up to 24, with a point a 64th of an octave either side of each; a range wider than one word
 /// is refused where the largest sum raised by a 16th is past a limit. Its numbers are over the range:
-/// the latency nominal at the rest corner and its deviation widened to cover the design at each of
-/// the range's two ends, two points to the octave and the corner at which the row's `g` is 1, and
+/// the latency nominal at the rest corner and its deviation widened to cover the words that run at
+/// rest, at the range's two ends, two points to the octave and the corner where the row's `g` is 1, and
 /// the tails and the residue the largest there. Those points miss what lies between them, by the
 /// limits below. `from_table()` checks a design's words as `from_spec()` would hold them. The fit
 /// is anyone's, `svf_fit_g(c)` in `float` and `double`: a tangent with no maths library.
 ///
 /// `from_spec()` over a range runs on the caller's stack and outside the audio path, and the count is
-/// most of it. On the Cortex-M33 (Bench run 48650692988) its worst call among a low-pass at one and
-/// four sections over 0.001 to 0.2, a peak, a bell, a morph and a high shelf is 947,620
-/// instructions in float, 30.8 M in double, which that core computes in software, and 1.32 G in
-/// q31; one q31 low-pass over 0.01 to 0.4 is 1.69 M at a Q of 0.7071 and 25.9 M at 20, and one
+/// most of it. On the Cortex-M33 (`scripts/icount.py`'s key `m33`) its worst call among a low-pass
+/// at one and four sections over 0.001 to 0.2, a peak, a bell, a morph and a high shelf is 830,666
+/// instructions in float, 24.3 M in double, which that core computes in software, and 1.32 G in
+/// q31; one q31 low-pass over 0.01 to 0.4 is 1.68 M at a Q of 0.7071 and 25.9 M at 20, and one
 /// over 1e-4 to 0.01 at a Q of 100 is 5.28 G.
 ///
 /// | Contract   |                                                                                     |
@@ -49,7 +49,7 @@
 /// | Limits     | a shelf's range; what the points miss; what a ranged `from_spec()` costs            |
 ///
 /// Its requirements, @reqref{CAT-SVF-CONTROLLED-DESIGN-001} to
-/// @reqref{CAT-SVF-CONTROLLED-DESIGN-011}, are in `requirements/svf_controlled_design.sdoc`.
+/// @reqref{CAT-SVF-CONTROLLED-DESIGN-012}, are in `requirements/svf_controlled_design.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

@@ -51,6 +51,16 @@ namespace {
     template <typename S>
     constexpr bool is_double = std::is_same<S, double>::value;
 
+    /// Whether a float figure that rests on how a low corner's words round is held to its last
+    /// digit: on x86-64 with glibc, where the requirements' were measured. A `tanf` one unit in its
+    /// last place away rounds them otherwise, so elsewhere each is held to a wider bound.
+    constexpr bool quoted_to_the_digit =
+#if defined(__x86_64__) && defined(__GLIBC__)
+        true;
+#else
+        false;
+#endif
+
     template <typename S>
     catenae::svf_design<S, 1> made1(const catenae::svf_spec<S>& s) {
         return made<S, 1>(s);
@@ -879,8 +889,32 @@ namespace {
         return svf_reference::group_delay_by_phase(rows, 2.0 * std::atan(rows[0].g), h);
     }
 
-    // The nominal latency is the group delay at the response's reference: DC, the corner for a
-    // band-pass and the first half of a morph, Nyquist for a high-pass.
+    /// The group delay of the filter a design's words make, its `a1` and `a2` as they are held,
+    /// at a prototype frequency of its rows: each section as the row whose transfer function its
+    /// words' is, `a1 s^2 + (1 - a1 - g a2) s + g a2` under the same mixes.
+    template <typename S, std::size_t Sections>
+    double delay_of_the_words(const catenae::svf_design<S, Sections>& d, double reference) {
+        double sum = 0.0;
+        for (std::size_t i = 0; i < Sections; ++i) {
+            const row    w    = svf_reference::as_row(d.rows()[i]);
+            const double a1   = static_cast<double>(d.derived()[i][0]);
+            const double a2   = static_cast<double>(d.derived()[i][1]);
+            const double low  = w.g * a2;
+            const double half = (1.0 - a1) - low;
+            const double root = std::sqrt(a1 * low);
+            row          held = w;
+            held.g            = std::sqrt(low / a1);
+            held.k            = half / root;
+            // A mix that leaves no middle term in the row leaves none in the words.
+            held.m1 = svf_reference::is(w.m0 * w.k + w.m1, 0.0) ? -w.m0 * held.k : w.m1 * a2 / root;
+            sum += svf_reference::delay_at(held, std::isinf(reference) ? reference : reference * w.g / held.g);
+        }
+        return sum;
+    }
+
+    // The nominal latency is the group delay of the design's words at the response's reference:
+    // DC, the corner for a band-pass and the first half of a morph, Nyquist for a high-pass. In
+    // float the words' own rounding moves it from their row's.
     //
     // @relation(CAT-SVF-DESIGN-015, scope=function)
     TYPED_TEST(svf_design_formats, TheNominalLatencyIsTheGroupDelayAtItsReference) {
@@ -890,9 +924,13 @@ namespace {
 #else
         const std::vector<double> frequencies = {0.001, 0.01, 0.1, 0.3, 0.45};
 #endif
-        double      worst    = 0.0;
-        std::size_t designs  = 0;
-        const auto  check_it = [&](const auto& d, svf_response r) {
+        // How far the stated nominal may be from the row's closed form and from the words' delay.
+        constexpr double to_row   = is_double<sample> ? 2e-6 : 5e-3;
+        constexpr double to_words = 2e-6;
+        double           worst    = 0.0;
+        double           apart    = 0.0;
+        std::size_t      designs  = 0;
+        const auto       check_it = [&](const auto& d, svf_response r) {
             ++designs;
             const double           reference = svf_reference::reference_of(r, 0.3);
             const std::vector<row> rows      = svf_reference::rows_of(d);
@@ -905,8 +943,11 @@ namespace {
             const double scale   = std::max(1.0, std::fabs(closed));
             // The closed form against the phase's slope, and the design against the closed form.
             EXPECT_LE(std::fabs(closed - numeric) / scale, 2e-4) << svf_reference::name_of(r) << ", " << rows[0].g;
-            EXPECT_LE(std::fabs(stated - closed) / scale, 2e-6) << svf_reference::name_of(r) << ", " << rows[0].g;
+            EXPECT_LE(std::fabs(stated - closed) / scale, to_row) << svf_reference::name_of(r) << ", " << rows[0].g;
+            const double of_words = std::fabs(stated - delay_of_the_words(d, reference)) / scale;
+            EXPECT_LE(of_words, to_words) << svf_reference::name_of(r) << ", " << rows[0].g;
             worst = std::max(worst, std::fabs(stated - numeric) / scale);
+            apart = std::max(apart, of_words);
         };
         over_the_grid<sample>(frequencies, check_it);
         // A morph past its high-pass stop is referred to DC, and at the stop itself to the corner.
@@ -917,16 +958,15 @@ namespace {
             EXPECT_NEAR(static_cast<double>(d.latency().nominal), svf_reference::delay_at(w, reference), 1e-3)
                 << position;
         }
-        std::printf("%s: over %u designs the nominal latency is the phase's slope at its reference within %.1e\n",
-                    is_double<sample> ? "double" : "float", static_cast<unsigned>(designs), worst);
-        EXPECT_LE(worst, 2e-4);
+        std::printf("%s: over %u designs the nominal latency is the phase's slope at its reference within %.1e for "
+                    "its rows and its words' delay within %.1e\n",
+                    is_double<sample> ? "double" : "float", static_cast<unsigned>(designs), worst, apart);
+        EXPECT_LE(worst, to_row);
 #if !defined(CATENAE_TEST_EMULATED)
-        // The requirement's figure, 2.2e-7, is float's to its last digit and bounds double's.
-        if (is_double<sample>) {
-            EXPECT_LE(worst, 2.25e-7);
-        }
-        else {
-            EXPECT_NEAR(worst, 2.2e-7, 0.05e-7);
+        // The requirement's figures, each to its last digit.
+        if (is_double<sample> || quoted_to_the_digit) {
+            EXPECT_NEAR(worst, is_double<sample> ? 1.8e-7 : 3.3e-3, is_double<sample> ? 0.05e-7 : 0.05e-3);
+            EXPECT_NEAR(apart, is_double<sample> ? 5.4e-8 : 4.3e-7, is_double<sample> ? 0.05e-8 : 0.05e-7);
         }
 #endif
         // The card's step: 22.523 frames just before a morph's reference changes, 22.501 just after.
@@ -1002,7 +1042,7 @@ namespace {
     TEST(svf_design, TheDeviationIsWithinItsMarginsOfADenseSearch) {
 #if defined(CATENAE_TEST_EMULATED)
         // At 4,001 points the search misses a notch's whole peak, which the design's own points
-        // find; at 40,001 it is under by 1.88 % and over by 2.89 %, as the emulated legs print.
+        // find; at 40,001 it is under by 1.62 % and over by 2.89 %, as the emulated legs print.
         const std::vector<double> frequencies = {0.01};
         constexpr std::size_t     points      = 40001;
         constexpr double          margin      = 0.10; // a search this coarse misses more than the design does
@@ -1036,13 +1076,13 @@ namespace {
         std::printf("over %u designs the deviation is under a dense search of %u points by at most %.2f %% and over "
                     "it by at most %.2f %%\n",
                     static_cast<unsigned>(designs), static_cast<unsigned>(points), 100.0 * under, 100.0 * over);
-        // Measured on the hosted Linux leg: 1.92 % under (a band-pass) and 0.47 % over, where the
-        // dense search is the one that misses the band's edge.
+        // Measured on the hosted Linux leg: 1.62 % under and 0.47 % over, where the dense search is
+        // the one that misses the band's edge.
         EXPECT_LE(under, 0.025 + margin);
         EXPECT_LE(over, 0.02 + margin);
 #if !defined(CATENAE_TEST_EMULATED)
         // The requirement's figures, each to its last digit.
-        EXPECT_NEAR(under, 0.0192, 0.00005);
+        EXPECT_NEAR(under, 0.0162, 0.00005);
         EXPECT_NEAR(over, 0.0047, 0.00005);
 #endif
         // A sharp band-pass, whose band lies between two of the grid's points: the points the
@@ -1057,8 +1097,9 @@ namespace {
         }
     }
 
-    // A float design's deviation is the double design's, a Butterworth's among them, whose
-    // cutoff is on the band's edge at half power and inside it at the card's threshold.
+    // A float design's latency is the double design's within what its words' rounding moves the
+    // filter, a Butterworth's among them, whose cutoff is on the band's edge at half power and
+    // inside it at the card's threshold.
     //
     // @relation(CAT-SVF-DESIGN-018, scope=function)
     TEST(svf_design, AFloatDesignsDeviationIsTheDoubleDesigns) {
@@ -1092,11 +1133,14 @@ namespace {
         }
         std::printf("a float design's latency against the double design's of the same numbers: within %.2e of it\n",
                     worst);
-        EXPECT_LE(worst, 5e-4);
+        EXPECT_LE(worst, 2e-3);
 #if !defined(CATENAE_TEST_EMULATED)
-        EXPECT_NEAR(worst, 1.3e-5, 0.05e-5); // the requirement's figure, to its last digit
+        if (quoted_to_the_digit) {
+            EXPECT_NEAR(worst, 1.20e-3, 0.005e-3); // the requirement's figure, to its last digit
+        }
 #endif
-        // A high-pass of four sections at 0.01: 145.887 frames both ways, and 59.039 of two.
+        // A high-pass of four sections at 0.01: 145.888 frames in float and 145.887 in double, and
+        // 59.039 of two.
         const auto f4 = made4<float>(spec<float>(svf_response::highpass, 0.01));
         const auto d4 = made4<double>(spec<double>(svf_response::highpass, 0.01));
         EXPECT_NEAR(static_cast<double>(f4.latency().deviation), 145.887, 0.01);
@@ -1104,10 +1148,69 @@ namespace {
         EXPECT_NEAR(static_cast<double>(made2<float>(spec<float>(svf_response::highpass, 0.01)).latency().deviation),
                     59.039, 0.01);
 #if !defined(CATENAE_TEST_EMULATED)
-        // The requirement's 145.887 frames both ways, to its last digit.
-        EXPECT_NEAR(static_cast<double>(f4.latency().deviation), 145.887, 0.0005);
+        // The requirement's 145.888 frames in float and 145.887 in double, each to its last digit.
+        if (quoted_to_the_digit) {
+            EXPECT_NEAR(static_cast<double>(f4.latency().deviation), 145.888, 0.0005);
+        }
         EXPECT_NEAR(static_cast<double>(d4.latency().deviation), 145.887, 0.0005);
 #endif
+    }
+
+    // The lower a float design's corner, the further its words' rounding takes the filter, and the
+    // latency it states with it: the stated nominal is the words' own delay, and departs from the
+    // one a double design of the same numbers states by percents near 1e-4 of the rate.
+    //
+    // @relation(CAT-SVF-DESIGN-034, scope=function)
+    TEST(svf_design, AFloatDesignsLatencyAtItsLowestCorners) {
+        struct band {
+            double corner;
+            double nominal;   // the requirement's figures: how far from the double design's
+            double deviation; //
+        };
+        for (const band& b : {band{1e-4, 0.0364, 0.0223}, band{2e-4, 0.0175, 0.0109}, band{5e-4, 0.00742, 0.00468},
+                              band{1e-3, 0.00279, 0.00214}}) {
+            double nominal   = 0.0;
+            double deviation = 0.0;
+            double apart     = 0.0;
+            int    count     = 0;
+            for (const svf_response r : svf_reference::every_response) {
+                for (const double q : {0.1, 0.5, butter, 2.0, 10.0, 100.0}) {
+                    for (int step = 0; step < 8; ++step) {
+                        const auto s             = spec<float>(r, b.corner * (1.0 + 0.01 * step), q,
+                                                   svf_reference::reads_gain(r) ? 9.0 : 0.0, 0.3);
+                        const auto made_in_float = catenae::svf_design<float>::from_spec(s);
+                        if (!made_in_float.has_value()) {
+                            continue; // a low shelf's own corner is under float's lowest at 1e-4
+                        }
+                        const auto f = *made_in_float;
+                        const auto d =
+                            made<double>(spec<double>(r, static_cast<double>(s.frequency), static_cast<double>(s.q),
+                                                      static_cast<double>(s.gain_db), static_cast<double>(s.position)));
+                        ++count;
+                        const auto stated = static_cast<double>(f.latency().nominal);
+                        const auto want   = static_cast<double>(d.latency().nominal);
+                        const auto wide   = static_cast<double>(d.latency().deviation);
+                        nominal   = std::max(nominal, std::fabs(stated - want) / std::max(1.0, std::fabs(want)));
+                        deviation = std::max(deviation, std::fabs(static_cast<double>(f.latency().deviation) - wide)
+                                                            / std::max(1.0, wide));
+                        apart     = std::max(apart,
+                                             std::fabs(stated - delay_of_the_words(f, svf_reference::reference_of(r, 0.3)))
+                                                 / std::max(1.0, std::fabs(stated)));
+                    }
+                }
+            }
+            std::printf("float, from %g of the rate, %d designs: the nominal latency is the double design's within "
+                        "%.3g of it and its own words' within %.2g, the deviation within %.3g\n",
+                        b.corner, count, nominal, apart, deviation);
+            EXPECT_GT(count, 400) << b.corner;
+            EXPECT_LE(apart, 1e-5) << b.corner;
+            EXPECT_LE(nominal, 1.5 * b.nominal) << b.corner;
+            EXPECT_LE(deviation, 1.5 * b.deviation) << b.corner;
+            if (quoted_to_the_digit) {
+                EXPECT_NEAR(nominal, b.nominal, 0.005 * b.nominal) << b.corner;
+                EXPECT_NEAR(deviation, b.deviation, 0.005 * b.deviation) << b.corner;
+            }
+        }
     }
 
     template <typename S>

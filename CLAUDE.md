@@ -1660,13 +1660,33 @@ over the reader's kernel, tuned so that the svf's `float` designer does not doub
 that states one is recorded again); the ramp (the `float` and `double` `ramped_biquad` in the form
 the design calls *ahead*, which moves every such ramp's bits); the reader; the rows; the cuts in
 `biquad` (every order from 1 to 16, and an `order` in the spec); and the cuts in `svf` (three
-sections beside 1, 2 and 4, and an `order` in its spec), with the page. None of the six is written.
+sections beside 1, 2 and 4, and an `order` in its spec), with the page. The first is written, below.
 The rows and sections it amends (D56, D58, `PLAN.md` 3.3) keep their words until the pull request
 that changes the header each describes. Beside the design the maintainer chose the same day two
 small pull requests of their own, each as recommended: what a table may state, which is written and is
 the next paragraph, its compiler builtin his own choice over the recommendation, which was not to; and
 `check_detail.py`, `check_layout.py` and `check_umbrella.py` read includes and macros as
 `check_fft_namespace.py` does. Whether C9 waits for these two he has not said.
+**The mend**, the first of CE's six: every recursive designer but the crossover's and the filter bank's
+states the group delay of the rows or words it holds, by one scan (`src/latency_scan.h`) over a private
+response kernel (`catenae/detail/response_kernel.h`): `biquad`'s, the Butterworth's and the
+K-weighting's in `double`, `svf`'s in its own type, so a `float` one links no software double. The band
+is one rule for all, a power gain at least 0.4921875 of the largest. A floating biquad's residue is the
+larger of 256 smallest normal values and a bound from its rows (CAT-BIQUAD-DESIGN-015), an argument and
+no proof, held to the stage by `catenae_biquad_residue` (`tools/residue/`), whose wide run is the
+requirement's and whose sample is CTest's; CAT-BIQUAD-015 is withdrawn by it. A float biquad's
+resonance at a very low corner is another filter than the one asked for and is still made
+(CAT-BIQUAD-DESIGN-011), and a float `svf`'s latency follows its words there (CAT-SVF-DESIGN-034), a
+high-pass's, a notch's and a peak's read with no middle term in the numerator, where a `float` stage's
+own has the roundings' (CAT-RESPONSE-KERNEL-007, a Limit); a `float` or `double` controlled `svf`'s
+deviation is read from the words that run, whose `g` is the fit's (CAT-SVF-CONTROLLED-DESIGN-006).
+Stated latencies, deviations and residues moved, and no output did. Its battery is
+`tests/test_response_kernel.cpp` in `catenae_tests_svf`; its requirements are
+`requirements/response_kernel.sdoc`, `latency_scan.sdoc`, CAT-BIQUAD-DESIGN-014 and 015,
+CAT-K-WEIGHTING-003, CAT-SVF-DESIGN-033 and 034 and CAT-SVF-CONTROLLED-DESIGN-006, 007 and 012.
+The designers' counts, and the ceilings of the probe sets `designers`, `designers_fixed` and
+`svf_float_designer`, are Bench run 53116255737's: a cookbook section on the M33 is 909,244 instructions
+where it was 28,189,561.
 **What a table may state** (the maintainer's choices of 2026-12-31): a table's deviation is finite and
 not below 0 in every design that takes one. `biquad_design`, `svf_design`, `svf_controlled_design` and
 `crossover_design` with its ramped form had asked only that it be finite, so one below 0 was accepted

@@ -245,7 +245,7 @@ float holds, so ``flush_residue()`` gives float's smallest positive value and th
 states the bound. A stage whose output is not a response to its input, as ``dither``, ``emit``,
 ``overlay`` or a ``map`` whose function does not take 0 to 0, writes on whatever its input. Where
 a design that ``from_spec()`` accepts leaves more than the residue, its stage's requirements state
-it as a limit (CAT-BIQUAD-015, CAT-BIQUAD-016). A chain reports the largest of its stages'
+it as a limit (CAT-BIQUAD-016). A chain reports the largest of its stages'
 residues (CAT-CHAIN-018), each at its own stage's output, so a later stage's gain carries one past
 it. The tests drive each stage at or near full scale, run its tail, and read the frames after it.
 <<<

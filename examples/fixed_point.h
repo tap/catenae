@@ -34,7 +34,7 @@ namespace example {
     /// from_spec({highpass, 20 Hz at 48 kHz, Q 0.7071}): the rumble below the programme taken out.
     inline constexpr auto rumble = catenae::biquad_design<float, 1>::from_table(
         {{{0x1.ff0d96p-1f, -0x1.ff0d96p+0f, 0x1.ff0d96p-1f, -0x1.ff0d5cp+0f, 0x1.fe1b9ep-1f}}},
-        {0x1.e54816p-11f, 0x1.bc3bd8p+8f, 98109, 10099, 0x1p-118f});
+        {0x1.e547c4p-11f, 0x1.107166p+9f, 98109, 10099, 0x1.3fab62p-105f});
 
     /// The same design in q31: scaled by the L-infinity rule and rounded to Q2.30, its zero at
     /// DC kept exact (the numerator sums to 0, so b2 is an LSB from b0), no gain shift; its
@@ -42,7 +42,7 @@ namespace example {
     /// it: 20 Hz is 4.2e-4 of the rate, below q15's lowest, 1e-3.
     inline constexpr auto rumble_q31 = catenae::biquad_design<catenae::q31, 1>::from_table(
         {{{1071755951, -2143511901, 1071755950, -2143508228, 1069773750}}},
-        {0x1.e54816p-11f, 0x1.bc3bd8p+8f, 26764, 10116, 0.0f});
+        {0x1.e5480cp-11f, 0x1.10318ap+9f, 26764, 10116, 0.0f});
     // ANCHOR_END: rumble
 
     namespace wire = catenae::wire;

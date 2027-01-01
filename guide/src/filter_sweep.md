@@ -69,8 +69,8 @@ CATENAE_EXAMPLE_DONE ok=1
   and the ramp from -114.7 to -96.5, and at every point the gap is 53.3 to 66.9 dB, its
   median 61.4.
 - **A design at every frame is not the remedy.** The harness brackets fifteen calls of
-  the designer in `float`. Their mean on the M33 is 25,598 instructions and the worst
-  50,008; on the M4 without a floating-point unit the worst is 855,987. A stereo frame
+  the designer in `float`. Their mean on the M33 is 27,646 instructions and the worst
+  41,520; on the M4 without a floating-point unit the worst is 658,530. A stereo frame
   of the filter is 58.8.
 - **The direct form loses its gain at a low corner.** A sweep that goes low takes a
   `float` biquad where its coefficients nearly cancel. An order-2 Butterworth low-pass
@@ -141,8 +141,10 @@ of 128 frames, so that every frame ramps. The counts are instructions executed.
 
 The numbers are from
 [bench run 47618714793](https://github.com/tap/catenae/actions/runs/47618714793),
-recorded in `bench/README.md`, as the designer's above are, and the bytes below from
-[bench run 47857373010](https://github.com/tap/catenae/actions/runs/47857373010). These
+the designer's above from
+[bench run 53116255737](https://github.com/tap/catenae/actions/runs/53116255737) and the bytes below from
+[bench run 47857373010](https://github.com/tap/catenae/actions/runs/47857373010), all
+recorded in `bench/README.md`. These
 reproduce the M33's counts and then its sizes:
 
 ```sh

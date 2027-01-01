@@ -1395,7 +1395,8 @@ namespace {
             EXPECT_NEAR(static_cast<double>(pair->tail_frames), static_cast<double>(made.tail_frames), 1.0);
             EXPECT_NEAR(static_cast<double>(pair->practical_tail_frames),
                         static_cast<double>(made.practical_tail_frames), 1.0);
-            EXPECT_EQ(pair->flush_residue, made.flush_residue);
+            // The float row's bound, and none in q31; the bound is made of the row it holds.
+            EXPECT_NEAR(pair->flush_residue, made.flush_residue, 1e-6f * made.flush_residue);
             EXPECT_NEAR(pair->nominal_latency, made.nominal_latency, 1e-5f);
             EXPECT_NEAR(pair->latency_deviation, made.latency_deviation, 1e-3f);
         }

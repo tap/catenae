@@ -16,14 +16,14 @@
 /// In fixed point `biquad_design`'s L-infinity rule scales the sections, the high-pass carrying the
 /// shelf's +4 dB with a gain shift of 1, since the shelf's b1, -2.69 at 48 kHz, is past Q2.30. q15
 /// refuses 44.1 and 48 kHz, and its loudness meter filters as q31 (`loudness_meter.h`). The
-/// design's numbers are the biquad design's: its latency is the group delay at 997 Hz, BS.1770's
-/// reference frequency (-1.31 frames at 48 kHz, where the shelf's phase leads), its largest
-/// departure is over the 1,025 points from 0 to 1/2 within 3 dB of the largest gain, the cookbook's
-/// rule, and its tails and residue are as `biquad_design` computes them. `from_spec()` runs outside the
-/// audio path, in double. At the worst of 44.1, 48 and 96 kHz (Bench run 46089381559) it takes
-/// 44.3 M instructions on the Cortex-M33, whose double is software, and 1.3 M on the M55, with
-/// 2,240 B of stack static on the M33 and 2,232 painted; in q31 (Bench run 46172876014) 49.5 M and
-/// 1.4 M, 2,304 B and 2,296. A target that cannot afford it takes a table, as examples/loudness.h
+/// design's numbers are the biquad design's, read from the rows it holds: its latency is the group
+/// delay at 997 Hz, BS.1770's reference frequency (-1.31 frames at 48 kHz, where the shelf's phase
+/// leads), and its largest departure over the band, the points within 3.08 dB of the largest gain;
+/// its tails and residue are as `biquad_design` computes them. `from_spec()` runs outside the
+/// audio path, in double. At the worst of 44.1, 48 and 96 kHz (the keys `m33` and `m55` of
+/// `scripts/icount.py` and `scripts/ceilings.py`) it takes 2.81 M instructions on the Cortex-M33,
+/// whose double is software, and 0.12 M on the M55, with 2,736 B of stack on the M33; in q31 8.22 M
+/// and 0.27 M, and 2,776 B. A target that cannot afford it takes a table, as examples/loudness.h
 /// does in float and in q31.
 ///
 /// | Contract    |                                                                                                   |
@@ -39,7 +39,7 @@
 /// | Cost        | `from_spec()` outside the audio path, in double; a table where a target cannot afford it          |
 /// | Formats     | float, double, q15, q31, Q4.27; q15 refuses 44.1 and 48 kHz                                       |
 ///
-/// Its requirements, @reqref{CAT-K-WEIGHTING-001} to @reqref{CAT-K-WEIGHTING-002}, are in
+/// Its requirements, @reqref{CAT-K-WEIGHTING-001} to @reqref{CAT-K-WEIGHTING-003}, are in
 /// `requirements/loudness_design.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -77,8 +77,8 @@ namespace detail {
     expected<std::array<biquad_row<double>, 2>, status> k_weighting_sections(double sample_rate_hz,
                                                                              double low) noexcept;
 
-    /// The latency by the card's rule.
-    stage_latency k_weighting_latency(span<const biquad_row<double>> sections, double sample_rate_hz) noexcept;
+    /// Where the latency is read: its nominal at 997 Hz, its deviation over the band.
+    latency_reference k_weighting_reference(double sample_rate_hz) noexcept;
 
 } // namespace detail
 
@@ -115,8 +115,7 @@ class k_weighting_design {
         }
         // Taken once, where the compiler sees it is there: no check is left to reach a handler.
         const std::array<detail::biquad_row<double>, 2> sections = *exact;
-        return design_type::from_double(
-            sections, detail::k_weighting_latency(span<const detail::biquad_row<double>>(sections), sample_rate_hz));
+        return design_type::from_double(sections, detail::k_weighting_reference(sample_rate_hz));
     }
 };
 

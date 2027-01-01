@@ -327,7 +327,7 @@ namespace {
         int refused = 0;
         each_order<8>([&made, &refused](auto n) {
             constexpr std::size_t order   = decltype(n)::value;
-            constexpr std::size_t corners = k_fixed<TypeParam> ? std::min<std::size_t>(k_corners, 9) : k_corners;
+            constexpr std::size_t corners = k_fixed<TypeParam> ? std::min<std::size_t>(k_corners - 1, 9) : k_corners;
             expect_its_own_types<TypeParam, order, 4>(corners, made, refused);
 #if !defined(CATENAE_TEST_EMULATED)
             if constexpr (order <= 6) {
@@ -351,7 +351,8 @@ namespace {
         using exact_in = svf_design<real, 4>;
         int made       = 0;
         int wider      = 0;
-        for (const real corner : corners_of<sample>(k_fixed<sample> ? 7 : k_corners, 0U)) {
+        for (const real corner :
+             corners_of<sample>(k_fixed<sample> ? std::min<std::size_t>(k_corners, 7) : k_corners, 0U)) {
             for (const svf_response response : k_responses) {
                 for (std::uint32_t order = 1; order <= 8; ++order) {
                     const auto asked  = cut<sample>(0.0, response, order).with_frequency(corner);

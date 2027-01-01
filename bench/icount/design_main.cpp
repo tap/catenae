@@ -29,10 +29,10 @@
 //                                                 two and a low-pass at four, at 0.001, 0.05 and
 //                                                 0.2, and a bell and a morph at one
 //   catenae_icount_callmax_design_svf_double      the same in double
-//   catenae_icount_callmax_design_svf_cut, _q31   CATENAE_DESIGN_SVF=5: a high-pass of order 1, 3, 5 and 7
-//                                                 asked of four sections, each at 0.45 / 2, 4, 8 and 16
 //   catenae_icount_callmax_design_svf_q31         the same in q31: the float design rounded to the
 //                                                 words, its sums counted (svf_design.h)
+//   catenae_icount_callmax_design_svf_cut, _q31   CATENAE_DESIGN_SVF=5: a high-pass of order 1, 3, 5 and 7
+//                                                 asked of four sections, each at 0.45 / 2, 4, 8 and 16
 //   catenae_icount_callmax_design_svf_count_<D>   CATENAE_DESIGN_SVF=2, CATENAE_DESIGN_COUNT=0, 1
 //                                                 or 2: one q31 from_spec() whose count is the card's
 //                                                 example, a low-pass at 0.01 of Q 0.7071

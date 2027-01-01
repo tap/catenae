@@ -1132,6 +1132,51 @@ namespace {
         }
     }
 
+    // The same of the cuts of every order, whose sharpest pair a resonance narrows: between two of the card's points
+    // a resonant cut's delay can turn more than any design's of the grid above does. Resonances in tenths, and the
+    // corner and the resonance at which a sweep in hundredths found each order the furthest under.
+    //
+    // @relation(CAT-SVF-DESIGN-017, scope=function)
+    TEST(svf_design, ACutsDeviationIsWithinItsMarginOfADenseSearch) {
+#if defined(CATENAE_TEST_EMULATED)
+        constexpr std::size_t points = 40001;
+        constexpr int         steps  = 1;
+#else
+        constexpr std::size_t points = 400001;
+        constexpr int         steps  = 10;
+#endif
+        double     under    = 0.0;
+        double     over     = 0.0;
+        unsigned   designs  = 0;
+        const auto check_it = [&](svf_response r, std::uint32_t order, double f, double resonance) {
+            const auto   d      = made4<double>(spec<double>(r, f, 1.0, 0.0, 0.0, resonance).with_order(order));
+            const double dense  = dense_deviation(d, r, 0.0, points);
+            const auto   stated = static_cast<double>(d.latency().deviation);
+            under               = std::max(under, (dense - stated) / std::max(dense, 1e-3));
+            over                = std::max(over, (stated - dense) / std::max(dense, 1e-3));
+            ++designs;
+        };
+        for (std::uint32_t order = 1; order <= 8; ++order) {
+            for (int z = 0; z < steps; ++z) {
+                check_it(svf_response::lowpass, order, 0.14, static_cast<double>(z) / steps);
+                check_it(svf_response::highpass, order, 0.36, static_cast<double>(z) / steps);
+            }
+        }
+        constexpr std::array<std::array<double, 2>, 5> furthest = {
+            {{0.12, 0.55}, {0.14, 0.372}, {0.14, 0.26}, {0.14, 0.16}, {0.15, 0.02}}};
+        for (std::uint32_t order = 2; order <= 6; ++order) {
+            check_it(svf_response::lowpass, order, furthest[order - 2][0], furthest[order - 2][1]);
+        }
+        std::printf("over %u cuts of orders 1 to 8 the deviation is under a dense search of %u points by at most "
+                    "%.2f %% and over it by at most %.2f %%\n",
+                    designs, static_cast<unsigned>(points), 100.0 * under, 100.0 * over);
+        EXPECT_LE(under, 0.025);
+        EXPECT_LE(over, 0.02);
+#if !defined(CATENAE_TEST_EMULATED)
+        EXPECT_NEAR(under, 0.0196, 0.00005); // the requirement's figure, to its last digit
+#endif
+    }
+
     // A float design's latency is the double design's within what its words' rounding moves the
     // filter, a Butterworth's among them, whose cutoff is on the band's edge at half power and
     // inside it at the card's threshold.

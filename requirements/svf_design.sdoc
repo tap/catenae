@@ -225,11 +225,13 @@ THEN: >>>
 It is the largest departure from the nominal over the scan's points within the band: points about
 each section's corner and the band's edges (CAT-LATENCY-SCAN-002), the band within 3.08 dB of the
 largest gain. Against a dense search of 400,001 points under the same rule it is under by at most
-1.62 % and over by at most 0.47 %.
+1.62 % and over by at most 0.47 % over the battery's designs of every response, and under by at most
+1.96 % over its cuts of orders 1 to 8 at resonances from 0 to 0.9.
 <<<
 RATIONALE: >>>
 It is a definition over points and not a bound over the continuum; its margins against a dense
-search are what the battery pins.
+search are what the battery pins. A resonance narrows a cut's sharpest pair, whose delay then turns
+more between two of the points.
 <<<
 
 [REQUIREMENT]
@@ -529,9 +531,9 @@ It makes the Butterworth of that order at the corner. An odd order's pole alone 
 section, with a ``k`` of 2 and the mixes 0, 1 and 1 of a low-pass and 1, -1 and -1 of a high-pass;
 the pairs follow, sharpest last, the last one's 1/Q times ``1 - resonance`` and at least 1/100; and
 the sections the order does not need pass their input, with a ``k`` of 2 and the mixes 1, 0 and 0,
-each row at the one ``g``. What the words read is the formula's magnitude wherever the format makes
-the order, within 1.2e-3 of 1 in ``float``, 2e-4 in fixed point and 5e-11 in ``double``; at a
-resonance of 0.5 every order but 1, which has no pair, is +3.010 dB at its corner. ``q`` is not
+each row at the one ``g``. What the words read at a resonance of 0 is the formula's magnitude
+wherever the format makes the order, within 1.2e-3 of 1 in ``float``, 2e-4 in fixed point and 5e-11 in
+``double``; at a resonance of 0.5 every order but 1, which has no pair, is +3.010 dB at its corner. ``q`` is not
 read, at one section either, and ``resonance`` is, at one section too. An order above twice the
 sections is ``out_of_range``, after any member that is not finite, and any order of another response
 is ``unsupported``.
@@ -541,7 +543,9 @@ One type runs every order up to its own, so a host changes a cut's slope by a de
 moves. The words are ``butterworth_spec``'s, and what differs is on both cards. A cascade of another
 response at an order would be a filter without a name. Over 50,000 corners an order the words are
 within 9.3e-4 in ``float``, 3.4e-11 in ``double`` and, over 2,000, 1.1e-4 in fixed point, each the most
-near an end of its range (``tools/cuts/svf_distance.cpp``: ``catenae_svf_distance 50000 1``).
+near an end of its range (``tools/cuts/svf_distance.cpp``: ``catenae_svf_distance 50000 1``), all at
+a resonance of 0. Toward 1 the sharpest pair's 1/Q is a smaller word, a fixed-point word's rounding
+is more of it, and the gain it makes at the corner is larger: the bounds are not of those designs.
 <<<
 
 [REQUIREMENT]
@@ -559,7 +563,7 @@ tail a stage of it is within that residue.
 RATIONALE: >>>
 A section that passes its input has no latency and no tail. In fixed point it rounds the output once
 more before the port does, by at most a 2,048th of q15's last bit and less in the other formats,
-which is not in the residue stated.
+which is not in the residue stated: that the stage stays within it is measured there, and not derived.
 <<<
 
 [REQUIREMENT]
@@ -585,14 +589,15 @@ UID: CAT-SVF-DESIGN-039
 TITLE: A resonance near 1, where a section passes its input
 KIND: Limit
 WHEN: >>>
-In fixed point ``from_spec()`` is asked of four sections for a cut of order 2 to 6 at a resonance
-near 1, at corners of 0.01, 0.1 and 0.25 of the rate.
+In fixed point ``from_spec()`` is asked of three or four sections for a cut of a lower order at a
+resonance near 1, at corners of 0.01, 0.1 and 0.25 of the rate.
 <<<
 THEN: >>>
 It can be refused where the type of the order's own sections takes it: in q15 the largest resonance
 four sections take is 0.931 at least, and the own type's 0.967; in q31, and so in Q4.27, 0.984 and
-0.992. Orders 7 and 8 of four sections, which leave none idle, and order 1, which has no resonance,
-are the same either way.
+0.992. Three sections take orders 2 to 4 to the same resonances as four do. Order 1, which has no
+pair to sharpen, is made at any resonance in either type, and orders 7 and 8 leave no section of
+four idle.
 <<<
 RATIONALE: >>>
 The output of the cut is the joint into the section that passes it, which holds 16 full scales in

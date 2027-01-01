@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 #include <type_traits>
 #include <vector>
 
@@ -117,11 +118,21 @@ namespace {
                         largest_resonance<S, (order + 1) / 2>(static_cast<std::uint32_t>(order), response, corner);
                     std::printf(" %.3f", 1e-3 * asked);
                     EXPECT_LE(asked, own) << order << " at " << corner;
+#if !defined(CATENAE_TEST_EMULATED)
+                    if constexpr (order <= 4) { // and of three sections, which leave one idle too
+                        EXPECT_EQ((largest_resonance<S, 3>(static_cast<std::uint32_t>(order), response, corner)), asked)
+                            << order << " at " << corner;
+                    }
+#endif
                     least.asked = std::min(least.asked, asked);
                     least.own   = std::min(least.own, own);
                 }
             });
             std::printf("\n");
+            for (const svf_response response : k_responses) { // order 1 has no pair to sharpen
+                EXPECT_TRUE((accepted<S, 1>(1U, response, corner, 1.0) && accepted<S, 4>(1U, response, corner, 1.0)))
+                    << corner;
+            }
         }
         std::printf("%s: at least %.3f asked of four sections, and %.3f of its own type\n", what, 1e-3 * least.asked,
                     1e-3 * least.own);
@@ -256,6 +267,138 @@ namespace {
         expect_distances<q31>("q31", k_high, 5000.0, {-181.3, -176.0, -167.2, -166.3, -163.5});
         expect_distances<float>("float", k_low, 20.0, {-144.0, -146.4, -136.1, -128.0, -131.0});
         expect_distances<q31>("q31", k_low, 20.0, {-151.8, -149.1, -144.1, -141.2, -139.0});
+    }
+
+    // --- Near the largest value ------------------------------------------------------------------
+
+    /// What one frame of a section forms: what the kernel sums and doubles, its two states and its output.
+    using nodes = std::array<double, 8>;
+
+    /// The sums of magnitudes from an order's input to each node of its own sections, the largest of them, and to those
+    /// of a section that passes its input, with the input's signs that make its largest whole.
+    struct sums_of {
+        double            own     = 0.0;
+        double            passing = 0.0;
+        std::vector<bool> negative; ///< of that node's impulse response, frame by frame
+    };
+
+    /// The same filter in double, its own sections and one that passes their output, over an impulse.
+    template <std::size_t Sections>
+    sums_of sums_over_an_impulse(const svf_design<double, Sections>& design, std::size_t frames) {
+        std::array<std::array<double, 2>, Sections> c{};
+        std::array<nodes, Sections>                 sum{};
+        std::vector<std::uint8_t>                   signs(frames); // a bit a node
+        for (std::size_t n = 0; n < frames; ++n) {
+            double x = n == 0 ? 1.0 : 0.0;
+            for (std::size_t s = 0; s < Sections; ++s) {
+                const auto&  w     = design.rows()[s];
+                const double v3    = x - c[s][1];
+                const double v1    = design.derived()[s][0] * c[s][0] + design.derived()[s][1] * v3;
+                const double v2    = c[s][1] + w[0] * v1;
+                c[s]               = {2.0 * v1 - c[s][0], 2.0 * v2 - c[s][1]};
+                const double in    = w[2] * x + w[3] * v1;
+                const nodes  at    = {v3, 2.0 * v1, 2.0 * v2, c[s][0], c[s][1], w[3] * v1, in, in + w[4] * v2};
+                std::uint8_t below = 0;
+                for (std::size_t i = 0; i < at.size(); ++i) {
+                    sum[s][i] += std::fabs(at[i]);
+                    below = static_cast<std::uint8_t>(below | ((at[i] < 0.0 ? 1U : 0U) << i));
+                }
+                x        = at.back();
+                signs[n] = below; // the last section's
+            }
+        }
+        sums_of out;
+        for (std::size_t s = 0; s + 1 < Sections; ++s) {
+            out.own = std::max(out.own, *std::max_element(sum[s].begin(), sum[s].end()));
+        }
+        const auto largest = std::max_element(sum.back().begin(), sum.back().end());
+        const auto node    = static_cast<std::size_t>(largest - sum.back().begin());
+        out.passing        = *largest;
+        for (const std::uint8_t at : signs) {
+            out.negative.push_back(((static_cast<unsigned>(at) >> node) & 1U) != 0);
+        }
+        return out;
+    }
+
+    /// What the two types did with the input that is the worst for a section that passes the cut.
+    struct near_the_top {
+        double level = 0.0; ///< of the input, over the format's largest value
+        double peak  = 0.0; ///< of the order's own type's output, over the same
+        double more  = 0.0; ///< the passing section's largest sum over the order's own sections'
+    };
+
+    /// A high-pass of an order at 0.01 of the rate, over the input whose signs add up in the section that passes it,
+    /// at a level half way, by their ratio, between where that section overflows and where the order's own do.
+    template <typename S, std::size_t Order>
+    near_the_top at_the_top() {
+        constexpr std::size_t own     = (Order + 1) / 2;
+        constexpr std::size_t silence = 200;
+        constexpr double      top     = static_cast<double>(std::numeric_limits<S>::max());
+        const auto            order   = static_cast<std::uint32_t>(Order);
+        const auto            exact   = svf_design<double, own + 1>::from_spec(cut<double>(0.01, k_high, order));
+        const auto            made    = svf_design<S, own>::from_spec(cut<S>(0.01, k_high, order));
+        const auto            wide    = svf_design<S, 4>::from_spec(cut<S>(0.01, k_high, order));
+        EXPECT_TRUE(exact.has_value() && made.has_value() && wide.has_value());
+        const std::size_t frames = 64 + exact->practical_tail_frames();
+        const sums_of     sums   = sums_over_an_impulse(*exact, frames);
+        near_the_top      out;
+        out.level = 1.0 / std::sqrt(sums.own * sums.passing);
+        out.more  = sums.passing / sums.own;
+        std::vector<S> in(frames + silence, S{0});
+        for (std::size_t n = 0; n < frames; ++n) {
+            in[n] = static_cast<S>(sums.negative[frames - 1 - n] ? -out.level * top : out.level * top);
+        }
+        const auto a = cuts_support::through(svf<S, 1, own>(*made), in);
+        const auto b = cuts_support::through(svf<S, 1, 4>(*wide), in);
+        for (std::size_t n = 0; n < in.size(); ++n) {
+            EXPECT_TRUE(std::isfinite(a[n])) << Order << " at " << n;
+            EXPECT_EQ(std::isfinite(b[n]), n + 1 < frames) << Order << " at " << n;
+            out.peak = std::max(out.peak, std::fabs(static_cast<double>(a[n])) / top);
+        }
+        return out;
+    }
+
+    template <typename S>
+    void expect_the_larger_type_overflows_first(const char* what) {
+        near_the_top least;
+        near_the_top most;
+        least.level = least.more = 1e300;
+        each_order<6>([&least, &most](auto n) {
+            const near_the_top at = at_the_top<S, decltype(n)::value>();
+            least.level           = std::min(least.level, at.level);
+            least.more            = std::min(least.more, at.more);
+            most.level            = std::max(most.level, at.level);
+            most.more             = std::max(most.more, at.more);
+            most.peak             = std::max(most.peak, at.peak);
+        });
+        std::printf(
+            "%s: a passing section's sums are %.3f to %.3f of the order's own; finite in the one and not in the "
+            "other at %.3f to %.3f of the largest value, the output to %.3f of it\n",
+            what, least.more, most.more, least.level, most.level, most.peak);
+        EXPECT_GT(least.more, 1.1);
+        EXPECT_LT(most.more, 1.17);
+        EXPECT_GT(least.level, 0.26);
+        EXPECT_LT(most.level, 0.47);
+        EXPECT_LT(most.peak, 0.94);
+    }
+
+    // @relation(CAT-SVF-048, scope=function)
+    TEST(svf_cut_limits, NearTheLargestValueTheLargerTypeCanOverflowFirst) {
+        expect_the_larger_type_overflows_first<float>("float");
+        expect_the_larger_type_overflows_first<double>("double");
+#if !defined(CATENAE_TEST_EMULATED) // fourteen million frames
+        // The largest sum there is over an input, at double's highest corner and the largest resonance.
+        const auto sharp = svf_design<double, 2>::from_spec(
+            cut<double>(catenae::svf_max_frequency<double>, k_low, 2U).with_resonance(1.0));
+        ASSERT_TRUE(sharp.has_value());
+        const sums_of sums = sums_over_an_impulse(*sharp, 14000000);
+        std::printf(
+            "the largest sum of magnitudes over an input: %.4g of the order's own sections, %.4g of the passing "
+            "one\n",
+            sums.own, sums.passing);
+        EXPECT_LT(std::max(sums.own, sums.passing), 0x1p22);
+        EXPECT_GT(sums.own, 0x1p21);
+#endif
     }
 
     // --- A change of order -----------------------------------------------------------------------

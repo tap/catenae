@@ -364,7 +364,9 @@ class filter_bank_design {
             ok = ok && detail::band_section_accepted(sections[i]);
         }
         check_always(ok, check::table_rejected);
-        return filter_bank_design(sections, detail::stated_numbers(numbers));
+        filter_bank_design made(sections, numbers);
+        detail::state_deviation(made.m_numbers);
+        return made;
     }
 
     /// The first section; band b's section s is at `b * Sections + s`.

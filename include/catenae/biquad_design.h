@@ -403,7 +403,9 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
                          && detail::finite_number(numbers.flush_residue) && gain_shift >= 0
                          && gain_shift <= (k_fixed ? detail::k_max_gain_shift : 0),
                      check::table_rejected);
-        return biquad_design(rows, detail::stated_numbers(numbers), gain_shift);
+        biquad_design made(rows, numbers, gain_shift);
+        detail::state_deviation(made.m_numbers);
+        return made;
     }
 
     /// The sections, in the order they run.

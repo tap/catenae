@@ -309,7 +309,9 @@ class svf_controlled_design {
                  && highest < control_type{1} && factor > control_type{0};
         }
         check_always(ok, check::table_rejected);
-        return svf_controlled_design(inner, lowest, highest, rest, factor, detail::stated_numbers(numbers));
+        svf_controlled_design made(inner, lowest, highest, rest, factor, numbers);
+        detail::state_deviation(made.m_numbers);
+        return made;
     }
 
     /// The design at rest: `k`, the mixes and the ramp the stage runs; its `g` is not read.

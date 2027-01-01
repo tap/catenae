@@ -293,7 +293,9 @@ class crossover_design {
             below = g[s];
         }
         check_always(ok, check::table_rejected);
-        return crossover_design(words, detail::stated_numbers(numbers));
+        crossover_design made(words, numbers);
+        detail::state_deviation(made.m_numbers);
+        return made;
     }
 
     /// Every crossover's words, ascending: `g`; G, where the order has a real pole; and `a1` and `a2` for

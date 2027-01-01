@@ -324,7 +324,9 @@ class svf_design {
             ok = ok && accepted(rows[s], derived[s]);
         }
         check_always(ok, check::table_rejected);
-        return svf_design(rows, derived, detail::stated_numbers(numbers), ramp_frames);
+        svf_design made(rows, derived, numbers, ramp_frames);
+        detail::state_deviation(made.m_numbers);
+        return made;
     }
 
     /// The sections' rows, in the order they run.

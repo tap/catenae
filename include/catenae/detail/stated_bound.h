@@ -41,12 +41,12 @@ namespace detail {
         return bound > 0.0f ? bound : 0.0f;
     }
 
-    /// A table's numbers as its design states them: the latency's deviation by `stated_bound()`,
-    /// the rest as given.
+    /// States a table's numbers in the design that holds them: the latency's deviation by
+    /// `stated_bound()`, the rest as given. In place, so that a table made at run time builds no
+    /// second copy of its numbers.
     template <typename Numbers>
-    constexpr Numbers stated_numbers(Numbers numbers) noexcept {
+    constexpr void state_deviation(Numbers& numbers) noexcept {
         numbers.latency_deviation = detail::stated_bound(numbers.latency_deviation);
-        return numbers;
     }
 
 } // namespace detail

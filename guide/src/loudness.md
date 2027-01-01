@@ -51,9 +51,9 @@ No dot is on a crest of the curve; the meter's line lies just above them.
 - **A table for one rate.** The standard's coefficients are for 48 kHz. At another rate
   they are a different filter.
 - **A design in `double`.** Making the K-weighting at another rate is design arithmetic.
-  `k_weighting_design<S>::from_spec(loudness_spec{rate})` costs 44.3 million instructions
-  on the Cortex-M33, whose `double` is software, and 1.3 million on the M55. It reaches
-  2,240 bytes of stack on the M33 (`callmax_design_k_weighting` and the `designers`
+  `k_weighting_design<S>::from_spec(loudness_spec{rate})` costs 2.8 million instructions
+  on the Cortex-M33, whose `double` is software, and 115,365 on the M55. It reaches
+  2,736 bytes of stack on the M33 (`callmax_design_k_weighting` and the `designers`
   probe).
 - **A `log10` in the deadline**, as on the page before.
 
@@ -71,7 +71,8 @@ True peak is 48 products a frame for each channel. In a fixed-point format each 
 integer multiply-add.
 
 The numbers are from
-[bench run 46089381559](https://github.com/tap/catenae/actions/runs/46089381559), and are
+[bench run 46089381559](https://github.com/tap/catenae/actions/runs/46089381559), the
+designer's above from [bench run 53116255737](https://github.com/tap/catenae/actions/runs/53116255737), and are
 recorded in `bench/README.md`. These reproduce the M33's counts;
 [Measuring](measuring.md) explains the script.
 

@@ -741,7 +741,17 @@ namespace detail {
         CATENAE_NOINLINE expected<svf_numbers, status> numbers_at(const svf_request<R>& request, std::size_t sections,
                                                                   bool latent) noexcept;
 
-        /// The numbers of a float or double controlled design over its range.
+        /// A floating controlled design's numbers at one of its range's points, of `sections`
+        /// sections: the tails and the residue of the design `at` asks for, and the latency of the
+        /// words the stage runs with its control held there, that design's rows with the fit's `g`
+        /// times the factor. Its rows are in a frame of its own.
+        template <typename R>
+        CATENAE_NOINLINE expected<svf_numbers, status> numbers_held_at(const svf_request<R>& at, R factor,
+                                                                       std::size_t sections) noexcept;
+
+        /// The numbers of a float or double controlled design over its range: at one point the
+        /// design's own; else its nominal, a deviation that covers the running words' latency at
+        /// rest and at each of the report's points, and the largest tails and residue there.
         template <typename R>
         expected<svf_numbers, status> controlled_numbers(const svf_request<R>&       request,
                                                          const svf_range_request<R>& range,
@@ -753,23 +763,24 @@ namespace detail {
                 }
             }
             const expected<svf_numbers, status> rest = numbers_at(request, sections, true);
-            if (!rest) {
-                return unexpected(rest.error());
+            if (!rest || exactly(range.lowest, range.highest)) {
+                return rest;
             }
             svf_numbers    over  = rest.value_or(svf_numbers{});
+            const float    about = over.nominal_latency;
             status         error = status::out_of_range;
             svf_request<R> at    = request;
-            const bool all = for_each_report_point(range.lowest, range.highest, range.factor, [&](R corner) noexcept {
+            const auto     one   = [&](R corner) noexcept {
                 at.frequency                              = corner;
-                const expected<svf_numbers, status> there = numbers_at(at, sections, true);
+                const expected<svf_numbers, status> there = numbers_held_at(at, range.factor, sections);
                 if (!there) {
                     error = there.error();
                     return false;
                 }
-                widen(over, there.value_or(svf_numbers{}), over.nominal_latency);
+                widen(over, there.value_or(svf_numbers{}), about);
                 return true;
-            });
-            if (!all) {
+            };
+            if (!one(request.frequency) || !for_each_report_point(range.lowest, range.highest, range.factor, one)) {
                 return unexpected(error);
             }
             return over;
@@ -901,6 +912,32 @@ namespace detail {
             std::array<svf_pair<R>, 4> derived{};
             return designed_in(request, span<svf_row<R>>(rows.data(), sections),
                                span<svf_pair<R>>(derived.data(), sections), latent);
+        }
+
+        template <typename R>
+        expected<svf_numbers, status> numbers_held_at(const svf_request<R>& at, R factor,
+                                                      std::size_t sections) noexcept {
+            std::array<svf_row<R>, 4>     rows{};
+            std::array<svf_pair<R>, 4>    derived{};
+            expected<svf_numbers, status> made = designed_in(at, span<svf_row<R>>(rows.data(), sections),
+                                                             span<svf_pair<R>>(derived.data(), sections), false);
+            if (!made) {
+                return made;
+            }
+            const R g = svf_fit_g(at.frequency + at.frequency) * factor;
+            for (std::size_t s = 0; s < sections; ++s) {
+                rows[s][0] = g;
+                derived[s] = svf_derived(g, rows[s][1]);
+            }
+            const stage_latency latency = latency_of<R, R>(at, span<const svf_row<R>>(rows.data(), sections),
+                                                           span<const svf_pair<R>>(derived.data(), sections));
+            if (!svf_finite(latency.nominal) || !svf_finite(latency.deviation)) {
+                return unexpected(status::out_of_range);
+            }
+            svf_numbers numbers       = made.value_or(svf_numbers{});
+            numbers.nominal_latency   = latency.nominal;
+            numbers.latency_deviation = latency.deviation;
+            return numbers;
         }
 
         /// A fixed-point design's numbers at a control's word, all of the words at the fit's `g`:

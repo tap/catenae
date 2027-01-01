@@ -9,7 +9,7 @@
 ///   catenae_rows_survey trip COUNT SEED         the rows of COUNT specs a format, given back
 ///   catenae_rows_survey near COUNT SEED         COUNT rows a format and decade, their poles near the circle
 ///   catenae_rows_survey between COUNT SEED      what the search passes the points by, of designers' cascades
-///   catenae_rows_survey joints COUNT SEED       COUNT q31 cascades of three, each joint's peak searched
+///   catenae_rows_survey joints COUNT SEED       COUNT q31 cascades of two to five, each joint's peak searched
 ///   catenae_rows_survey tails COUNT SEED        COUNT double designs, their tails by the search alone
 ///
 /// `floor` takes each design of a grid of specs and, for floors from none to 1e-4 of the largest
@@ -20,8 +20,9 @@
 /// a dense search: 200 points to the octave from 1e-5 to 1e5 of the tangent, and 400 either side of
 /// each corner over four of its widths. `guard` makes each row in `double` and in `float` and reads
 /// the two designs' gains, 96 points to the octave, where the `double` one's is within 40 dB of its
-/// largest. `trip` returns 1 where rows that are made give another design than their spec's, and
-/// `joints` where a joint of the words held peaks past 4 full scales.
+/// largest, and a tenth as many q31 cascades of two the same way. `trip` returns 1 where rows that are
+/// made give another design than their spec's, and `joints` where a joint of a cascade's words peaks
+/// past 4 full scales; it prints the same of one row, which can.
 //
 // Copyright 2026 Timothy Place
 
@@ -656,42 +657,65 @@ namespace {
         return std::sqrt(most);
     }
 
-    int survey_joints(int count, std::uint64_t seed) {
+    /// A row of a cascade whose joints are searched: a cookbook section at a Q from `least` to `most`,
+    /// half of them within an octave or four of the lowest frequency, its numerator at a level under 1.
+    /// False where the designer refuses it.
+    bool drawn_joint(draw& d, double least, double most, std::array<double, 5>& row) {
+        biquad_spec spec;
+        spec.response      = d.below(3) == 0 ? static_cast<biquad_response>(d.below(9)) : biquad_response::peaking;
+        spec.frequency     = d.octaves(1.05e-4, d.below(2) == 0 ? 2e-3 : 0.45);
+        spec.q             = d.octaves(least, most);
+        spec.gain_db       = d.between(-24.0, 24.0);
+        const auto section = biquad_design<double>::from_spec(spec);
+        const auto level   = d.octaves(0.13, 1.0);
+        if (!section) {
+            return false;
+        }
+        row = section->table()[0];
+        for (std::size_t j = 0; j < 3; ++j) {
+            row[j] *= level;
+        }
+        return true;
+    }
+
+    /// The joints of COUNT q31 cascades of K: how many have one that peaks past 4 full scales.
+    template <std::size_t K>
+    int joints_of(int count, std::uint64_t seed, double least, double most) {
         draw   d(seed);
         int    made  = 0;
         int    past  = 0;
         double worst = 0.0;
         for (int i = 0; i < count; ++i) {
-            catenae::biquad_rows<3> given;
+            catenae::biquad_rows<K> given;
             bool                    ok = true;
             for (std::array<double, 5>& row : given.rows) {
-                biquad_spec spec;
-                spec.response  = d.below(3) == 0 ? static_cast<biquad_response>(d.below(9)) : biquad_response::peaking;
-                spec.frequency = d.octaves(1.05e-4, d.below(2) == 0 ? 2e-3 : 0.45);
-                spec.q         = d.octaves(0.08, 4.0);
-                spec.gain_db   = d.between(-24.0, 24.0);
-                const auto   section = biquad_design<double>::from_spec(spec);
-                const double level   = d.octaves(0.13, 1.0);
-                ok                   = ok && section;
-                if (section) {
-                    row = section->table()[0];
-                    for (std::size_t j = 0; j < 3; ++j) {
-                        row[j] *= level;
-                    }
-                }
+                ok = drawn_joint(d, least, most, row) && ok;
             }
-            const auto design = biquad_design<catenae::q31, 3>::from_rows(given);
+            const auto design = biquad_design<catenae::q31, K>::from_rows(given);
             if (!ok || !design) {
                 continue;
             }
             ++made;
             const auto   sections = sections_of(*design);
-            const double joint    = largest_joint(span<const cd::s_section<double>>(sections.data(), 3));
+            const double joint    = largest_joint(span<const cd::s_section<double>>(sections.data(), K));
             past += joint > 4.0 ? 1 : 0;
             worst = std::fmax(worst, joint);
         }
-        std::printf("%d q31 cascades of three, %d made: a joint past 4 full scales in %d, the largest %.4f\n", count,
-                    made, past, worst);
+        std::printf("  %zu to a cascade, Q %g to %g: %d of %d made; a joint past 4 full scales in %d, the largest "
+                    "%.4f\n",
+                    K, least, most, made, count, past, worst);
+        return past;
+    }
+
+    int survey_joints(int count, std::uint64_t seed) {
+        std::printf("the largest gain at a joint of a q31 design's words, by a dense search\n");
+        int past = joints_of<3>(count, seed, 0.08, 4.0);
+        past += joints_of<3>(count, seed, 4.0, 20000.0);
+        past += joints_of<2>(count, seed, 4.0, 20000.0);
+        past += joints_of<5>(count / 3, seed, 0.3, 100.0);
+        // One row is held as from_spec() holds its section, and is no part of what is asked here.
+        static_cast<void>(joints_of<1>(count, seed, 0.08, 1000.0));
+        static_cast<void>(joints_of<1>(count, seed, 1000.0, 20000.0));
         return past == 0 ? 0 : 1;
     }
 
@@ -735,7 +759,8 @@ namespace {
 
     /// The largest difference in dB of two designs' gains where the first's is within 40 dB of its
     /// largest, 96 points to the octave and the corner.
-    double apart_db(const biquad_design<double>& wide, const biquad_design<float>& narrow, double corner) {
+    template <typename Wide, typename Narrow>
+    double apart_db(const Wide& wide, const Narrow& narrow, double corner) {
         std::vector<double> gains;
         std::vector<double> at{0.0, 0.5, corner};
         for (int j = -30 * 96; j <= 12 * 96; ++j) {
@@ -754,6 +779,45 @@ namespace {
             }
         }
         return worst;
+    }
+
+    /// q31 cascades of two cookbook sections, the first at a low corner, its numerator scaled to a peak of 1.
+    void guard_of_cascades(int count, std::uint64_t seed) {
+        draw                       d(seed);
+        int                        made  = 0;
+        int                        far   = 0;
+        double                     worst = 0.0;
+        std::array<biquad_spec, 2> at{};
+        for (int i = 0; i < count; ++i) {
+            std::array<biquad_spec, 2> specs{};
+            catenae::biquad_rows<2>    given;
+            bool                       ok = true;
+            for (std::size_t s = 0; s < 2; ++s) {
+                specs[s]        = {static_cast<biquad_response>(d.below(9)), d.octaves(1e-4, s == 0 ? 1e-3 : 0.45),
+                                   d.octaves(0.1, 100.0), d.between(-12.0, 12.0)};
+                const auto wide = biquad_design<double>::from_spec(specs[s]);
+                ok              = ok && wide;
+                if (wide) {
+                    given.rows[s] = wide->table()[0];
+                }
+            }
+            const auto wide = biquad_design<double, 2>::from_rows(given);
+            const auto held = biquad_design<catenae::q31, 2>::from_rows(given);
+            if (!ok || !wide || !held) {
+                continue;
+            }
+            ++made;
+            const double db = apart_db(*wide, *held, specs[0].frequency);
+            far += db > 3.0 ? 1 : 0;
+            if (db > worst) {
+                worst = db;
+                at    = specs;
+            }
+        }
+        std::printf("%d q31 cascades of two, the first at 1e-4 to 1e-3, Q 0.1 to 100: over 3 dB from their rows %d, "
+                    "the worst %.2f dB, response %d at %.4g, Q %.4g, before %d at %.4g, Q %.4g\n",
+                    made, far, worst, static_cast<int>(at[0].response), at[0].frequency, at[0].q,
+                    static_cast<int>(at[1].response), at[1].frequency, at[1].q);
     }
 
     int survey_guard(int count, std::uint64_t seed) {
@@ -825,6 +889,7 @@ namespace {
             "%d rows of two real poles, one under the lowest frequency: %d refused, by their tails, and %d made "
             "in float, over 0.5 dB from double %d, over 1.593 dB %d, over 3 dB %d, the worst %.2f dB\n",
             count, refused, made, past[0], past[1], past[2], worst);
+        guard_of_cascades(count / 10, seed);
         return 0;
     }
 

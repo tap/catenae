@@ -432,6 +432,193 @@ namespace {
         EXPECT_LT(made->flush_residue(), 1.0f);
     }
 
+    /// What a design of `rows` in S says: made, or its status.
+    template <typename S, std::size_t K>
+    bool is_out_of_range(const biquad_rows<K>& rows) {
+        const auto made = biquad_design<S, K>::from_rows(rows);
+        return !made && made.error() == status::out_of_range;
+    }
+
+    /// The largest gain of a design at a resonance: about `f`, a thousand points to an octave either side.
+    template <typename Design>
+    double gain_about(const Design& design, double f) {
+        double most = 0.0;
+        for (int i = -1000; i <= 1000; ++i) {
+            const auto h = catenae::response_at(design, f * std::exp2(i / 1000.0));
+            most         = std::fmax(most, std::hypot(h.re, h.im));
+        }
+        return most;
+    }
+
+    // Cascades whose rows peak under 4 at every joint and whose Q2.30 words, a narrow resonance at a low corner
+    // among them, do not: at 23.59, at 4.037 with Qs of 36 and 11, and a last joint alone.
+    // @relation(CAT-BIQUAD-ROWS-001, CAT-BIQUAD-ROWS-005, scope=function)
+    TEST(biquad_rows, ACascadeWhoseWordsPeakPastAJointIsRefused) {
+        const std::array<std::array<row, 2>, 3> cascades{
+            {{{{0.99999997541317798, -1.9999993097751068, 0.99999997541317798, -1.9999993097751068,
+                0.99999995082635607},
+               {0.99999811146048823, -1.9999449915028775, 0.99999811146048823, -1.9999449915028775,
+                0.99999622292097645}}},
+             {{{1.6260474151388417e-07, 3.2520948302776835e-07, 1.6260474151388417e-07, -1.9999909788221877,
+                0.99999162924115381},
+               {8.5981374478649129e-06, 0, -8.5981374478649129e-06, -1.9999817891302596, 0.99998280372510429}}},
+             {{{1.0000000130523037, -1.9999994160857066, 0.99999984634519001, -1.9999994160857066, 0.9999998593974937},
+               {0.99955214943410486, -1.9988718411583901, 0.99955214943410486, -1.9988718411583901,
+                0.99910429886820973}}}}};
+        for (const auto& rows : cascades) {
+            EXPECT_TRUE((is_out_of_range<q31, 2>({rows})));
+            EXPECT_TRUE((is_out_of_range<q4_27, 2>({rows})));
+            // With a section that passes its input after them, the same.
+            EXPECT_TRUE((is_out_of_range<q31, 3>({{{rows[0], rows[1], {1.0, 0.0, 0.0, 0.0, 0.0}}}})));
+        }
+    }
+
+    // A limit: one row is held as from_spec() holds its section, and a narrow one's words peak past 4.
+    // @relation(CAT-BIQUAD-ROWS-008, CAT-BIQUAD-ROWS-013, scope=function)
+    TEST(biquad_rows, OneNarrowSectionsWordsCanPeakPastAJoint) {
+        const biquad_spec spec{biquad_response::notch, 1.01e-4, 2000.0, 0.0};
+        const auto        exact  = biquad_design<double>::from_spec(spec);
+        const auto        wanted = biquad_design<q31>::from_spec(spec);
+        const auto        held   = biquad_design<q31>::from_rows(rows_as_designed(spec, exact->table()[0]));
+        ASSERT_TRUE(wanted.has_value() && held.has_value());
+        EXPECT_EQ(held->table(), wanted->table());
+        expect_same_numbers(*held, *wanted);
+        // Its resonance stands off its zeros by the rounding, over a hundredth of a semitone's width.
+        double most = 0.0;
+        for (int i = -4000; i <= 4000; ++i) {
+            const auto h = catenae::response_at(*held, 1.00945782e-4 * (1.0 + 1e-6 * i));
+            most         = std::fmax(most, std::hypot(h.re, h.im));
+        }
+        std::printf("a q31 notch at 1.01e-4, Q 2000: its words peak at %.3f\n", most);
+        EXPECT_NEAR(most, 4.730, 0.005);
+        EXPECT_NEAR(gain_about(*exact, 1.01e-4), 1.0, 1e-6);
+    }
+
+    // A numerator whose words are all zeros is another filter, a silent one; what the rows give as zeros is made.
+    // @relation(CAT-BIQUAD-ROWS-005, scope=function)
+    TYPED_TEST(biquad_rows_of, ANumeratorThatRoundsToZerosIsRefused) {
+        using sample         = TypeParam;
+        constexpr bool fixed = catenae::format_traits<sample>::is_fixed_point;
+        // Half of Q2.30's last bit is 4.66e-10: under it, and over it. In float and double both are held.
+        for (const double b : {4.6e-10, -4.6e-10, 1e-20}) {
+            const auto made = biquad_design<sample>::from_rows({{{{b, 0.0, 0.0, 0.0, 0.25}}}});
+            EXPECT_EQ(made.has_value(), !fixed) << b;
+            EXPECT_TRUE(fixed || made);
+        }
+        EXPECT_TRUE(biquad_design<sample>::from_rows({{{{4.7e-10, 0.0, 0.0, 0.0, 0.25}}}}).has_value());
+        EXPECT_TRUE(biquad_design<sample>::from_rows({{{{0.0, 0.0, 0.0, 0.0, 0.25}}}}).has_value());
+        // And float's own least: 1e-50 is none of its numbers.
+        EXPECT_EQ(biquad_design<sample>::from_rows({{{{1e-50, 0.0, 0.0, 0.0, 0.25}}}}).has_value(),
+                  (std::is_same<sample, double>::value));
+        // A low-pass whose peak of Q is scaled out ahead of a band-pass has words of under a half.
+        biquad_rows<2> sharp{};
+        sharp.rows = {biquad_design<double>::from_spec({biquad_response::lowpass, 1.01e-4, 500.0})->table()[0],
+                      biquad_design<double>::from_spec({biquad_response::bandpass_peak, 5.05e-4, 500.0})->table()[0]};
+        if (fixed && min_frequency<sample> < 1e-3) {
+            EXPECT_TRUE((is_out_of_range<sample, 2>(sharp)));
+        }
+    }
+
+    // A limit: a low-pass whose scaled numerator is a last bit or two, ahead of a band-pass.
+    // @relation(CAT-BIQUAD-ROWS-010, scope=function)
+    TEST(biquad_rows, AScaledNumeratorOfAFewBitsIsAnotherFilter) {
+        const auto rows_at = [](double q) {
+            biquad_rows<2> rows{};
+            rows.rows = {biquad_design<double>::from_spec({biquad_response::lowpass, 1.01e-4, q})->table()[0],
+                         biquad_design<double>::from_spec({biquad_response::bandpass_peak, 5.05e-4, q})->table()[0]};
+            return rows;
+        };
+        const auto gains = [&rows_at](double q) {
+            const auto h = catenae::response_at(*biquad_design<q31, 2>::from_rows(rows_at(q)), 1.01e-4);
+            const auto w = catenae::response_at(*biquad_design<double, 2>::from_rows(rows_at(q)), 1.01e-4);
+            return std::array<double, 2>{std::hypot(h.re, h.im), std::hypot(w.re, w.im)};
+        };
+        const auto sharp = gains(300.0);
+        const auto blunt = gains(50.0);
+        std::printf("a low-pass at 1.01e-4 ahead of a band-pass in q31, at the corner: Q 300 %.4f for %.4f, Q 50 %.4f "
+                    "for %.4f\n",
+                    sharp[0], sharp[1], blunt[0], blunt[1]);
+        EXPECT_NEAR(sharp[0], 0.2680, 1e-3);
+        EXPECT_NEAR(sharp[1], 0.2083, 1e-3);
+        EXPECT_NEAR(blunt[0], 0.1925, 1e-3);
+        EXPECT_NEAR(blunt[1], 0.2083, 1e-3);
+        EXPECT_EQ((biquad_design<q31, 2>::from_rows(rows_at(300.0))->table()[0][0]), 0);
+        EXPECT_EQ((biquad_design<q31, 2>::from_rows(rows_at(300.0))->table()[0][1]), 1);
+    }
+
+    // A limit: the millionth's floor leaves out what from_spec() reads of a response that wide.
+    // @relation(CAT-BIQUAD-ROWS-008, CAT-BIQUAD-ROWS-012, scope=function)
+    TEST(biquad_rows, AResponseWiderThanTheFloorHasAnotherDeviation) {
+        struct wide {
+            biquad_spec spec;
+            bool        same;
+        };
+        const std::array<wide, 4> cases{{{{biquad_response::peaking, 0.001, 0.7, -110.0}, true},
+                                         {{biquad_response::peaking, 0.001, 0.7, -122.5}, false},
+                                         {{biquad_response::low_shelf, 0.001, 100.0, -10.0}, true},
+                                         {{biquad_response::low_shelf, 0.001, 1000.0, -10.0}, false}}};
+        for (const wide& c : cases) {
+            const auto wanted = biquad_design<double>::from_spec(c.spec);
+            ASSERT_TRUE(wanted.has_value());
+            const auto back = biquad_design<double>::from_rows(rows_as_designed(c.spec, wanted->table()[0]));
+            ASSERT_TRUE(back.has_value());
+            EXPECT_EQ(back->table(), wanted->table());
+            EXPECT_EQ(back->latency().nominal, wanted->latency().nominal);
+            EXPECT_EQ(back->tail_frames(), wanted->tail_frames());
+            EXPECT_EQ(back->practical_tail_frames(), wanted->practical_tail_frames());
+            EXPECT_EQ(back->latency().deviation < wanted->latency().deviation, !c.same) << c.spec.gain_db;
+            EXPECT_LE(back->latency().deviation, wanted->latency().deviation) << c.spec.gain_db;
+        }
+    }
+
+    /// The last output, in full scales, of `count` all-passes at 0.02 and Q 0.7 in q15 on +-1 signed to add up there,
+    /// and the double stage's.
+    template <std::size_t Count, catenae::biquad_overflow Overflow>
+    std::array<double, 2> matched_all_passes() {
+        const auto         pass = biquad_design<double>::from_spec({biquad_response::allpass, 0.02, 0.7});
+        biquad_rows<Count> rows{};
+        rows.rows.fill(pass->table()[0]);
+        const auto                                            wide = biquad<double, 1, Count>::from_rows(rows);
+        const auto                                            held = biquad<q15, 1, Count, Overflow>::from_rows(rows);
+        constexpr std::size_t                                 n    = 2000;
+        std::vector<double>                                   x(n);
+        std::vector<double>                                   h(n);
+        std::vector<std::int16_t>                             in(n);
+        std::vector<std::int16_t>                             out(n);
+        rows_support::runner<biquad<double, 1, Count>>        first(*wide);
+        rows_support::runner<biquad<double, 1, Count>>        second(*wide);
+        rows_support::runner<biquad<q15, 1, Count, Overflow>> narrow(*held);
+        x[0] = 1.0;
+        first.run(x, h);
+        for (std::size_t i = 0; i < n; ++i) {
+            x[i]  = h[n - 1 - i] < 0.0 ? -1.0 : 1.0;
+            in[i] = x[i] < 0.0 ? std::int16_t{-32767} : std::int16_t{32767};
+        }
+        second.run(x, h);
+        narrow.run(in, out);
+        return {static_cast<double>(out[n - 1]) / 32768.0, h[n - 1]};
+    }
+
+    // A limit: a cascade of all-passes peaks at 1 and its impulse response's sum grows with each.
+    // @relation(CAT-BIQUAD-ROWS-014, scope=function)
+    TEST(biquad_rows, AnInputMatchedToAllPassesPassesQ15sJoint) {
+        using catenae::biquad_overflow;
+        const auto one       = matched_all_passes<1, biquad_overflow::unchecked>();
+        const auto two       = matched_all_passes<2, biquad_overflow::unchecked>();
+        const auto eight     = matched_all_passes<8, biquad_overflow::unchecked>();
+        const auto saturated = matched_all_passes<2, biquad_overflow::saturates>();
+        std::printf(
+            "all-passes at 0.02, Q 0.7, on the input matched to them: 1 asks for %.2f full scales, 2 for %.2f and "
+            "8 for %.2f; q15's last output %.3f, %.3f and %.3f, saturating 2's %.3f\n",
+            one[1], two[1], eight[1], one[0], two[0], eight[0], saturated[0]);
+        EXPECT_NEAR(one[1], 3.37, 0.005);
+        EXPECT_NEAR(two[1], 4.25, 0.005);
+        EXPECT_NEAR(eight[1], 7.38, 0.005);
+        EXPECT_GT(one[0], 0.999);
+        EXPECT_LT(two[0], -0.999);
+        EXPECT_GT(saturated[0], 0.999);
+    }
+
     // A resonance of two real poles far under the rate, which no uniform scan meets: a cut, a band-pass and a cut
     // whose joint a peak read short let past 4 full scales.
     // @relation(CAT-BIQUAD-ROWS-001, scope=function)

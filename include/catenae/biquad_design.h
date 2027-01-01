@@ -603,10 +603,19 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
             return unexpected(status::out_of_range);
         }
         const span<const detail::biquad_row<double>> run(held.rounded.data(), *active);
+        if (!detail::rows_numerators_ok(span<const detail::biquad_row<double>>(exact.data(), *active), run)) {
+            return unexpected(status::out_of_range);
+        }
         // Asked before the searches: of a pole a rounding from the circle their powers' own rounding
         // is more than its decay, and a search would not end.
         if (!detail::rows_products_ok(run) || detail::with_pole_decay<S>(0, run) >= detail::k_rows_tail_limit) {
             return unexpected(status::out_of_range);
+        }
+        if constexpr (k_fixed) {
+            // Of a cascade alone: one row is held as from_spec() holds its section, and comes back.
+            if (*active > 1 && !detail::rows_joints_ok(run)) {
+                return unexpected(status::out_of_range);
+            }
         }
         const std::size_t    idle       = Sections - *active;
         const stage_latency  latency    = detail::biquad_rows_latency(run, asked);

@@ -93,6 +93,21 @@ namespace detail {
             return least < 1.0 ? least : 1.0;
         }
 
+        /// The largest magnitude of a row's numerator.
+        double largest_of_numerator(const biquad_row<double>& c) noexcept {
+            double largest = 0.0;
+            for (std::size_t j = 0; j < 3; ++j) {
+                const double size = detail::response_magnitude(c[j]);
+                largest           = size > largest ? size : largest;
+            }
+            return largest;
+        }
+
+        /// Whether a row's numerator is zeros.
+        bool passes_nothing(const biquad_row<double>& c) noexcept {
+            return is_zero(c[0]) && is_zero(c[1]) && is_zero(c[2]);
+        }
+
         /// A numerator times a power of two.
         void scale_numerator(biquad_row<double>& row, int level) noexcept {
             for (std::size_t j = 0; j < 3; ++j) {
@@ -200,6 +215,24 @@ namespace detail {
         return std::ldexp(found[sections.size() - 1], taken);
     }
 
+    bool rows_numerators_ok(span<const biquad_row<double>> given, span<const biquad_row<double>> held) noexcept {
+        bool ok = true;
+        for (std::size_t s = 0; s < held.size(); ++s) {
+            ok = ok && (!passes_nothing(held[s]) || passes_nothing(given[s]));
+        }
+        return ok;
+    }
+
+    bool rows_joints_ok(span<const biquad_row<double>> held) noexcept {
+        std::array<double, k_held_sections> peaks{};
+        raise_peaks(held, span<double>(peaks.data(), held.size()));
+        bool ok = true;
+        for (std::size_t s = 0; s < held.size(); ++s) {
+            ok = ok && peaks[s] < k_fixed_gain_limit;
+        }
+        return ok;
+    }
+
     bool rows_products_ok(span<const biquad_row<double>> held) noexcept {
         // The searches keep a power of the cascade's matrix with its largest element at 1, and lose
         // the slowest pole's own block where that falls under 1e-154, whose square is 0. Beside what
@@ -209,12 +242,8 @@ namespace detail {
         constexpr double k_most = 1e50;
         double           room   = k_most;
         for (const biquad_row<double>& c : held) {
-            double largest = 1.0;
-            for (std::size_t j = 0; j < 3; ++j) {
-                const double size = detail::response_magnitude(c[j]);
-                largest           = size > largest ? size : largest;
-            }
-            room /= largest;
+            const double largest = largest_of_numerator(c);
+            room /= largest > 1.0 ? largest : 1.0;
         }
         return room > 1.0;
     }

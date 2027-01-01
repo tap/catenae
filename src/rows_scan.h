@@ -308,10 +308,13 @@ namespace detail {
         tops.last_x   = x;
     }
 
-    /// The tops over DC, every point of the walk and Nyquist.
-    CATENAE_NOINLINE inline void rows_walk_tops(span<const s_section<double>> sections, scan_walk& walk,
-                                                rows_tops& tops) noexcept {
+    /// The tops over DC, every point of the walk and Nyquist, in this frame, and the peaks raised by
+    /// them.
+    CATENAE_NOINLINE inline void rows_walk_tops(span<const s_section<double>> sections, scan_walk& walk, double close,
+                                                span<double> peaks) noexcept {
+        rows_tops             tops;
         std::array<double, 8> here{};
+        tops.close = close;
         detail::rows_partial_powers(sections, k_scan_nyquist<double>, tops.most);
         detail::rows_partial_powers(sections, k_scan_dc<double>, here);
         detail::rows_top(sections, 0.0, here, tops);
@@ -326,21 +329,20 @@ namespace detail {
         }
         detail::rows_partial_powers(sections, k_scan_nyquist<double>, here);
         detail::rows_top(sections, tops.last_x / static_cast<double>(k_scan_reach), here, tops);
-    }
-
-    /// The walk, the runs' cursors and the tops in this frame, and the peaks raised by it.
-    template <std::size_t N>
-    CATENAE_NOINLINE void rows_raised(span<const s_section<double>> sections, const scan_marks* marks, float* heads,
-                                      span<double> peaks) noexcept {
-        std::array<std::uint8_t, 3 * k_scan_runs * N> runs;
-        rows_tops                                     tops;
-        scan_walk                                     walk(marks, sections.size(), heads, runs.data());
-        tops.close = static_cast<double>(detail::rows_closeness(marks, sections.size()));
-        detail::rows_walk_tops(sections, walk, tops);
         for (std::size_t s = 0; s < sections.size(); ++s) {
             const double top = std::sqrt(tops.most[s]);
             peaks[s]         = top > peaks[s] * k_rows_peak_more ? top : peaks[s];
         }
+    }
+
+    /// The walk and its runs' cursors in this frame, and the peaks raised by it.
+    template <std::size_t N>
+    CATENAE_NOINLINE void rows_raised(span<const s_section<double>> sections, const scan_marks* marks, float* heads,
+                                      span<double> peaks) noexcept {
+        std::array<std::uint8_t, 3 * k_scan_runs * N> runs;
+        scan_walk                                     walk(marks, sections.size(), heads, runs.data());
+        const auto close = static_cast<double>(detail::rows_closeness(marks, sections.size()));
+        detail::rows_walk_tops(sections, walk, close, peaks);
     }
 
     /// The same, the runs' next points in this frame.

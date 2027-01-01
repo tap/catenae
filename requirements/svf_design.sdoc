@@ -473,7 +473,6 @@ double; and the words are what the stage runs, so in fixed point the latency is 
 rounded words.
 <<<
 
-
 [REQUIREMENT]
 UID: CAT-SVF-DESIGN-034
 TITLE: A float design's latency at a low corner

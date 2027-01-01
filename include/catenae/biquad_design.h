@@ -46,12 +46,15 @@
 #define CATENAE_BIQUAD_DESIGN_H
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <type_traits>
 
+#include "catenae/biquad_rows.h"
 #include "catenae/check.h"
+#include "catenae/compiler.h"
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/iir_fixed.h"
 #include "catenae/detail/recursive_tail.h"
@@ -256,6 +259,13 @@ namespace detail {
     /// rest so the cascade is unchanged. Returns the whole cascade's peak.
     double linf_scale(span<biquad_row<double>> sections) noexcept;
 
+    /// That scaling by the partial cascades' peaks as given, one a section. A partial cascade whose
+    /// peak is 0 passes nothing, and its last section and the one after it are left as they are.
+    void scale_to_peaks(span<biquad_row<double>> sections, span<const double> peaks) noexcept;
+
+    /// The rule's form: some sections scaled where they stand, and their cascade's peak.
+    using linf_rule = double (*)(span<biquad_row<double>>) noexcept;
+
     /// Each coefficient times 2^30, rounded half away from zero, into `rows`, the last
     /// section's numerator times 2^-k for the least gain shift k, 0 to 3, that puts it in
     /// Q2.30's [-2, 2): k, or -1 where no k does or another coefficient is outside it. A
@@ -295,16 +305,76 @@ namespace detail {
     /// onset can, at a low Q near the limit (CAT-BIQUAD-017).
     inline constexpr double k_fixed_gain_limit = 4.0;
 
+    /// The nepers a design's exact tail falls by: from S's largest value to its smallest normal
+    /// one, or from 4 full scales to a joint's last bit.
+    template <typename S>
+    constexpr double design_tail_nepers() noexcept {
+        constexpr double k_ln_two = 0.6931471805599453;
+        if constexpr (format_traits<S>::is_fixed_point) {
+            return k_ln_two * static_cast<double>(2 + iir_ladder<storage_t<S>>::k_joint_frac_bits);
+        }
+        else {
+            return k_ln_two
+                   * static_cast<double>(std::numeric_limits<S>::max_exponent - std::numeric_limits<S>::min_exponent
+                                         + 1);
+        }
+    }
+
+    /// A count of frames, or the slowest pole's own decay where that is longer.
+    template <typename S>
+    std::size_t with_pole_decay(std::size_t frames, span<const biquad_row<double>> rounded) noexcept {
+        const std::size_t pole = detail::slowest_pole_frames(rounded, design_tail_nepers<S>());
+        return pole > frames ? pole : frames;
+    }
+
     /// A design's exact tail: S's for a floating format; for a fixed-point one, from the
-    /// joints' largest, 4, to one LSB of a joint, 2^-29 or 2^-60, plus a frame a section.
+    /// joints' largest, 4, to one LSB of a joint, 2^-29 or 2^-60, plus a frame a section. In double
+    /// the search can end before the slowest pole's own decay, by up to an eighth where a pole is
+    /// under 1e-6 from the circle, and the larger of the two is taken.
     template <typename S, std::size_t K>
     std::size_t design_exact_tail(const std::array<biquad_row<double>, K>& rounded) noexcept {
         if constexpr (format_traits<S>::is_fixed_point) {
             return fixed_exact_tail_frames<K>(rounded, iir_ladder<storage_t<S>>::k_joint_frac_bits);
         }
+        else if constexpr (std::is_same<S, double>::value) {
+            return with_pole_decay<S>(exact_tail_frames<S, K>(rounded), span<const biquad_row<double>>(rounded));
+        }
         else {
             return exact_tail_frames<S, K>(rounded);
         }
+    }
+
+    /// A caller's design's two tails.
+    struct rows_tail_counts {
+        std::size_t exact;
+        std::size_t practical;
+    };
+
+    /// The tails of rows that are loud, which no fixed-point row is. Out of line: its matrix is in no
+    /// other path's frame.
+    template <typename S, std::size_t K>
+    CATENAE_NOINLINE rows_tail_counts loud_rows_tails(const std::array<biquad_row<double>, K>& rounded) noexcept {
+        std::array<std::array<double, 2>, K> couplings{};
+        for (std::size_t s = 0; s < K; ++s) {
+            couplings[s] = detail::rows_coupling(rounded[s]);
+        }
+        const auto a = [&rounded, &couplings]() noexcept { return detail::coupled_transition<K>(rounded, couplings); };
+        return {detail::transition_decay_frames<K>(a, std::log(static_cast<double>(std::numeric_limits<S>::max())),
+                                                   std::log(static_cast<double>(std::numeric_limits<S>::min()))),
+                detail::transition_decay_frames<K>(a, 0.0, std::log(1e-6))};
+    }
+
+    /// The tails of the rows a caller's design holds, `run` those of them that are the filter.
+    template <typename S, std::size_t K>
+    rows_tail_counts rows_tails(const std::array<biquad_row<double>, K>& rounded,
+                                span<const biquad_row<double>>           run) noexcept {
+        if constexpr (!format_traits<S>::is_fixed_point && K > 1) {
+            if (detail::rows_loud(run)) {
+                return detail::loud_rows_tails<S, K>(rounded);
+            }
+        }
+        static_cast<void>(run);
+        return {detail::design_exact_tail<S, K>(rounded), detail::practical_tail_frames<K>(rounded)};
     }
 
     /// A design's residue after its exact tail. When S floats, the larger of 256 and the bound
@@ -333,7 +403,7 @@ class k_weighting_design; // catenae/loudness_design.h
 
 
 /// `Sections` biquad sections in S's kernel type, with the numbers its stage
-/// reports. A class, not an aggregate: only `from_spec()` and `from_table()` produce one.
+/// reports. A class, not an aggregate: only `from_spec()`, `from_rows()` and `from_table()` produce one.
 ///
 /// In fixed point its rows are Q2.30 in int32, the same for q15, q31 and Q4.27, rounded half
 /// away from zero, and the stability check holds in them. A numerator's zero at z = 1 or z = -1
@@ -410,6 +480,20 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
         return from_double(exact, detail::cookbook_reference(spec));
     }
 
+    /// The design of a caller's own sections, its latency, tails and residue worked out from the rows
+    /// it holds, or the status `biquad_rows.h` lists. Outside the audio path.
+    static expected<biquad_design, status> from_rows(const biquad_rows<Sections>& rows) noexcept {
+        return from_checked(rows.rows,
+                            {rows.reference_frequency, rows.band, false, stage_latency{0.0f, 0.0f}, min_frequency<S>});
+    }
+
+    /// The same with the latency stated by a caller who knows it: nothing is read for it, and the
+    /// rows' reference and band are not looked at. Its nominal may be below 0.
+    static expected<biquad_design, status> from_rows(const biquad_rows<Sections>& rows,
+                                                     stage_latency                latency) noexcept {
+        return from_checked(rows.rows, {0.0, latency_band::everywhere, true, latency, min_frequency<S>});
+    }
+
     /// A design from its rows and numbers, checked: every row's poles inside the unit
     /// circle and its coefficients finite, in S; the latency finite and its deviation not below 0;
     /// in fixed point a gain shift of 0 to 3, in floating point none. A table that fails does not
@@ -476,46 +560,110 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
         detail::state_deviation(m_numbers);
     }
 
-    /// The design of the double sections in S: rounded, checked, and its latency and its tails
-    /// those of the rounded coefficients, the rows it holds.
-    static expected<biquad_design, status> from_double(const std::array<detail::biquad_row<double>, Sections>& exact,
-                                                       detail::latency_reference reference) noexcept {
+    /// The rows a design holds of some double sections, and each as the double it is exactly.
+    struct held_rows {
         table_type                                       rows{};
         std::array<detail::biquad_row<double>, Sections> rounded{};
         int                                              shift = 0;
+    };
+
+    /// The double sections in S, rounded and checked: false where a row is not stable in S or, in
+    /// fixed point, the cascade's peak or a coefficient is past what the joints hold. The first
+    /// `active` are the filter; the rest pass their input and are scaled by nothing. `Scale` is the
+    /// L-infinity rule's over a designer's sections or over a caller's, a template argument so that
+    /// an image of floating-point designs, which are not scaled, links neither.
+    template <detail::linf_rule Scale>
+    static bool hold(const std::array<detail::biquad_row<double>, Sections>& exact, std::size_t active,
+                     held_rows& held) noexcept {
+        table_type& rows = held.rows;
         if constexpr (k_fixed) {
             // Scaled by the L-infinity rule, the last numerator's excess factored out as 2^k;
             // refused where the cascade's own peak reaches the joints' two guard bits or a
             // coefficient leaves Q2.30 whatever k is.
             std::array<detail::biquad_row<double>, Sections> scaled = exact;
-            const double gain = detail::linf_scale(span<detail::biquad_row<double>>(scaled));
-            shift             = detail::to_q2_30(span<const detail::biquad_row<double>>(scaled), span<row_type>(rows));
-            if (!(gain < detail::k_fixed_gain_limit) || shift < 0) {
-                return unexpected(status::out_of_range);
+            const double gain = Scale(span<detail::biquad_row<double>>(scaled.data(), active));
+            held.shift        = detail::to_q2_30(span<const detail::biquad_row<double>>(scaled.data(), active),
+                                                 span<row_type>(rows.data(), active));
+            if (!(gain < detail::k_fixed_gain_limit) || held.shift < 0) {
+                return false;
+            }
+            for (std::size_t s = active; s < Sections; ++s) {
+                rows[s][0] = 1073741824; // 2^30, 1: the joint handed on as it is
             }
             for (std::size_t s = 0; s < Sections; ++s) {
                 for (std::size_t j = 0; j < 5; ++j) {
-                    rounded[s][j] = static_cast<double>(rows[s][j]) / 1073741824.0; // 2^30
+                    held.rounded[s][j] = static_cast<double>(rows[s][j]) / 1073741824.0; // 2^30
                 }
             }
         }
         else {
+            static_cast<void>(active);
             for (std::size_t s = 0; s < Sections; ++s) {
                 for (std::size_t j = 0; j < 5; ++j) {
-                    rows[s][j]    = static_cast<coefficient_type>(exact[s][j]);
-                    rounded[s][j] = static_cast<double>(rows[s][j]);
+                    rows[s][j]         = static_cast<coefficient_type>(exact[s][j]);
+                    held.rounded[s][j] = static_cast<double>(rows[s][j]);
                 }
             }
         }
-        if (!detail::stable_table(rows)) {
+        return detail::stable_table(rows);
+    }
+
+    /// The design of the double sections in S: rounded, checked, and its latency and its tails
+    /// those of the rounded coefficients, the rows it holds.
+    static expected<biquad_design, status> from_double(const std::array<detail::biquad_row<double>, Sections>& exact,
+                                                       detail::latency_reference reference) noexcept {
+        held_rows held;
+        if (!hold<&detail::linf_scale>(exact, Sections, held)) {
             return unexpected(status::out_of_range);
         }
-        const stage_latency  latency = detail::held_latency(span<const detail::biquad_row<double>>(rounded), reference);
-        const biquad_numbers numbers = {latency.nominal, latency.deviation,
-                                        detail::design_exact_tail<S, Sections>(rounded),
-                                        detail::practical_tail_frames<Sections>(rounded),
-                                        detail::design_residue<S>(span<const detail::biquad_row<double>>(rounded))};
-        return biquad_design(rows, numbers, shift);
+        const span<const detail::biquad_row<double>> run(held.rounded);
+        const stage_latency                          latency = detail::held_latency(run, reference);
+        const biquad_numbers                         numbers = {
+            latency.nominal, latency.deviation, detail::design_exact_tail<S, Sections>(held.rounded),
+            detail::practical_tail_frames<Sections>(held.rounded), detail::design_residue<S>(run)};
+        return biquad_design(held.rows, numbers, held.shift);
+    }
+
+    /// The design of a caller's sections, refused as `biquad_rows.h` says. The rows at the end that
+    /// pass their input are in no number: their two states are 0 two frames after anything, so they
+    /// add nothing to the searches but the frame a section that is taken back here.
+    static expected<biquad_design, status> from_checked(const std::array<detail::biquad_row<double>, Sections>& exact,
+                                                        const detail::biquad_rows_asked& asked) noexcept {
+        const expected<std::size_t, status> active =
+            detail::biquad_rows_checked(span<const detail::biquad_row<double>>(exact), asked);
+        if (!active) {
+            return unexpected(active.error());
+        }
+        held_rows held;
+        if (!hold<&detail::rows_linf_scale>(exact, *active, held)) {
+            return unexpected(status::out_of_range);
+        }
+        const span<const detail::biquad_row<double>> run(held.rounded.data(), *active);
+        if (!detail::rows_numerators_ok(span<const detail::biquad_row<double>>(exact.data(), *active), run)) {
+            return unexpected(status::out_of_range);
+        }
+        // Asked before the searches: of a pole a rounding from the circle their powers' own rounding
+        // is more than its decay, and a search would not end.
+        if (!detail::rows_products_ok(run) || detail::with_pole_decay<S>(0, run) >= detail::k_rows_tail_limit) {
+            return unexpected(status::out_of_range);
+        }
+        if constexpr (k_fixed) {
+            // Of a cascade alone: one row is held as from_spec() holds its section, and comes back.
+            if (*active > 1 && !detail::rows_joints_ok(run)) {
+                return unexpected(status::out_of_range);
+            }
+        }
+        const std::size_t              idle    = Sections - *active;
+        const stage_latency            latency = detail::biquad_rows_latency(run, asked);
+        const detail::rows_tail_counts tails   = detail::rows_tails<S, Sections>(held.rounded, run);
+        const biquad_numbers           numbers = {latency.nominal, latency.deviation,
+                                                  detail::with_pole_decay<S>(tails.exact - idle, run), tails.practical - idle,
+                                                  detail::design_residue<S>(run)};
+        if (!detail::rows_numbers_ok(latency.nominal, latency.deviation, numbers.tail_frames,
+                                     numbers.practical_tail_frames, numbers.flush_residue)) {
+            return unexpected(status::out_of_range);
+        }
+        return biquad_design(held.rows, numbers, held.shift);
     }
 
     table_type     m_rows;

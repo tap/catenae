@@ -120,6 +120,32 @@ namespace detail {
         return a;
     }
 
+    /// The same where a numerator is loud: `couplings` holds b1 - a1 b0 and b2 - a2 b0 of each section,
+    /// each rounded once, by which the output ahead enters its states. A section whose zeros stand
+    /// beside its poles has them far under its b1 and b2, and formed in the matrix they are the rounding
+    /// of their terms, which a level then multiplies. No other element is a difference.
+    template <std::size_t K>
+    scaled_matrix<2 * K> coupled_transition(const std::array<biquad_row<double>, K>&    sections,
+                                            const std::array<std::array<double, 2>, K>& couplings) noexcept {
+        constexpr std::size_t D = 2 * K;
+        scaled_matrix<D>      a;
+        std::array<double, D> x{};
+        for (std::size_t s = 0; s < K; ++s) {
+            const biquad_row<double>& c = sections[s];
+            for (std::size_t j = 0; j < 2 * s; ++j) {
+                a.m[(2 * s) * D + j]     = couplings[s][0] * x[j];
+                a.m[(2 * s + 1) * D + j] = couplings[s][1] * x[j];
+                x[j] *= c[0];
+            }
+            a.m[(2 * s) * D + 2 * s]     = -c[3];
+            a.m[(2 * s) * D + 2 * s + 1] = 1.0;
+            a.m[(2 * s + 1) * D + 2 * s] = -c[4];
+            x[2 * s]                     = 1.0;
+        }
+        a.normalize();
+        return a;
+    }
+
     /// `p` squared `times` times.
     template <std::size_t D>
     scaled_matrix<D> squared(scaled_matrix<D> p, std::size_t times) noexcept {
@@ -129,14 +155,14 @@ namespace detail {
         return p;
     }
 
-    /// The smallest n with start + ln ||A^n||_inf < goal, plus K; the largest size_t
-    /// where that does not fit half of size_t's range or the cascade does not decay.
-    template <std::size_t K>
-    std::size_t decay_frames(const std::array<biquad_row<double>, K>& sections, double start, double goal) noexcept {
+    /// The smallest n with start + ln ||A^n||_inf < goal, plus K, where `transition` returns A; the
+    /// largest size_t where that does not fit half of size_t's range or the cascade does not decay.
+    template <std::size_t K, typename Transition>
+    std::size_t transition_decay_frames(const Transition& transition, double start, double goal) noexcept {
         using mat                         = scaled_matrix<2 * K>;
-        constexpr std::size_t k_levels    = std::numeric_limits<std::size_t>::digits - 1;
+        constexpr std::size_t k_levels    = std::numeric_limits<std::size_t>::digits;
         constexpr std::size_t k_saturated = std::numeric_limits<std::size_t>::max();
-        const mat             a           = cascade_transition<K>(sections);
+        const mat             a           = transition();
         const auto            done        = [start, goal](const mat& p) noexcept { return start + p.log_scale < goal; };
 
         // The powers A^(2^j), j < levels, up to the first that alone is done.
@@ -182,6 +208,13 @@ namespace detail {
             ++n;
         }
         return n + K;
+    }
+
+    /// The same of a cascade.
+    template <std::size_t K>
+    std::size_t decay_frames(const std::array<biquad_row<double>, K>& sections, double start, double goal) noexcept {
+        return transition_decay_frames<K>([&sections]() noexcept { return cascade_transition<K>(sections); }, start,
+                                          goal);
     }
 
     /// The exact tail of the cascade the kernel runs in S (its coefficients rounded to

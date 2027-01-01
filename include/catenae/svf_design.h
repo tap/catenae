@@ -47,7 +47,7 @@
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
-/// | A design    | `svf_design<S, Sections>`, Sections 1, 2 or 4, made by `from_spec()` or `from_table()` only        |
+/// | A design    | `svf_design<S, Sections>`, Sections 1, 2, 4, by `from_spec()`, `from_rows()`, `from_table()` only  |
 /// | Responses   | ten: the cookbook's eight, `peak` and `morph`                                                      |
 /// | One section | the spec's `q`, 1/16 to 100; `resonance` is not read                                               |
 /// | Two or four | the Butterworth Qs of their order, sharpest last, the last 1/Q by `1 - resonance`; `q` not read    |
@@ -85,6 +85,7 @@
 #include "catenae/sample_format.h"
 #include "catenae/span.h"
 #include "catenae/stage_traits.h"
+#include "catenae/svf_rows.h"
 #include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -253,6 +254,35 @@ namespace detail {
                                                      span<svf_row<std::int32_t>>  rows,
                                                      span<svf_pair<std::int32_t>> derived) noexcept;
 
+    /// What the compiled designer is asked beside a caller's own rows, in the type it works in.
+    template <typename R>
+    struct svf_rows_request {
+        R             reference;   ///< where the nominal latency is read, in cycles per sample
+        latency_band  band;        ///< what its deviation is read over
+        bool          stated;      ///< the latency is the caller's, and the two above are not read
+        stage_latency latency;     ///< the caller's, where `stated`
+        std::uint32_t ramp_frames; ///< the ramp, checked and not used
+        R             g_low;       ///< the least `g` a row may hold
+        R             g_high;      ///< the greatest
+    };
+
+    /// The numbers of a caller's own rows, from the words, and the `a1` and `a2` of each into
+    /// `derived`; or the status of `svf_rows.h`'s card. Precondition: 1, 2 or 4 sections, and
+    /// `derived` as long as `rows`.
+    expected<svf_numbers, status> svf_rows_numbers(const svf_rows_request<float>& request,
+                                                   span<const svf_row<float>>     rows,
+                                                   span<svf_pair<float>>          derived) noexcept;
+    expected<svf_numbers, status> svf_rows_numbers(const svf_rows_request<double>& request,
+                                                   span<const svf_row<double>>     rows,
+                                                   span<svf_pair<double>>          derived) noexcept;
+
+    /// The same in `format`, the float rows `given` rounded to the words in `rows`.
+    expected<svf_numbers, status> svf_rows_numbers_fixed(const svf_rows_request<float>& request,
+                                                         const svf_fixed_format&        format,
+                                                         span<const svf_row<float>>     given,
+                                                         span<svf_row<std::int32_t>>    rows,
+                                                         span<svf_pair<std::int32_t>>   derived) noexcept;
+
     /// Whether a stored number is finite.
     constexpr bool svf_finite_number(float x) noexcept {
         return svf_finite(x);
@@ -309,6 +339,20 @@ class svf_design {
             return unexpected(numbers.error());
         }
         return svf_design(rows, derived, *numbers, spec.ramp_frames);
+    }
+
+    /// The design of a caller's own sections, its latency, tails and residue worked out from the
+    /// words it holds, or the status `svf_rows.h` lists. Outside the audio path.
+    static expected<svf_design, status> from_rows(const svf_rows<S, Sections>& rows) noexcept {
+        return numbered(rows, {rows.reference_frequency, rows.band, false, stage_latency{0.0f, 0.0f}, rows.ramp_frames,
+                               detail::k_svf_g_low<S>, detail::k_svf_g_high<S>});
+    }
+
+    /// The same with the latency stated by a caller who knows it: nothing is read for it, and the
+    /// rows' reference and band are not looked at. Its nominal may be below 0.
+    static expected<svf_design, status> from_rows(const svf_rows<S, Sections>& rows, stage_latency latency) noexcept {
+        return numbered(rows, {real{0}, latency_band::everywhere, true, latency, rows.ramp_frames,
+                               detail::k_svf_g_low<S>, detail::k_svf_g_high<S>});
     }
 
     /// A design from its rows, its numbers and its ramp, checked: every word finite, `g` and
@@ -390,6 +434,30 @@ class svf_design {
         }
         else {
             return detail::svf_designed(request, row_span, derived_span);
+        }
+    }
+
+    /// The design of a caller's rows, by the compiled designer for S's words.
+    static expected<svf_design, status> numbered(const svf_rows<S, Sections>&          given,
+                                                 const detail::svf_rows_request<real>& request) noexcept {
+        const span<const detail::svf_row<real>> given_span(given.rows);
+        derived_type                            derived{};
+        const span<detail::svf_pair<word_type>> derived_span(derived);
+        if constexpr (k_fixed) {
+            table_type                          rows{};
+            const expected<svf_numbers, status> numbers = detail::svf_rows_numbers_fixed(
+                request, detail::k_svf_format<S>, given_span, span<row_type>(rows), derived_span);
+            if (!numbers) {
+                return unexpected(numbers.error());
+            }
+            return svf_design(rows, derived, *numbers, given.ramp_frames);
+        }
+        else {
+            const expected<svf_numbers, status> numbers = detail::svf_rows_numbers(request, given_span, derived_span);
+            if (!numbers) {
+                return unexpected(numbers.error());
+            }
+            return svf_design(given.rows, derived, *numbers, given.ramp_frames);
         }
     }
 

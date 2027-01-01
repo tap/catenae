@@ -206,6 +206,16 @@ catenae_add_test_image(catenae_tests_svf
 # test_svf_design.cpp reads the example's two designs (examples/filter_sweep.h).
 target_include_directories(catenae_tests_svf PRIVATE support fixtures ../examples)
 
+# A caller's own rows, of `biquad` and of `svf`: the designs and the statuses they make in every
+# format, the round trip, the numbers worked out of them and the stages over them. An image of its
+# own, as it holds both designers' rows entries in every format.
+catenae_add_test_image(catenae_tests_rows
+    SOURCES
+        test_biquad_rows.cpp
+        test_rows_scan.cpp
+        test_svf_rows.cpp)
+target_include_directories(catenae_tests_rows PRIVATE support fixtures)
+
 # A design read at a frequency: its response and its group delay from the words it holds, in every
 # format and both types of a reading, an FIR's from its taps and an FFT FIR's from its bins. An image
 # of its own, as it holds every recursive designer and the FFT FIR's beside them.
@@ -749,6 +759,17 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
                                                          catenae_test_warnings catenae_contraction)
     add_test(NAME residue.NoDesignOfASampleKeepsMoreThanItsBound
              COMMAND catenae_biquad_residue --designs 150 --seed 7 --literal 100000 --settle 100000 --watch 200000)
+
+    # The wide runs behind a caller's own rows (tools/rows): the band's floor, the rows' scan beside
+    # a dense search, what the guard lets through, and the round trip, which CTest samples. What the
+    # requirements quote is the same program with its other words and more designs:
+    #   catenae_rows_survey floor;  catenae_rows_survey cascades 100000 2;  sections 50000 1;
+    #   guard 200000 2;  trip 20000 1;  near 2000 1;  between 100000 1;  joints 300000 1;  tails 100000 1
+    add_executable(catenae_rows_survey "${PROJECT_SOURCE_DIR}/tools/rows/rows_survey.cpp")
+    target_include_directories(catenae_rows_survey PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_link_libraries(catenae_rows_survey PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings
+                                                      catenae_contraction)
+    add_test(NAME rows.ASampleOfSpecsComesBackFromItsRows COMMAND catenae_rows_survey trip 300 3)
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).

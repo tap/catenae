@@ -1,0 +1,32 @@
+[DOCUMENT]
+TITLE: latency_band
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``latency_band`` (``include/catenae/latency_band.h``) promises: the two sets of frequencies
+over which a caller's own sections (``biquad_rows``, ``svf_rows``) state their latency's deviation.
+What is read over each is the rows' scan's to state.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LATENCY-BAND-001
+TITLE: Two bands, everywhere the zero
+KIND: Promise
+WHEN: >>>
+``catenae::latency_band`` is used.
+<<<
+THEN: >>>
+It is a scoped enumeration of one unsigned byte with two values, ``everywhere`` and ``passband``,
+``everywhere`` its zero and the default of ``biquad_rows`` and of ``svf_rows``.
+<<<
+RATIONALE: >>>
+A caller's sections do not say what they are for, and no rule over the words tells a cut that passes
+its stopband on purpose from a low-pass that means not to. ``everywhere`` states the most, so a caller
+who does not choose is never told less than there is. The passband of a cut leaves out its own centre
+and that of a boost all but its centre, which is where each departs the furthest.
+<<<

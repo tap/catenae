@@ -347,8 +347,18 @@ namespace detail {
         std::array<double, 8> peaks{};
         const std::size_t     k = sections.size();
         cascade_partial_peaks(span<const biquad_row<double>>(sections.data(), k), span<double>(peaks.data(), k));
-        double before = 1.0; // the peak of the partial cascade ahead of the section, unscaled
+        scale_to_peaks(sections, span<const double>(peaks.data(), k));
+        return peaks[k - 1];
+    }
+
+    void scale_to_peaks(span<biquad_row<double>> sections, span<const double> peaks) noexcept {
+        const std::size_t k      = sections.size();
+        double            before = 1.0; // the peak of the partial cascade ahead of the section, unscaled
         for (std::size_t i = 0; i + 1 < k; ++i) {
+            if (!(peaks[i] > 0.0)) {
+                before = 1.0; // a partial cascade that passes nothing has no level to set
+                continue;
+            }
             const double g = before / peaks[i];
             for (std::size_t j = 0; j < 3; ++j) {
                 sections[i][j] *= g;
@@ -360,7 +370,6 @@ namespace detail {
         for (std::size_t j = 0; j < 3; ++j) {
             sections[k - 1][j] *= before;
         }
-        return peaks[k - 1];
     }
 
     namespace {

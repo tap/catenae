@@ -1666,7 +1666,8 @@ that states one is recorded again); the ramp (the `float` and `double` `ramped_b
 the design calls *ahead*, which moves every such ramp's bits); the reader; the rows; the cuts in
 `biquad` (every order from 1 to 16, and an `order` in the spec); and the cuts in `svf` (three
 sections beside 1, 2 and 4, and an `order` in its spec), with the page. The first is written, below,
-the second, the ramp, whose record is D56's paragraph above, and the third, the reading, after the mend.
+the second, the ramp, whose record is D56's paragraph above, the third, the reading, after the mend,
+and the fourth, the rows, after the reading.
 The rows and sections it amends (D56, D58, `PLAN.md` 3.3) keep their words until the pull request
 that changes the header each describes. Beside the design the maintainer chose the same day two
 small pull requests of their own, each as recommended: what a table may state, which is written and is
@@ -1713,6 +1714,27 @@ FIR's in `float` and beside zeros, what a reading leaves out, a notch's depth an
 `link_gate.ResponseImageLinksNoMathsLibrary`, their baselines and ceilings Bench run
 53174750517's. The outside project reads its strip through the header and
 declares functions of the four names.
+**A caller's own rows**, the fourth of CE's six. `biquad_rows<K>` (`catenae/biquad_rows.h`, in `double` whatever the format)
+and `svf_rows<S, K>` (`catenae/svf_rows.h`, in the designer's type) are sections alone, with the reference the nominal latency is
+read at and a `latency_band`, `everywhere`, the default, or `passband` (`catenae/latency_band.h`); `from_rows(rows)` on
+`biquad_design`, `biquad`, `ramped_biquad`, `svf_design` and `svf` works out the latency, the tails and the residue from the words the
+design holds, or returns a status, and `from_rows(rows, latency)` takes the latency as stated. None stops the program, and none
+makes a design that stops a chain asked for its tail: an exact tail of 2^31 frames or more, a ramp's frames with it, is `out_of_range`. Their scan is
+`src/rows_scan.h`, which reads a cascade between the designers' points and has a floor of a millionth of the largest gain
+under `everywhere`, a power of 1e-12 (CAT-ROWS-SCAN-001 to 004, 003 and 004 Limits), and whose walk raises the peaks a fixed-point
+biquad cascade is scaled to; the biquad's guards are `src/biquad_rows.cpp`, numerators that multiply to 1e50 or more, a fixed-point
+cascade whose words peak at 4 at a joint and a numerator held as zeros among them, and a loud cascade's tail is sought over couplings
+rounded once. A `double` biquad design's exact tail, `from_spec()`'s too, is the larger of the search and its slowest
+pole's decay, and the search counts to half of what a `std::size_t` holds on every target (CAT-BIQUAD-DESIGN-004). Their battery is an image of its
+own, `catenae_tests_rows` (`tests/test_biquad_rows.cpp`, `test_svf_rows.cpp` and `test_rows_scan.cpp`, over
+`tests/rows_support.h`), with two compile-fail cases (`biquad_rows_of_nine`, `svf_rows_of_three`) and the survey
+`tools/rows/rows_survey.cpp` (`catenae_rows_survey`, a sample of whose round trip CTest runs, `rows.ASampleOfSpecsComesBackFromItsRows`);
+their requirements are `latency_band.sdoc`, `rows_scan.sdoc`, `biquad_rows.sdoc` (CAT-BIQUAD-ROWS-001 to 014, its limits from 010: the
+words of a low corner, a nominal where nothing passes, what does not come back, one fixed-point row's words past 4, an input that
+adds up in a cascade of all-passes) and `svf_rows.sdoc` (CAT-SVF-ROWS-001 to 011, 011 a limit).
+The ratchet's seven rows are `bench/icount/rows_design_main.cpp`'s (`callmax_design_biquad_rows_*`, `callmax_design_svf_rows_*`), and the
+probe set is `svf_rows`, with `link_gate.SvfRowsImageHasNoSoftwareDouble`, their baselines and ceilings Bench run 53179439336's. The outside project makes a smoother and
+a resonator from rows of its own.
 **What a table may state** (the maintainer's choices of 2026-12-31): a table's deviation is finite and
 not below 0 in every design that takes one. `biquad_design`, `svf_design`, `svf_controlled_design` and
 `crossover_design` with its ramped form had asked only that it be finite, so one below 0 was accepted
@@ -1985,7 +2007,8 @@ both builds; `tools/tablegen/` the table generators, whose outputs
 `tablegen.BridgeTablesAreTheGeneratorsOutput`, `tablegen.ControlTablesAreTheGeneratorsOutput`,
 `tablegen.FeedbackDelayTablesAreTheGeneratorsOutput`; the
 asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreTheGeneratorsOutput`);
-`tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source (`guide/print/` its two print editions, the guide's and Getting started's) and
+`tools/reference/` the generators of the converters' scipy references; `tools/rows/` the survey behind
+the limits of a design made from a caller's rows; `scripts/` the checks and the harness; `guide/` the mdBook source (`guide/print/` its two print editions, the guide's and Getting started's) and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox, exchange and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents

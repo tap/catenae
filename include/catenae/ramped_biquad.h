@@ -87,6 +87,20 @@
 CATENAE_BEGIN_NAMESPACE
 
 
+namespace detail {
+
+    /// Whether a caller's filter may ramp over `frames`: its tails with the ramp's frames, 3 at least,
+    /// are under the limit a caller's own design holds, so a chain asked for the sum does not stop.
+    template <typename Filter>
+    constexpr bool rows_ramp_ok(const Filter& filter, std::uint32_t frames) noexcept {
+        const std::size_t ramp = frames > 3 ? frames : 3;
+        return ramp < k_rows_tail_limit && filter.tail_frames() < k_rows_tail_limit - ramp
+               && filter.practical_tail_frames() < k_rows_tail_limit - ramp;
+    }
+
+} // namespace detail
+
+
 /// What a ramped biquad is configured with: the filter it runs and how long a change of filter
 /// takes. An aggregate, `{filter, ramp_frames}`, and what `ramped_biquad<S, Ch, Sections>::design()`
 /// returns and `set_design()` takes, whatever the channel count: an equaliser's band in a `mailbox`.
@@ -103,6 +117,34 @@ struct ramped_biquad_design {
         const expected<filter_type, status> designed = filter_type::from_spec(spec);
         if (!designed) {
             return unexpected(designed.error());
+        }
+        return ramped_biquad_design{*designed, frames};
+    }
+
+    /// A caller's own sections (`biquad_rows.h`) with a ramp of `frames`, or the status:
+    /// `out_of_range` too where a tail and the ramp are 2^31 frames or more together. Outside the
+    /// audio path.
+    static expected<ramped_biquad_design, status> from_rows(const biquad_rows<Sections>& rows,
+                                                            std::uint32_t                frames) noexcept {
+        const expected<filter_type, status> designed = filter_type::from_rows(rows);
+        if (!designed) {
+            return unexpected(designed.error());
+        }
+        if (!detail::rows_ramp_ok(*designed, frames)) {
+            return unexpected(status::out_of_range);
+        }
+        return ramped_biquad_design{*designed, frames};
+    }
+
+    /// The same with the latency stated by the caller.
+    static expected<ramped_biquad_design, status> from_rows(const biquad_rows<Sections>& rows, stage_latency latency,
+                                                            std::uint32_t frames) noexcept {
+        const expected<filter_type, status> designed = filter_type::from_rows(rows, latency);
+        if (!designed) {
+            return unexpected(designed.error());
+        }
+        if (!detail::rows_ramp_ok(*designed, frames)) {
+            return unexpected(status::out_of_range);
         }
         return ramped_biquad_design{*designed, frames};
     }
@@ -199,6 +241,19 @@ class ramped_biquad : public one_to_one {
     /// cookbook, or the designer's status. Outside the audio path.
     static expected<ramped_biquad, status> from_spec(const biquad_spec& spec, std::uint32_t ramp_frames) noexcept {
         return made<ramped_biquad>(design_type::from_spec(spec, ramp_frames));
+    }
+
+    /// The stage of a caller's own sections (`biquad_rows.h`) with a ramp of `ramp_frames`, or the
+    /// status. Outside the audio path.
+    static expected<ramped_biquad, status> from_rows(const biquad_rows<Sections>& rows,
+                                                     std::uint32_t                ramp_frames) noexcept {
+        return made<ramped_biquad>(design_type::from_rows(rows, ramp_frames));
+    }
+
+    /// The same with the latency stated by the caller.
+    static expected<ramped_biquad, status> from_rows(const biquad_rows<Sections>& rows, stage_latency latency,
+                                                     std::uint32_t ramp_frames) noexcept {
+        return made<ramped_biquad>(design_type::from_rows(rows, latency, ramp_frames));
     }
 
     /// The filter and the ramp's length, as configured.

@@ -66,7 +66,14 @@ dB of decay from full scale) are read.
 THEN: >>>
 Each lies between the first frame its bound holds and the last frame it fails, counted by
 multiplying the kernel's own transition in frame by frame, plus one per section; an order-8 float
-Butterworth's exact tail is 14,736 frames at 0.01 of the rate and 149,085 at 0.001.
+Butterworth's exact tail is 14,736 frames at 0.01 of the rate and 149,085 at 0.001. In ``double`` the
+exact tail is the larger of that count and the slowest pole's own decay over the same range. A count past
+half of what a ``std::size_t`` holds, 2^31 frames on a 32-bit target, is stated as its largest value.
+<<<
+RATIONALE: >>>
+Of a pole within about 1e-6 of the unit circle the powers' own rounding is a part of its decay, and the
+count alone ended early in ``double`` for 86 of 100,000 drawn cookbook sections, by up to 12.14 %
+(``catenae_rows_survey tails 100000 1``).
 <<<
 
 [REQUIREMENT]

@@ -186,6 +186,25 @@ foreach(_count IN ITEMS short:0 sharp:1 lowest:2)
                        DEFINITIONS CATENAE_DESIGN_SVF=4 CATENAE_DESIGN_COUNT=${_cid} CATENAE_DESIGN_T=catenae::q31)
     target_link_libraries(catenae_icount_callmax_design_svf_ranged_count_${_cname} PRIVATE catenae::trap_handler)
 endforeach()
+# A caller's own rows: bells an octave apart in a cascade of 1, 4 and 8 sections, whose latency,
+# tails and residue the designer works out, in double for a biquad and in float for an svf.
+foreach(_sections IN ITEMS 1 4 8)
+    catenae_add_icount(callmax_design_biquad_rows_${_sections} icount/rows_design_main.cpp
+                       DEFINITIONS CATENAE_ROWS_SECTIONS=${_sections})
+    target_link_libraries(catenae_icount_callmax_design_biquad_rows_${_sections} PRIVATE catenae::trap_handler)
+endforeach()
+catenae_add_icount(callmax_design_biquad_rows_4_q31 icount/rows_design_main.cpp
+                   DEFINITIONS CATENAE_ROWS_SECTIONS=4 CATENAE_ROWS_T=catenae::q31)
+foreach(_sections IN ITEMS 1 4)
+    catenae_add_icount(callmax_design_svf_rows_${_sections} icount/rows_design_main.cpp
+                       DEFINITIONS CATENAE_ROWS_SVF=1 CATENAE_ROWS_SECTIONS=${_sections})
+    target_link_libraries(catenae_icount_callmax_design_svf_rows_${_sections} PRIVATE catenae::trap_handler)
+endforeach()
+catenae_add_icount(callmax_design_svf_rows_1_q31 icount/rows_design_main.cpp
+                   DEFINITIONS CATENAE_ROWS_SVF=1 CATENAE_ROWS_SECTIONS=1 CATENAE_ROWS_T=catenae::q31)
+foreach(_scenario IN ITEMS callmax_design_biquad_rows_4_q31 callmax_design_svf_rows_1_q31)
+    target_link_libraries(catenae_icount_${_scenario} PRIVATE catenae::trap_handler)
+endforeach()
 # CQ's: crossover_design's from_spec() in float at the bands and orders the crossover's rows run.
 catenae_add_icount(callmax_design_crossover icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_CROSSOVER=1)
 target_link_libraries(catenae_icount_callmax_design_crossover PRIVATE catenae::trap_handler)
@@ -812,8 +831,11 @@ catenae_add_probe(filter_bank probe/filter_bank_probe.cpp)
 # A design read at a frequency: one point in float of each kind a float product reads, every design a
 # constant.
 catenae_add_probe(response probe/response_probe.cpp)
+# A caller's own sections of the state-variable filter, made in float on the target, and a stage that
+# ramps to them.
+catenae_add_probe(svf_rows probe/svf_rows_probe.cpp)
 foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key midi
-                        crossover crossover_fixed multiband filter_bank response)
+                        crossover crossover_fixed multiband filter_bank response svf_rows)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -969,6 +991,10 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.ResponseImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_response>)
+    # CAT-SVF-ROWS-010: a design made from a caller's rows in float.
+    add_test(NAME link_gate.SvfRowsImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_svf_rows>)
     # CAT-CROSSOVER-030: the audio path of both forms alone holds no function of the maths library; the
     # probe above, whose designer calls some, is refused by the same pattern.
     set(_float_libm "^(tan|sin|cos|sincos|atan|atan2|exp|exp2|expm1|log|log2|log10|log1p|pow|sqrt|cbrt)f$|^__(ieee754|kernel)_")

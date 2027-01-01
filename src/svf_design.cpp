@@ -26,13 +26,18 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <type_traits>
 
 #include "catenae/compiler.h"
+#include "catenae/detail/stated_bound.h"
 #include "catenae/detail/svf_kernel.h"
 #include "catenae/expected.h"
+#include "catenae/latency_band.h"
 #include "catenae/span.h"
+#include "catenae/stage_traits.h"
 #include "catenae/svf_controlled_design.h"
 #include "latency_scan.h"
+#include "rows_scan.h"
 #include "svf_design_parts.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -409,12 +414,12 @@ namespace detail {
         /// 2^-100: below it the count takes a state as 0.
         constexpr float k_count_floor = 7.88860905e-31f;
 
-        /// A float row's words, each rounded to Q5.26, a high shelf's m2 then 1 less its m0, so
-        /// that its gain at DC is 1 in the words; false where a word's magnitude is 32 or more,
+        /// A float row's words, each rounded to Q5.26, where `whole` m2 then 1 less m0, so that a
+        /// high shelf's gain at DC is 1 in the words; false where a word's magnitude is 32 or more,
         /// or `g` or `k` rounds to 0. A mix the formulas make 0, 1, -1 or -2 is exact, and one
         /// they make `-k` is the negation of `k`'s word, a tie being rounded to the even integer
         /// either way.
-        bool words_of(svf_response response, const svf_row<float>& row, svf_row<std::int32_t>& words) noexcept {
+        bool words_of(bool whole, const svf_row<float>& row, svf_row<std::int32_t>& words) noexcept {
             constexpr std::int64_t      most = std::numeric_limits<std::int32_t>::max();
             std::array<std::int64_t, 5> w{};
             for (std::size_t j = 0; j < 5; ++j) {
@@ -423,7 +428,7 @@ namespace detail {
                 }
                 w[j] = nearest<std::int64_t>(row[j] * 67108864.0f);
             }
-            if (response == svf_response::high_shelf) {
+            if (whole) {
                 w[4] = std::int64_t{k_svf_row_one} - w[2];
             }
             for (std::size_t j = 0; j < 5; ++j) {
@@ -617,7 +622,8 @@ namespace detail {
                 return unexpected(designed_float.error());
             }
             for (std::size_t s = 0; s < count; ++s) {
-                if (!words_of(request.response, made[s], rows[s]) || !svf_sum_fits(rows[s])) {
+                if (!words_of(request.response == svf_response::high_shelf, made[s], rows[s])
+                    || !svf_sum_fits(rows[s])) {
                     return unexpected(status::out_of_range);
                 }
                 derived[s] = svf_derived(rows[s][0], rows[s][1]);
@@ -654,6 +660,209 @@ namespace detail {
                 return unexpected(status::out_of_range);
             }
             numbers.flush_residue = fixed_residue_of(words, format, numbers.practical_tail_frames);
+            return numbers;
+        }
+
+
+        // --- A caller's own rows: the same numbers, with nothing known of the response --------
+
+        /// The largest mix read and counted as it is: a designer's largest, a high shelf's of +24 dB
+        /// at a Q of 1/16, is 192.
+        template <typename R>
+        constexpr R k_plain_mix = static_cast<R>(256);
+
+        /// Whether a row passes its input: a `k` of 2 and the mixes 1, 0 and 0, whatever its `g`.
+        template <typename R>
+        bool row_is_idle(const svf_row<R>& row) noexcept {
+            const auto at = [](R x, R v) noexcept { return !(x < v) && !(x > v); };
+            return at(row[1], R{2}) && at(row[2], R{1}) && at(row[3], R{0}) && at(row[4], R{0});
+        }
+
+        /// The refusals of svf_rows.h's card that are of the rows as given, every one that is of a
+        /// number not finite first; or how many of them, from the first, are the filter.
+        template <typename R>
+        CATENAE_NOINLINE expected<std::size_t, status> rows_checked(const svf_rows_request<R>& request,
+                                                                    span<const svf_row<R>>     rows) noexcept {
+            bool numbers = request.stated ? svf_finite(request.latency.nominal) && svf_finite(request.latency.deviation)
+                                          : svf_finite(request.reference) && detail::names_a_band(request.band);
+            bool inside  = request.ramp_frames <= k_svf_max_ramp_frames
+                          && (request.stated ? detail::stated_bound_ok(request.latency.deviation)
+                                             : request.reference >= R{0} && request.reference <= static_cast<R>(0.5));
+            for (const svf_row<R>& row : rows) {
+                for (const R word : row) {
+                    numbers = numbers && svf_finite(word);
+                }
+                inside = inside && row[0] >= request.g_low && row[0] <= request.g_high
+                         && row[1] >= k_svf_k_low<R> && row[1] <= k_svf_k_high<R>;
+            }
+            if (!numbers || !inside) {
+                return unexpected(numbers ? status::out_of_range : status::invalid_argument);
+            }
+            std::size_t active = rows.size();
+            while (active > 1 && row_is_idle(rows[active - 1])) {
+                --active;
+            }
+            return active;
+        }
+
+        /// A caller's section as the scan reads it, its numerator a power of two nearer 1 where it
+        /// is far from it: the band and the delay are of its shape.
+        template <typename R, typename W>
+        CATENAE_NOINLINE void read_row(const svf_row<W>& row, const svf_pair<W>& held, s_section<R>& out) noexcept {
+            if constexpr (std::is_integral<W>::value) {
+                // By the mixes' level, as below: g is in the numerator, and at a low corner that is small
+                // where the mixes are not.
+                constexpr R lsb = static_cast<R>(1.490116119384765625e-8); // 2^-26
+                out             = detail::section_of_svf<R, W>(row, held);
+                const R by =
+                    std::ldexp(R{1}, detail::rows_level(static_cast<R>(row[2]) * lsb, static_cast<R>(row[3]) * lsb,
+                                                        static_cast<R>(row[4]) * lsb, k_plain_mix<R>));
+                out.n = {out.n[0] * by, out.n[1] * by, out.n[2] * by};
+            }
+            else {
+                const R by = std::ldexp(R{1}, detail::rows_level(row[2], row[3], row[4], k_plain_mix<R>));
+                out = detail::section_of_svf<R, W>({row[0], row[1], row[2] * by, row[3] * by, row[4] * by}, held);
+            }
+        }
+
+        /// The latency of a caller's words: stated, or what the rows' scan reads of them.
+        template <typename R, typename W>
+        CATENAE_NOINLINE stage_latency rows_latency(const svf_rows_request<R>& request, span<const svf_row<W>> rows,
+                                                    span<const svf_pair<W>> derived) noexcept {
+            if (request.stated) {
+                return {request.latency.nominal, detail::stated_bound(request.latency.deviation)};
+            }
+            std::array<s_section<R>, 4> held;
+            for (std::size_t s = 0; s < rows.size(); ++s) {
+                read_row<R, W>(rows[s], derived[s], held[s]);
+            }
+            return detail::rows_scanned<4, R>(span<const s_section<R>>(held.data(), rows.size()),
+                                              detail::response_point_of(request.reference),
+                                              detail::rows_fraction<R>(request.band));
+        }
+
+        /// The tails and the residue of a caller's rows, tails_of()'s where no mix is past
+        /// k_plain_mix. Where one is, its power of two is taken out of its section, so that what the
+        /// bounds form fits R, and put back as a bound: a section's states are then the true ones
+        /// less the powers of the sections before it, so the exact tail waits for theirs as well, and
+        /// what the output can be held at is more by all of them. False where that is full scale.
+        template <typename R>
+        CATENAE_NOINLINE bool rows_tails_of(span<const svf_row<R>> rows, span<const svf_pair<R>> derived,
+                                            svf_numbers& numbers) noexcept {
+            std::array<section_numbers<R>, 4> all{};
+            R                                 least  = std::numeric_limits<R>::max();
+            R                                 feed   = R{0};
+            int                               before = 0;
+            int                               taken  = 0;
+            for (std::size_t s = 0; s < rows.size(); ++s) {
+                svf_row<R> row = rows[s];
+                const int  up  = detail::rows_level(row[2], row[3], row[4], k_plain_mix<R>);
+                before         = taken;
+                if (up < 0) {
+                    const R by = std::ldexp(R{1}, up);
+                    row        = {row[0], row[1], row[2] * by, row[3] * by, row[4] * by};
+                    taken -= up;
+                }
+                feed = section_held(row, derived[s], all[s], feed, least);
+            }
+            const span<const section_numbers<R>> sections(all.data(), rows.size());
+            const R                              more = static_cast<R>(before) * (R{2} * k_half_ln_two<R>);
+            numbers.tail_frames                       = tail_for(sections, k_range_nepers<R> - std::log(least) + more);
+            numbers.practical_tail_frames             = tail_for(sections, k_practical_nepers<R> + more);
+            const R held                              = std::ldexp(feed * std::numeric_limits<R>::min(), taken);
+            numbers.flush_residue                     = held < static_cast<R>(std::numeric_limits<float>::min())
+                                                            ? std::numeric_limits<float>::denorm_min()
+                                                            : (held < R{1} ? static_cast<float>(held) : 1.0f);
+            return held < R{1};
+        }
+
+        /// The numbers of a caller's rows in R, and each section's derived pair.
+        template <typename R>
+        expected<svf_numbers, status> numbers_of_rows(const svf_rows_request<R>& request, span<const svf_row<R>> rows,
+                                                      span<svf_pair<R>> derived) noexcept {
+            const expected<std::size_t, status> active = rows_checked(request, rows);
+            if (!active) {
+                return unexpected(active.error());
+            }
+            for (std::size_t s = 0; s < rows.size(); ++s) {
+                derived[s] = svf_derived(rows[s][0], rows[s][1]);
+                if (!svf_damped(rows[s][0], rows[s][1], derived[s][0], derived[s][1])) {
+                    return unexpected(status::out_of_range);
+                }
+            }
+            const span<const svf_row<R>>  run(rows.data(), *active);
+            const span<const svf_pair<R>> pairs(derived.data(), *active);
+            const stage_latency           latency = rows_latency<R, R>(request, run, pairs);
+            svf_numbers                   numbers = {latency.nominal, latency.deviation, 0, 0, 0.0f};
+            if (!rows_tails_of(run, pairs, numbers)
+                || !detail::rows_numbers_ok(numbers.nominal_latency, numbers.latency_deviation, numbers.tail_frames,
+                                            numbers.practical_tail_frames, numbers.flush_residue)) {
+                return unexpected(status::out_of_range);
+            }
+            return numbers;
+        }
+
+        /// Whether a row's mixes are zeros, so that it passes nothing.
+        template <typename W>
+        bool mixes_nothing(const svf_row<W>& row) noexcept {
+            const auto zero = [](W m) noexcept { return !(m < W{0}) && !(m > W{0}); };
+            return zero(row[2]) && zero(row[3]) && zero(row[4]);
+        }
+
+        /// A caller's float rows rounded to the words and checked as a designer's are; false as well
+        /// where a row that passes something is held as one that passes nothing.
+        CATENAE_NOINLINE bool words_of_rows(span<const svf_row<float>> given, span<svf_row<std::int32_t>> rows,
+                                            span<svf_pair<std::int32_t>> derived,
+                                            span<fixed_section>          sections) noexcept {
+            for (std::size_t s = 0; s < given.size(); ++s) {
+                const float rest  = 1.0f - given[s][2];
+                const bool  whole = !(given[s][4] < rest) && !(given[s][4] > rest);
+                if (!words_of(whole, given[s], rows[s]) || !svf_sum_fits(rows[s])
+                    || (mixes_nothing(rows[s]) && !mixes_nothing(given[s]))) {
+                    return false;
+                }
+                derived[s] = svf_derived(rows[s][0], rows[s][1]);
+                if (!svf_damped(rows[s][0], rows[s][1], derived[s][0], derived[s][1])) {
+                    return false;
+                }
+                sections[s] = as_numbers(rows[s], derived[s]);
+            }
+            return true;
+        }
+
+        /// The fixed-point design of a caller's rows: the words, their count, and their numbers.
+        /// The rows that pass their input are in the count and in the residue, a joint's rounding
+        /// each, and not in the latency or the tails.
+        expected<svf_numbers, status> fixed_numbers_of_rows(const svf_rows_request<float>& request,
+                                                            const svf_fixed_format&        format,
+                                                            span<const svf_row<float>>     given,
+                                                            span<svf_row<std::int32_t>>    rows,
+                                                            span<svf_pair<std::int32_t>>   derived) noexcept {
+            const expected<std::size_t, status> active = rows_checked(request, given);
+            if (!active) {
+                return unexpected(active.error());
+            }
+            std::array<fixed_section, 4> sections{};
+            if (!words_of_rows(given, rows, derived, span<fixed_section>(sections.data(), given.size()))) {
+                return unexpected(status::out_of_range);
+            }
+            const stage_latency latency =
+                rows_latency<float, std::int32_t>(request, span<const svf_row<std::int32_t>>(rows.data(), *active),
+                                                  span<const svf_pair<std::int32_t>>(derived.data(), *active));
+            svf_numbers numbers = {latency.nominal, latency.deviation, 0, 0, 0.0f};
+            fixed_tails_of(span<const fixed_section>(sections.data(), *active), format, numbers);
+            if (!detail::rows_numbers_ok(latency.nominal, latency.deviation, numbers.tail_frames,
+                                         numbers.practical_tail_frames, 0.0f)) {
+                return unexpected(status::out_of_range);
+            }
+            const span<const fixed_section> words(sections.data(), given.size());
+            if (!within_limits(words, numbers.practical_tail_frames, format)) {
+                return unexpected(status::out_of_range);
+            }
+            numbers.flush_residue = fixed_residue_of(words, format, numbers.practical_tail_frames);
+            if (!(numbers.flush_residue < 1.0f)) {
+                return unexpected(status::out_of_range);
+            }
             return numbers;
         }
 
@@ -1048,6 +1257,26 @@ namespace detail {
                                                      span<svf_row<std::int32_t>>  rows,
                                                      span<svf_pair<std::int32_t>> derived) noexcept {
         return designed_fixed(request, format, rows, derived);
+    }
+
+    expected<svf_numbers, status> svf_rows_numbers(const svf_rows_request<float>& request,
+                                                   span<const svf_row<float>>     rows,
+                                                   span<svf_pair<float>>          derived) noexcept {
+        return numbers_of_rows(request, rows, derived);
+    }
+
+    expected<svf_numbers, status> svf_rows_numbers(const svf_rows_request<double>& request,
+                                                   span<const svf_row<double>>     rows,
+                                                   span<svf_pair<double>>          derived) noexcept {
+        return numbers_of_rows(request, rows, derived);
+    }
+
+    expected<svf_numbers, status> svf_rows_numbers_fixed(const svf_rows_request<float>& request,
+                                                         const svf_fixed_format&        format,
+                                                         span<const svf_row<float>>     given,
+                                                         span<svf_row<std::int32_t>>    rows,
+                                                         span<svf_pair<std::int32_t>>   derived) noexcept {
+        return fixed_numbers_of_rows(request, format, given, rows, derived);
     }
 
 

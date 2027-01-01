@@ -1,0 +1,103 @@
+[DOCUMENT]
+TITLE: rows_scan
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the scan of a caller's own sections (``src/rows_scan.h``) promises: the nominal latency and the
+deviation that ``biquad_design::from_rows()`` and ``svf_design::from_rows()`` work out, read through the
+response kernel from the words a design holds. It is private to the compiled designers; its points and
+its readings are the designers' scan's (``src/latency_scan.h``).
+<<<
+
+[REQUIREMENT]
+UID: CAT-ROWS-SCAN-001
+TITLE: Everywhere has a floor
+KIND: Promise
+WHEN: >>>
+The deviation is worked out over ``latency_band::everywhere`` or ``latency_band::passband``.
+<<<
+THEN: >>>
+It is the largest departure of the delay from the nominal over the frequencies at which the power gain
+of the words is at least 1e-12 of its largest, a gain of a millionth, or for ``passband`` at least
+0.4921875 of its largest, the designers' passband, the edges of the band among them.
+<<<
+RATIONALE: >>>
+A numerator's zero on the unit circle stands beside it in a fixed-point format's words, and the delay
+there is one over the distance, millions of frames at a frequency the filter does not pass. Over the
+library's own designs (``catenae_rows_survey floor``) the deviation of q31 biquad words with no floor is
+up to 5.54e8 times the exact design's; with a floor of 1e-14 up to 3.475 times; with 1e-12 up to 1.2475
+times, over 1.05 in 3 of 2,653 (a high-pass at 1.2e-4, off the survey's grid, 1.86), and no design states
+less than it did but by 3.4 % at most beside a dense search. From 1e-10 the exact cascades themselves are
+read short, 7 of 68 Butterworths under 0.95 of their own deviation, and at 1e-8 a state-variable cascade
+at 0.251. A millionth is the highest gain that takes nothing from an exact design.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ROWS-SCAN-002
+TITLE: A cascade is searched between the points
+KIND: Promise
+WHEN: >>>
+The sections are two or more.
+<<<
+THEN: >>>
+Wherever a point of the scan in the band departs further than its two neighbours, and by more than
+half the largest departure met so far, the largest departure between those neighbours is sought by
+golden section, in 16 steps or as many more, to 64, as bring its ends within a 32nd of the narrowest
+section's width, and what is found is the deviation where it passes the points' own answer by more than
+a 32nd. Otherwise, and for one section, the deviation is the points' and the edges' largest.
+<<<
+RATIONALE: >>>
+The points stand where one section's response turns. Two sections together can depart the furthest on
+the flank of the narrower, between two points half its width apart: a bell at 0.0112575434, Q 17.093 and
+-6.1745 dB before one at 0.470291901, Q 0.847239 and -8.7766 dB reads 37.305 frames at the points and
+41.571 between them. Of 300,000 cascades (``catenae_rows_survey cascades 100000 2``) the points alone
+read 424 under 0.95 of a dense search, and the search leaves 5. The 32nd keeps the round trip: a
+designer's own cascades are read at the points, and over 100,000 drawn of each of seven kinds the search
+passes their answer by at most 1.01998 (``catenae_rows_survey between 100000 1``).
+<<<
+
+[REQUIREMENT]
+UID: CAT-ROWS-SCAN-003
+TITLE: A deviation can be short of the largest
+KIND: Limit
+WHEN: >>>
+The deviation of a caller's sections is compared with a dense search of the same words.
+<<<
+THEN: >>>
+One section is read at the points. Of 50,000 rows whose poles and zeros were drawn apart 1,649 read under
+0.99 of the search, 6 under 0.95 and the least 0.8811, and of 47,954 rows of the state-variable filter in
+``float`` 106 under 0.95 and the least 0.8613 (``catenae_rows_survey sections 50000 1``). Where the poles are
+under 1e-6 from the unit circle it is shorter: of 1,659 rows in q31 398 under 0.95 and the least 0.2023, of
+1,928 in q15 622 and 0.0624, of 2,235 in ``float`` 137 and 0.7859, and from 1e-6 none under 0.99
+(``catenae_rows_survey near 2000 1``). A cascade is searched, and is at most a 32nd short where its band is
+settled: the least of 300,000 was 0.9697 apart from the ties of CAT-ROWS-SCAN-004; under 1e-6 from the circle
+9 of 2,201 q31 pairs are under 0.95 and the least is 0.2439.
+<<<
+RATIONALE: >>>
+A row whose zeros stand off its poles turns the delay between the points its corners place, and a point is
+held in ``float``, whose steps are as wide as a resonance that near the circle. One row is left at the
+points so that every section a designer makes, whose answer is theirs, comes back with its bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ROWS-SCAN-004
+TITLE: A resonance at the edge of the floor is a tie
+KIND: Limit
+WHEN: >>>
+The top of a second resonance stands over the band's floor by less than a hundredth of it.
+<<<
+THEN: >>>
+Whether it is in the band is the rounding's to say, and how far down its flank the band goes the points':
+the deviation is with it, without it or part of it. Of 300,000 cascades 5 read under 0.95 of a dense
+search's for this, the least 0.0028, resonances whose tops stood at 1.00001 to 1.008 times the floor
+(``catenae_rows_survey cascades 100000 2``).
+<<<
+RATIONALE: >>>
+Two readers of a hard edge break a tie differently, and a resonance that only just reaches the floor is
+met at its top by neither's points. It is a passband's case: a second peak 3 dB under the first.
+<<<

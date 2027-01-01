@@ -1,0 +1,204 @@
+[DOCUMENT]
+TITLE: svf_rows
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What a caller's own sections of the state-variable filter, ``svf_rows``, and the designs and stages made
+from them promise (``include/catenae/svf_rows.h``, ``svf_design::from_rows()``, ``svf::from_rows()``).
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-ROWS-001
+TITLE: The rows are held in the format's words
+KIND: Promise
+WHEN: >>>
+``from_rows(rows)`` makes an ``svf_design<S, K>``.
+<<<
+THEN: >>>
+Its rows are the given ones, or in fixed point each word the nearest Q5.26, where a row whose ``m2`` is
+1 less its ``m0`` in ``float`` keeps the two words' sum at exactly 1; its ``a1`` and ``a2`` are derived from
+them and its ramp is the given one. ``svf_rows<S, K>{}`` is K rows that pass their input.
+<<<
+RATIONALE: >>>
+The designer rounds a high shelf's two mixes so that its gain at DC is 1, and a caller's row is the same
+numbers.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-ROWS-002
+TITLE: The latency is read from the words
+KIND: Promise
+WHEN: >>>
+``from_rows(rows)`` makes a design.
+<<<
+THEN: >>>
+Its nominal latency is the group delay of the words at ``reference_frequency``, bit for bit what
+``group_delay_at(design, reference_frequency)`` reads in the designer's type, as a ``float``, and its
+deviation the rows' scan's over ``band``, both the same whatever power of two the mixes are of, where none
+of them leaves the normal numbers.
+<<<
+RATIONALE: >>>
+A delay and a band are of the numerator's shape and not of its level, and the square of a mix of 1e30 is
+past a ``float``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-ROWS-003
+TITLE: A stated latency is the caller's
+KIND: Promise
+WHEN: >>>
+``from_rows(rows, latency)`` is given a finite nominal and a finite deviation not below 0.
+<<<
+THEN: >>>
+The design states them as given, a deviation of -0 as 0, and reads neither the rows' reference nor their
+band. Every other number is worked out.
+<<<
+RATIONALE: >>>
+As a biquad's rows: a caller who knows a latency states it exactly.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-ROWS-004
+TITLE: A number that is not finite, or no band, is invalid
+KIND: Promise
+WHEN: >>>
+A word, the reference, the band, or a stated nominal or deviation is asked about.
+<<<
+THEN: >>>
+Where a word, the reference or either stated number is not finite, or the band is neither of the two, the
+answer is ``status::invalid_argument``, before anything else is asked of the rows.
+<<<
+RATIONALE: >>>
+The first status is then the same whatever else is wrong.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-ROWS-005
+TITLE: Rows that are no stage's are out of range
+KIND: Promise
+WHEN: >>>
+The numbers are finite and the band is one of the two.
+<<<
+THEN: >>>
+The answer is ``status::out_of_range`` for a reference outside 0 to 1/2; a stated deviation below 0, by
+its bits; a ``g`` or a ``k`` outside the kernel's range for S; a ramp past 2^24 frames; words that are not
+damped as their row asks; in fixed point a mix past its word, a row's mixes held as zeros where they are not
+given as zeros, an output's sum the kernel cannot hold, and states or joints whose count passes their
+limits; and a latency worked out that is past what a ``float`` holds, where one stated is taken.
+<<<
+RATIONALE: >>>
+They are the refusals of a table and of ``from_spec()``, of a caller's rows. Every ``g`` and ``k`` in
+range has its poles inside the circle. A design that passes nothing of a signal its rows pass, and says so
+by no status, is the worst of the answers. A row that passes almost nothing at the reference has a delay there
+of any size. On a thread that flushes subnormals to zero a subnormal word, or a product of two words that is
+one, is read as 0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-ROWS-006
+TITLE: No design made stops a chain that asks for its tail
+KIND: Promise
+WHEN: >>>
+``from_rows()`` works out the tails and the residue.
+<<<
+THEN: >>>
+They are ``from_spec()``'s of the same words where no mix is past 256. Where one is, the power of two
+that leaves it between 2 and 4 is taken out of its section, the tails then lengthened by the time the
+slowest pole takes to fall by those of the sections before the last, and the residue raised by them all.
+Where either tail is 2^31 frames or more, or the residue is full scale or more, the answer is
+``status::out_of_range``. The program does not stop, whatever the rows.
+<<<
+RATIONALE: >>>
+A section's states are fed by what the sections before it hand on, so a mix's level is the later states'
+too: the bound holds for the true states where the scaled ones fall that much further. A designer's largest
+mix is 192.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-ROWS-007
+TITLE: Rows that pass their input are in no number
+KIND: Promise
+WHEN: >>>
+The last rows have a ``k`` of exactly 2 and the mixes 1, 0 and 0, and at least one row is kept.
+<<<
+THEN: >>>
+The design's latency and tails, and in ``float`` and ``double`` its residue, are those of the design of
+the rows before them, whatever ``g`` the last ones have; its output is that design's, bit for bit, in
+``float`` and ``double``.
+<<<
+RATIONALE: >>>
+As a biquad's. In fixed point such a section rounds its input to its state's word again, so its rounding
+is in the residue and in the count.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-ROWS-008
+TITLE: A designer's rows give its design back
+KIND: Promise
+WHEN: >>>
+The rows of a design that ``from_spec()`` made of a spec in the designer's own type, ``double`` for a
+``double`` stage and ``float`` for every other, are given to ``from_rows()`` in S, with the reference and the
+band the response's designer reads by.
+<<<
+THEN: >>>
+Where a design is made it is ``from_spec()``'s in S of that spec, every word and every number the same
+bits.
+<<<
+RATIONALE: >>>
+The two entries are one designer with the response worked out or given. ``catenae_rows_survey trip 20000
+1`` gives back 102,083 designs in eleven shapes, of 1, 2 and 4 sections, with none that differs.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-ROWS-009
+TITLE: The stage is made from rows
+KIND: Promise
+WHEN: >>>
+``svf<S, Ch, K>::from_rows()`` is called.
+<<<
+THEN: >>>
+The result is the stage of ``svf_design<S, K>::from_rows()``'s design of the same rows and the same stated
+latency, or its status.
+<<<
+RATIONALE: >>>
+A stage made where it is used is written in one line, as from a spec.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-ROWS-010
+TITLE: A float design from rows has no double
+KIND: Promise
+WHEN: >>>
+``svf_design<float, K>::from_rows()`` is linked into an image for a core with no double unit.
+<<<
+THEN: >>>
+The image links no routine of software ``double``: the rows, the reference and the numbers worked out of
+them are ``float``'s, and ``link_gate.SvfRowsImageHasNoSoftwareDouble`` holds an image to it on the
+Cortex-M legs.
+<<<
+RATIONALE: >>>
+The designer of a ``float`` filter runs on the device where the filter does, and its rows are in the
+type it works in for that.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-ROWS-011
+TITLE: What does not come back
+KIND: Limit
+WHEN: >>>
+The rows of a design ``from_spec()`` made are refused.
+<<<
+THEN: >>>
+They are a ``double`` design's whose exact tail is 2^31 frames or more: 51 of 18,019 single sections and 17
+of 13,956 cascades of four in ``catenae_rows_survey trip 20000 1``, which of one section is a corner under
+about 2.1e-7 of its Q.
+<<<
+RATIONALE: >>>
+A tail of that length is a chain's to stop on, and the promise that no design made from rows does so
+comes first.
+<<<

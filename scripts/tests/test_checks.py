@@ -422,6 +422,25 @@ class SecondTree(Tree):
                            "tests/test_duck.cpp:1: includes a header under catenae/detail/",
                            "include/catedyn/open.h:1: opens catenae's namespace with the library's macros")
 
+    def test_its_macros_are_held_to_their_own_line_and_its_umbrella_is_read_however_written(self):
+        write(self.tree, {"include/catedyn/spaced.h": "#ifndef CATEDYN_SPACED_H\n#define CATEDYN_SPACED_H\n"
+                                                      "int first;\n  CATEDYN_BEGIN_NAMESPACE\n\n\nint f();\n\n\n"
+                                                      "CATEDYN_END_NAMESPACE // done\n#endif // CATEDYN_SPACED_H\n",
+                          "include/catedyn/catedyn.h": "#ifndef CATEDYN_CATEDYN_H\n#define CATEDYN_CATEDYN_H\n"
+                                                       '#include "catedyn/duck.h"\n#  include "catedyn/spaced.h"\n'
+                                                       '# include "catenae/stage.h"\n#endif // CATEDYN_CATEDYN_H\n'})
+        self.assertRefuses(run("check_layout.py", "--root", str(self.tree)),
+                           "include/catedyn/spaced.h:4: a namespace macro stands alone on its line",
+                           "include/catedyn/spaced.h:10: a namespace macro stands alone on its line")
+        self.assertRefuses(run("check_umbrella.py", "--root", str(self.tree)),
+                           'includes something that is not a public header: # include "catenae/stage.h"', "1 finding(s).")
+        # A macro of catenae's is not this tree's to lay out: the detail check refuses it wherever it stands.
+        write(self.tree, {"include/catedyn/spaced.h": "#ifndef CATEDYN_SPACED_H\n#define CATEDYN_SPACED_H\n"
+                                                      "  CATENAE_BEGIN_\\\nNAMESPACE\n#endif // CATEDYN_SPACED_H\n"})
+        self.assertPasses(run("check_layout.py", "--root", str(self.tree)))
+        self.assertRefuses(run("check_detail.py", "--root", str(self.tree)),
+                           "include/catedyn/spaced.h:3: opens catenae's namespace with the library's macros")
+
     def test_a_requirement_of_catenaes_is_found_in_its_checkout(self):
         write(self.tree, {"tests/test_duck.cpp": "// @relation(CDY-DUCK-001, CAT-STAGE-010, scope=function)\n"
                                                  "TEST(duck, Ducks) {}\n"})
@@ -751,6 +770,102 @@ class Layout(Tree):
         self.assertIn("/// A thing.\nstruct thing {", fixed)
 
 
+    OPENED = "// Copyright 2026 Timothy Place\n\n{opening}\n\n\nint f();\n\n\nCATENAE_END_NAMESPACE\n"
+
+    def test_a_namespace_macro_that_is_not_its_whole_line_is_refused_and_fix_puts_it_there(self):
+        check = ("check_layout.py", "--root", str(self.root))
+        refused = "include/catenae/x.h:{line}: a namespace macro stands alone on its line, at the left margin where " \
+                  "no brace is open around it"
+        # One blank line under each, where two stand under a macro: what the check read of each on main.
+        for opening in ("  CATENAE_BEGIN_NAMESPACE", "\tCATENAE_BEGIN_NAMESPACE", "CATENAE_BEGIN_NAMESPACE ",
+                        "CATENAE_BEGIN_NAMESPACE\t", "/* its names */ CATENAE_BEGIN_NAMESPACE",
+                        "CATENAE_BEGIN_NAMESPACE // its names", "CATENAE_BEGIN_NAMESPACE /* its names */",
+                        "struct before; CATENAE_BEGIN_NAMESPACE", "CATENAE_BEGIN_NAMESPACE struct after;",
+                        "CATENAE_BEGIN_\\\nNAMESPACE", "  CATENAE_\\\nBEGIN_NAMESPACE // its names",
+                        "CATENAE_BEGIN_NAMESPACE CATENAE_BEGIN_FFT_NAMESPACE",
+                        "int a; CATENAE_BEGIN_NAMESPACE int b; CATENAE_BEGIN_FFT_NAMESPACE int c;",
+                        "    CATENAE_BEGIN_\\\nNAMESPACE CATENAE_BEGIN_FFT_\\\nNAMESPACE",
+                        'const char* const k_a = R"(\n  x )"; CATENAE_BEGIN_NAMESPACE const char* const k_b = R"(y  \n)";',
+                        "const int thousand = 1'000; CATENAE_BEGIN_NAMESPACE"):
+            with self.subTest(opening=opening):
+                (self.root / "include/catenae").mkdir(parents=True, exist_ok=True)
+                (self.root / "include/catenae/x.h").write_text(self.OPENED.replace("{opening}", opening))
+                self.assertRefuses(run(*check), refused.replace(
+                    "{line}", str(3 + opening[:opening.index("CATENAE_")].count("\n"))))
+                self.assertPasses(run(*check, "--fix"))
+                self.assertPasses(run(*check))
+                fixed = (self.root / "include/catenae/x.h").read_text()
+                self.assertIn("\nCATENAE_BEGIN_NAMESPACE\n\n\n", fixed)
+                # The fix moves blanks and joins a continued name: every other character is where it was.
+                was = self.OPENED.replace("{opening}", opening).replace("\\\n", "")
+                self.assertEqual("".join(fixed.split()), "".join(was.split()))
+                for kept in ('R"(\n  x )"', 'R"(y  \n)"'):
+                    self.assertEqual(kept in opening, kept in fixed, fixed)
+
+    def test_a_macro_inside_a_namespaces_braces_is_indented_with_the_code_and_still_its_own_line(self):
+        check = ("check_layout.py", "--root", str(self.root))
+        inside = "// Copyright 2026 Timothy Place\n\nCATENAE_BEGIN_NAMESPACE\n\n\nnamespace detail {\n\n{lines}\n\n" \
+                 "} // namespace detail\n\n\nCATENAE_END_NAMESPACE\n"
+        own = "    CATENAE_BEGIN_FFT_NAMESPACE\n\n    int f();\n\n    CATENAE_END_FFT_NAMESPACE"
+        (self.root / "include/catenae").mkdir(parents=True)
+        (self.root / "include/catenae/x.h").write_text(inside.replace("{lines}", own))
+        self.assertPasses(run(*check))
+        (self.root / "include/catenae/x.h").write_text(inside.replace(
+            "{lines}", "    CATENAE_BEGIN_FFT_NAMESPACE int f(); CATENAE_END_FFT_NAMESPACE"))
+        self.assertRefuses(run(*check), "include/catenae/x.h:8: a namespace macro stands alone on its line",
+                           "1 finding(s).")
+        self.assertPasses(run(*check, "--fix"))
+        self.assertIn("    CATENAE_BEGIN_FFT_NAMESPACE\n    int f();\n    CATENAE_END_FFT_NAMESPACE\n",
+                      (self.root / "include/catenae/x.h").read_text())
+
+    def test_a_macro_is_held_to_its_line_where_the_braces_do_not_pair(self):
+        # A conditional opens a brace twice, so the blocks are not read; the macro's own line still is, and
+        # its indent, which the braces would say, is not weighed.
+        twice = "#if defined(ONE)\nvoid one() {\n#else\nvoid other() {\n#endif\n{macro}\n}\n"
+        (self.root / "src").mkdir()
+        for macro, refused in (("CATENAE_BEGIN_NAMESPACE", False), ("    CATENAE_BEGIN_NAMESPACE", False),
+                               ("CATENAE_BEGIN_NAMESPACE // its names", True),
+                               ("int f(); CATENAE_BEGIN_NAMESPACE", True)):
+            with self.subTest(macro=macro):
+                (self.root / "src/x.cpp").write_text(twice.replace("{macro}", macro))
+                done = run("check_layout.py", "--root", str(self.root))
+                if refused:
+                    self.assertRefuses(done, "src/x.cpp:6: a namespace macro stands alone on its line", "1 finding(s).")
+                else:
+                    self.assertPasses(done)
+
+    def test_a_macro_that_is_no_code_is_not_read_and_a_file_laid_out_still_passes(self):
+        # A comment, a literal and a directive may name a macro however they like; what a generator writes in
+        # a raw string is its own text, whatever its delimiter.
+        for named in ("// CATENAE_BEGIN_NAMESPACE opens it", "int f(); // and CATENAE_END_NAMESPACE closes it",
+                      "/* CATENAE_BEGIN_NAMESPACE */", 'const char* said = "  CATENAE_BEGIN_NAMESPACE";',
+                      "#define OPEN CATENAE_BEGIN_NAMESPACE", "#define OPEN \\\n    CATENAE_BEGIN_NAMESPACE",
+                      "#  define OPEN CATENAE_BEGIN_NAMESPACE", "CATENAE_BEGIN_NAMESPACE_OF_ANOTHER_NAME",
+                      'const char* const k_head = R"(\n  CATENAE_BEGIN_NAMESPACE // as written\n)";',
+                      'const char* const k_head = R"x1(\n/// @brief A constant.\n  CATENAE_BEGIN_NAMESPACE\n)x1";',
+                      'const char* const k_head = u8R"--(\n/// @brief A constant.\n)--";'):
+            with self.subTest(named=named):
+                (self.root / "src").mkdir(exist_ok=True)
+                (self.root / "src/x.cpp").write_text(f"// Copyright 2026 Timothy Place\n\n{named}\n")
+                self.assertPasses(run("check_layout.py", "--root", str(self.root)))
+
+    def test_an_identifiers_r_opens_no_raw_string(self):
+        # ERR"(" is a macro and a string: the lines under it are code, and are read.
+        write(self.root, {"src/x.cpp": """
+            // Copyright 2026 Timothy Place
+
+            #define ERR "e"
+            const char* const k_a = ERR"(";
+
+            /// @brief A thing.
+            struct thing {};
+
+            const char* const k_b = ERR")";
+            """})
+        self.assertRefuses(run("check_layout.py", "--root", str(self.root)),
+                           "src/x.cpp:6: @brief is written under @file only", "1 finding(s).")
+
+
 class Slots(Tree):
     def test_an_assignment_into_a_slot_is_refused(self):
         write(self.root, {"include/catenae/box.h":
@@ -786,6 +901,67 @@ class Umbrella(Tree):
                            "does not include catenae/b.h", "includes catenae/gone.h, which is not in",
                            "includes catenae/a.h 2 times", "not a public header: #include <vector>")
 
+    def umbrella(self, text: str) -> subprocess.CompletedProcess:
+        tree = {"include/catenae/a.h": "int a();\n", "include/catenae/b.h": "int b();\n",
+                "include/catenae/detail/c.h": "int c();\n"}
+        write(self.root, tree)
+        (self.root / "include/catenae/catenae.h").write_text(text)
+        return run("check_umbrella.py", "--root", str(self.root))
+
+    def test_whatever_includes_is_found_however_it_is_written(self):
+        both = '#include "catenae/a.h"\n#include "catenae/b.h"\n'
+        for extra in ("#include <vector>", "#  include <vector>", "# include <vector>", "#\tinclude <vector>",
+                      " #include <vector>", "/* more */ #include <vector>", "/* more */ # /* yet */ include <vector>",
+                      "#include\\\n    <vector>", "#\\\ninclude <vector>", "#include<vector>", "%:include <vector>",
+                      "#include_next <vector>", "#import <vector>", "#include VECTOR", '#  include "catenae/detail/c.h"',
+                      '# include "catenae/detail/../detail/c.h"', '#  include "vector"', "# include <catenae/a.h>",
+                      '#  include "../catenae/a.h"', '# include "include/catenae/a.h"', '#include "catenae/a.h>'):
+            with self.subTest(extra=extra):
+                self.assertRefuses(self.umbrella(both + extra + "\n"), "includes something that is not a public header: ",
+                                   "1 finding(s).")
+
+    def test_a_header_is_counted_by_each_spelling_of_its_include(self):
+        b = '#include "catenae/b.h"\n'
+        # Named twice, the second time where the check did not look.
+        for second in ('#  include "catenae/a.h"', '# include "catenae/a.h"', '/* again */ #include "catenae/a.h"',
+                       '#include \\\n    "catenae/a.h"', '%:include "catenae/a.h"'):
+            with self.subTest(second=second):
+                self.assertRefuses(self.umbrella('#include "catenae/a.h"\n' + second + "\n" + b),
+                                   "includes catenae/a.h 2 times", "1 finding(s).")
+        # By another spelling of its path: counted as the header, and refused for the spelling.
+        for spelt in ('"catenae/./a.h"', '"catenae//a.h"', '"catenae\\a.h"', '"catenae/detail/../a.h"'):
+            with self.subTest(spelt=spelt):
+                self.assertRefuses(self.umbrella(f"#include {spelt}\n" + b),
+                                   f"includes catenae/a.h by another spelling: #include {spelt}", "1 finding(s).")
+                self.assertRefuses(self.umbrella(f'#include "catenae/a.h"\n#include {spelt}\n' + b),
+                                   "by another spelling", "includes catenae/a.h 2 times", "2 finding(s).")
+        # By a directive that is not #include, or between angle brackets: no public header is counted for it.
+        for other in ('#import "catenae/a.h"', '#include_next "catenae/a.h"', "#include <catenae/a.h>"):
+            with self.subTest(other=other):
+                self.assertRefuses(self.umbrella(other + "\n" + b), f"not a public header: {other}",
+                                   "does not include catenae/a.h", "2 finding(s).")
+        # Not included at all: in a comment, in a raw string, or under a conditional that no build may take.
+        for absent, why in (('/*\n#include "catenae/a.h"\n*/', "does not include catenae/a.h"),
+                            ('const char* const k_text = R"(\n#include "catenae/a.h"\n)";', "does not include catenae/a.h"),
+                            ('#if 0\n#include "catenae/a.h"\n#endif', "includes catenae/a.h under a conditional"),
+                            ('#ifdef NEVER\n#  include "catenae/a.h"\n#endif', "includes catenae/a.h under a conditional"),
+                            ('#ifndef ONCE\n#define ONCE\n#if 0\n#include "catenae/a.h"\n#endif\n#endif',
+                             "includes catenae/a.h under a conditional")):
+            with self.subTest(absent=absent):
+                self.assertRefuses(self.umbrella(absent + "\n" + b), why, "1 finding(s).")
+
+    def test_an_include_spaced_commented_or_guarded_still_counts(self):
+        for a in ('#include "catenae/a.h"', '#  include "catenae/a.h"', '#\tinclude\t"catenae/a.h"',
+                  '#include "catenae/a.h" // the first', '#include "catenae/a.h" /* the first */',
+                  '/* the first */ #include "catenae/a.h"', '#include \\\n    "catenae/a.h"', '#include"catenae/a.h"',
+                  '#include "catenae/a.h"\n// #include <vector>', '#include "catenae/a.h"\n/*\n#include <vector>\n*/',
+                  '#include "catenae/a.h"\n#define INCLUDES "#include <vector>"',
+                  '#include "catenae/a.h"\nconst char* const k_text = R"(\n#include <vector>\n)";'):
+            with self.subTest(a=a):
+                self.assertPasses(self.umbrella(a + '\n#include "catenae/b.h"\n'))
+                self.assertPasses(self.umbrella("#ifndef CATENAE_CATENAE_H\n#define CATENAE_CATENAE_H\n\n" + a
+                                                + '\n#include "catenae/b.h"\n\n#endif // CATENAE_CATENAE_H\n'))
+
 
 class Detail(Tree):
     def test_public_headers_and_names_pass_and_a_comment_may_name_a_detail_header(self):
@@ -812,6 +988,126 @@ class Detail(Tree):
                            "examples/kernel.h:2: opens catenae's namespace with the library's macros",
                            "examples/kernel.h:3: opens catenae's namespace with the library's macros",
                            "guide/src/page.md:3: names catenae::detail", "5 finding(s).")
+
+    def source(self, text: str, rel: str = "examples/mine.cpp") -> subprocess.CompletedProcess:
+        (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / rel).write_text("int first;\n" + text + "\n")
+        return run("check_detail.py", "--root", str(self.root))
+
+    def test_an_include_of_a_detail_header_is_read_however_it_is_written(self):
+        refused = "examples/mine.cpp:2: includes a header under catenae/detail/; use the public headers and names\n" \
+                  "1 finding(s).\n"
+        for include in ('#include "catenae/detail/x.h"', '#include "catenae/./detail/x.h"',
+                        '#include "catenae//detail/x.h"', '#include "catenae\\detail\\x.h"',
+                        '#include "catenae\\detail/x.h"', '#include "catenae/gain/../detail/x.h"',
+                        "#include <catenae/./detail/x.h>", "#include <catenae//detail/x.h>",
+                        '#include "../catenae/include/catenae/detail/x.h"',
+                        '#include "/opt/catenae/include/catenae/detail/x.h"',
+                        '#include "../include/catenae/detail/../detail/x.h"',
+                        '#include \\\n    "catenae/detail/x.h"', '#\\\ninclude "catenae/detail/x.h"',
+                        '#include "catenae/det\\\nail/x.h"', '#  include "catenae/./detail/x.h"',
+                        '/* a probe */ # /* of */ include "catenae/detail/x.h"',
+                        '#include/* its kernel */"catenae/detail/x.h"', '%:include "catenae/detail/x.h"',
+                        "#include_next <catenae/detail/x.h>", '#import "catenae/detail/x.h"',
+                        '#include "Catenae/Detail/x.h"', "#include NAMED(catenae/detail/x.h)",
+                        '/*\n*/ #include "catenae/./detail/x.h"'):
+            with self.subTest(include=include):
+                done = self.source(include)
+                self.assertEqual((done.returncode, done.stdout), (1, refused), done.stderr)
+        # Each is reported on its line of the file, whatever was joined or taken away above it.
+        for above in ("#define LONG \\\n    1", "/* two\n   lines */", "// one \\\n   line"):
+            with self.subTest(above=above):
+                done = self.source(above + '\n#include "catenae/./detail/x.h"')
+                self.assertEqual((done.returncode, done.stdout), (1, refused.replace(":2:", ":4:")), done.stderr)
+        # A header a macro names is read where the macro is defined.
+        for define in ('#define HEADER "catenae/detail/x.h"\n#include HEADER',
+                       "#define HEADER <catenae/./detail/x.h>\n#include HEADER"):
+            with self.subTest(define=define):
+                self.assertRefuses(self.source(define), "examples/mine.cpp:2: defines a macro as a header under "
+                                   "catenae/detail/; use the public headers and names", "1 finding(s).")
+        # A line of a raw string written as a directive is read as one: what a generator writes is code elsewhere.
+        self.assertRefuses(self.source('const char* const k_text = R"(\n#include "catenae/./detail/x.h"\n)";'),
+                           "examples/mine.cpp:3: includes a header under catenae/detail/", "1 finding(s).")
+        # And the file it names beside the one that includes it.
+        self.assertPasses(self.source("int nothing;"))
+        self.assertRefuses(self.source('#include "detail/x.h"', "bench/catenae/probe.cpp"),
+                           "bench/catenae/probe.cpp:2: includes a header under catenae/detail/", "1 finding(s).")
+
+    def test_the_name_and_the_macros_are_read_however_they_are_written(self):
+        for name, line in (("auto v = catenae::detail::narrow<short>(1);", 2),
+                           ("auto v = catenae:: /* c */ detail::narrow<short>(1);", 2),
+                           ("auto v = catenae /* c */ :: /* c */ detail::narrow<short>(1);", 2),
+                           ("auto v = catenae ::\n    detail::narrow<short>(1);", 2),
+                           ("auto v =\n    catenae\n    ::\n    detail\n    ::narrow<short>(1);", 3),
+                           ("auto v = catenae::\\\ndetail::narrow<short>(1);", 2),
+                           ("auto v = cat\\\nenae::detail::narrow<short>(1);", 2),
+                           ("auto v = catenae:\\\n:detail::narrow<short>(1);", 2),
+                           ("auto v = catenae:: // its internals\n    detail::narrow<short>(1);", 2),
+                           ("auto v = catenae::/*\n*/detail::narrow<short>(1);", 2),
+                           ("auto v = catenae::boundary::detail::narrow<short>(1);", 2),
+                           ("auto v = ::catenae :: audit :: detail::narrow<short>(1);", 2),
+                           ("auto v = catenae::CATENAE_CHECKS_NAMESPACE::detail::narrow<short>(1);", 2),
+                           ("using namespace catenae::detail;", 2), ("#define NARROW catenae::detail::narrow", 2),
+                           ("#define LONG \\\n    1\nauto v = catenae::detail::narrow<short>(1);", 4),
+                           ("/* two\n   lines */\nauto v = catenae:: /* c */ detail::narrow<short>(1);", 4),
+                           ('const char* const k_text = R"(\nusing catenae::detail::narrow;\n)";', 3)):
+            with self.subTest(name=name):
+                self.assertRefuses(self.source(name), f"examples/mine.cpp:{line}: names catenae::detail; use the public "
+                                   "headers and names", "1 finding(s).")
+        for macro in ("CATENAE_BEGIN_NAMESPACE", "  CATENAE_END_NAMESPACE", "CATENAE_BEGIN_\\\nNAMESPACE",
+                      "CATENAE_\\\nBEGIN_FFT_NAMESPACE", "#define OPEN CATENAE_BEGIN_NAMESPACE",
+                      "/* its names */ CATENAE_BEGIN_NAMESPACE // opened"):
+            with self.subTest(macro=macro):
+                self.assertRefuses(self.source(macro), "examples/mine.cpp:2: opens catenae's namespace with the "
+                                   "library's macros", "1 finding(s).")
+
+    def test_a_comment_and_a_name_that_is_not_catenaes_still_pass(self):
+        for legal in ('// #include "catenae/detail/x.h"', "// catenae::detail::narrow would not do",
+                      '/* #include "catenae/detail/x.h" is the kernel */', "/* catenae::detail::narrow would not do */",
+                      '/*\n#include "catenae/detail/x.h"\n   and catenae::detail::narrow\n   CATENAE_BEGIN_NAMESPACE\n*/',
+                      '// a comment that a backslash continues \\\n#include "catenae/detail/x.h"',
+                      '#include "catenae/gain.h" // not catenae/detail/gain.h',
+                      '#include "catenae/gain.h" /* not\n"catenae/detail/gain.h" */',
+                      '#include "catenae/detail.h"', '#include "catenae/details/x.h"', '#include "my_catenae/detail/x.h"',
+                      '#include "catenae/detailed/../gain.h"', '#include "detail/x.h"', '#include "outside/detail/x.h"',
+                      '#include "../detail/x.h"', "#include <catenae/x/../../detail/x.h>",
+                      '#define HEADER "catenae/gain.h"', "#define LESS(a, b) ((a) < (b) && (b) > catenae / detail)",
+                      '#if __has_include("catenae/detail/x.h")\n#endif',
+                      'const char* const k_said = "the search of catenae/detail/tail.h";',
+                      "auto v = catenae_test::detail::step();", "auto v = mine::detail::step();",
+                      "auto v = catenae::detailed::step();", "auto v = my_catenae::detail::step();",
+                      "catenae::span<const outside::detail::item> items;",
+                      "auto v = catenae::narrow<short>(detail::length);",
+                      "CATENAE_BEGIN_NAMESPACE_OF_ANOTHER_NAME", "CATENAE_FFT_NAMESPACE", "MY_CATENAE_BEGIN_NAMESPACE"):
+            with self.subTest(legal=legal):
+                self.assertPasses(self.source(legal))
+
+    def test_a_pages_fenced_code_is_read_as_a_source_is_and_its_prose_is_not(self):
+        write(self.root, {"guide/src/page.md": """
+            Prose may name catenae::detail::narrow, and `#include "catenae/detail/bits.h"`.
+
+            ```cpp
+            #include "catenae/gain.h" /* and not
+            catenae::detail */
+            auto v = catenae::narrow<short>(1);
+            ```
+
+            More prose: catenae:: and detail.
+
+            ```cpp
+            #include "catenae/./detail/bits.h"
+            auto v = catenae ::
+                detail::narrow<short>(1);
+            ```
+
+            ```sh
+            # a comment of the shell's
+            cmake -S . -B build
+            ```
+            """})
+        self.assertRefuses(run("check_detail.py", "--root", str(self.root)),
+                           "guide/src/page.md:12: includes a header under catenae/detail/",
+                           "guide/src/page.md:13: names catenae::detail", "2 finding(s).")
 
 
 class FftNamespace(Tree):

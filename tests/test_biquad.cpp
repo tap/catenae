@@ -388,7 +388,7 @@ namespace {
     // after their tail under flush-to-zero, from a full-scale square of period 64: past 256 smallest
     // normals, and within the residue their rows give. The emulated legs try the two whose tails are
     // shortest, about 300,000 frames each.
-    // @relation(CAT-BIQUAD-012, CAT-BIQUAD-DESIGN-014, scope=function)
+    // @relation(CAT-BIQUAD-012, CAT-BIQUAD-DESIGN-015, scope=function)
     TEST(biquad, AFloatButterworthFarOutCyclesWithinItsResidue) {
         constexpr bool flushed = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<float>;
         struct kept {

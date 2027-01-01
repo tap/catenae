@@ -26,7 +26,7 @@ Its coefficients are the printed formula's within rounding; its gain at f0 is th
 0 dB, zero, the gain, half of it for a shelf; unity everywhere for the all-pass); and its nominal
 latency is the group delay, at the reference frequency (DC, Nyquist for the high-pass, f0 for the
 band-passes), of the coefficients it holds, rounded as the format holds them
-(CAT-BIQUAD-DESIGN-013), which at the battery's f0 is the printed formula's within a thousandth.
+(CAT-BIQUAD-DESIGN-014), which at the battery's f0 is the printed formula's within a thousandth.
 <<<
 
 [REQUIREMENT]
@@ -197,7 +197,7 @@ holds, which a later frame can miss again.
 <<<
 
 [REQUIREMENT]
-UID: CAT-BIQUAD-DESIGN-013
+UID: CAT-BIQUAD-DESIGN-014
 TITLE: The latency is the held rows'
 KIND: Promise
 WHEN: >>>
@@ -217,7 +217,7 @@ A design states what its stage does. Where rounding to the format moves the filt
 <<<
 
 [REQUIREMENT]
-UID: CAT-BIQUAD-DESIGN-014
+UID: CAT-BIQUAD-DESIGN-015
 TITLE: A floating design's residue is from its rows
 KIND: Promise
 WHEN: >>>

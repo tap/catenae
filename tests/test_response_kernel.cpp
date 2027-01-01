@@ -679,7 +679,7 @@ namespace {
     // A cookbook design's nominal latency is the kernel's reading, in double, of the rows the
     // design holds, at its reference: the same bits, in every format and at every design made of
     // the nine responses at seven corners, four Qs and three gains.
-    // @relation(CAT-BIQUAD-DESIGN-013, CAT-LATENCY-SCAN-001, CAT-LATENCY-SCAN-002, scope=function)
+    // @relation(CAT-BIQUAD-DESIGN-014, CAT-LATENCY-SCAN-001, CAT-LATENCY-SCAN-002, scope=function)
     TYPED_TEST(held_latency_formats, ACookbookDesignsNominalIsTheReadingOfItsRows) {
         using sample = TypeParam;
         int made     = 0;
@@ -728,7 +728,7 @@ namespace {
 
     // A Butterworth's nominal latency is the reading of its rows at DC, and the K-weighting's of
     // its rows at 997 Hz: the same bits in every format, at orders 2 to 16 and at five rates.
-    // @relation(CAT-BIQUAD-DESIGN-013, CAT-K-WEIGHTING-003, CAT-LATENCY-SCAN-002, scope=function)
+    // @relation(CAT-BIQUAD-DESIGN-014, CAT-K-WEIGHTING-003, CAT-LATENCY-SCAN-002, scope=function)
     TYPED_TEST(held_latency_formats, AButterworthsAndTheKWeightingsNominalIsTheReadingOfTheirRows) {
         using sample = TypeParam;
         int made     = 0;
@@ -821,7 +821,7 @@ namespace {
     // A state-variable design's nominal latency is the kernel's reading of its held words at its
     // reference, in double for a double design and in float for every other: the same bits, at
     // one, two and four sections.
-    // @relation(CAT-SVF-DESIGN-032, CAT-LATENCY-SCAN-001, CAT-LATENCY-SCAN-002, scope=function)
+    // @relation(CAT-SVF-DESIGN-033, CAT-LATENCY-SCAN-001, CAT-LATENCY-SCAN-002, scope=function)
     TYPED_TEST(held_latency_formats, AStateVariableDesignsNominalIsTheReadingOfItsWords) {
         using sample = TypeParam;
         int made     = 0;
@@ -842,7 +842,7 @@ namespace {
 
     // A controlled design's nominal latency is its design's at rest, the reading of those words,
     // in every format: the same bits.
-    // @relation(CAT-SVF-CONTROLLED-DESIGN-011, scope=function)
+    // @relation(CAT-SVF-CONTROLLED-DESIGN-012, scope=function)
     TYPED_TEST(held_latency_formats, AControlledDesignsNominalIsItsDesignsAtRest) {
         using sample = TypeParam;
         using real   = typename catenae::svf_spec<sample>::real;
@@ -1185,7 +1185,7 @@ namespace {
     using floating_formats = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(held_residue_formats, floating_formats, );
 
-    // @relation(CAT-BIQUAD-DESIGN-014, scope=function)
+    // @relation(CAT-BIQUAD-DESIGN-015, scope=function)
     TYPED_TEST(held_residue_formats, AFloatingDesignsResidueIsTheLargerOf256AndItsRowsBound) {
         using sample = TypeParam;
         residues seen;

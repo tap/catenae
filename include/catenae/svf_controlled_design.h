@@ -48,7 +48,7 @@
 /// | Limits     | a shelf's range; what the points miss; what a ranged `from_spec()` costs            |
 ///
 /// Its requirements, @reqref{CAT-SVF-CONTROLLED-DESIGN-001} to
-/// @reqref{CAT-SVF-CONTROLLED-DESIGN-011}, are in `requirements/svf_controlled_design.sdoc`.
+/// @reqref{CAT-SVF-CONTROLLED-DESIGN-012}, are in `requirements/svf_controlled_design.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

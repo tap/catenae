@@ -1159,7 +1159,7 @@ namespace {
     // latency it states with it: the stated nominal is the words' own delay, and departs from the
     // one a double design of the same numbers states by percents near 1e-4 of the rate.
     //
-    // @relation(CAT-SVF-DESIGN-033, scope=function)
+    // @relation(CAT-SVF-DESIGN-034, scope=function)
     TEST(svf_design, AFloatDesignsLatencyAtItsLowestCorners) {
         struct band {
             double corner;

@@ -34,7 +34,7 @@
 /// | Formats     | float, double, q15, q31 and Q4.27                                                               |
 /// | Limits      | a float design below 1e-3 of the rate; a tail short of the last frame its bound fails           |
 ///
-/// Its requirements, @reqref{CAT-BIQUAD-DESIGN-001} to @reqref{CAT-BIQUAD-DESIGN-014}, are in
+/// Its requirements, @reqref{CAT-BIQUAD-DESIGN-001} to @reqref{CAT-BIQUAD-DESIGN-015}, are in
 /// `requirements/biquad_design.sdoc`, its limits @reqref{CAT-BIQUAD-DESIGN-011} and
 /// @reqref{CAT-BIQUAD-DESIGN-012}.
 //
@@ -380,7 +380,7 @@ class k_weighting_design; // catenae/loudness_design.h
 /// | Limits     | a tail short of the last frame its bound fails                                                   |
 ///
 /// Its requirements on fixed point, the tails and the residue, CAT-BIQUAD-DESIGN-004,
-/// CAT-BIQUAD-DESIGN-006 to CAT-BIQUAD-DESIGN-010 and CAT-BIQUAD-DESIGN-014, and its limit,
+/// CAT-BIQUAD-DESIGN-006 to CAT-BIQUAD-DESIGN-010 and CAT-BIQUAD-DESIGN-015, and its limit,
 /// CAT-BIQUAD-DESIGN-012, are in `requirements/biquad_design.sdoc`, which the file's card links.
 template <typename S, std::size_t Sections = 1>
 class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixed_point> {

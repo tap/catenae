@@ -183,7 +183,7 @@ THEN: >>>
 Some designs do not fall silent: they hold a zero-input cycle, 51.5 times float's smallest normal
 value for a Butterworth of order 16 at 0.45 of the rate, and more at cutoffs further out, 474.9
 for order 16 at 0.001, 393.0 for order 4 at 0.0003 and 1,932.6 for order 8 at 0.4999, each within
-its design's residue (CAT-BIQUAD-DESIGN-014).
+its design's residue (CAT-BIQUAD-DESIGN-015).
 <<<
 RATIONALE: >>>
 Under flush-to-zero a product that would be subnormal is zero, so near its rest a section no longer

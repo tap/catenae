@@ -241,7 +241,7 @@ At corners of 0.001, 0.01, 0.1 and 0.3 of the rate their deviations agree within
 one section of each response at Qs of 0.5, 0.7071 and 5 and of four at resonances of 0, 0.5 and 1,
 and so do one section's nominal latencies, a Butterworth of four sections at 0.01 of the rate among
 them, 145.888 frames of deviation in ``float`` and 145.887 in ``double``. At low corners and high Qs
-they part further (CAT-SVF-DESIGN-033).
+they part further (CAT-SVF-DESIGN-034).
 <<<
 
 [REQUIREMENT]
@@ -427,7 +427,7 @@ would leave, and the stage's distance from the ideal design (CAT-SVF-023) is mea
 <<<
 
 [REQUIREMENT]
-UID: CAT-SVF-DESIGN-032
+UID: CAT-SVF-DESIGN-033
 TITLE: The latency is the held words'
 KIND: Promise
 WHEN: ``svf_design<S, Sections>::from_spec()`` makes a design, in any format.
@@ -446,7 +446,7 @@ rounded words.
 
 
 [REQUIREMENT]
-UID: CAT-SVF-DESIGN-033
+UID: CAT-SVF-DESIGN-034
 TITLE: A float design's latency at a low corner
 KIND: Limit
 WHEN: >>>

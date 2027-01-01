@@ -87,6 +87,7 @@ is rooted at a noinline `catenae_probe::probe_<call>`. The sets and their calls 
 | `multiband` | The holder of bands, `include/catenae/multiband.h`: a static multiband of three stereo bands of order 4, its crossover the table in ROM (`examples/three_bands_tables.h`) and a gain in each band, in float; the holder's image for the link-stage gate | `reset`, `process` (64 stereo frames) |
 | `filter_bank` | The filter bank, `include/catenae/filter_bank.h`: the 31 third-octave bands of three sections of its table in ROM (`examples/third_octaves_tables.h`), as a static bank, as one that ramps and as a real-time analyzer, the band meter (`include/catenae/band_meter.h`) in a `tap`, one channel, in float, with no designer in the image; the bank's and the meter's image for the link-stage gate | `reset` (the three), `process` (the static one, 64 frames), `process_moving` (a design taken from a table in RAM, set, and the ramp to it, 64 frames), `analyze` (the meter over 64 frames, a result at the last) |
 | `response` | The reading of a design, `include/catenae/response.h` and `fft_fir_response.h`: one point of each kind of design, each a constant in ROM, in float; the reader's image for the link-stage gate | `biquad` (a section in float and one in q31, the response and the delay of each), `svf` (the same of a state-variable section), `controlled` (the guide's low-pass of `examples/lfo_sweep.h` at a control, both), `fir` (63 taps that do not mirror, both), `spectrum` (an FFT FIR's 65 bins, the response) |
+| `svf_rows` | A caller's own sections of the state-variable filter, `include/catenae/svf_rows.h`: two bells in `float`, their design's latency, tails and residue worked out on the target, and a stereo stage that ramps to it; its image for the link-stage gate | `reset`, `make` (`from_rows()`, and the design set), `make_stated` (the same with the latency stated), `process` (64 stereo frames) |
 
 `scripts/ceilings.py` reads, per key:
 
@@ -1939,6 +1940,21 @@ table above): the designer scans no grid and works in the stage's type. The
 (`link_gate.SvfFloatDesignerHasNoSoftwareDouble`); a float stage that makes its designs there
 costs 10,584 B of code for `make()` on the M33 and 1,212 B of stack static, the design and the
 stage's `set_design()` with it.
+
+A caller's own rows are `rows_design_main.cpp`'s, bells an octave apart up from 0.001 and up from
+0.002 of the rate, their Qs 1 to 8, read over every frequency they pass; each row brackets its
+`from_rows()` calls alone and counts the worst:
+
+| Scenario | What it makes |
+|---|---|
+| `callmax_design_biquad_rows_1`, `_4`, `_8` | A `biquad_design<float, K>` of that many bells, +6 and -6 dB in turn. Its rows, its scan and its tails are in `double`, in software on a core with no double unit |
+| `callmax_design_biquad_rows_4_q31` | Four bells of -6 dB in q31, the L-infinity scaling and the gain shift among it. A boost of 6 dB ahead of another section does not fit Q2.30 |
+| `callmax_design_svf_rows_1`, `_4` | The bells in the state-variable form, an `svf_design<float, K>`, in `float` throughout |
+| `callmax_design_svf_rows_1_q31` | One in q31, its sums counted |
+
+More than one section is searched between the scan's points, which `from_spec()`'s sections need not
+be. The probe `svf_rows` makes a `float` design from rows on the target, and the link-stage gate finds
+no software `double` in it on any Arm key (`link_gate.SvfRowsImageHasNoSoftwareDouble`).
 
 In fixed point, `callmax_design_svf_q31` brackets the same fifteen calls in q31, each the float
 design rounded to the words and its sums counted, and `callmax_design_svf_count_short`, `_sharp`

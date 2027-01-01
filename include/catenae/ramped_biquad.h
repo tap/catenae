@@ -61,8 +61,8 @@
 /// | Formats     | float, double, q15, q31 and Q4.27                                                                |
 /// | Contraction | floating, pinned with it off; under a caller's flags a fused multiply-add can move a ramp's rows |
 /// |             | by an ULP                                                                                        |
-/// | Cost        | at rest `biquad`'s and a look at the rows and the count a call; a ramp's frame adds a multiply   |
-/// |             | and a subtraction a coefficient, whatever the channel count, and in fixed point a shift          |
+/// | Cost        | at rest `biquad`'s and a look at the rows and the count a call; a ramp's frame, and a call in    |
+/// |             | one, adds a multiply and a subtraction a coefficient for all channels, in fixed point a shift    |
 /// | Limits      | a tone heard through a ramp, and loud through a short one to a low corner; rows between two      |
 /// |             | filters that are no design, louder than either, as a jump can be; stability while they move, not |
 /// |             | proven; a constant left by the rows' rounding; a non-finite input, as `biquad`; filters whose    |
@@ -256,14 +256,27 @@ class ramped_biquad : public one_to_one {
         // than the length the tail is reported from. In float and double a call of no frames starts
         // none: the rows a ramp starts from are worked out from the last one's goal and steps, so a
         // filter set and replaced before any frame ran would leave them rounded.
-        const std::size_t frames = in.size() / Ch;
-        if ((!same_rows(st.goal, rows) || !same_shift(st, k) || st.remaining > whole_ramp())
-            && (k_fixed || frames > 0)) {
-            start(st, rows, k);
+        const std::size_t frames  = in.size() / Ch;
+        const bool        changed = !same_rows(st.goal, rows) || !same_shift(st, k) || st.remaining > whole_ramp();
+        std::size_t       ramping = 0;
+        if constexpr (k_fixed) {
+            if (changed) {
+                start_fixed(st, rows, k);
+            }
+            ramping = frames < st.remaining ? frames : st.remaining;
+            if (ramping > 0) {
+                ramp_fixed(st, in.data(), ramping, out.data());
+            }
         }
-        const std::size_t ramping = frames < st.remaining ? frames : st.remaining;
-        if (ramping > 0) {
-            ramp(st, in.data(), ramping, out.data());
+        else if (frames > 0 && (changed || st.remaining > 0)) {
+            // The second frame's rows are worked out while the state still holds the goal and the
+            // steps that settled them: back from a new goal, they would be rounded by its size.
+            const table_type second = second_rows(st);
+            if (changed) {
+                start(st, rows, second);
+            }
+            ramping = frames < st.remaining ? frames : st.remaining;
+            ramp(st, second, in.data(), ramping, out.data());
         }
         // The rest is at the filter: `biquad`'s kernel over a run, on the histories the ramp left.
         if constexpr (k_fixed) {
@@ -341,94 +354,108 @@ class ramped_biquad : public one_to_one {
         }
     }
 
-    /// A ramp from the rows reached to `rows`, at gain shift `k` in fixed point, over the design's
-    /// length. In fixed point a length of 0 is the jump to them. In float and double the histories
-    /// hold products made for the next two frames, so those keep their rows and the line to the new
-    /// ones starts from the second's, over the length less 2.
-    void start(state& st, const table_type& rows, int k) const noexcept {
-        const std::uint32_t length = whole_ramp();
-        if constexpr (k_fixed) {
-            st.goal       = rows;
-            st.goal_shift = k;
-            if (length == 0) {
-                rescale_last(st, st.shift - k);
-                st.current   = rows;
-                st.shift     = k;
-                st.remaining = 0;
-                return;
-            }
-            // The ramp runs at the larger shift: the rows applied now are taken there, and so is
-            // the last joint's history, and the goal is ramped to as it is there.
-            if (k > st.shift) {
-                at_shift(st.current, k - st.shift);
-                rescale_last(st, st.shift - k);
-                st.shift = k;
-            }
-            table_type target = rows;
-            at_shift(target, st.shift - k);
-            for (std::size_t s = 0; s < Sections; ++s) {
-                for (std::size_t j = 0; j < 5; ++j) {
-                    const std::int64_t difference = std::int64_t{target[s][j]} - std::int64_t{st.current[s][j]};
-                    st.step[s][j]                 = shift_left(difference, 30) / static_cast<std::int64_t>(length);
-                }
+    /// The steps to go in the second of a ramp's frames with `left` left: none once the ramp is there.
+    static constexpr value_type steps_after(std::uint32_t left) noexcept {
+        return static_cast<value_type>(left > 2 ? left - 2 : 0);
+    }
+
+    /// The rows `steps` steps before the goal. In float and double.
+    static table_type rows_before(const state& st, value_type steps) noexcept {
+        table_type rows{};
+        for (std::size_t s = 0; s < Sections; ++s) {
+            for (std::size_t j = 0; j < 5; ++j) {
+                rows[s][j] = st.goal[s][j] - st.step[s][j] * steps;
             }
         }
-        else {
-            static_cast<void>(k);
-            const bool       moving = st.remaining > 2;
-            const value_type to_go  = static_cast<value_type>(moving ? st.remaining - 2 : 0);
-            const value_type frames = static_cast<value_type>(length - 2);
-            for (std::size_t s = 0; s < Sections; ++s) {
-                for (std::size_t j = 0; j < 5; ++j) {
-                    const value_type from = moving ? st.goal[s][j] - st.step[s][j] * to_go : st.goal[s][j];
-                    st.step[s][j]         = (rows[s][j] - from) / frames;
-                }
+        return rows;
+    }
+
+    /// The rows of the second frame from here as the state has them: the goal's at rest. The first
+    /// history holds a product made with that frame's b1 and a1 in the frame before it. In float
+    /// and double.
+    static table_type second_rows(const state& st) noexcept {
+        return st.remaining > 0 ? rows_before(st, steps_after(st.remaining)) : st.goal;
+    }
+
+    /// A ramp to `rows` over the design's length, in float and double. The histories hold products
+    /// made for the next two frames, so those keep their rows, and the line to the new ones starts
+    /// from the second's, `second`, over the length less 2.
+    void start(state& st, const table_type& rows, const table_type& second) const noexcept {
+        const std::uint32_t length = whole_ramp();
+        const value_type    frames = static_cast<value_type>(length - 2);
+        for (std::size_t s = 0; s < Sections; ++s) {
+            for (std::size_t j = 0; j < 5; ++j) {
+                st.step[s][j] = (rows[s][j] - second[s][j]) / frames;
             }
-            st.goal = rows;
+        }
+        st.goal      = rows;
+        st.remaining = length;
+    }
+
+    /// The same in fixed point, from the rows applied now to `rows` at gain shift `k`; a length of
+    /// 0 is the jump to them.
+    void start_fixed(state& st, const table_type& rows, int k) const noexcept {
+        const std::uint32_t length = whole_ramp();
+        st.goal                    = rows;
+        st.goal_shift              = k;
+        if (length == 0) {
+            rescale_last(st, st.shift - k);
+            st.current   = rows;
+            st.shift     = k;
+            st.remaining = 0;
+            return;
+        }
+        // The ramp runs at the larger shift: the rows applied now are taken there, and so is
+        // the last joint's history, and the goal is ramped to as it is there.
+        if (k > st.shift) {
+            at_shift(st.current, k - st.shift);
+            rescale_last(st, st.shift - k);
+            st.shift = k;
+        }
+        table_type target = rows;
+        at_shift(target, st.shift - k);
+        for (std::size_t s = 0; s < Sections; ++s) {
+            for (std::size_t j = 0; j < 5; ++j) {
+                const std::int64_t difference = std::int64_t{target[s][j]} - std::int64_t{st.current[s][j]};
+                st.step[s][j]                 = shift_left(difference, 30) / static_cast<std::int64_t>(length);
+            }
         }
         st.remaining = length;
     }
 
-    /// `n` frames of a ramp that has at least `n` left. A frame's rows are the goal less as many
-    /// steps as there are frames left after it, and every coefficient is read where its product is
+    /// `n` frames of a ramp that has at least `n` left, the second's rows `second`, in float and
+    /// double. A frame's rows are the goal less as many steps as there are frames left after it, but
+    /// the first two's are settled before the ramp, and every coefficient is read where its product is
     /// used: a frame runs its own b0, b1 and a1 of the next frame and b2 and a2 of the one after
     /// that, since what the kernel writes into z1 is added to the next frame's output and what it
     /// writes into z2 to the one after's. Its output is then direct form I's by its own rows,
     /// exactly but for rounding, with no product in it made by another frame's.
-    static void ramp(state& st, const value_type* in, std::size_t n, value_type* out) noexcept {
-        if constexpr (k_fixed) {
-            ramp_fixed(st, in, n, out);
-        }
-        else {
-            std::uint32_t left = st.remaining;
-            value_type first   = static_cast<value_type>(left > 2 ? left - 2 : 0); // of the next frame, the steps to go
-            auto       b0      = st.next_b0;
-            table_type rows{};
-            for (std::size_t f = 0; f < n; ++f) {
-                --left;
-                const value_type second = static_cast<value_type>(left > 2 ? left - 2 : 0); // of the one after it
-                for (std::size_t s = 0; s < Sections; ++s) {
-                    rows[s][0] = b0[s];
-                    b0[s]      = st.goal[s][0] - st.step[s][0] * first;
-                    rows[s][1] = st.goal[s][1] - st.step[s][1] * first;
-                    rows[s][2] = st.goal[s][2] - st.step[s][2] * second;
-                    rows[s][3] = st.goal[s][3] - st.step[s][3] * first;
-                    rows[s][4] = st.goal[s][4] - st.step[s][4] * second;
-                }
-                first = second;
-                for (std::size_t c = 0; c < Ch; ++c) {
-                    out[f * Ch + c] = detail::biquad_cascade_frame<value_type, Sections>(
-                        rows, st.z.data() + c * 2 * Sections, in[f * Ch + c]);
-                }
+    static void ramp(state& st, const table_type& second, const value_type* in, std::size_t n,
+                     value_type* out) noexcept {
+        std::uint32_t left = st.remaining;
+        auto          b0   = st.next_b0;
+        table_type    next = second;
+        table_type    rows{};
+        for (std::size_t f = 0; f < n; ++f) {
+            --left;
+            const table_type after = rows_before(st, steps_after(left));
+            for (std::size_t s = 0; s < Sections; ++s) {
+                rows[s] = {b0[s], next[s][1], after[s][2], next[s][3], after[s][4]};
+                b0[s]   = next[s][0];
             }
-            st.remaining = left;
-            st.next_b0   = b0;
+            next = after;
+            for (std::size_t c = 0; c < Ch; ++c) {
+                out[f * Ch + c] = detail::biquad_cascade_frame<value_type, Sections>(
+                    rows, st.z.data() + c * 2 * Sections, in[f * Ch + c]);
+            }
         }
+        st.remaining = left;
+        st.next_b0   = b0;
     }
 
-    /// The same in fixed point: the goal is taken to the ramp's shift for the ramp, and the ramp's
-    /// last frame runs the goal's own rows at its own shift, the last joint's history taken there
-    /// first.
+    /// `n` frames of a ramp that has at least `n` left, in fixed point: the goal is taken to the
+    /// ramp's shift for the ramp, and the ramp's last frame runs the goal's own rows at its own
+    /// shift, the last joint's history taken there first.
     static void ramp_fixed(state& st, const value_type* in, std::size_t n, value_type* out) noexcept {
         table_type    rows   = st.current;
         table_type    target = st.goal;

@@ -379,6 +379,23 @@ namespace {
         }
     }
 
+    // Mixes whose words are all zeros are another filter, a silent one; what the rows give as zeros is made.
+    // @relation(CAT-SVF-ROWS-005, scope=function)
+    TYPED_TEST(svf_rows_of, MixesThatRoundToZerosAreRefused) {
+        using sample     = TypeParam;
+        using real       = real_of<sample>;
+        const auto mixed = [](double low) {
+            svf_rows<sample, 1> rows{};
+            rows.rows[0] = {static_cast<real>(0.1), real{1}, real{0}, real{0}, static_cast<real>(low)};
+            return svf_design<sample, 1>::from_rows(rows).has_value();
+        };
+        // Half of Q5.26's last bit is 7.45e-9: under it, and over it.
+        EXPECT_EQ(mixed(7.4e-9), !k_fixed<sample>);
+        EXPECT_EQ(mixed(-7.4e-9), !k_fixed<sample>);
+        EXPECT_TRUE(mixed(7.6e-9));
+        EXPECT_TRUE(mixed(0.0));
+    }
+
     // A cascade whose second section's states pass their limits for a full-scale input.
     // @relation(CAT-SVF-ROWS-005, scope=function)
     TYPED_TEST(svf_rows_of, StatesPastTheirLimitAreRefusedInFixedPoint) {

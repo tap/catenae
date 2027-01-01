@@ -17,13 +17,13 @@
 /// a band that names none. As `out_of_range`: a reference outside 0 to 1/2; a stated deviation below
 /// 0, by its bits; a `g` or a `k` outside the kernel's range, and words that are not damped as their
 /// row asks; a ramp past 2^24 frames; in fixed point what `from_spec()` refuses, a mix past its word
-/// and states or joints that could pass their limits; an exact tail of 2^31 frames or more, half of
-/// what a chain's flush can count; a latency worked out that no float holds; and a residue of full
-/// scale or more. A subnormal, of a word or a product, is 0 on a thread that flushes them. The kernel keeps its poles
-/// inside the circle for every `g` and `k` it takes, so a corner needs no other guard. The mixes may
-/// be of any size a word holds: the band and the delay are of their shape, and where one is past 256
-/// its power of two is taken out before they are read, and put back in the tail and the residue as a
-/// bound.
+/// and states or joints that could pass their limits, and mixes that all round to zeros, which is
+/// silence; an exact tail of 2^31 frames or more, half of what a chain's flush can count; a latency
+/// worked out that no float holds; and a residue of full scale or more. A subnormal, of a word or a
+/// product, is 0 on a thread that flushes them. The kernel keeps its poles inside the circle for
+/// every `g` and `k` it takes, so a corner needs no other guard. The mixes may be of any size a word
+/// holds: the band and the delay are of their shape, and where one is past 256 its power of two is
+/// taken out before they are read, and put back in the tail and the residue as a bound.
 ///
 /// In fixed point a row whose `m2` is 1 less its `m0`, as a high shelf's is, keeps their sum at 1 in
 /// its words, so its gain at DC stays 1. A nominal asked where the filter passes nothing is the

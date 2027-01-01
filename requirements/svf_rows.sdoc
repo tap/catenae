@@ -87,13 +87,14 @@ The numbers are finite and the band is one of the two.
 THEN: >>>
 The answer is ``status::out_of_range`` for a reference outside 0 to 1/2; a stated deviation below 0, by
 its bits; a ``g`` or a ``k`` outside the kernel's range for S; a ramp past 2^24 frames; words that are not
-damped as their row asks; in fixed point a mix past its word, an output's sum the kernel cannot hold, and
-states or joints whose count passes their limits; and a latency worked out that is past what a ``float``
-holds, where one stated is taken.
+damped as their row asks; in fixed point a mix past its word, a row's mixes held as zeros where they are not
+given as zeros, an output's sum the kernel cannot hold, and states or joints whose count passes their
+limits; and a latency worked out that is past what a ``float`` holds, where one stated is taken.
 <<<
 RATIONALE: >>>
 They are the refusals of a table and of ``from_spec()``, of a caller's rows. Every ``g`` and ``k`` in
-range has its poles inside the circle. A row that passes almost nothing at the reference has a delay there
+range has its poles inside the circle. A design that passes nothing of a signal its rows pass, and says so
+by no status, is the worst of the answers. A row that passes almost nothing at the reference has a delay there
 of any size. On a thread that flushes subnormals to zero a subnormal word, or a product of two words that is
 one, is read as 0.
 <<<

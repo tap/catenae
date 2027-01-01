@@ -802,14 +802,23 @@ namespace detail {
             return numbers;
         }
 
-        /// A caller's float rows rounded to the words and checked as a designer's are.
+        /// Whether a row's mixes are zeros, so that it passes nothing.
+        template <typename W>
+        bool mixes_nothing(const svf_row<W>& row) noexcept {
+            const auto zero = [](W m) noexcept { return !(m < W{0}) && !(m > W{0}); };
+            return zero(row[2]) && zero(row[3]) && zero(row[4]);
+        }
+
+        /// A caller's float rows rounded to the words and checked as a designer's are; false as well
+        /// where a row that passes something is held as one that passes nothing.
         CATENAE_NOINLINE bool words_of_rows(span<const svf_row<float>> given, span<svf_row<std::int32_t>> rows,
                                             span<svf_pair<std::int32_t>> derived,
                                             span<fixed_section>          sections) noexcept {
             for (std::size_t s = 0; s < given.size(); ++s) {
                 const float rest  = 1.0f - given[s][2];
                 const bool  whole = !(given[s][4] < rest) && !(given[s][4] > rest);
-                if (!words_of(whole, given[s], rows[s]) || !svf_sum_fits(rows[s])) {
+                if (!words_of(whole, given[s], rows[s]) || !svf_sum_fits(rows[s])
+                    || (mixes_nothing(rows[s]) && !mixes_nothing(given[s]))) {
                     return false;
                 }
                 derived[s] = svf_derived(rows[s][0], rows[s][1]);

@@ -47,11 +47,16 @@ namespace svf_cuts_support {
     }
 
     /// `count` corners from S's lowest to the highest it makes `order` at, evenly spaced in the log of the
-    /// tangent, the two ends exactly the format's.
+    /// tangent, the two ends exactly the format's, but for a fixed-point format's lowest on an emulated core.
     template <typename S>
     std::vector<real_of<S>> corners_of(std::size_t count, std::uint32_t order) {
-        using real             = real_of<S>;
-        const real        low  = catenae::svf_min_frequency<S>;
+        using real = real_of<S>;
+#if defined(CATENAE_TEST_EMULATED) // where a fixed-point design at its lowest corner counts its sums for seconds
+        const real low =
+            catenae::format_traits<S>::is_fixed_point ? static_cast<real>(0.005) : catenae::svf_min_frequency<S>;
+#else
+        const real low = catenae::svf_min_frequency<S>;
+#endif
         const real        high = static_cast<real>(highest_corner<S>(order));
         const double      from = std::log(std::tan(cuts_support::k_pi * static_cast<double>(low)));
         const double      to   = std::log(std::tan(cuts_support::k_pi * static_cast<double>(high)));

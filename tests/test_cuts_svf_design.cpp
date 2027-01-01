@@ -304,10 +304,14 @@ namespace {
         const double designed = near_the_corner([&design](double f) { return catenae::response_at(*design, f); },
                                                 found.response, found.corner);
         const auto   at       = svf_cuts_support::control_of<sample>(found.controlled);
-        const auto   made     = svf_controlled_design<sample, 4>::from_spec(
+#if defined(CATENAE_TEST_EMULATED) // a fixed-point design over the whole range counts its sums for minutes there
+        const real lowest = static_cast<real>(0.005);
+#else
+        const real lowest = catenae::svf_min_frequency<sample>;
+#endif
+        const auto made = svf_controlled_design<sample, 4>::from_spec(
             cut<sample>(0.01, svf_response::lowpass, 8U),
-            {catenae::svf_min_frequency<sample>,
-             std::is_same<sample, q15>::value ? static_cast<real>(0.4) : catenae::svf_max_frequency<sample>});
+            {lowest, std::is_same<sample, q15>::value ? static_cast<real>(0.4) : catenae::svf_max_frequency<sample>});
         ASSERT_TRUE(made.has_value());
         const double controlled =
             near_the_corner([&made, at](double f) { return catenae::response_at(*made, catenae::at_control(at), f); },

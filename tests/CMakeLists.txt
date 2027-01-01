@@ -729,6 +729,16 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_bands>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/examples/third_octaves_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_bands.cmake")
+
+    # The wide run behind a floating biquad design's residue (tools/residue): the stage itself under
+    # flush-to-zero over many designs, against the bound made from the rows each holds. CTest runs
+    # a sample of it; the run the requirement quotes is the same program with more designs:
+    #   catenae_biquad_residue --designs 10000 --seed 1     (and --seed 2)
+    add_executable(catenae_biquad_residue "${PROJECT_SOURCE_DIR}/tools/residue/biquad_residue.cpp")
+    target_link_libraries(catenae_biquad_residue PRIVATE catenae::catenae catenae::trap_handler catenae::test_support
+                                                         catenae_test_warnings catenae_contraction)
+    add_test(NAME residue.NoDesignOfASampleKeepsMoreThanItsBound
+             COMMAND catenae_biquad_residue --designs 150 --seed 7 --literal 100000 --settle 100000 --watch 200000)
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).

@@ -158,6 +158,74 @@ namespace detail {
 
     namespace {
 
+        /// What 1 / (1 - |p|) is at most for a pole p, the sum of the magnitudes of one pole's
+        /// impulse response, or infinity where the difference is not above 0.
+        double pole_sum(double room) noexcept {
+            return room > 0.0 ? 1.0 / room : std::numeric_limits<double>::infinity();
+        }
+
+        /// A bound of the sum of the magnitudes of the impulse response of
+        /// (c0 + c1 z^-1 + c2 z^-2) / (1 + a1 z^-1 + a2 z^-2). The response is c0 at frame 0 and
+        /// then that of (d1 z^-1 + d2 z^-2) over the denominator, d1 = c1 - c0 a1 and
+        /// d2 = c2 - c0 a2, whose frame n is ((d1 p + d2) p^(n-1) - (d1 q + d2) q^(n-1)) / (p - q)
+        /// for the poles p and q. Two bounds of its sum, the smaller taken: the numerator's
+        /// magnitudes times each pole's sum one after the other, and each pole's own term summed.
+        double impulse_sum_bound(double c0, double c1, double c2, double a1, double a2) noexcept {
+            const double d1   = c1 - c0 * a1;
+            const double d2   = c2 - c0 * a2;
+            const double half = -0.5 * a1;
+            const double disc = half * half - a2;
+            double       sums = 0.0; // 1 / ((1 - |p|)(1 - |q|))
+            double       each = std::numeric_limits<double>::infinity();
+            if (disc < 0.0) {
+                // A conjugate pair of radius sqrt(a2): 1 - sqrt(a2) is (1 - a2) / (1 + sqrt(a2)),
+                // which is above 0 wherever a2 is under 1.
+                const double im   = std::sqrt(-disc);
+                const double room = (1.0 - a2) / (1.0 + std::sqrt(a2));
+                sums              = pole_sum(room) * pole_sum(room);
+                each              = std::hypot(d1 * half + d2, d1 * im) / im * pole_sum(room);
+            }
+            else {
+                const double r = std::sqrt(disc);
+                const double p = half + r;
+                const double q = half - r;
+                const double o = pole_sum(1.0 - std::fabs(p));
+                const double u = pole_sum(1.0 - std::fabs(q));
+                sums           = o * u;
+                if (r > 0.0) {
+                    each = std::fabs((d1 * p + d2) / (2.0 * r)) * o + std::fabs((d1 * q + d2) / (2.0 * r)) * u;
+                }
+            }
+            const double both = (std::fabs(d1) + std::fabs(d2)) * sums;
+            // A product of 0 and infinity is not a number, and is no bound: the other is taken.
+            const double least = each < both || !(both >= 0.0) ? each : both;
+            return std::fabs(c0) + (least >= 0.0 ? least : std::numeric_limits<double>::infinity());
+        }
+
+        /// The operations of one section's frame whose result flush-to-zero can take: its five
+        /// products and its four sums (the kernel's transposed direct form II).
+        constexpr double k_flushed_operations = 9.0;
+
+    } // namespace
+
+    double held_residue_bound(span<const biquad_row<double>> held) noexcept {
+        double bound = 0.0;
+        for (const biquad_row<double>& c : held) {
+            bound = bound * impulse_sum_bound(c[0], c[1], c[2], c[3], c[4])
+                    + k_flushed_operations * impulse_sum_bound(1.0, 0.0, 0.0, c[3], c[4]);
+        }
+        const double most = static_cast<double>(std::numeric_limits<float>::max());
+        return bound < most ? bound : most; // false for what is not a number, too
+    }
+
+    float held_residue(span<const biquad_row<double>> held, double least) noexcept {
+        const double bound = detail::held_residue_bound(held);
+        const auto   f     = static_cast<float>((bound > 256.0 ? bound : 256.0) * least);
+        return f > 0.0f ? f : std::numeric_limits<float>::denorm_min();
+    }
+
+    namespace {
+
         /// The uniform scan's intervals over [0, 1/2], each pole's scan's intervals about its
         /// angle, and the golden-section steps that refine a scan's largest point.
         constexpr std::size_t k_peak_grid   = 256;

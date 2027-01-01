@@ -807,4 +807,124 @@ namespace {
         EXPECT_GT(made, 12);
     }
 
+
+    /// The sum of the magnitudes of the impulse response of (c0 + c1 z^-1 + c2 z^-2) over
+    /// (1 + a1 z^-1 + a2 z^-2), by running it for `frames` frames.
+    wide impulse_sum(wide c0, wide c1, wide c2, wide a1, wide a2, std::size_t frames) {
+        wide sum = 0.0L;
+        wide s1  = 0.0L;
+        wide s2  = 0.0L;
+        for (std::size_t n = 0; n < frames; ++n) {
+            const wide x = n == 0 ? 1.0L : 0.0L;
+            const wide y = c0 * x + s1;
+            s1           = c1 * x - a1 * y + s2;
+            s2           = c2 * x - a2 * y;
+            sum += std::fabs(y);
+        }
+        return sum;
+    }
+
+    /// The bound's recursion over the sums themselves: what the library's bound is no less than.
+    template <typename S, std::size_t K>
+    wide sums_of(const catenae::biquad_design<S, K>& design, std::size_t frames) {
+        wide bound = 0.0L;
+        for (std::size_t s = 0; s < K; ++s) {
+            const auto& c  = design.table()[s];
+            const wide  a1 = static_cast<wide>(c[3]);
+            const wide  a2 = static_cast<wide>(c[4]);
+            bound          = bound
+                        * impulse_sum(static_cast<wide>(c[0]), static_cast<wide>(c[1]), static_cast<wide>(c[2]), a1, a2,
+                                      frames)
+                    + 9.0L * impulse_sum(1.0L, 0.0L, 0.0L, a1, a2, frames);
+        }
+        return bound;
+    }
+
+    /// A floating design's rows, each the double it is exactly.
+    template <typename S, std::size_t K>
+    std::array<biquad_row<double>, K> rows_of(const catenae::biquad_design<S, K>& design) {
+        std::array<biquad_row<double>, K> rows{};
+        for (std::size_t s = 0; s < K; ++s) {
+            for (std::size_t i = 0; i < 5; ++i) {
+                rows[s][i] = static_cast<double>(design.table()[s][i]);
+            }
+        }
+        return rows;
+    }
+
+    /// What a floating design of that bound states: the larger of it and 256, times the format's
+    /// smallest normal value, as a float.
+    template <typename S>
+    float stated_residue(double bound) {
+        const double least = static_cast<double>(std::numeric_limits<S>::min());
+        const auto   f     = static_cast<float>((bound > 256.0 ? bound : 256.0) * least);
+        return f > 0.0f ? f : std::numeric_limits<float>::denorm_min();
+    }
+
+    struct residues {
+        int    made   = 0;
+        int    differ = 0;   ///< whose residue is not the larger of 256 and the rows' bound
+        int    above  = 0;   ///< whose bound is above 256
+        int    under  = 0;   ///< whose bound is under the sums it bounds
+        double most   = 0.0; ///< the bound over the sums, at most
+    };
+
+    /// One design against the rule and against the sums. The sums are run for 40,000 frames,
+    /// which is all of each to a part in 1e12 where the poles are within 0.999 of the origin.
+    template <typename S, std::size_t K>
+    void residue_of(const catenae::biquad_design<S, K>& design, residues& seen) {
+        const auto   rows  = rows_of(design);
+        const double bound = catenae::detail::held_residue_bound(span<const biquad_row<double>>(rows));
+        const wide   sums  = sums_of(design, 40000);
+        ++seen.made;
+        seen.differ += bits_of(design.flush_residue()) != bits_of(stated_residue<S>(bound));
+        seen.above += bound > 256.0;
+        seen.under += static_cast<wide>(bound) < sums * (1.0L - 1e-9L);
+        const double over = static_cast<double>(static_cast<wide>(bound) / sums);
+        seen.most         = over > seen.most ? over : seen.most;
+    }
+
+    template <typename T>
+    class held_residue_formats : public ::testing::Test {};
+
+    using floating_formats = ::testing::Types<float, double>;
+    TYPED_TEST_SUITE(held_residue_formats, floating_formats, );
+
+    // @relation(CAT-BIQUAD-DESIGN-014, scope=function)
+    TYPED_TEST(held_residue_formats, AFloatingDesignsResidueIsTheLargerOf256AndItsRowsBound) {
+        using sample = TypeParam;
+        residues seen;
+        for (unsigned response = 0; response < 9; ++response) {
+            for (const double frequency : {0.02, 0.1, 0.25, 0.45}) {
+                for (const double q : {0.3, 0.7071067811865476, 6.0}) {
+                    const biquad_spec spec{static_cast<biquad_response>(response), frequency, q, -9.0};
+                    const auto        one = catenae::biquad_design<sample, 1>::from_spec(spec);
+                    if (one.has_value()) {
+                        residue_of(*one, seen);
+                    }
+                }
+            }
+        }
+        for (const double cutoff : {0.02, 0.1, 0.25, 0.45}) {
+            const auto four  = catenae::butterworth_design<sample, 4>::from_spec(catenae::butterworth_spec{cutoff});
+            const auto eight = catenae::butterworth_design<sample, 8>::from_spec(catenae::butterworth_spec{cutoff});
+            ASSERT_TRUE(four.has_value() && eight.has_value()) << cutoff;
+            residue_of(*four, seen);
+            residue_of(*eight, seen);
+        }
+        const auto weighting = catenae::k_weighting_design<sample>::from_spec(catenae::loudness_spec{48000.0});
+        ASSERT_TRUE(weighting.has_value());
+        residue_of(*weighting, seen);
+        std::printf("%s: %d designs, %d whose residue is not the rule's, %d whose bound is above 256, %d whose bound "
+                    "is under its sums; a bound is at most %.3f times its sums\n",
+                    sizeof(sample) == 4 ? "float" : "double", seen.made, seen.differ, seen.above, seen.under,
+                    seen.most);
+        EXPECT_GT(seen.made, 100);
+        EXPECT_EQ(seen.differ, 0);
+        EXPECT_EQ(seen.under, 0);
+        // Both sides of the rule are met: designs whose bound is the larger, and whose is not.
+        EXPECT_GT(seen.above, 0);
+        EXPECT_LT(seen.above, seen.made);
+    }
+
 } // namespace

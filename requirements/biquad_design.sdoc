@@ -211,3 +211,40 @@ RATIONALE: >>>
 A design states what its stage does. Where rounding to the format moves the filter, as a
 ``float`` row at a very low corner does, the stated latency follows the rows and not the request.
 <<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-014
+TITLE: A floating design's residue is from its rows
+KIND: Promise
+WHEN: >>>
+A design is made in ``float`` or ``double``, by ``from_spec()`` of a cookbook section, a
+Butterworth or the K-weighting.
+<<<
+THEN: >>>
+Its residue is the larger of 256 and a bound B made from the rows it holds, times its format's
+smallest normal value, as a ``float``, and ``float``'s smallest positive value where that rounds to
+zero. B starts at 0 and, a section at a time from the first, becomes B times a bound of the sum of
+the magnitudes of that section's impulse response plus 9 times a bound of the same sum for its
+recursion alone, 1 over its denominator; each is no less than the sum itself. B is held to
+``float``'s largest value, where it would pass it and where a pole is too close to the circle for a
+sum to be formed.
+<<<
+RATIONALE: >>>
+Under flush-to-zero a section near its rest no longer runs its own recursion: each of the nine
+operations of its frame, five products and four sums, gives zero where its result is below the
+smallest normal value, and so loses less than one such value. What the section's recursion makes
+of nine such losses a frame is at most nine times the sum of the magnitudes of its impulse
+response, and the sections after it pass that on by at most the sums of theirs. That is the bound.
+It leaves out the rounding of the results that are not flushed, so it is an argument and no proof;
+it is measured against the stage instead. ``catenae_biquad_residue --designs 10000 --seed 1`` and
+``--seed 2`` (``tools/residue/biquad_residue.cpp``) drew 40,000 designs, 10,000 a seed in each
+format, of which 39,842 were made: single cookbook sections, cascades of two to eight,
+Butterworths of orders 2 to 16 and K-weightings, corners from 1e-5 of the rate to 0.4999 and Q
+from 0.001 to 100, each from six inputs, as stated and from a state a few bits above the smallest
+normal value, under flush-to-zero, and watched after its tail until its state repeated or for a
+million frames, 299,771 runs in all. No design kept more than its bound; the nearest kept 0.102 of
+it; and 10,222 designs kept more than 256 smallest normal values, the most 8.16e7 of them, a
+``float`` cascade of eight sections. A further 23,452 runs, of poles so close to the circle that
+even the small state's tail passes 3,200,000 frames, were counted and not made, 17,006 of them
+``double`` cascades. CTest runs a sample of the same program on a Linux host.
+<<<

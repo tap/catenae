@@ -225,6 +225,21 @@ namespace detail {
     /// designers' one scan (src/latency_scan.h). At most eight rows are read.
     stage_latency held_latency(span<const biquad_row<double>> held, latency_reference at) noexcept;
 
+    /// A bound, in smallest normal values, of what a floating cascade of the rows a design holds
+    /// can keep moving under flush-to-zero once its input has been zero long enough: each
+    /// section's nine operations a frame can each lose less than one smallest normal value where
+    /// its result is flushed, what the section's poles make of that is bounded by the sum of the
+    /// magnitudes of its recursion's impulse response, and the sections after it by theirs. The
+    /// rounding of the results that are not flushed is left out, so it is no proof: it is measured
+    /// against the stage (tools/residue/biquad_residue.cpp). Held to the largest float, where it
+    /// would pass it and where a pole is too close to the circle for the sums to be formed.
+    double held_residue_bound(span<const biquad_row<double>> held) noexcept;
+
+    /// The residue a floating design of those rows states: the larger of 256 and that bound,
+    /// times `least`, the format's smallest normal value, as a float; float's smallest positive
+    /// value where that rounds to zero.
+    float held_residue(span<const biquad_row<double>> held, double least) noexcept;
+
     /// The peak magnitude of each partial cascade, sections 0 to i, over [0, 1/2]: the
     /// largest of 1,025 uniform points and of 65 about each complex pole pair's angle, over
     /// 8 of its bandwidths 1 - r either side, each scan's largest refined by golden section.
@@ -269,8 +284,8 @@ namespace detail {
         std::uint8_t m_shift;
     };
 
-    /// The residue bound after the exact tail, as a float: 256 times S's smallest
-    /// normal value, and float's smallest positive value where that rounds to zero.
+    /// The least residue a floating design states after its exact tail, as a float: 256 times
+    /// S's smallest normal value, and float's smallest positive value where that rounds to zero.
     template <typename S>
     constexpr float residue_bound() noexcept {
         const double bound = 256.0 * static_cast<double>(std::numeric_limits<S>::min());
@@ -295,17 +310,19 @@ namespace detail {
         }
     }
 
-    /// A design's residue after its exact tail: S's bound when it floats, none in fixed
+    /// A design's residue after its exact tail. When S floats, the larger of 256 and the bound
+    /// made from the rows it holds, in S's smallest normal values, as a float. None in fixed
     /// point, whose magnitude truncation drains the joints to zero there at the battery's
     /// designs; a section whose pole is very close to the circle can hold a cycle of an LSB or
     /// two at q15's output (CAT-BIQUAD-016).
     template <typename S>
-    constexpr float design_residue() noexcept {
+    float design_residue(span<const biquad_row<double>> rounded) noexcept {
         if constexpr (format_traits<S>::is_fixed_point) {
+            static_cast<void>(rounded);
             return 0.0f;
         }
         else {
-            return residue_bound<S>();
+            return detail::held_residue(rounded, static_cast<double>(std::numeric_limits<S>::min()));
         }
     }
 
@@ -485,7 +502,8 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
         const stage_latency  latency = detail::held_latency(span<const detail::biquad_row<double>>(rounded), reference);
         const biquad_numbers numbers = {latency.nominal, latency.deviation,
                                         detail::design_exact_tail<S, Sections>(rounded),
-                                        detail::practical_tail_frames<Sections>(rounded), detail::design_residue<S>()};
+                                        detail::practical_tail_frames<Sections>(rounded),
+                                        detail::design_residue<S>(span<const detail::biquad_row<double>>(rounded))};
         return biquad_design(rows, numbers, shift);
     }
 

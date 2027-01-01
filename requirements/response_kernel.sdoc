@@ -1,0 +1,127 @@
+[DOCUMENT]
+TITLE: response_kernel
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the response kernel (``include/catenae/detail/response_kernel.h``) promises: a filter's power
+gain and group delay at a frequency, read from the words its design holds, in the type the reader
+names. It is private: the designers read their own stated latency through it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-KERNEL-001
+TITLE: A point is the tangent of its frequency
+KIND: Promise
+WHEN: >>>
+``response_point_of(f)`` is given a frequency in cycles per sample, in ``float`` or ``double``.
+<<<
+THEN: >>>
+The point is the tangent of pi f as ``p`` over ``q``, the larger of the two in magnitude 1:
+exactly 0 over 1 at DC and a ``q`` of exactly 0 at a half, the tangent within 3e-7 of itself,
+relative, in ``float`` and 6e-16 in ``double`` at the 3,999 frequencies between them that are
+whole 8,000ths, the same bits for a frequency a whole number of cycles away, ``p`` negated for a
+frequency negated or mirrored about a half, and the point of DC for a frequency too large to have
+a fraction.
+<<<
+RATIONALE: >>>
+A section is read at x = tan(pi f), where the bilinear transform's s is i x, so one point
+serves every section, and a ratio reaches Nyquist, where the tangent has no value. The quotient
+is the controlled filter's own fit of the tangent, so a reading in ``float`` calls no maths
+library.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-KERNEL-002
+TITLE: A biquad row reads its transfer function
+KIND: Promise
+WHEN: >>>
+``section_of<R, W>(row)`` is given a biquad's row, ``b0``, ``b1``, ``b2``, ``a1`` and ``a2``, and the
+section is read at a point.
+<<<
+THEN: >>>
+``section_power`` is the squared magnitude of ``(b0 + b1 z^-1 + b2 z^-2) / (1 + a1 z^-1 + a2 z^-2)``
+at the point's frequency and ``section_delay`` its group delay in frames: in ``double`` from
+``double`` rows, over the cookbook's nine responses at corners from 0.002 to 0.45 of the rate and
+Qs from 0.3 to 30, the power within 1e-9 of itself and the delay within 1e-9 of a frame.
+<<<
+RATIONALE: >>>
+The row becomes two quadratics in s by z^-1 = (1 - s) / (1 + s), the factor (1 + s)^2 common to
+both and so gone from the ratio: a quadratic's squared magnitude and the derivative of its phase
+at s = i x are closed forms in x, with no complex arithmetic and no trigonometry.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-KERNEL-003
+TITLE: A state-variable section reads its words
+KIND: Promise
+WHEN: >>>
+``section_of_svf<R, W>(row, pair)`` is given a state-variable section's held words (``g``, ``k``
+and the three mixes, with ``a1`` and ``a2``), floating or fixed, and the section is read at a point.
+<<<
+THEN: >>>
+The reading is that of the transfer function the frame's own equations have with those words:
+in ``double`` from ``double`` words, over the ten responses at one section and at four and corners
+from 0.002 to 0.45 of the rate, the power within 1e-9 of itself and the delay within 1e-9 of a
+frame; in ``float`` from Q5.26 and Q1.30 words, over the same designs and the readings at which a
+section's power gain is at least a thousandth, the power within 2e-3 of itself and the delay
+within 2e-3 of a frame.
+<<<
+RATIONALE: >>>
+The words a design holds are what its stage runs, so a reading of them is the delay of the
+filter that runs and not of the one that was asked for. A fixed-point word is taken to the
+reader's type by its scale, a power of two.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-KERNEL-004
+TITLE: A zero on the circle reads its limit
+KIND: Promise
+WHEN: A section whose numerator is 0 at the point is read there.
+THEN: >>>
+``section_delay`` is the limit of the delay at the frequencies beside it. Of the numerator
+``c0 + c1 s + c2 s^2``, a zero at DC (``c0`` of 0) leaves ``c2 / (2 c1)`` frames and a zero at Nyquist
+(``c2`` of 0) ``c0 / (2 c1)``, exactly; a numerator with no middle term, a pair of zeros on the circle,
+has no delay at its zeros or beside them; and a pair of zeros a rounding off the circle reads as
+one on it at its corner, and not the spike of a zero the point only just misses.
+<<<
+RATIONALE: >>>
+A notch at its own centre, a high-pass at DC and a low-pass at Nyquist pass nothing, and the
+phase steps there; the delay either side is finite and continuous, and a designer whose reference
+is such a point states it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-KERNEL-005
+TITLE: Both at once are the two apart
+KIND: Promise
+WHEN: ``section_read`` gives a section's power gain and delay at a point together.
+THEN: >>>
+Each is bit for bit what ``section_power`` and ``section_delay`` give apart, and
+``sections_delay`` over a cascade is its sections' delays added from 0 in the order they run.
+<<<
+RATIONALE: >>>
+A scan that reads both at most of its points shares the terms the two have in common; a test
+of the scan against its rule reads them apart, and the two must be the same numbers.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-KERNEL-006
+TITLE: A float reading of a low corner
+KIND: Limit
+WHEN: A ``float`` state-variable design's ``float`` words are read in ``float``.
+THEN: >>>
+Over the readings at which a section's power gain is at least a thousandth, at corners from
+0.002 of the rate the power is within 2e-3 of itself and the delay within 2e-3 of a frame, and at
+corners from 1e-4, ``float``'s lowest, within 2e-2 each: single precision leaves fewer digits of a
+delay the lower the corner.
+<<<
+RATIONALE: >>>
+At a corner of 1e-4 the tangent is 3e-4 and its square 1e-7, at the edge of what ``float`` holds
+beside 1: the differences a delay is made of lose digits there. The designers whose words are
+``float`` read in ``float`` all the same, so that a ``float`` design links no software double.
+<<<

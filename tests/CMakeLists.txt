@@ -194,9 +194,11 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)
 endif()
 
 # The state-variable filter (CS): its designs and the stage, with the reference its battery holds
-# them against (svf_reference.h). An image of their own, as the analyzers are.
+# them against (svf_reference.h). An image of their own, as the analyzers are. The response
+# kernel's battery is here too: the main image is near the M55's 2 MB of code.
 catenae_add_test_image(catenae_tests_svf
     SOURCES
+        test_response_kernel.cpp
         test_svf.cpp
         test_svf_design.cpp
         test_svf_fixed.cpp)

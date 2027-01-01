@@ -1433,14 +1433,13 @@ namespace {
     //
     // @relation(CAT-SVF-DESIGN-021, scope=function)
     TEST(svf_table_deviation, IsCheckedAlikeWhateverTheFlushToZero) {
-        using stated_bound_support::states;
         using fixed = catenae::svf_design<catenae::q31, 1>;
         ASSERT_TRUE(fixed::from_spec(
                         catenae::svf_spec<catenae::q31>{}.with_response(svf_response::lowpass).with_frequency(0.05f))
                         .has_value());
-        stated_bound_support::expect_checked_alike(&table_states, states::zero_as_zero);
-        stated_bound_support::expect_checked_alike(&fixed_table_states, states::zero_as_zero);
-        // In a constant the comparison is IEEE's: -0 is stated as 0, and a subnormal above 0 as given.
+        stated_bound_support::expect_checked_alike(&table_states);
+        stated_bound_support::expect_checked_alike(&fixed_table_states);
+        // In a constant the same: -0 is stated as 0, and a subnormal above 0 as given.
         using design                       = catenae::svf_design<float, 1>;
         constexpr float              tiny  = std::numeric_limits<float>::denorm_min();
         constexpr design::table_type rows  = {{{0.5f, 1.0f, 0.0f, 0.0f, 1.0f}}};
@@ -1450,14 +1449,13 @@ namespace {
         EXPECT_EQ(stated_bound_support::bits_of(above.latency().deviation), stated_bound_support::k_least);
     }
 
-    // A subnormal deviation is what the thread that makes the design reads: zero where it flushes
-    // subnormals to zero, so one below 0 is accepted there, and stated as 0.
+    // A subnormal deviation is read by its bits: one below 0 is refused and one above 0 is stated as
+    // given, whether or not the thread that makes the design flushes subnormals to zero.
     //
     // @relation(CAT-SVF-DESIGN-032, scope=function)
-    TEST(svf_table_deviation, ASubnormalOneIsWhatTheThreadReads) {
-        using stated_bound_support::states;
-        stated_bound_support::expect_a_subnormal_is_what_the_thread_reads(&table_states, states::zero_as_zero);
-        stated_bound_support::expect_a_subnormal_is_what_the_thread_reads(&fixed_table_states, states::zero_as_zero);
+    TEST(svf_table_deviation, ASubnormalOneIsReadByItsBits) {
+        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&table_states);
+        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&fixed_table_states);
     }
 
     // The spec is an aggregate with a constexpr setter for each member, and the design is

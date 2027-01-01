@@ -6,22 +6,19 @@
 //
 // A deviation is a distance and a residue a bound on a magnitude, so neither is below 0, and a
 // table's check refuses one that is, as it refuses one that is not finite. A design then states the
-// bound as given where it is above 0 and otherwise 0, so that -0, which is not below 0, is stated
-// as 0 and no design states a bound below 0.
+// bound as given where it is not zero and as 0 where it is, so that -0, which is not below 0, is
+// stated as 0 and no design states a bound below 0.
 //
-// Both are comparisons with 0, in a constant and at run time alike. A thread that flushes
-// subnormals to zero reads a subnormal operand as zero, so a comparison made there does not tell a
-// subnormal bound from zero, of either sign: one below 0 passes, and `stated_bound()` gives 0 for
-// one of either sign. Its bits would tell, which C++17 gives a constant expression no way to read.
-// A residue that is subnormal means what it says (a double stage's is float's smallest positive
-// value), so a table that states a residue takes it as given once `stated_bound_ok()` has passed
-// it, and does not put it through `stated_bound()`.
+// Both read the bound's bits (`detail/float_bits.h`), in a constant and at run time alike, and not
+// a comparison with 0: a thread that flushes subnormals to zero reads a subnormal operand as zero,
+// so a comparison made there would pass a subnormal bound below 0 and would state no residue where
+// a subnormal one is stated (a double stage's is float's smallest positive value). By its bits a
+// subnormal bound is refused below 0 and stated as given above it, whatever the thread's setting.
 
 #ifndef CATENAE_DETAIL_STATED_BOUND_H
 #define CATENAE_DETAIL_STATED_BOUND_H
 
-#include <limits>
-
+#include "catenae/detail/float_bits.h"
 #include "catenae/namespace.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -29,16 +26,16 @@ CATENAE_BEGIN_NAMESPACE
 
 namespace detail {
 
-    /// Whether a bound a table states is one: finite and not below 0 (false for a NaN), as the
-    /// comparison reads it.
+    /// Whether a bound a table states is one: finite and not below 0 (false for a NaN), by its
+    /// bits, so a subnormal below 0 is none whatever the thread's flush-to-zero setting.
     constexpr bool stated_bound_ok(float bound) noexcept {
-        return bound <= std::numeric_limits<float>::max() && bound >= 0.0f;
+        return detail::float_is_finite_not_below_zero(bound);
     }
 
-    /// The bound a design states of one a table gave: as given where the same comparison reads it
-    /// above 0, and otherwise 0.
+    /// The bound a design states of one a table gave: as given where it is not zero, a subnormal
+    /// among them, and 0 where it is zero of either sign.
     constexpr float stated_bound(float bound) noexcept {
-        return bound > 0.0f ? bound : 0.0f;
+        return detail::float_is_zero(bound) ? 0.0f : bound;
     }
 
     /// States a table's numbers in the design that holds them: the latency's deviation by
@@ -47,6 +44,14 @@ namespace detail {
     template <typename Numbers>
     constexpr void state_deviation(Numbers& numbers) noexcept {
         numbers.latency_deviation = detail::stated_bound(numbers.latency_deviation);
+    }
+
+    /// The same, and the residue by `stated_bound()` too, for a table whose check reads the
+    /// residue's sign.
+    template <typename Numbers>
+    constexpr void state_bounds(Numbers& numbers) noexcept {
+        numbers.latency_deviation = detail::stated_bound(numbers.latency_deviation);
+        numbers.flush_residue     = detail::stated_bound(numbers.flush_residue);
     }
 
 } // namespace detail

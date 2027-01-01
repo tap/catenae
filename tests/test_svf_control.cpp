@@ -1847,19 +1847,17 @@ namespace {
     //
     // @relation(CAT-SVF-CONTROLLED-DESIGN-008, scope=function)
     TEST(svf_control_table_deviation, IsCheckedAlikeWhateverTheFlushToZero) {
-        using stated_bound_support::states;
-        stated_bound_support::expect_checked_alike(&table_states, states::zero_as_zero);
-        stated_bound_support::expect_checked_alike(&fixed_table_states, states::zero_as_zero);
+        stated_bound_support::expect_checked_alike(&table_states);
+        stated_bound_support::expect_checked_alike(&fixed_table_states);
     }
 
-    // A subnormal deviation is what the thread that makes the design reads: zero where it flushes
-    // subnormals to zero, so one below 0 is accepted there, and stated as 0.
+    // A subnormal deviation is read by its bits: one below 0 is refused and one above 0 is stated as
+    // given, whether or not the thread that makes the design flushes subnormals to zero.
     //
     // @relation(CAT-SVF-CONTROLLED-DESIGN-011, scope=function)
-    TEST(svf_control_table_deviation, ASubnormalOneIsWhatTheThreadReads) {
-        using stated_bound_support::states;
-        stated_bound_support::expect_a_subnormal_is_what_the_thread_reads(&table_states, states::zero_as_zero);
-        stated_bound_support::expect_a_subnormal_is_what_the_thread_reads(&fixed_table_states, states::zero_as_zero);
+    TEST(svf_control_table_deviation, ASubnormalOneIsReadByItsBits) {
+        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&table_states);
+        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&fixed_table_states);
     }
 
     // examples/lfo_sweep.h's design, a constant: from from_spec() on the hosted Linux leg, bit for bit;

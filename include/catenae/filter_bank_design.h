@@ -48,16 +48,16 @@
 /// |             | damping outside 1/100 to 16, a ramp above 2^24 frames; `refused_band()` says which band           |
 /// | Checks      | `from_table()`: `check::table_rejected` for words no bank runs: `a1` or `a2` further than 4       |
 /// |             | epsilon of it from its row's, or a damping not within an eighth of its row's, among them          |
-/// |             | and for a deviation or a residue not finite or below 0; a deviation read as zero is stated as 0   |
+/// |             | and for a deviation or a residue not finite or below 0 by its bits; one of -0 is stated as 0      |
 /// | Latency     | the middle and half the spread of the bands' delays, 66 frequencies a band                        |
 /// | Tails       | the slowest band's, exact and practical; a running ramp is in neither                             |
 /// | Formats     | float and double; a fixed-point stage converts to one of them and back                            |
 /// | Contraction | `from_spec()` is compiled with it off                                                             |
 /// | Limits      | a held band reads low; bands near Nyquist; a Q by the centre; tails longer than the decay         |
-/// |             | a table's subnormal deviation or residue, compared on a thread that flushes, read as zero         |
 ///
 /// Its requirements, @reqref{CAT-FILTER-BANK-DESIGN-001} to @reqref{CAT-FILTER-BANK-DESIGN-032}, are
-/// in `requirements/filter_bank_design.sdoc`, its limits from @reqref{CAT-FILTER-BANK-DESIGN-023}.
+/// in `requirements/filter_bank_design.sdoc`, its limits @reqref{CAT-FILTER-BANK-DESIGN-023} to
+/// @reqref{CAT-FILTER-BANK-DESIGN-031}.
 //
 // Copyright 2026 Timothy Place
 
@@ -212,7 +212,7 @@ namespace detail {
     }
 
     /// Whether these are numbers a stage may report: finite, the latency's deviation and the residue
-    /// not below 0, as the comparison reads them (`detail/stated_bound.h`).
+    /// not below 0, each by its bits (`detail/stated_bound.h`).
     constexpr bool filter_bank_numbers_accepted(const filter_bank_numbers& n) noexcept {
         return svf_finite(n.nominal_latency) && stated_bound_ok(n.latency_deviation)
                && stated_bound_ok(n.flush_residue);
@@ -354,9 +354,9 @@ class filter_bank_design {
     /// The design of a table, checked: each section's words, and the numbers its stage reports, its
     /// author's. Held, the sections are copied; viewed, they are the caller's, an lvalue that outlives
     /// the design. A table that fails does not initialise a constant; at run time it reaches the
-    /// handler. A deviation the comparison reads as zero is stated as 0: -0, and at run time, on a
-    /// thread that flushes subnormals to zero, a subnormal of either sign. A residue is stated as
-    /// given: a subnormal one is a residue.
+    /// handler. The deviation and the residue are read by their bits, whatever the thread's
+    /// flush-to-zero setting: a subnormal one below 0 is refused, one above 0 is stated as given,
+    /// and -0 is stated as 0.
     static constexpr filter_bank_design from_table(const rows_holder&         sections,
                                                    const filter_bank_numbers& numbers) noexcept {
         bool ok = detail::filter_bank_numbers_accepted(numbers);
@@ -365,7 +365,7 @@ class filter_bank_design {
         }
         check_always(ok, check::table_rejected);
         filter_bank_design made(sections, numbers);
-        detail::state_deviation(made.m_numbers);
+        detail::state_bounds(made.m_numbers);
         return made;
     }
 

@@ -230,7 +230,8 @@ WHEN: >>>
 <<<
 THEN: >>>
 Its nominal latency is bit for bit that of the ``svf_design`` it holds, the reading of the held
-words at the rest corner; in fixed point of the integer words.
+words at the rest corner, but for the middle term of a high-pass's, a notch's and a peak's numerator
+(CAT-RESPONSE-KERNEL-007); in fixed point of the integer words.
 <<<
 RATIONALE: >>>
 The controlled filter at rest is the designed filter but for the fit, and states the same nominal;

@@ -11,6 +11,8 @@
              summary sentence, which Doxygen takes as the brief (JAVADOC_AUTOBRIEF)
   comment    a blank line stands above a `///` comment, unless the comment opens its block
   namespace  a blank line follows a namespace's opening brace and stands above its closing one
+  macros     a macro that opens or closes catenae's namespace stands alone on its line, and
+             at the left margin where no brace is open around it
   blocks     at the left margin, two blank lines stand on each side of a definition that
              closes with a brace on a line of its own, after a macro that opens catenae's
              namespace and before the one that closes it; other declarations there are one
@@ -18,10 +20,31 @@
 
 The namespace macros are named by the tree's workshop.toml (CATENAE_BEGIN_NAMESPACE and the
 like, under its prefix CATENAE_). A raw string literal is never changed: what a generator writes
-is its own text.
+is its own text. One opens where the checks' shared reading says (scripts/checks_common.py): with
+any delimiter, and not at an R that ends an identifier (`ERR"("`).
+
+How a namespace macro is read. `blocks` weighs a macro that is its whole line, which is the one
+place the layout has for it; so one written any other way is not read past but refused, by
+`macros`, and --fix puts it there. A macro is found as scripts/check_fft_namespace.py finds
+one, wherever it stands in a file's code: indented, behind a comment or other code on its line,
+before either, with blanks after it, or written across a continued line; not in a comment, a
+literal or a preprocessor directive (its "#" the mark or the digraph for it), so not where it is
+defined, and --fix leaves such a line as it is written. --fix joins one written across
+a continued line, parts its line before and after it, and takes its indent away where no brace is
+open; inside a namespace's braces, where the FFT namespace's macros stand in `detail`, its indent
+is the code's and clang-format's to say. In a file whose braces do not pair as written (a
+conditional that opens one twice), where `blocks` reads nothing, a macro is still held to its own
+line and its indent is not weighed.
+
+What is not read: `extern "C" {`, which `blocks` passes over only at the left margin and on a
+line of its own; a namespace opened by hand or through a macro of another name, which is no
+macro of the tree's; and, by the rules that count braces, which read a line by a scan of their
+own, a character literal of more than one character (`'/*'`), taken for no literal.
 """
 import argparse
+import bisect
 import difflib
+import functools
 import pathlib
 import re
 import sys
@@ -31,7 +54,7 @@ import checks_common as common
 LAYOUT_DIRS = common.CODE_DIRS + ("capi",)
 COPYRIGHT = "// Copyright 2026 Timothy Place"
 
-RAW_OPEN = re.compile(r'R"([A-Za-z_]*)\(')
+RAW_OPEN = re.compile(rf'{common.RAW_HEAD}({common.RAW_DELIMITER})\(')
 NAMESPACE_OPEN = re.compile(r"^\s*(inline\s+)?namespace(\s+[\w:]+)?\s*\{$")
 NAMESPACE_CLOSE = re.compile(r"^\s*\}\s*// namespace\b")
 
@@ -41,7 +64,13 @@ def marker(prefix: str) -> re.Pattern:
     return re.compile(rf'^({re.escape(prefix)}(BEGIN|END)(_[A-Z]+)?_NAMESPACE|extern "C" \{{)$')
 
 
+def macro(prefix: str) -> re.Pattern:
+    """A namespace macro of the tree's prefix, as a name in a file's code."""
+    return re.compile(rf"\b{re.escape(prefix)}(?:BEGIN|END)(?:_[A-Z]+)?_NAMESPACE\b")
+
+
 MARKER = marker(common.Tree(common.REPO).namespace_prefix)  # catenae's, until main() reads the tree's
+MACRO = macro(common.Tree(common.REPO).namespace_prefix)
 ACCESS = ("public:", "protected:", "private:")
 
 
@@ -51,6 +80,12 @@ CHAR = re.compile(r"'(\\.[^']*|[^\\'])'")
 def scan(lines: list[str]) -> tuple[list[bool], list[str]]:
     """For each line, whether it begins inside a raw string literal, and its code: the line
     without its comments and its string and character literals."""
+    return scanned(tuple(lines))
+
+
+@functools.lru_cache(maxsize=2)
+def scanned(lines: tuple[str, ...]) -> tuple[list[bool], list[str]]:
+    """`scan`, kept for the lines it last read: each rule asks it of the same file."""
     opaque, code, raw, block = [], [], "", False
     for line in lines:
         opaque.append(bool(raw))
@@ -149,14 +184,10 @@ def namespace(lines: list[str], opaque: list[bool]) -> list[str]:
     return out
 
 
-def entities(lines: list[str], opaque: list[bool]) -> list[tuple[int, int, str]] | None:
-    """(first line, last line, kind) of each thing at the left margin, in order: a "marker"
-    (a namespace macro), a "block" (it closes with a brace on a line of its own), a "comment"
-    (nothing but comment), a "line" (any other declaration, or a run of them) or "other" (a
-    preprocessor directive or one of `extern "C"`'s braces, which the rule does not weigh:
-    clang-format keeps no blank line above a closing brace). None when the file's braces do
-    not pair as written, as under a conditional that opens one twice."""
-    code, n = scan(lines)[1], len(lines)
+def depths(lines: list[str]) -> list[int] | None:
+    """For each line, how many braces are open where it begins, `extern "C"`'s not counted. None
+    when the file's braces do not pair as written, as under a conditional that opens one twice."""
+    code = scan(lines)[1]
     depth, level, externs = [], 0, 0
     for i, text in enumerate(code):
         if MARKER.match(lines[i]) and lines[i].startswith("extern"):
@@ -172,6 +203,64 @@ def entities(lines: list[str], opaque: list[bool]) -> list[tuple[int, int, str]]
         if level < 0:
             return None
     if level != 0 or externs != 0:
+        return None
+    return depth
+
+
+def macros(lines: list[str], opaque: list[bool]) -> list[str]:
+    source = common.Source("\n".join(lines))
+    starts = [0]
+    for line in lines:
+        starts.append(starts[-1] + len(line) + 1)
+
+    def written(read: common.Traced) -> list[tuple[str, int, int, int, int]]:
+        """Each macro named in a reading of the file: its name, and the line and column of the file its
+        first and its last character stand at."""
+        found = []
+        for match in MACRO.finditer(read.text):
+            first, last = read.origin(match.start()), read.origin(match.end() - 1)
+            i, j = bisect.bisect_right(starts, first) - 1, bisect.bisect_right(starts, last) - 1
+            found.append((match.group(0), i, first - starts[i], j, last - starts[j]))
+        return found
+
+    # A macro of the file's code is one of its text with the continued lines joined, which is quick to
+    # read: where each of those is its whole line, so is each of the code's.
+    if all(i == j and lines[i] == name for name, i, _c, j, _d in written(source.joined)):
+        return lines
+    # One macro of a line at a time, the first: the next when the file is read again.
+    parted, first = set(), []
+    for found in written(source.code):
+        _name, i, _c, j, _d = found
+        if lines[i] != found[0] and parted.isdisjoint(range(i, j + 1)):
+            parted.update(range(i, j + 1))
+            first.append(found)
+    depth, out = None, list(lines)
+    # From the last to the first, so that a line parted leaves the lines above it where they were.
+    for name, i, c, j, d in reversed(first):
+        before, after = lines[i][:c], lines[j][d + 1:]
+        if i != j or lines[i][c:d + 1] != name:
+            out[i:j + 1] = [before + name + after]   # written across a continued line: joined, then read again
+            continue
+        depth = depth or depths(lines) or []
+        outside = bool(depth) and depth[i] == 0
+        if before.strip() or after.strip():
+            indent = "" if outside else before[:len(before) - len(before.lstrip())]
+            out[i:i + 1] = ([before.rstrip()] if before.strip() else []) + [indent + name] \
+                + ([indent + after.lstrip()] if after.strip() else [])
+        elif after or outside:
+            out[i] = ("" if outside else before) + name
+    return out
+
+
+def entities(lines: list[str], opaque: list[bool]) -> list[tuple[int, int, str]] | None:
+    """(first line, last line, kind) of each thing at the left margin, in order: a "marker"
+    (a namespace macro), a "block" (it closes with a brace on a line of its own), a "comment"
+    (nothing but comment), a "line" (any other declaration, or a run of them) or "other" (a
+    preprocessor directive or one of `extern "C"`'s braces, which the rule does not weigh:
+    clang-format keeps no blank line above a closing brace). None when the file's braces do
+    not pair as written, as under a conditional that opens one twice."""
+    depth, n = depths(lines), len(lines)
+    if depth is None:
         return None
 
     def directive(k: int) -> bool:
@@ -237,6 +326,8 @@ RULES = (
     (brief, "@brief is written under @file only"),
     (comment, "a blank line stands above a `///` comment that does not open its block"),
     (namespace, "a blank line follows a namespace's opening brace and stands above its closing one"),
+    (macros, "a namespace macro stands alone on its line, at the left margin where no brace is open around "
+             "it"),
     (blocks, "two blank lines around a definition at the left margin and inside the namespace macros, one at most "
              "between other declarations there"),
 )
@@ -274,8 +365,8 @@ def main() -> int:
     ap.add_argument("--fix", action="store_true", help="rewrite each file to the layout")
     args = ap.parse_args()
     root = args.root.resolve()
-    global MARKER
-    MARKER = marker(common.Tree(root).namespace_prefix)
+    global MARKER, MACRO
+    MARKER, MACRO = marker(common.Tree(root).namespace_prefix), macro(common.Tree(root).namespace_prefix)
     files = common.source_files(root, dirs=LAYOUT_DIRS, suffixes=(".h", ".cpp"))
     failures, rewritten = [], 0
     for path in files:

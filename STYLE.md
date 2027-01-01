@@ -44,6 +44,9 @@ warnings enforce it (PLAN.md section 7.3).
   - A blank line follows a namespace's opening brace and stands above its closing one.
   - A blank line stands above a `///` comment, unless the comment opens its block; and, by
     review, between one member's definition and the next.
+- **Namespace macros** (`scripts/check_layout.py`, which `--fix` makes): a macro that opens or
+  closes catenae's namespace stands alone on its line, at the left margin where no brace is
+  open around it; inside a namespace's braces it is indented with the code.
 - **Pointers/references:** bound to the type: `const float* p`, `T& r`.
 - **Member order:** `public`, `protected`, `private`; types, then constructors, then
   functions, then data members.

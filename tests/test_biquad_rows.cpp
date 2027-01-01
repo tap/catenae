@@ -47,10 +47,11 @@ namespace {
     constexpr double k_nan      = std::numeric_limits<double>::quiet_NaN();
     constexpr double k_infinity = std::numeric_limits<double>::infinity();
 
-    using row = std::array<double, 5>;
+    using words = std::array<double, 5>;
 
     // A low-pass at 0.05, Q 1, in double: an ordinary row.
-    constexpr row k_lowpass{0.02141905116902, 0.04283810233803, 0.02141905116902, -1.64745998107698, 0.73313618575305};
+    constexpr words k_lowpass{0.02141905116902, 0.04283810233803, 0.02141905116902, -1.64745998107698,
+                              0.73313618575305};
 
     template <typename S>
     bool is_status(const biquad_rows<1>& rows, status expected) {
@@ -59,7 +60,7 @@ namespace {
     }
 
     /// A response's reference and band, as its designer reads it.
-    biquad_rows<1> rows_as_designed(const biquad_spec& spec, const row& exact) {
+    biquad_rows<1> rows_as_designed(const biquad_spec& spec, const words& exact) {
         biquad_rows<1> rows{};
         rows.rows = {exact};
         rows.band = latency_band::passband;
@@ -263,8 +264,8 @@ namespace {
         using sample = TypeParam;
         for (const double x : {k_nan, k_infinity, -k_infinity}) {
             for (std::size_t j = 0; j < 5; ++j) {
-                row r = k_lowpass;
-                r[j]  = x;
+                words r = k_lowpass;
+                r[j]    = x;
                 EXPECT_TRUE(is_status<sample>({{{r}}}, status::invalid_argument)) << j;
                 EXPECT_TRUE(is_status<sample>({{{r}}, 2.0}, status::invalid_argument)) << j;
             }
@@ -285,16 +286,17 @@ namespace {
         using sample = TypeParam;
         EXPECT_TRUE(is_status<sample>({{{k_lowpass}}, -0.001}, status::out_of_range));
         EXPECT_TRUE(is_status<sample>({{{k_lowpass}}, 0.5001}, status::out_of_range));
-        for (const row& r :
-             {row{1.0, 0.0, 0.0, 0.0, 1.0}, row{1.0, 0.0, 0.0, -2.0, 1.0}, row{1.0, 0.0, 0.0, 0.0, 1.5},
-              row{1.0, 0.0, 0.0, -1.0, 0.0}, row{1.0, 0.0, 0.0, 1.9, 0.5}, row{1.0, 0.0, 0.0, 0.0, -1.0}}) {
+        for (const words& r :
+             {words{1.0, 0.0, 0.0, 0.0, 1.0}, words{1.0, 0.0, 0.0, -2.0, 1.0}, words{1.0, 0.0, 0.0, 0.0, 1.5},
+              words{1.0, 0.0, 0.0, -1.0, 0.0}, words{1.0, 0.0, 0.0, 1.9, 0.5}, words{1.0, 0.0, 0.0, 0.0, -1.0}}) {
             EXPECT_TRUE(is_status<sample>({{{r}}}, status::out_of_range)) << r[3] << " " << r[4];
         }
         // What fixed point's joints do not hold, and a floating format does.
         constexpr bool fixed = catenae::format_traits<sample>::is_fixed_point;
         const auto     bell  = biquad_design<double>::from_spec({biquad_response::peaking, 0.1, 1.0, 40.0});
         ASSERT_TRUE(bell.has_value());
-        for (const row& r : {row{5.0, 0.0, 0.0, 0.0, 0.0}, bell->table()[0], row{1.0, 0.0, 0.0, 0.0, -0.998001}}) {
+        for (const words& r :
+             {words{5.0, 0.0, 0.0, 0.0, 0.0}, bell->table()[0], words{1.0, 0.0, 0.0, 0.0, -0.998001}}) {
             const auto made = biquad_design<sample>::from_rows({{{r}}});
             EXPECT_EQ(made.has_value(), !fixed) << r[0];
         }
@@ -306,7 +308,7 @@ namespace {
         const auto with_pole = [](double f, double q) {
             // A pair of poles at f and Q by the bilinear transform, over a numerator of 1.
             const double al = 0.5 * std::sin(2.0 * k_pi * f) / q;
-            return row{1.0, 0.0, 0.0, -2.0 * std::cos(2.0 * k_pi * f) / (1.0 + al), (1.0 - al) / (1.0 + al)};
+            return words{1.0, 0.0, 0.0, -2.0 * std::cos(2.0 * k_pi * f) / (1.0 + al), (1.0 - al) / (1.0 + al)};
         };
         const double low = min_frequency<sample>;
         for (const double f : {0.9 * low, 0.998 * low, 0.5 - 0.998 * low, 0.5 - 0.9 * low}) {
@@ -327,7 +329,7 @@ namespace {
     // Numerators that multiply to 1e50, each counted as 1 or more, one of them or eight.
     // @relation(CAT-BIQUAD-ROWS-005, scope=function)
     TEST(biquad_rows, NumeratorsPastWhatASearchHoldsAreRefused) {
-        const auto of = [](double b) { return row{b, 0.0, 0.0, 0.0, 0.25}; };
+        const auto of = [](double b) { return words{b, 0.0, 0.0, 0.0, 0.25}; };
         EXPECT_TRUE(is_status<double>({{{of(1.001e50)}}}, status::out_of_range));
         EXPECT_TRUE((biquad_design<double>::from_rows({{{of(0.999e50)}}}).has_value()));
         EXPECT_FALSE((biquad_design<double, 2>::from_rows({{{of(1e26), of(-1e25)}}}).has_value()));
@@ -359,13 +361,13 @@ namespace {
     // no level to scale by.
     // @relation(CAT-BIQUAD-ROWS-005, scope=function)
     TYPED_TEST(biquad_rows_of, ANumeratorOfZerosIsMade) {
-        using sample      = TypeParam;
-        const row  r      = {0.0, 0.0, 0.0, k_lowpass[3], k_lowpass[4]};
-        const auto design = biquad_design<sample>::from_rows({{{r}}});
+        using sample       = TypeParam;
+        const words r      = {0.0, 0.0, 0.0, k_lowpass[3], k_lowpass[4]};
+        const auto  design = biquad_design<sample>::from_rows({{{r}}});
         ASSERT_TRUE(design.has_value());
         EXPECT_GT(design->latency().nominal, 1.0f);
         EXPECT_GT(design->tail_frames(), 10U);
-        for (const auto& rows : {std::array<row, 2>{r, k_lowpass}, std::array<row, 2>{k_lowpass, r}}) {
+        for (const auto& rows : {std::array<words, 2>{r, k_lowpass}, std::array<words, 2>{k_lowpass, r}}) {
             const auto two = biquad_design<sample, 2>::from_rows({rows});
             ASSERT_TRUE(two.has_value());
             EXPECT_GE(two->tail_frames(), design->tail_frames());
@@ -376,13 +378,13 @@ namespace {
     // The level of the numerators is in neither number of the latency, though their powers multiply to 2^-1200.
     // @relation(CAT-BIQUAD-ROWS-002, scope=function)
     TEST(biquad_rows, TheNumeratorsLevelIsNotInTheLatency) {
-        const row            other{0.3, 0.1, 0.05, -0.4, 0.3};
+        const words          other{0.3, 0.1, 0.05, -0.4, 0.3};
         const biquad_rows<2> rows{{{k_lowpass, other}}, 0.0, latency_band::passband};
         const auto           plain = biquad_design<double, 2>::from_rows(rows);
         ASSERT_TRUE(plain.has_value());
         for (const int level : {-300, -40, 40, 80}) {
             biquad_rows<2> moved = rows;
-            for (row& r : moved.rows) {
+            for (words& r : moved.rows) {
                 for (std::size_t j = 0; j < 3; ++j) {
                     r[j] = std::ldexp(r[j], level);
                 }
@@ -398,8 +400,8 @@ namespace {
     // scaled to its peak.
     // @relation(CAT-BIQUAD-ROWS-001, scope=function)
     TEST(biquad_rows, ALevelMovedBetweenSectionsIsInNoWord) {
-        const row  other{0.3, 0.1, 0.05, -0.4, 0.3};
-        const auto plain = biquad_design<q31, 2>::from_rows({{{k_lowpass, other}}});
+        const words other{0.3, 0.1, 0.05, -0.4, 0.3};
+        const auto  plain = biquad_design<q31, 2>::from_rows({{{k_lowpass, other}}});
         ASSERT_TRUE(plain.has_value());
         for (const int level : {-700, -40, 40, 700}) {
             biquad_rows<2> moved{{{k_lowpass, other}}};
@@ -425,7 +427,7 @@ namespace {
     // @relation(CAT-BIQUAD-ROWS-006, scope=function)
     TEST(biquad_rows, AResidueOfFullScaleIsRefused) {
         // The smallest normal a first section leaves, through a numerator of 1e37, is 256 of it and more.
-        const row quiet{1.0, 0.0, 0.0, -0.5, 0.0};
+        const words quiet{1.0, 0.0, 0.0, -0.5, 0.0};
         EXPECT_FALSE((biquad_design<float, 2>::from_rows({{{quiet, {1e37, 0.0, 0.0, -0.5, 0.0}}}}).has_value()));
         const auto made = biquad_design<float, 2>::from_rows({{{quiet, {1e32, 0.0, 0.0, -0.5, 0.0}}}});
         ASSERT_TRUE(made.has_value());
@@ -454,7 +456,7 @@ namespace {
     // among them, do not: at 23.59, at 4.037 with Qs of 36 and 11, and a last joint alone.
     // @relation(CAT-BIQUAD-ROWS-001, CAT-BIQUAD-ROWS-005, scope=function)
     TEST(biquad_rows, ACascadeWhoseWordsPeakPastAJointIsRefused) {
-        const std::array<std::array<row, 2>, 3> cascades{
+        const std::array<std::array<words, 2>, 3> cascades{
             {{{{0.99999997541317798, -1.9999993097751068, 0.99999997541317798, -1.9999993097751068,
                 0.99999995082635607},
                {0.99999811146048823, -1.9999449915028775, 0.99999811146048823, -1.9999449915028775,
@@ -624,9 +626,9 @@ namespace {
     // @relation(CAT-BIQUAD-ROWS-006, scope=function)
     TEST(biquad_rows, ALoudNumeratorBesideItsPolesIsInTheTail) {
         struct loud {
-            std::array<row, 2> rows;
-            double             practical;
-            double             exact;
+            std::array<words, 2> rows;
+            double               practical;
+            double               exact;
         };
         const std::array<loud, 2> cases{
             {{{{{4.6867900619154233e+23, 9.3735801238308466e+23, 4.6867900619154233e+23, -1.9999744418630683,
@@ -718,7 +720,7 @@ namespace {
         for (const double gap : {1e-2, 1e-4, 3e-6, 1.1e-6}) {
             for (const double angle : {0.0007, 0.01, 0.4, 1.3, 3.0}) {
                 const double radius = 1.0 - gap;
-                const row    r{1.0, 0.0, 0.0, -2.0 * radius * std::cos(angle), radius * radius};
+                const words  r{1.0, 0.0, 0.0, -2.0 * radius * std::cos(angle), radius * radius};
                 const auto   design = biquad_design<double>::from_rows({{{r}}});
                 if (!design) {
                     continue; // the corner is under the lowest frequency
@@ -752,10 +754,10 @@ namespace {
     // @relation(CAT-BIQUAD-ROWS-006, scope=function)
     TEST(biquad_rows, ATailPastTheLimitIsRefused) {
         // One step under 1: a pole 2^-54 from the circle.
-        const row nearly{1.0, 0.0, 0.0, 0.0, std::nextafter(1.0, 0.0)};
+        const words nearly{1.0, 0.0, 0.0, 0.0, std::nextafter(1.0, 0.0)};
         EXPECT_TRUE(is_status<double>({{{nearly}}}, status::out_of_range));
         // Either side of 2^31 frames: 1418 nepers at a gap of 6.5e-7 and of 6.7e-7.
-        const auto at = [](double gap) { return row{1.0, 0.0, 0.0, 0.0, 1.0 - 2.0 * gap}; };
+        const auto at = [](double gap) { return words{1.0, 0.0, 0.0, 0.0, 1.0 - 2.0 * gap}; };
         EXPECT_TRUE(is_status<double>({{{at(6.5e-7)}}}, status::out_of_range));
         const auto made = biquad<double, 1, 1>::from_rows({{{at(6.7e-7)}}});
         ASSERT_TRUE(made.has_value());
@@ -772,7 +774,7 @@ namespace {
         ASSERT_TRUE(loud.has_value());
         const auto shelf = biquad_design<double>::from_spec({biquad_response::high_shelf, 0.02, 0.7, 11.0});
         ASSERT_TRUE(shelf.has_value()); // b0 is about 3.3, so a fixed-point design has a gain shift
-        for (const row& r : {k_lowpass, loud->table()[0], shelf->table()[0]}) {
+        for (const words& r : {k_lowpass, loud->table()[0], shelf->table()[0]}) {
             const biquad_rows<1> one{{{r}}, 0.0, latency_band::passband};
             biquad_rows<4>       padded{};
             padded.rows[0]   = r;
@@ -878,7 +880,7 @@ namespace {
     /// Rows of two sections for the i-th try: of any bits, or of any poles and a numerator of any size.
     biquad_rows<2> any_rows(rows_support::words& w, int i) {
         biquad_rows<2> rows{};
-        for (row& r : rows.rows) {
+        for (words& r : rows.rows) {
             if (i % 3 == 0) {
                 for (double& x : r) {
                     x = w.any();

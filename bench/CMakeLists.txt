@@ -186,7 +186,6 @@ foreach(_count IN ITEMS short:0 sharp:1 lowest:2)
                        DEFINITIONS CATENAE_DESIGN_SVF=4 CATENAE_DESIGN_COUNT=${_cid} CATENAE_DESIGN_T=catenae::q31)
     target_link_libraries(catenae_icount_callmax_design_svf_ranged_count_${_cname} PRIVATE catenae::trap_handler)
 endforeach()
-# CQ's: crossover_design's from_spec() in float at the bands and orders the crossover's rows run.
 # A caller's own rows: bells an octave apart in a cascade of 1, 4 and 8 sections, whose latency,
 # tails and residue the designer works out, in double for a biquad and in float for an svf.
 foreach(_sections IN ITEMS 1 4 8)
@@ -206,6 +205,7 @@ catenae_add_icount(callmax_design_svf_rows_1_q31 icount/rows_design_main.cpp
 foreach(_scenario IN ITEMS callmax_design_biquad_rows_4_q31 callmax_design_svf_rows_1_q31)
     target_link_libraries(catenae_icount_${_scenario} PRIVATE catenae::trap_handler)
 endforeach()
+# CQ's: crossover_design's from_spec() in float at the bands and orders the crossover's rows run.
 catenae_add_icount(callmax_design_crossover icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_CROSSOVER=1)
 target_link_libraries(catenae_icount_callmax_design_crossover PRIVATE catenae::trap_handler)
 # The same in Q4.27: the float designer over the fixed kernel's words.

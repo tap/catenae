@@ -1,0 +1,14 @@
+(a) Q 0.5     48 designs made,   0 state under 0.95 of the search; the least stated/searched 0.9988 (peaking f 0.3 gain -12 dB: nominal 1.08551, stated 2.66213, searched 2.66527 at 0.305506)
+(a) Q 0.3     48 designs made,   0 state under 0.95 of the search; the least stated/searched 1.0000 (peaking f 0.1 gain -12 dB: nominal 7.66382, stated 9.40844, searched 9.40874 at 0.0726777)
+(a) Q 0.1     48 designs made,   0 state under 0.95 of the search; the least stated/searched 1.0000 (high_shelf f 0.01 gain 12 dB: nominal -112.102, stated 123.669, searched 123.672 at 0.00178479)
+(a) Q 0.0625  48 designs made,   0 state under 0.95 of the search; the least stated/searched 0.9997 (low_shelf f 0.001 gain 12 dB: nominal 1794.22, stated 1991.23, searched 1991.73 at 0.000110798)
+(a) Q 0.03    48 designs made,   0 state under 0.95 of the search; the least stated/searched 0.9997 (low_shelf f 0.001 gain -12 dB: nominal -3737.96, stated 4160.88, searched 4162.02 at 5.30504e-05)
+(a) Q 0.01    48 designs made,   0 state under 0.95 of the search; the least stated/searched 0.9997 (low_shelf f 0.01 gain 12 dB: nominal 1121.02, stated 1248.86, searched 1249.2 at 0.000176756)
+(a) Q 0.003   48 designs made,   0 state under 0.95 of the search; the least stated/searched 0.9997 (high_shelf f 0.01 gain 12 dB: nominal -3736.75, stated 4163.23, searched 4164.38 at 5.29786e-05)
+(a) Q 0.001   48 designs made,   0 state under 0.95 of the search; the least stated/searched 0.9997 (low_shelf f 0.01 gain 12 dB: nominal 11210.2, stated 12489.8, searched 12493.2 at 1.76715e-05)
+(a) the cookbook in double, Q 0.5 to 0.001: 384 designs, 0 under 0.95, the least stated/searched 0.9988
+(b) two low and two high shelves, far  nominal -2083.33     stated deviation 2487.18    dense search 2487.59    at f 6.49951e-05 stated/search 0.9998
+(b) the same filter, paired near       nominal -2083.33     stated deviation 2487.51    dense search 2487.59    at f 6.49951e-05 stated/search 1.0000
+(b) one low and one high shelf, a row  nominal -3333.33     stated deviation 5000       dense search 5000       at f 0.5         stated/search 1.0000
+(b) random real pairs, two rows: 393 made, 0 under 0.95 of the search, the least stated/search 0.9998
+(b) random real pairs, one row:  1985 made, 0 under 0.95 of the search, the least stated/search 0.9996

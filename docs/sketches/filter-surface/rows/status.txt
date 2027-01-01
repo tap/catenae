@@ -1,0 +1,172 @@
+biquad f64   a NaN word                                           invalid_argument
+biquad f64   an infinite word                                     invalid_argument
+biquad f64   a NaN reference                                      invalid_argument
+biquad f64   a band that names none (7)                           invalid_argument
+biquad f64   a reference of -0.1                                  out_of_range
+biquad f64   a reference of 0.6                                   out_of_range
+biquad f64   poles outside the circle (a2 = 1.01)                 out_of_range
+biquad f64   poles on the circle (a2 = 1)                         out_of_range
+biquad f64   a real pole outside (a1 = -2.5, a2 = 1.2)            out_of_range
+biquad f64   a pole at 1 - 1e-12                                  out_of_range
+biquad f64   a low-pass at a tenth of the format's lowest         out_of_range
+biquad f64   a high-pass a tenth of it under 1/2                  out_of_range
+biquad f64   b0 = 5 (past Q2.30 in fixed point)                   made
+biquad f64   b0 = 1e39 (past float)                               made
+biquad f64   a bell of +40 dB (a peak of 100)                     made
+biquad f64   a1 = 1e39                                            out_of_range
+biquad f64   stated: a NaN nominal                                invalid_argument
+biquad f64   stated: an infinite deviation                        invalid_argument
+biquad f64   stated: a deviation of -1                            out_of_range
+biquad f64   stated: a nominal of -3.5, a deviation of 2          made
+biquad f64   a bell at 0.05, +6 dB                                made
+biquad f64   the rows of biquad_rows<1>{}                         made
+biquad f64   (1 - z^-1) / 2, no pole                              made
+biquad f64   8 rows, 7 of them idle                               made
+biquad f32   a NaN word                                           invalid_argument
+biquad f32   an infinite word                                     invalid_argument
+biquad f32   a NaN reference                                      invalid_argument
+biquad f32   a band that names none (7)                           invalid_argument
+biquad f32   a reference of -0.1                                  out_of_range
+biquad f32   a reference of 0.6                                   out_of_range
+biquad f32   poles outside the circle (a2 = 1.01)                 out_of_range
+biquad f32   poles on the circle (a2 = 1)                         out_of_range
+biquad f32   a real pole outside (a1 = -2.5, a2 = 1.2)            out_of_range
+biquad f32   a pole at 1 - 1e-12                                  out_of_range
+biquad f32   a low-pass at a tenth of the format's lowest         out_of_range
+biquad f32   a high-pass a tenth of it under 1/2                  out_of_range
+biquad f32   b0 = 5 (past Q2.30 in fixed point)                   made
+biquad f32   b0 = 1e39 (past float)                               out_of_range
+biquad f32   a bell of +40 dB (a peak of 100)                     made
+biquad f32   a1 = 1e39                                            out_of_range
+biquad f32   stated: a NaN nominal                                invalid_argument
+biquad f32   stated: an infinite deviation                        invalid_argument
+biquad f32   stated: a deviation of -1                            out_of_range
+biquad f32   stated: a nominal of -3.5, a deviation of 2          made
+biquad f32   a bell at 0.05, +6 dB                                made
+biquad f32   the rows of biquad_rows<1>{}                         made
+biquad f32   (1 - z^-1) / 2, no pole                              made
+biquad f32   8 rows, 7 of them idle                               made
+biquad q31   a NaN word                                           invalid_argument
+biquad q31   an infinite word                                     invalid_argument
+biquad q31   a NaN reference                                      invalid_argument
+biquad q31   a band that names none (7)                           invalid_argument
+biquad q31   a reference of -0.1                                  out_of_range
+biquad q31   a reference of 0.6                                   out_of_range
+biquad q31   poles outside the circle (a2 = 1.01)                 out_of_range
+biquad q31   poles on the circle (a2 = 1)                         out_of_range
+biquad q31   a real pole outside (a1 = -2.5, a2 = 1.2)            out_of_range
+biquad q31   a pole at 1 - 1e-12                                  out_of_range
+biquad q31   a low-pass at a tenth of the format's lowest         out_of_range
+biquad q31   a high-pass a tenth of it under 1/2                  out_of_range
+biquad q31   b0 = 5 (past Q2.30 in fixed point)                   out_of_range
+biquad q31   b0 = 1e39 (past float)                               out_of_range
+biquad q31   a bell of +40 dB (a peak of 100)                     out_of_range
+biquad q31   a1 = 1e39                                            out_of_range
+biquad q31   stated: a NaN nominal                                invalid_argument
+biquad q31   stated: an infinite deviation                        invalid_argument
+biquad q31   stated: a deviation of -1                            out_of_range
+biquad q31   stated: a nominal of -3.5, a deviation of 2          made
+biquad q31   a bell at 0.05, +6 dB                                made
+biquad q31   the rows of biquad_rows<1>{}                         made
+biquad q31   (1 - z^-1) / 2, no pole                              made
+biquad q31   8 rows, 7 of them idle                               made
+biquad q15   a NaN word                                           invalid_argument
+biquad q15   an infinite word                                     invalid_argument
+biquad q15   a NaN reference                                      invalid_argument
+biquad q15   a band that names none (7)                           invalid_argument
+biquad q15   a reference of -0.1                                  out_of_range
+biquad q15   a reference of 0.6                                   out_of_range
+biquad q15   poles outside the circle (a2 = 1.01)                 out_of_range
+biquad q15   poles on the circle (a2 = 1)                         out_of_range
+biquad q15   a real pole outside (a1 = -2.5, a2 = 1.2)            out_of_range
+biquad q15   a pole at 1 - 1e-12                                  out_of_range
+biquad q15   a low-pass at a tenth of the format's lowest         out_of_range
+biquad q15   a high-pass a tenth of it under 1/2                  out_of_range
+biquad q15   b0 = 5 (past Q2.30 in fixed point)                   out_of_range
+biquad q15   b0 = 1e39 (past float)                               out_of_range
+biquad q15   a bell of +40 dB (a peak of 100)                     out_of_range
+biquad q15   a1 = 1e39                                            out_of_range
+biquad q15   stated: a NaN nominal                                invalid_argument
+biquad q15   stated: an infinite deviation                        invalid_argument
+biquad q15   stated: a deviation of -1                            out_of_range
+biquad q15   stated: a nominal of -3.5, a deviation of 2          made
+biquad q15   a bell at 0.05, +6 dB                                made
+biquad q15   the rows of biquad_rows<1>{}                         made
+biquad q15   (1 - z^-1) / 2, no pole                              made
+biquad q15   8 rows, 7 of them idle                               made
+svf    f64   a NaN word                                           invalid_argument
+svf    f64   a NaN reference                                      invalid_argument
+svf    f64   a band that names none (7)                           invalid_argument
+svf    f64   a reference of 0.6                                   out_of_range
+svf    f64   g = 0                                                out_of_range
+svf    f64   g = 1e-9                                             out_of_range
+svf    f64   g = 1e6                                              out_of_range
+svf    f64   k = 0 (no damping)                                   out_of_range
+svf    f64   k = -0.5                                             out_of_range
+svf    f64   k = 100                                              out_of_range
+svf    f64   m1 = 40 (past Q5.26 in fixed point)                  made
+svf    f64   mixes of 30, 30, 30 (a sum past the word)            made
+svf    f64   a ramp of 2^24 + 1 frames                            out_of_range
+svf    f64   stated: a NaN nominal                                invalid_argument
+svf    f64   stated: a deviation of -1                            out_of_range
+svf    f64   stated: a nominal of -3.5, a deviation of 2          made
+svf    f64   a bell at 0.05, +6 dB                                made
+svf    f64   the rows of svf_rows<S, 1>{}                         made
+svf    f64   4 rows, 3 of them idle                               made; tails 12891 and 135, one row alone 12891 and 135; latency the same bits: yes
+svf    f32   a NaN word                                           invalid_argument
+svf    f32   a NaN reference                                      invalid_argument
+svf    f32   a band that names none (7)                           invalid_argument
+svf    f32   a reference of 0.6                                   out_of_range
+svf    f32   g = 0                                                out_of_range
+svf    f32   g = 1e-9                                             out_of_range
+svf    f32   g = 1e6                                              out_of_range
+svf    f32   k = 0 (no damping)                                   out_of_range
+svf    f32   k = -0.5                                             out_of_range
+svf    f32   k = 100                                              out_of_range
+svf    f32   m1 = 40 (past Q5.26 in fixed point)                  made
+svf    f32   mixes of 30, 30, 30 (a sum past the word)            made
+svf    f32   a ramp of 2^24 + 1 frames                            out_of_range
+svf    f32   stated: a NaN nominal                                invalid_argument
+svf    f32   stated: a deviation of -1                            out_of_range
+svf    f32   stated: a nominal of -3.5, a deviation of 2          made
+svf    f32   a bell at 0.05, +6 dB                                made
+svf    f32   the rows of svf_rows<S, 1>{}                         made
+svf    f32   4 rows, 3 of them idle                               made; tails 1570 and 135, one row alone 1570 and 135; latency the same bits: yes
+svf    q31   a NaN word                                           invalid_argument
+svf    q31   a NaN reference                                      invalid_argument
+svf    q31   a band that names none (7)                           invalid_argument
+svf    q31   a reference of 0.6                                   out_of_range
+svf    q31   g = 0                                                out_of_range
+svf    q31   g = 1e-9                                             out_of_range
+svf    q31   g = 1e6                                              out_of_range
+svf    q31   k = 0 (no damping)                                   out_of_range
+svf    q31   k = -0.5                                             out_of_range
+svf    q31   k = 100                                              out_of_range
+svf    q31   m1 = 40 (past Q5.26 in fixed point)                  out_of_range
+svf    q31   mixes of 30, 30, 30 (a sum past the word)            out_of_range
+svf    q31   a ramp of 2^24 + 1 frames                            out_of_range
+svf    q31   stated: a NaN nominal                                invalid_argument
+svf    q31   stated: a deviation of -1                            out_of_range
+svf    q31   stated: a nominal of -3.5, a deviation of 2          made
+svf    q31   a bell at 0.05, +6 dB                                made
+svf    q31   the rows of svf_rows<S, 1>{}                         made
+svf    q31   4 rows, 3 of them idle                               made; tails 315 and 135, one row alone 315 and 135; latency the same bits: yes
+svf    q15   a NaN word                                           invalid_argument
+svf    q15   a NaN reference                                      invalid_argument
+svf    q15   a band that names none (7)                           invalid_argument
+svf    q15   a reference of 0.6                                   out_of_range
+svf    q15   g = 0                                                out_of_range
+svf    q15   g = 1e-9                                             out_of_range
+svf    q15   g = 1e6                                              out_of_range
+svf    q15   k = 0 (no damping)                                   out_of_range
+svf    q15   k = -0.5                                             out_of_range
+svf    q15   k = 100                                              out_of_range
+svf    q15   m1 = 40 (past Q5.26 in fixed point)                  out_of_range
+svf    q15   mixes of 30, 30, 30 (a sum past the word)            out_of_range
+svf    q15   a ramp of 2^24 + 1 frames                            out_of_range
+svf    q15   stated: a NaN nominal                                invalid_argument
+svf    q15   stated: a deviation of -1                            out_of_range
+svf    q15   stated: a nominal of -3.5, a deviation of 2          made
+svf    q15   a bell at 0.05, +6 dB                                made
+svf    q15   the rows of svf_rows<S, 1>{}                         made
+svf    q15   4 rows, 3 of them idle                               made; tails 202 and 135, one row alone 202 and 135; latency the same bits: yes

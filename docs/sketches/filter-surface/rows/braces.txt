@@ -1,0 +1,29 @@
+the call                                                                   mended      deduced     plain       plain+writ. deduced+writ.
+biquad_design<float>::from_spec({})                                        compiles    compiles    ambiguous   compiles    compiles    
+biquad_design<float, 2>::from_spec({})                                     no          no          ambiguous   no          no          
+biquad<float, 2>::from_spec({})                                            compiles    compiles    ambiguous   compiles    compiles    
+ramped_biquad_design<float>::from_spec({}, 480)                            compiles    compiles    ambiguous   compiles    compiles    
+ramped_biquad<float, 2>::from_spec({}, 480)                                compiles    compiles    ambiguous   compiles    compiles    
+svf_design<float, 1>::from_spec({})                                        compiles    compiles    ambiguous   compiles    compiles    
+svf_design<float, 2>::from_spec({})                                        compiles    compiles    ambiguous   compiles    compiles    
+svf<float, 2, 2>::from_spec({})                                            compiles    compiles    ambiguous   compiles    compiles    
+butterworth_design<float, 4>::from_spec({})                                compiles    compiles    compiles    compiles    compiles    
+biquad_design<float>::from_spec({biquad_response::lowpass, 0.1, 0.7, 0.0}) compiles    compiles    compiles    compiles    compiles    
+svf_design<float, 2>::from_spec({svf_response::lowpass, 0.1f})             compiles    compiles    compiles    compiles    compiles    
+biquad_design<float>::from_spec(biquad_spec{})                             compiles    compiles    compiles    compiles    compiles    
+biquad_design<float>::from_spec(biquad_rows<1>{})                          -           compiles    compiles    no          no          
+biquad_design<float>::from_spec(biquad_rows<1>{k_one})                     -           compiles    compiles    no          no          
+biquad_design<float>::from_spec(biquad_rows<1>{k_one, 0.0})                -           compiles    compiles    no          no          
+biquad_design<float>::from_spec(biquad_rows<1>{k_one, 0.0, latency_band::passband}) -           compiles    compiles    compiles    compiles    
+biquad_design<float>::from_spec(biquad_rows<1>{}.with_band(latency_band::passband)) -           compiles    compiles    no          no          
+biquad_design<float>::from_spec(biquad_rows<1>{k_one}, stage_latency{1.0f, 0.5f}) -           compiles    compiles    no          no          
+biquad_design<float>::from_spec({k_one, 0.0, latency_band::passband})      no          no          compiles    compiles    no          
+biquad_design<float, 2>::from_spec(biquad_rows<1>{k_one, 0.0, latency_band::passband}) -           no          no          no          no          
+biquad<float, 2>::from_spec(biquad_rows<1>{k_one, 0.0, latency_band::passband}) -           compiles    compiles    compiles    compiles    
+ramped_biquad<float, 2>::from_spec(biquad_rows<1>{k_one, 0.0, latency_band::passband}, 480) -           compiles    compiles    compiles    compiles    
+ramped_biquad_design<float>::from_spec(biquad_rows<1>{k_one, 0.0, latency_band::passband}, stage_latency{1.0f, 0.5f}, 480) -           compiles    compiles    compiles    compiles    
+svf_design<float, 2>::from_spec(svf_rows<float, 2>{})                      -           compiles    compiles    no          no          
+svf_design<q31, 2>::from_spec(svf_rows<q31, 2>{svf_rows<q31, 2>::unity(), 0.0f, latency_band::everywhere, 0}) -           compiles    compiles    compiles    compiles    
+svf<float, 2, 2>::from_spec(svf_rows<float, 2>{svf_rows<float, 2>::unity(), 0.0f, latency_band::everywhere, 0}, stage_latency{0.0f, 0.0f}) -           compiles    compiles    compiles    compiles    
+svf_design<float, 2>::from_spec(svf_rows<double, 2>{svf_rows<double, 2>::unity(), 0.0, latency_band::everywhere, 0}) -           no          no          no          no          
+svf_rows<float, 3>{svf_rows<float, 3>::unity(), 0.0f, latency_band::everywhere, 0} -           no          no          no          no          

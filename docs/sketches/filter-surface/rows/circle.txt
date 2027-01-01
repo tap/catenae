@@ -1,0 +1,120 @@
+biquad f64    notch Q 1 at 0.01, read at its centre  at 0.01    passband   {31.85194, 31.83623}  reader's same bits  rows' limit 31.85194, dense 31.83623
+biquad f64    notch Q 1 at 0.01, read at its centre  at 0.01    everywhere {31.85194, 31.83623}  reader's same bits  rows' limit 31.85194, dense 31.83623
+svf    f64    notch Q 1 at 0.01, read at its centre  at 0.01    everywhere {31.85194, 31.83623}  reader's same bits  rows' limit 31.85194, dense 31.83623
+biquad f64    notch Q 1 at 0.03, read at its centre  at 0.03    passband   {10.67342, 10.62616}  reader's same bits  rows' limit 10.67342, dense 10.62616
+biquad f64    notch Q 1 at 0.03, read at its centre  at 0.03    everywhere {10.67342, 10.62616}  reader's same bits  rows' limit 10.67342, dense 10.62616
+svf    f64    notch Q 1 at 0.03, read at its centre  at 0.03    everywhere {10.67342, 10.62616}  reader's same bits  rows' limit 10.67342, dense 10.62616
+biquad f64    notch Q 1 at 0.1, read at its centre   at 0.1     passband   {3.402603, 3.240143}  reader's same bits  rows' limit 3.402603, dense 3.240143
+biquad f64    notch Q 1 at 0.1, read at its centre   at 0.1     everywhere {3.402603, 3.240143}  reader's same bits  rows' limit 3.402603, dense 3.240143
+svf    f64    notch Q 1 at 0.1, read at its centre   at 0.1     everywhere {3.402603, 3.240143}  reader's same bits  rows' limit 3.402603, dense 3.240143
+biquad f64    notch Q 1 at 0.125, read at its centre at 0.125   passband   {2.828427, 2.62132}  reader's same bits  rows' limit 2.828427, dense 2.62132
+biquad f64    notch Q 1 at 0.125, read at its centre at 0.125   everywhere {2.828427, 2.62132}  reader's same bits  rows' limit 2.828427, dense 2.62132
+svf    f64    notch Q 1 at 0.125, read at its centre at 0.125   everywhere {2.828427, 2.62132}  reader's same bits  rows' limit 2.828427, dense 2.62132
+biquad f64    notch Q 1 at 0.2, read at its centre   at 0.2     passband   {2.102924, 1.739653}  reader's same bits  rows' limit 2.102924, dense 1.739653
+biquad f64    notch Q 1 at 0.2, read at its centre   at 0.2     everywhere {2.102924, 1.739653}  reader's same bits  rows' limit 2.102924, dense 1.739653
+svf    f64    notch Q 1 at 0.2, read at its centre   at 0.2     everywhere {2.102924, 1.739653}  reader's same bits  rows' limit 2.102924, dense 1.739653
+biquad f64    notch Q 1 at 1/8, read at DC           at 0       everywhere {1.207107, 1.731467}  reader's same bits  rows' limit 1.207107, dense 1.734632
+biquad f64    notch Q 1 at 1/8, read at DC           at 0       passband   {1.207107, 1.134459}  reader's same bits  rows' limit 1.207107, dense 1.13394
+svf    f64    notch Q 1 at 1/8, read at DC           at 0       everywhere {1.207107, 1.731467}  reader's same bits  rows' limit 1.207107, dense 1.734632
+biquad f64    notch Q 8 at 1/4, read at DC           at 0       everywhere {0.0625, 15.9375}  reader's same bits  rows' limit 0.0625, dense 15.93747
+svf    f64    notch Q 8 at 1/4, read at DC           at 0       everywhere {0.0625, 15.9375}  reader's same bits  rows' limit 0.0625, dense 15.93747
+biquad f64    high-pass 0.05 (zeros at DC), at DC    at 0       everywhere {4.46454, 4.352543}  reader's same bits  rows' limit 4.464539, dense 4.352544
+biquad f64    high-pass 0.05, at Nyquist             at 0.5     everywhere {0.1119958, 5.333766}  reader's same bits  rows' limit 0.1119958, dense 5.334095
+biquad f64    low-pass 0.05 (zeros at Nyquist), there at 0.5     everywhere {0.1119958, 5.333766}  reader's same bits  rows' limit 0.1119958, dense 5.334095
+biquad f64    low-pass 0.05, at DC                   at 0       everywhere {4.46454, 4.3346}  reader's same bits  rows' limit 4.464539, dense 4.352544
+svf    f64    high-pass 0.05 (zeros at DC), at DC    at 0       everywhere {4.46454, 4.352543}  reader's same bits  rows' limit 4.464539, dense 4.352544
+svf    f64    low-pass 0.05 (zeros at Nyquist), there at 0.5     everywhere {0.1119958, 5.333766}  reader's same bits  rows' limit 0.1119958, dense 5.334095
+biquad f64    (1 + z^-2) / 2, read at 1/4            at 0.25    everywhere {1, 3.330669e-16}  reader's same bits  rows' limit 1, dense 6.313794e-11
+biquad f64    (1 - z^-1) / 2, read at DC             at 0       everywhere {0.5, 2.775558e-16}  reader's same bits  rows' limit 0.5, dense 1.375011e-11
+biquad f64    (1 + z^-1) / 2, read at Nyquist        at 0.5     everywhere {0.5, 3.330669e-16}  reader's same bits  rows' limit 0.5, dense 4.050377e-11
+biquad f64    two notches, 1/8 and 1/4, at 1/8       at 0.125   everywhere {6.127442, 5.773889}  reader's same bits  rows' limit 6.127442, dense 5.773889
+biquad f32    notch Q 1 at 0.01, read at its centre  at 0.01    passband   {31.85179, 31.83608}  reader's same bits  rows' limit 31.85194, dense 31.83623
+biquad f32    notch Q 1 at 0.01, read at its centre  at 0.01    everywhere {31.85179, 31.83608}  reader's same bits  rows' limit 31.85194, dense 31.83623
+svf    f32    notch Q 1 at 0.01, read at its centre  at 0.01    everywhere {31.852, 31.83628}  reader's same bits  rows' limit 31.85194, dense 31.83623
+biquad f32    notch Q 1 at 0.03, read at its centre  at 0.03    passband   {10.67341, 10.62615}  reader's same bits  rows' limit 10.67342, dense 10.62616
+biquad f32    notch Q 1 at 0.03, read at its centre  at 0.03    everywhere {10.67341, 10.62615}  reader's same bits  rows' limit 10.67342, dense 10.62616
+svf    f32    notch Q 1 at 0.03, read at its centre  at 0.03    everywhere {10.67343, 10.62616}  reader's same bits  rows' limit 10.67342, dense 10.62616
+biquad f32    notch Q 1 at 0.1, read at its centre   at 0.1     passband   {3.402603, 3.240144}  reader's same bits  rows' limit 3.402603, dense 3.240143
+biquad f32    notch Q 1 at 0.1, read at its centre   at 0.1     everywhere {3.402603, 3.240144}  reader's same bits  rows' limit 3.402603, dense 3.240143
+svf    f32    notch Q 1 at 0.1, read at its centre   at 0.1     everywhere {3.402603, 3.240143}  reader's same bits  rows' limit 3.402603, dense 3.240143
+biquad f32    notch Q 1 at 0.125, read at its centre at 0.125   passband   {2.828427, 2.62132}  reader's same bits  rows' limit 2.828427, dense 2.62132
+biquad f32    notch Q 1 at 0.125, read at its centre at 0.125   everywhere {2.828427, 2.62132}  reader's same bits  rows' limit 2.828427, dense 2.62132
+svf    f32    notch Q 1 at 0.125, read at its centre at 0.125   everywhere {2.828427, 2.62132}  reader's same bits  rows' limit 2.828427, dense 2.62132
+biquad f32    notch Q 1 at 0.2, read at its centre   at 0.2     passband   {2.102924, 1.739653}  reader's same bits  rows' limit 2.102924, dense 1.739653
+biquad f32    notch Q 1 at 0.2, read at its centre   at 0.2     everywhere {2.102924, 1.739653}  reader's same bits  rows' limit 2.102924, dense 1.739653
+svf    f32    notch Q 1 at 0.2, read at its centre   at 0.2     everywhere {2.102925, 1.739654}  reader's same bits  rows' limit 2.102924, dense 1.739653
+biquad f32    notch Q 1 at 1/8, read at DC           at 0       everywhere {1.207107, 1.731467}  reader's same bits  rows' limit 1.207107, dense 1.734632
+biquad f32    notch Q 1 at 1/8, read at DC           at 0       passband   {1.207107, 1.134459}  reader's same bits  rows' limit 1.207107, dense 1.13394
+svf    f32    notch Q 1 at 1/8, read at DC           at 0       everywhere {1.207107, 1.731467}  reader's same bits  rows' limit 1.207107, dense 1.734632
+biquad f32    notch Q 8 at 1/4, read at DC           at 0       everywhere {0.0625, 15.9375}  reader's same bits  rows' limit 0.0625, dense 15.93747
+svf    f32    notch Q 8 at 1/4, read at DC           at 0       everywhere {0.0625, 15.9375}  reader's same bits  rows' limit 0.0625, dense 15.93747
+biquad f32    high-pass 0.05 (zeros at DC), at DC    at 0       everywhere {4.464538, 4.352542}  reader's same bits  rows' limit 4.464539, dense 4.352544
+biquad f32    high-pass 0.05, at Nyquist             at 0.5     everywhere {0.1119958, 5.333766}  reader's same bits  rows' limit 0.1119958, dense 5.334095
+biquad f32    low-pass 0.05 (zeros at Nyquist), there at 0.5     everywhere {0.1119958, 5.333766}  reader's same bits  rows' limit 0.1119958, dense 5.334095
+biquad f32    low-pass 0.05, at DC                   at 0       everywhere {4.464538, 4.334599}  reader's same bits  rows' limit 4.464539, dense 4.352544
+svf    f32    high-pass 0.05 (zeros at DC), at DC    at 0       everywhere {4.464539, 4.352543}  reader's same bits  rows' limit 4.464539, dense 4.352544
+svf    f32    low-pass 0.05 (zeros at Nyquist), there at 0.5     everywhere {0.1119958, 5.333767}  reader's same bits  rows' limit 0.1119958, dense 5.334095
+biquad f32    (1 + z^-2) / 2, read at 1/4            at 0.25    everywhere {1, 3.330669e-16}  reader's same bits  rows' limit 1, dense 6.313794e-11
+biquad f32    (1 - z^-1) / 2, read at DC             at 0       everywhere {0.5, 2.775558e-16}  reader's same bits  rows' limit 0.5, dense 1.375011e-11
+biquad f32    (1 + z^-1) / 2, read at Nyquist        at 0.5     everywhere {0.5, 3.330669e-16}  reader's same bits  rows' limit 0.5, dense 4.050377e-11
+biquad f32    two notches, 1/8 and 1/4, at 1/8       at 0.125   everywhere {6.127442, 5.773889}  reader's same bits  rows' limit 6.127442, dense 5.773889
+biquad q31    notch Q 1 at 0.01, read at its centre  at 0.01    passband   {31.85194, 31.83623}  reader's same bits  rows' limit 31.85194, dense 31.83623
+biquad q31    notch Q 1 at 0.01, read at its centre  at 0.01    everywhere {31.85194, 31.83623}  reader's same bits  rows' limit 31.85194, dense 31.83623
+svf    q31    notch Q 1 at 0.01, read at its centre  at 0.01    everywhere {31.85194, 31.83623}  reader's same bits  rows' limit 31.85194, dense 31.83623
+biquad q31    notch Q 1 at 0.03, read at its centre  at 0.03    passband   {10.67342, 10.62616}  reader's same bits  rows' limit 10.67342, dense 10.62616
+biquad q31    notch Q 1 at 0.03, read at its centre  at 0.03    everywhere {10.67342, 10.62616}  reader's same bits  rows' limit 10.67342, dense 10.62616
+svf    q31    notch Q 1 at 0.03, read at its centre  at 0.03    everywhere {10.67342, 10.62616}  reader's same bits  rows' limit 10.67342, dense 10.62616
+biquad q31    notch Q 1 at 0.1, read at its centre   at 0.1     passband   {3.402603, 3.240143}  reader's same bits  rows' limit 3.402603, dense 3.240143
+biquad q31    notch Q 1 at 0.1, read at its centre   at 0.1     everywhere {3.402603, 3.240143}  reader's same bits  rows' limit 3.402603, dense 3.240143
+svf    q31    notch Q 1 at 0.1, read at its centre   at 0.1     everywhere {3.402603, 3.240143}  reader's same bits  rows' limit 3.402603, dense 3.240143
+biquad q31    notch Q 1 at 0.125, read at its centre at 0.125   passband   {2.828427, 2.62132}  reader's same bits  rows' limit 2.828427, dense 2.62132
+biquad q31    notch Q 1 at 0.125, read at its centre at 0.125   everywhere {2.828427, 2.62132}  reader's same bits  rows' limit 2.828427, dense 2.62132
+svf    q31    notch Q 1 at 0.125, read at its centre at 0.125   everywhere {2.828427, 2.62132}  reader's same bits  rows' limit 2.828427, dense 2.62132
+biquad q31    notch Q 1 at 0.2, read at its centre   at 0.2     passband   {2.102924, 1.739653}  reader's same bits  rows' limit 2.102924, dense 1.739653
+biquad q31    notch Q 1 at 0.2, read at its centre   at 0.2     everywhere {2.102924, 1.739653}  reader's same bits  rows' limit 2.102924, dense 1.739653
+svf    q31    notch Q 1 at 0.2, read at its centre   at 0.2     everywhere {2.102925, 1.739653}  reader's same bits  rows' limit 2.102924, dense 1.739653
+biquad q31    notch Q 1 at 1/8, read at DC           at 0       everywhere {1.207107, 1.731467}  reader's same bits  rows' limit 1.207107, dense 1.734632
+biquad q31    notch Q 1 at 1/8, read at DC           at 0       passband   {1.207107, 1.134459}  reader's same bits  rows' limit 1.207107, dense 1.13394
+svf    q31    notch Q 1 at 1/8, read at DC           at 0       everywhere {1.207107, 1.731467}  reader's same bits  rows' limit 1.207107, dense 1.734632
+biquad q31    notch Q 8 at 1/4, read at DC           at 0       everywhere {0.0625, 15.9375}  reader's same bits  rows' limit 0.0625, dense 15.93747
+svf    q31    notch Q 8 at 1/4, read at DC           at 0       everywhere {0.0625, 15.9375}  reader's same bits  rows' limit 0.0625, dense 15.93747
+biquad q31    high-pass 0.05 (zeros at DC), at DC    at 0       everywhere {4.46454, 4.352543}  reader's same bits  rows' limit 4.464539, dense 4.352544
+biquad q31    high-pass 0.05, at Nyquist             at 0.5     everywhere {0.1119958, 5.333766}  reader's same bits  rows' limit 0.1119958, dense 5.334095
+biquad q31    low-pass 0.05 (zeros at Nyquist), there at 0.5     everywhere {2.156431e+07, 2.156431e+07}  reader's same bits  rows' limit 0.1119958, dense 5.334095
+biquad q31    low-pass 0.05, at DC                   at 0       everywhere {4.46454, 4.3346}  reader's same bits  rows' limit 4.464539, dense 4.352544
+svf    q31    high-pass 0.05 (zeros at DC), at DC    at 0       everywhere {4.464539, 4.352543}  reader's same bits  rows' limit 4.464539, dense 4.352544
+svf    q31    low-pass 0.05 (zeros at Nyquist), there at 0.5     everywhere {0.1119958, 5.333767}  reader's same bits  rows' limit 0.1119958, dense 5.334095
+biquad q31    (1 + z^-2) / 2, read at 1/4            at 0.25    everywhere {1, 3.330669e-16}  reader's same bits  rows' limit 1, dense 6.313794e-11
+biquad q31    (1 - z^-1) / 2, read at DC             at 0       everywhere {0.5, 2.775558e-16}  reader's same bits  rows' limit 0.5, dense 1.375011e-11
+biquad q31    (1 + z^-1) / 2, read at Nyquist        at 0.5     everywhere {0.5, 3.330669e-16}  reader's same bits  rows' limit 0.5, dense 4.050377e-11
+biquad q31    two notches, 1/8 and 1/4, at 1/8       at 0.125   everywhere {6.127442, 5.773889}  reader's same bits  rows' limit 6.127442, dense 5.773889
+biquad q15    notch Q 1 at 0.01, read at its centre  at 0.01    passband   {31.85194, 31.83623}  reader's same bits  rows' limit 31.85194, dense 31.83623
+biquad q15    notch Q 1 at 0.01, read at its centre  at 0.01    everywhere {31.85194, 31.83623}  reader's same bits  rows' limit 31.85194, dense 31.83623
+svf    q15    notch Q 1 at 0.01, read at its centre  at 0.01    everywhere {31.85194, 31.83623}  reader's same bits  rows' limit 31.85194, dense 31.83623
+biquad q15    notch Q 1 at 0.03, read at its centre  at 0.03    passband   {10.67342, 10.62616}  reader's same bits  rows' limit 10.67342, dense 10.62616
+biquad q15    notch Q 1 at 0.03, read at its centre  at 0.03    everywhere {10.67342, 10.62616}  reader's same bits  rows' limit 10.67342, dense 10.62616
+svf    q15    notch Q 1 at 0.03, read at its centre  at 0.03    everywhere {10.67342, 10.62616}  reader's same bits  rows' limit 10.67342, dense 10.62616
+biquad q15    notch Q 1 at 0.1, read at its centre   at 0.1     passband   {3.402603, 3.240143}  reader's same bits  rows' limit 3.402603, dense 3.240143
+biquad q15    notch Q 1 at 0.1, read at its centre   at 0.1     everywhere {3.402603, 3.240143}  reader's same bits  rows' limit 3.402603, dense 3.240143
+svf    q15    notch Q 1 at 0.1, read at its centre   at 0.1     everywhere {3.402603, 3.240143}  reader's same bits  rows' limit 3.402603, dense 3.240143
+biquad q15    notch Q 1 at 0.125, read at its centre at 0.125   passband   {2.828427, 2.62132}  reader's same bits  rows' limit 2.828427, dense 2.62132
+biquad q15    notch Q 1 at 0.125, read at its centre at 0.125   everywhere {2.828427, 2.62132}  reader's same bits  rows' limit 2.828427, dense 2.62132
+svf    q15    notch Q 1 at 0.125, read at its centre at 0.125   everywhere {2.828427, 2.62132}  reader's same bits  rows' limit 2.828427, dense 2.62132
+biquad q15    notch Q 1 at 0.2, read at its centre   at 0.2     passband   {2.102924, 1.739653}  reader's same bits  rows' limit 2.102924, dense 1.739653
+biquad q15    notch Q 1 at 0.2, read at its centre   at 0.2     everywhere {2.102924, 1.739653}  reader's same bits  rows' limit 2.102924, dense 1.739653
+svf    q15    notch Q 1 at 0.2, read at its centre   at 0.2     everywhere {2.102925, 1.739653}  reader's same bits  rows' limit 2.102924, dense 1.739653
+biquad q15    notch Q 1 at 1/8, read at DC           at 0       everywhere {1.207107, 1.731467}  reader's same bits  rows' limit 1.207107, dense 1.734632
+biquad q15    notch Q 1 at 1/8, read at DC           at 0       passband   {1.207107, 1.134459}  reader's same bits  rows' limit 1.207107, dense 1.13394
+svf    q15    notch Q 1 at 1/8, read at DC           at 0       everywhere {1.207107, 1.731467}  reader's same bits  rows' limit 1.207107, dense 1.734632
+biquad q15    notch Q 8 at 1/4, read at DC           at 0       everywhere {0.0625, 15.9375}  reader's same bits  rows' limit 0.0625, dense 15.93747
+svf    q15    notch Q 8 at 1/4, read at DC           at 0       everywhere {0.0625, 15.9375}  reader's same bits  rows' limit 0.0625, dense 15.93747
+biquad q15    high-pass 0.05 (zeros at DC), at DC    at 0       everywhere {4.46454, 4.352543}  reader's same bits  rows' limit 4.464539, dense 4.352544
+biquad q15    high-pass 0.05, at Nyquist             at 0.5     everywhere {0.1119958, 5.333766}  reader's same bits  rows' limit 0.1119958, dense 5.334095
+biquad q15    low-pass 0.05 (zeros at Nyquist), there at 0.5     everywhere {2.156431e+07, 2.156431e+07}  reader's same bits  rows' limit 0.1119958, dense 5.334095
+biquad q15    low-pass 0.05, at DC                   at 0       everywhere {4.46454, 4.3346}  reader's same bits  rows' limit 4.464539, dense 4.352544
+svf    q15    high-pass 0.05 (zeros at DC), at DC    at 0       everywhere {4.464539, 4.352543}  reader's same bits  rows' limit 4.464539, dense 4.352544
+svf    q15    low-pass 0.05 (zeros at Nyquist), there at 0.5     everywhere {0.1119958, 5.333767}  reader's same bits  rows' limit 0.1119958, dense 5.334095
+biquad q15    (1 + z^-2) / 2, read at 1/4            at 0.25    everywhere {1, 3.330669e-16}  reader's same bits  rows' limit 1, dense 6.313794e-11
+biquad q15    (1 - z^-1) / 2, read at DC             at 0       everywhere {0.5, 2.775558e-16}  reader's same bits  rows' limit 0.5, dense 1.375011e-11
+biquad q15    (1 + z^-1) / 2, read at Nyquist        at 0.5     everywhere {0.5, 3.330669e-16}  reader's same bits  rows' limit 0.5, dense 4.050377e-11
+biquad q15    two notches, 1/8 and 1/4, at 1/8       at 0.125   everywhere {6.127442, 5.773889}  reader's same bits  rows' limit 6.127442, dense 5.773889

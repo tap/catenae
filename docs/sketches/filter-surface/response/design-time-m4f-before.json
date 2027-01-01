@@ -1,0 +1,36 @@
+{
+  "m4f": {
+    "_butterworth_4": {
+      "checksum": "ebfe803f10140187",
+      "insns": 65903978
+    },
+    "_cookbook": {
+      "checksum": "b120d811dc94e2a4",
+      "insns": 295640990
+    },
+    "_k_weighting": {
+      "checksum": "ca9ed12f7d4afe66",
+      "insns": 131117386
+    },
+    "_q31_cookbook": {
+      "checksum": "3b319ad2f5d336c6",
+      "insns": 343891915
+    },
+    "_svf": {
+      "checksum": "b7572bb5e60f1ccf",
+      "insns": 394953
+    },
+    "_svf_double": {
+      "checksum": "29ca2edea842d874",
+      "insns": 11603481
+    },
+    "_svf_q31": {
+      "checksum": "4bc52172824bc19b",
+      "insns": 325675722
+    },
+    "_svf_ranged": {
+      "checksum": "03e267ff375f7140",
+      "insns": 2628630
+    }
+  }
+}

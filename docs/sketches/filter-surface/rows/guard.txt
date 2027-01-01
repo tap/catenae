@@ -1,0 +1,103 @@
+A f32   bell +6 f 0.0005 Q 0.71              corner 0.0005 (own 0.0005) of 1e-04: 1p keeps   1s keeps   | form 2   0.053 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.053 dB
+A f32   low shelf +6 f 0.0005 Q 0.71         corner 0.000421 (own 0.000421) of 1e-04: 1p keeps   1s keeps   | form 2   0.053 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.053 dB
+A f32   bell +6 f 0.0005 Q 2                 corner 0.0005 (own 0.0005) of 1e-04: 1p keeps   1s keeps   | form 2   0.052 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.068 dB
+A f32   low shelf +6 f 0.0005 Q 2            corner 0.000421 (own 0.000421) of 1e-04: 1p keeps   1s keeps   | form 2   0.037 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.042 dB
+A f32   bell +6 f 0.0001 Q 0.71              corner 0.0001 (own 0.0001) of 1e-04: 1p keeps   1s keeps   | form 2   0.011 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.236 dB
+A f32   low shelf +6 f 0.0001 Q 0.71         corner 8.41e-05 (own 8.41e-05) of 1e-04: 1p refuses 1s refuses | form 2   0.240 dB: 0.1 refuses 0.5 keeps   1 keeps   | dense   0.240 dB
+A f32   bell +6 f 0.0001 Q 2                 corner 0.0001 (own 0.0001) of 1e-04: 1p keeps   1s keeps   | form 2   1.339 dB: 0.1 refuses 0.5 refuses 1 refuses | dense   1.593 dB
+A f32   low shelf +6 f 0.0001 Q 2            corner 8.41e-05 (own 8.41e-05) of 1e-04: 1p refuses 1s refuses | form 2   1.959 dB: 0.1 refuses 0.5 refuses 1 refuses | dense   2.470 dB
+A f32   bell +6 f 5e-05 Q 0.71               corner 5e-05 (own 5e-05) of 1e-04: 1p refuses 1s refuses | form 2   0.136 dB: 0.1 refuses 0.5 keeps   1 keeps   | dense   0.811 dB
+A f32   low shelf +6 f 5e-05 Q 0.71          corner 4.21e-05 (own 4.21e-05) of 1e-04: 1p refuses 1s refuses | form 2   0.498 dB: 0.1 refuses 0.5 keeps   1 keeps   | dense   0.513 dB
+A f32   bell +6 f 5e-05 Q 2                  corner 5e-05 (own 5e-05) of 1e-04: 1p refuses 1s refuses | form 2   0.928 dB: 0.1 refuses 0.5 refuses 1 keeps   | dense   1.699 dB
+A f32   low shelf +6 f 5e-05 Q 2             corner 4.21e-05 (own 4.21e-05) of 1e-04: 1p refuses 1s refuses | form 2   2.099 dB: 0.1 refuses 0.5 refuses 1 refuses | dense   2.505 dB
+A f32   bell +6 f 4e-05 Q 0.71               corner 4e-05 (own 4e-05) of 1e-04: 1p refuses 1s refuses | form 2  54.000 dB: 0.1 refuses 0.5 refuses 1 refuses | dense  25.533 dB
+A f32   low shelf +6 f 4e-05 Q 0.71          corner 3.37e-05 (own 3.37e-05) of 1e-04: 1p refuses 1s refuses | form 2   6.000 dB: 0.1 refuses 0.5 refuses 1 refuses | dense   5.996 dB
+A f32   bell +6 f 4e-05 Q 2                  corner 4e-05 (own 4e-05) of 1e-04: 1p refuses 1s refuses | form 2   8.598 dB: 0.1 refuses 0.5 refuses 1 refuses | dense   9.811 dB
+A f32   low shelf +6 f 4e-05 Q 2             not made without a guard (unstable or out of range in the words); corner 3.37e-05
+A q31   bell +6 f 0.0001 Q 1                 corner 0.0001 (own 0.0001) of 1e-04: 1p keeps   1s keeps   | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.002 dB
+A q31   low shelf +6 f 0.0001 Q 1            corner 8.41e-05 (own 8.41e-05) of 1e-04: 1p refuses 1s refuses | form 2   0.006 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.006 dB
+A q31   low-pass f 0.0001 Q 0.71             corner 0.0001 (own 0.0001) of 1e-04: 1p keeps   1s keeps   | form 2   0.006 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.007 dB
+A q4.27 low-pass f 0.0001 Q 0.71             corner 0.0001 (own 0.0001) of 1e-04: 1p keeps   1s keeps   | form 2   0.006 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.007 dB
+A q31   bell +6 f 1e-05 Q 1                  corner 1e-05 (own 1e-05) of 1e-04: 1p refuses 1s refuses | form 2   0.021 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.299 dB
+A q31   low shelf +6 f 1e-05 Q 1             corner 8.41e-06 (own 8.41e-06) of 1e-04: 1p refuses 1s refuses | form 2   0.021 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.021 dB
+A q31   low-pass f 1e-05 Q 0.71              corner 1e-05 (own 1e-05) of 1e-04: 1p refuses 1s refuses | form 2   0.511 dB: 0.1 refuses 0.5 refuses 1 keeps   | dense   0.606 dB
+A q4.27 low-pass f 1e-05 Q 0.71              corner 1e-05 (own 1e-05) of 1e-04: 1p refuses 1s refuses | form 2   0.511 dB: 0.1 refuses 0.5 refuses 1 keeps   | dense   0.606 dB
+A q31   bell +6 f 5e-06 Q 1                  corner 5e-06 (own 5e-06) of 1e-04: 1p refuses 1s refuses | form 2   6.021 dB: 0.1 refuses 0.5 refuses 1 refuses | dense   5.939 dB
+A q31   low shelf +6 f 5e-06 Q 1             corner 4.21e-06 (own 4.21e-06) of 1e-04: 1p refuses 1s refuses | form 2   1.578 dB: 0.1 refuses 0.5 refuses 1 refuses | dense   1.909 dB
+A q31   low-pass f 5e-06 Q 0.71              corner 5e-06 (own 5e-06) of 1e-04: 1p refuses 1s refuses | form 2   4.075 dB: 0.1 refuses 0.5 refuses 1 refuses | dense   6.927 dB
+A q4.27 low-pass f 5e-06 Q 0.71              corner 5e-06 (own 5e-06) of 1e-04: 1p refuses 1s refuses | form 2   4.075 dB: 0.1 refuses 0.5 refuses 1 refuses | dense   6.927 dB
+A f32   matched bell +6 Q 1, 10 Hz at 48000  corner 0.000208 (own 0.000208) of 1e-04: 1p keeps   1s keeps   | form 2   0.004 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.134 dB
+A f32   matched bell +6 Q 1, 20 Hz at 48000  corner 0.000417 (own 0.000417) of 1e-04: 1p keeps   1s keeps   | form 2   0.076 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.079 dB
+A f32   matched bell +6 Q 1, 40 Hz at 48000  corner 0.000833 (own 0.000833) of 1e-04: 1p keeps   1s keeps   | form 2   0.019 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.019 dB
+A f32   matched bell +6 Q 1, 10 Hz at 96000  corner 0.000104 (own 0.000104) of 1e-04: 1p keeps   1s keeps   | form 2   1.160 dB: 0.1 refuses 0.5 refuses 1 refuses | dense   1.185 dB
+A f32   matched bell +6 Q 1, 20 Hz at 96000  corner 0.000208 (own 0.000208) of 1e-04: 1p keeps   1s keeps   | form 2   0.004 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.134 dB
+A f32   matched bell +6 Q 1, 40 Hz at 96000  corner 0.000417 (own 0.000417) of 1e-04: 1p keeps   1s keeps   | form 2   0.076 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.079 dB
+A f32   matched bell +6 Q 1, 10 Hz at 192000 corner 5.21e-05 (own 5.21e-05) of 1e-04: 1p refuses 1s refuses | form 2   0.082 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.567 dB
+A f32   matched bell +6 Q 1, 20 Hz at 192000 corner 0.000104 (own 0.000104) of 1e-04: 1p keeps   1s keeps   | form 2   1.160 dB: 0.1 refuses 0.5 refuses 1 refuses | dense   1.185 dB
+A f32   matched bell +6 Q 1, 40 Hz at 192000 corner 0.000208 (own 0.000208) of 1e-04: 1p keeps   1s keeps   | form 2   0.004 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.134 dB
+A f32   low-pass f 9e-05 Q 0.5               corner 9e-05 (own 9e-05) of 1e-04: 1p refuses 1s refuses | form 2   0.977 dB: 0.1 refuses 0.5 refuses 1 keeps   | dense   0.976 dB
+A f32   low-pass f 9e-05 Q 0.71              corner 9e-05 (own 9e-05) of 1e-04: 1p refuses 1s refuses | form 2   0.975 dB: 0.1 refuses 0.5 refuses 1 keeps   | dense   0.975 dB
+A f32   low-pass f 9e-05 Q 4                 corner 9e-05 (own 9e-05) of 1e-04: 1p refuses 1s refuses | form 2   0.972 dB: 0.1 refuses 0.5 refuses 1 keeps   | dense   2.260 dB
+A f32   low-pass f 5e-05 Q 0.5               corner 5e-05 (own 5e-05) of 1e-04: 1p refuses 1s refuses | form 2   1.643 dB: 0.1 refuses 0.5 refuses 1 refuses | dense   1.641 dB
+A f32   low-pass f 5e-05 Q 0.71              corner 5e-05 (own 5e-05) of 1e-04: 1p refuses 1s refuses | form 2   1.642 dB: 0.1 refuses 0.5 refuses 1 refuses | dense   1.642 dB
+A f32   low-pass f 5e-05 Q 4                 corner 5e-05 (own 5e-05) of 1e-04: 1p refuses 1s refuses | form 2   2.284 dB: 0.1 refuses 0.5 refuses 1 refuses | dense   3.823 dB
+A f32   low-pass f 3e-05 Q 0.5               not made without a guard (unstable or out of range in the words); corner 3e-05
+A f32   low-pass f 3e-05 Q 0.71              not made without a guard (unstable or out of range in the words); corner 3e-05
+A f32   low-pass f 3e-05 Q 4                 corner 3e-05 (own 3e-05) of 1e-04: 1p refuses 1s refuses | form 2   9.215 dB: 0.1 refuses 0.5 refuses 1 refuses | dense   9.991 dB
+A f32   one-pole blocker, pole 1 - 0.001     corner 0.00712 (own 0.000159) of 1e-04: 1p keeps   1s keeps   | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q31   one-pole blocker, pole 1 - 0.001     corner 0.00712 (own 0.000159) of 1e-04: 1p keeps   1s keeps   | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q15   one-pole blocker, pole 1 - 0.001     corner 0.00712 (own 0.000159) of 1e-03: 1p keeps   1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A f32   one-pole smoother, pole 1 - 0.001    corner 0.00712 (own 0.000159) of 1e-04: 1p keeps   1s keeps   | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q31   one-pole smoother, pole 1 - 0.001    corner 0.00712 (own 0.000159) of 1e-04: 1p keeps   1s keeps   | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A f32   one-pole blocker, pole 1 - 0.0001    corner 0.00225 (own 1.59e-05) of 1e-04: 1p keeps   1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.001 dB
+A q31   one-pole blocker, pole 1 - 0.0001    corner 0.00225 (own 1.59e-05) of 1e-04: 1p keeps   1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q15   one-pole blocker, pole 1 - 0.0001    corner 0.00225 (own 1.59e-05) of 1e-03: 1p keeps   1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A f32   one-pole smoother, pole 1 - 0.0001   corner 0.00225 (own 1.59e-05) of 1e-04: 1p keeps   1s refuses | form 2   0.001 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.001 dB
+A q31   one-pole smoother, pole 1 - 0.0001   corner 0.00225 (own 1.59e-05) of 1e-04: 1p keeps   1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A f32   one-pole blocker, pole 1 - 1e-05     corner 0.000712 (own 1.59e-06) of 1e-04: 1p keeps   1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.008 dB
+A q31   one-pole blocker, pole 1 - 1e-05     corner 0.000712 (own 1.59e-06) of 1e-04: 1p keeps   1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q15   one-pole blocker, pole 1 - 1e-05     corner 0.000712 (own 1.59e-06) of 1e-03: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A f32   one-pole smoother, pole 1 - 1e-05    corner 0.000712 (own 1.59e-06) of 1e-04: 1p keeps   1s refuses | form 2   0.012 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.008 dB
+A q31   one-pole smoother, pole 1 - 1e-05    corner 0.000712 (own 1.59e-06) of 1e-04: 1p keeps   1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A f32   one-pole blocker, pole 1 - 1e-06     corner 0.000225 (own 1.59e-07) of 1e-04: 1p keeps   1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.003 dB
+A q31   one-pole blocker, pole 1 - 1e-06     corner 0.000225 (own 1.59e-07) of 1e-04: 1p keeps   1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q15   one-pole blocker, pole 1 - 1e-06     corner 0.000225 (own 1.59e-07) of 1e-03: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A f32   one-pole smoother, pole 1 - 1e-06    corner 0.000225 (own 1.59e-07) of 1e-04: 1p keeps   1s refuses | form 2   0.115 dB: 0.1 refuses 0.5 keeps   1 keeps   | dense   0.003 dB
+A q31   one-pole smoother, pole 1 - 1e-06    corner 0.000225 (own 1.59e-07) of 1e-04: 1p keeps   1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.002 dB
+A f32   one-pole blocker, pole 1 - 3e-07     corner 0.000123 (own 4.77e-08) of 1e-04: 1p keeps   1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q31   one-pole blocker, pole 1 - 3e-07     corner 0.000123 (own 4.77e-08) of 1e-04: 1p keeps   1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q15   one-pole blocker, pole 1 - 3e-07     corner 0.000123 (own 4.77e-08) of 1e-03: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A f32   one-pole smoother, pole 1 - 3e-07    corner 0.000123 (own 4.77e-08) of 1e-04: 1p keeps   1s refuses | form 2   0.057 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q31   one-pole smoother, pole 1 - 3e-07    corner 0.000123 (own 4.77e-08) of 1e-04: 1p keeps   1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.003 dB
+A f32   one-pole blocker, pole 1 - 1e-07     corner 7.8e-05 (own 1.91e-08) of 1e-04: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q31   one-pole blocker, pole 1 - 1e-07     corner 7.8e-05 (own 1.91e-08) of 1e-04: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q15   one-pole blocker, pole 1 - 1e-07     corner 7.8e-05 (own 1.91e-08) of 1e-03: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A f32   one-pole smoother, pole 1 - 1e-07    corner 7.8e-05 (own 1.91e-08) of 1e-04: 1p refuses 1s refuses | form 2   0.057 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q31   one-pole smoother, pole 1 - 1e-07    corner 7.8e-05 (own 1.91e-08) of 1e-04: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.010 dB
+A q15   low-pass f 0.0005 Q 0.71             corner 0.0005 (own 0.0005) of 1e-03: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q15   bell +6 Q 1 f 0.0005                 corner 0.0005 (own 0.0005) of 1e-03: 1p refuses 1s refuses | form 2   0.001 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.001 dB
+A q15   high-pass f 0.0005 Q 0.71            corner 0.0005 (own 0.0005) of 1e-03: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q15   low-pass f 0.0002 Q 0.71             corner 0.0002 (own 0.0002) of 1e-03: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q15   bell +6 Q 1 f 0.0002                 corner 0.0002 (own 0.0002) of 1e-03: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.001 dB
+A q15   high-pass f 0.0002 Q 0.71            corner 0.0002 (own 0.0002) of 1e-03: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.000 dB
+A q15   low-pass f 0.0001 Q 0.71             corner 0.0001 (own 0.0001) of 1e-03: 1p refuses 1s refuses | form 2   0.006 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.007 dB
+A q15   bell +6 Q 1 f 0.0001                 corner 0.0001 (own 0.0001) of 1e-03: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.002 dB
+A q15   high-pass f 0.0001 Q 0.71            corner 0.0001 (own 0.0001) of 1e-03: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.006 dB
+A q15   low-pass f 3e-05 Q 0.71              corner 3e-05 (own 3e-05) of 1e-03: 1p refuses 1s refuses | form 2   0.033 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.040 dB
+A q15   bell +6 Q 1 f 3e-05                  corner 3e-05 (own 3e-05) of 1e-03: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.020 dB
+A q15   high-pass f 3e-05 Q 0.71             corner 3e-05 (own 3e-05) of 1e-03: 1p refuses 1s refuses | form 2   0.000 dB: 0.1 keeps   0.5 keeps   1 keeps   | dense   0.033 dB
+B f64   cookbook     2268 made by its spec (rows not made: 0): form 1p refuses 84, 1s 407 (lowest corner 0.50 of the least: response 7 f 1e-05 Q 0.3 +24 dB); form 2 past 0.1 dB 0, 0.25 0, 0.5 0, 1 0, 3 0; largest form 2 0.000 dB (), dense 0.000; dense among those kept at 0.1 0.000, 0.25 0.000, 0.5 0.000, 1 0.000
+B f64   Butterworth    55 made by its spec (rows not made: 0): form 1p refuses 0, 1s 0 (lowest corner 1.00 of the least: ); form 2 past 0.1 dB 0, 0.25 0, 0.5 0, 1 0, 3 0; largest form 2 0.000 dB (), dense 0.000; dense among those kept at 0.1 0.000, 0.25 0.000, 0.5 0.000, 1 0.000
+B f64   K-weighting     8 made by its spec (rows not made: 0): form 1p refuses 0, 1s 0 (lowest corner 1.00 of the least: ); form 2 past 0.1 dB 0, 0.25 0, 0.5 0, 1 0, 3 0; largest form 2 0.000 dB (), dense 0.000; dense among those kept at 0.1 0.000, 0.25 0.000, 0.5 0.000, 1 0.000
+B f32   cookbook     2268 made by its spec (rows not made: 0): form 1p refuses 84, 1s 407 (lowest corner 0.50 of the least: response 7 f 0.5 Q 2 -24 dB); form 2 past 0.1 dB 638, 0.25 522, 0.5 426, 1 294, 3 114; largest form 2 20.756 dB (response 6 f 0.0001 Q 40 +24 dB), dense 51.869; dense among those kept at 0.1 51.869, 0.25 51.869, 0.5 51.869, 1 51.869
+B f32   Butterworth    55 made by its spec (rows not made: 0): form 1p refuses 0, 1s 0 (lowest corner 1.00 of the least: ); form 2 past 0.1 dB 15, 0.25 12, 0.5 9, 1 6, 3 0; largest form 2 2.453 dB (cutoff 0.0001), dense 2.698; dense among those kept at 0.1 0.255, 0.25 1.110, 0.5 1.110, 1 1.110
+B f32   K-weighting     7 made by its spec (rows not made: 0): form 1p refuses 0, 1s 0 (lowest corner 1.00 of the least: ); form 2 past 0.1 dB 0, 0.25 0, 0.5 0, 1 0, 3 0; largest form 2 0.000 dB (rate 192000), dense 0.061; dense among those kept at 0.1 0.061, 0.25 0.061, 0.5 0.061, 1 0.061
+B q31   cookbook     1652 made by its spec (rows not made: 0): form 1p refuses 44, 1s 343 (lowest corner 0.50 of the least: response 7 f 0.5 Q 2 -24 dB); form 2 past 0.1 dB 2, 0.25 0, 0.5 0, 1 0, 3 0; largest form 2 0.120 dB (response 6 f 0.0001 Q 40 -12 dB), dense 5.301; dense among those kept at 0.1 5.301, 0.25 5.301, 0.5 5.301, 1 5.301
+B q31   Butterworth    55 made by its spec (rows not made: 0): form 1p refuses 0, 1s 0 (lowest corner 1.00 of the least: ); form 2 past 0.1 dB 0, 0.25 0, 0.5 0, 1 0, 3 0; largest form 2 0.045 dB (cutoff 0.0001), dense 0.053; dense among those kept at 0.1 0.053, 0.25 0.053, 0.5 0.053, 1 0.053
+B q31   K-weighting     7 made by its spec (rows not made: 0): form 1p refuses 0, 1s 0 (lowest corner 1.00 of the least: ); form 2 past 0.1 dB 0, 0.25 0, 0.5 0, 1 0, 3 0; largest form 2 0.000 dB (rate 192000), dense 0.001; dense among those kept at 0.1 0.001, 0.25 0.001, 0.5 0.001, 1 0.001
+B q4.27 cookbook     1652 made by its spec (rows not made: 0): form 1p refuses 44, 1s 343 (lowest corner 0.50 of the least: response 7 f 0.5 Q 2 -24 dB); form 2 past 0.1 dB 2, 0.25 0, 0.5 0, 1 0, 3 0; largest form 2 0.120 dB (response 6 f 0.0001 Q 40 -12 dB), dense 5.301; dense among those kept at 0.1 5.301, 0.25 5.301, 0.5 5.301, 1 5.301
+B q4.27 Butterworth    55 made by its spec (rows not made: 0): form 1p refuses 0, 1s 0 (lowest corner 1.00 of the least: ); form 2 past 0.1 dB 0, 0.25 0, 0.5 0, 1 0, 3 0; largest form 2 0.045 dB (cutoff 0.0001), dense 0.053; dense among those kept at 0.1 0.053, 0.25 0.053, 0.5 0.053, 1 0.053
+B q4.27 K-weighting     7 made by its spec (rows not made: 0): form 1p refuses 0, 1s 0 (lowest corner 1.00 of the least: ); form 2 past 0.1 dB 0, 0.25 0, 0.5 0, 1 0, 3 0; largest form 2 0.000 dB (rate 192000), dense 0.001; dense among those kept at 0.1 0.001, 0.25 0.001, 0.5 0.001, 1 0.001
+B q15   cookbook     1652 made by its spec (rows not made: 0): form 1p refuses 44, 1s 352 (lowest corner 0.50 of the least: response 8 f 0.001 Q 0.3 -24 dB); form 2 past 0.1 dB 0, 0.25 0, 0.5 0, 1 0, 3 0; largest form 2 0.001 dB (response 7 f 0.499 Q 0.707 -24 dB), dense 0.111; dense among those kept at 0.1 0.111, 0.25 0.111, 0.5 0.111, 1 0.111
+B q15   Butterworth    55 made by its spec (rows not made: 0): form 1p refuses 0, 1s 0 (lowest corner 1.00 of the least: ); form 2 past 0.1 dB 0, 0.25 0, 0.5 0, 1 0, 3 0; largest form 2 0.000 dB (cutoff 0.0015), dense 0.000; dense among those kept at 0.1 0.000, 0.25 0.000, 0.5 0.000, 1 0.000
+B q15   K-weighting     3 made by its spec (rows not made: 0): form 1p refuses 0, 1s 0 (lowest corner 1.00 of the least: ); form 2 past 0.1 dB 0, 0.25 0, 0.5 0, 1 0, 3 0; largest form 2 0.000 dB (rate 32000), dense 0.000; dense among those kept at 0.1 0.000, 0.25 0.000, 0.5 0.000, 1 0.000

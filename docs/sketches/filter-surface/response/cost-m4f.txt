@@ -1,0 +1,20 @@
+m4f                                     O3 insn  Os insn  Os text  software floating point, libm
+bracket alone                                13       13        0  
+the point alone, float                       49       82      344  
+biquad float, response                      151      249      728  
+biquad float, response, plain sums           96      144      600  
+biquad float, delay                         183      281      920  
+biquad float, delay, plain sums             127      178      792  
+svf float, response                         163      258      856  
+svf float, response, plain sums             163      258      856  
+svf float, delay                            194      283      984  
+biquad q31 read in float, response          309      371     1304  __aeabi_fadd __aeabi_frsub __aeabi_fsub __aeabi_l2f 
+svf q31 read in float, response             236      301     1368  __aeabi_fadd __aeabi_frsub __aeabi_fsub __aeabi_l2f 
+svf q31 read in float, delay                267      322     1496  __aeabi_fadd __aeabi_frsub __aeabi_fsub __aeabi_l2f 
+gain float                                   22       24       64  
+fir float, 63 taps, response                693      591      472  
+fir float, 63 taps, delay                  1787     1703      664  
+fft_fir float, hop 64, response           11922    16843      920  
+fft_fir float, hop 512, response          92249   129109      920  
+biquad double, response                    7226     7389     4056  __aeabi_d2lz __aeabi_d2uiz __aeabi_d2ulz __aeabi_dadd __aeabi_dcmpeq __aeabi_dcmpge __aeabi_dcmpgt __aeabi_dcmple __aeabi_dcmplt __aeabi_ddiv __aeabi_dmul __aeabi_drsub __aeabi_dsub __aeabi_f2d __aeabi_l2d 
+biquad float read in double                7049     7219     4056  __aeabi_d2lz __aeabi_d2uiz __aeabi_d2ulz __aeabi_dadd __aeabi_dcmpeq __aeabi_dcmpge __aeabi_dcmpgt __aeabi_dcmple __aeabi_dcmplt __aeabi_ddiv __aeabi_dmul __aeabi_drsub __aeabi_dsub __aeabi_f2d __aeabi_l2d 

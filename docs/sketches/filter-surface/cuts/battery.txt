@@ -1,0 +1,5 @@
+build rc 0
+catenae_tests_svf rc 0 : [==========] 116 tests from 10 test suites ran. (40948 ms total) [  PASSED  ] 116 tests. 
+catenae_tests_svf_control rc 0 : [==========] 65 tests from 6 test suites ran. (38400 ms total) [  PASSED  ] 65 tests. 
+catenae_tests_ramped_biquad rc 0 : [==========] 76 tests from 7 test suites ran. (357 ms total) [  PASSED  ] 76 tests. 
+fs_cuts_biquad rc 0 : [==========] 82 tests from 12 test suites ran. (7585 ms total) [  PASSED  ] 82 tests. 

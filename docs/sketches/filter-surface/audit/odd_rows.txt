@@ -1,0 +1,15 @@
+biquad f64   a numerator of zeros                 made, latency 1.66667 +- 1.53405, tails 4096 and 45
+biquad f64   real poles at 0.999 and -0.999       made, latency 998.5 +- 999.499, tails 1417471 and 13811
+svf    f64   g 0.1, k 0.01, a low-pass            made, latency 0.05 +- 1009.95, tails 1424901 and 14325
+biquad f32   a numerator of zeros                 made, latency 1.66667 +- 1.53405, tails 513 and 45
+biquad f32   real poles at 0.999 and -0.999       made, latency 998.49 +- 999.489, tails 175971 and 13811
+svf    f32   g 0.1, k 0.01, a low-pass            made, latency 0.0500018 +- 1009.91, tails 169129 and 14325
+biquad q31   a numerator of zeros                 made, latency 1.66667 +- 1.53405, tails 129 and 45
+biquad q31   real poles at 0.999 and -0.999       out of range: an argument outside the range the design supports
+svf    q31   g 0.1, k 0.01, a low-pass            made, latency 0.0500001 +- 1009.95, tails 34339 and 14325
+biquad q4.27 a numerator of zeros                 made, latency 1.66667 +- 1.53405, tails 129 and 45
+biquad q4.27 real poles at 0.999 and -0.999       out of range: an argument outside the range the design supports
+svf    q4.27 g 0.1, k 0.01, a low-pass            made, latency 0.0500001 +- 1009.95, tails 34339 and 14325
+biquad q15   a numerator of zeros                 made, latency 1.66667 +- 1.53405, tails 67 and 45
+biquad q15   real poles at 0.999 and -0.999       out of range: an argument outside the range the design supports
+svf    q15   g 0.1, k 0.01, a low-pass            out of range: an argument outside the range the design supports

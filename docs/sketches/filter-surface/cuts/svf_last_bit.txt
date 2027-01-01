@@ -1,0 +1,72 @@
+float  at rest, two ramps of the corner, then silence
+  order 1: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 2: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 3: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 4: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 5: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 6: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 1 in the sign of a zero alone
+  order 7: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 2752512 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 1 in the sign of a zero alone
+double at rest, two ramps of the corner, then silence
+  order 1: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 116 in the sign of a zero alone
+  order 2: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 3: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 4: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 5: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 6: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 7: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 2752512 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 116 in the sign of a zero alone
+q15    at rest
+  order 1: 2 cases, 4000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 2: 2 cases, 4000000 frames: 1000 differ in value (in 1 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 4e+03, 2^-12.0
+  order 3: 2 cases, 4000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 4: 2 cases, 4000000 frames: 987 differ in value (in 1 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 4.05e+03, 2^-12.0
+  order 5: 2 cases, 4000000 frames: 967 differ in value (in 1 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 4.14e+03, 2^-12.0
+  order 6: 2 cases, 4000000 frames: 969 differ in value (in 1 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 4.13e+03, 2^-12.0
+  order 7: 2 cases, 4000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 28000000 frames: 3923 differ in value (in 4 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 7.14e+03, 2^-12.8
+q31    at rest
+  order 1: 2 cases, 4000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 2: 2 cases, 4000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 3: 2 cases, 4000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 4: 2 cases, 4000000 frames: 1 differ in value (in 1 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 4e+06, 2^-21.9
+  order 5: 2 cases, 4000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 6: 2 cases, 4000000 frames: 1 differ in value (in 1 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 4e+06, 2^-21.9
+  order 7: 2 cases, 4000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 28000000 frames: 2 differ in value (in 2 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 1.4e+07, 2^-23.7
+q4_27  at rest
+  order 1: 2 cases, 4000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 2: 2 cases, 4000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 3: 2 cases, 4000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 4: 2 cases, 4000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 5: 2 cases, 4000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 6: 2 cases, 4000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 7: 2 cases, 4000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 28000000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+q15    at rest, two ramps of the corner, then silence
+  order 1: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 2: 2 cases, 393216 frames: 52 differ in value (in 1 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 7.56e+03, 2^-12.9
+  order 3: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 4: 2 cases, 393216 frames: 75 differ in value (in 1 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 5.24e+03, 2^-12.4
+  order 5: 2 cases, 393216 frames: 65 differ in value (in 1 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 6.05e+03, 2^-12.6
+  order 6: 2 cases, 393216 frames: 63 differ in value (in 1 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 6.24e+03, 2^-12.6
+  order 7: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 2752512 frames: 255 differ in value (in 4 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 1.08e+04, 2^-13.4
+q31    at rest, two ramps of the corner, then silence
+  order 1: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 2: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 3: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 4: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 5: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 6: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 7: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 2752512 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+q4_27  at rest, two ramps of the corner, then silence
+  order 1: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 2: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 3: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 4: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 5: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 6: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  order 7: 2 cases, 393216 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 2752512 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone

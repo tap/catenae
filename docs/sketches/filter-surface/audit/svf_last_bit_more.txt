@@ -1,0 +1,28 @@
+== g++, contraction off
+float  at rest, two ramps of the corner, then silence
+  all:      order 0: 14 cases, 2752512 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 1 in the sign of a zero alone
+double at rest, two ramps of the corner, then silence
+  all:      order 0: 14 cases, 2752512 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 116 in the sign of a zero alone
+  all:      order 0: 14 cases, 14000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 14000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+== g++ -mfma -ffp-contract=fast
+  all:      order 0: 14 cases, 2752512 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 12 in the sign of a zero alone
+  all:      order 0: 14 cases, 2752512 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 117 in the sign of a zero alone
+  all:      order 0: 14 cases, 14000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 14000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 14000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 2752512 frames: 255 differ in value (in 4 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 1.08e+04, 2^-13.4
+== clang++-18 -mfma
+  all:      order 0: 14 cases, 2752512 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 12 in the sign of a zero alone
+  all:      order 0: 14 cases, 2752512 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 117 in the sign of a zero alone
+  all:      order 0: 14 cases, 14000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 14000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 14000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 2752512 frames: 255 differ in value (in 4 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 1.08e+04, 2^-13.4
+== clang++-18 -mfma -ffp-contract=fast
+  all:      order 0: 14 cases, 2752512 frames: 5885 differ in value (in 4 cases; 0 by more than one of the last bit), 12 in the sign of a zero alone; one frame in 468, 2^-8.9
+  all:      order 0: 14 cases, 2752512 frames: 22031 differ in value (in 12 cases; 0 by more than one of the last bit), 117 in the sign of a zero alone; one frame in 125, 2^-7.0
+  all:      order 0: 14 cases, 14000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 14000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 14000 frames: 0 differ in value (in 0 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone
+  all:      order 0: 14 cases, 2752512 frames: 255 differ in value (in 4 cases; 0 by more than one of the last bit), 0 in the sign of a zero alone; one frame in 1.08e+04, 2^-13.4

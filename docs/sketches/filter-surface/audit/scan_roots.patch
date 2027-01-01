@@ -1,0 +1,198 @@
+--- tree/src/latency_scan.h	2026-12-31 16:59:10.165411738 +0000
++++ roots/src/latency_scan.h	2026-12-31 17:04:18.320963321 +0000
+@@ -9,7 +9,10 @@
+ // are within a 16th of an octave of an earlier one's share its grid) four octaves each way at
+ // eight to the octave; nine across the corner's width; the gain's peak and its mirror; nine
+ // across the numerator's corner; DC and Nyquist; and each edge of the band, found by bisection
+-// between the two points it lies between. The band is where the power gain is at least
++// between the two points it lies between, DC and Nyquist among them. Where a quadratic's two
++// roots are real and apart, a second walk reads four octaves each way about each root's own
++// corner, at eight to the octave: the first walk's grid is about their geometric mean, which
++// two real poles 33 times either side of it (a Q of 0.03) leave empty. The band is where the power gain is at least
+ // 0.4921875 of its largest over those points, or everywhere. A point is a tangent, held in
+ // float: where the points lie needs no more, and what is read at them is read in R.
+ 
+@@ -47,6 +50,7 @@
+     inline constexpr std::array<float, 9> k_scan_octaves = {0.0625f, 0.125f, 0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f, 16.0f};
+     inline constexpr std::array<float, 9> k_scan_skirt = {-1.0f, -0.5f, -0.25f, -0.125f, 0.0f, 0.125f, 0.25f, 0.5f, 1.0f};
+     inline constexpr int                  k_scan_bisections = 24;
++    inline constexpr float                k_scan_reach      = 0x1p-40f; ///< how far past the end points an edge is sought
+ 
+     /// What a section's words say of where its response turns, as tangents.
+     struct scan_marks {
+@@ -162,6 +166,70 @@
+         std::array<std::uint8_t, 4 * k_scan_sections> m_next{};
+     };
+ 
++    /// The corners of a quadratic's two real roots, as tangents; 0 where a root is complex, at 0
++    /// or at infinity, or within a 16th of an octave of the quadratic's own corner.
++    template <typename R>
++    void scan_real_roots(const s_quadratic<R>& q, float& first, float& second) noexcept {
++        const R c0 = response_abs(q[0]);
++        const R c1 = response_abs(q[1]);
++        const R c2 = response_abs(q[2]);
++        first      = 0.0f;
++        second     = 0.0f;
++        const R under = c1 * c1 - R{4} * q[0] * q[2];
++        if (!(c1 > R{0}) || !(under > R{0})) {
++            return;
++        }
++        const R     half   = (c1 + std::sqrt(under)) / R{2};
++        const float corner = c0 > R{0} && c2 > R{0} ? static_cast<float>(std::sqrt(c0 / c2)) : 0.0f;
++        const auto  keep   = [corner](R x) noexcept {
++            const float f = static_cast<float>(x);
++            const float r = corner > 0.0f ? f / corner : 0.0f;
++            return f > 0.0f && f < std::numeric_limits<float>::max() && !(r > 0.957603281f && r < 1.044273782f) ? f : 0.0f;
++        };
++        first  = keep(c0 / half);
++        second = c2 > R{0} ? keep(half / c2) : 0.0f;
++    }
++
++    /// The second walk's points, ascending: a grid about each real root's own corner, four runs a
++    /// section, merged as the first walk's are. 162 bytes at eight sections.
++    class scan_root_walk {
++      public:
++        template <typename R>
++        explicit scan_root_walk(span<const s_section<R>> sections) noexcept
++        : m_sources(static_cast<std::uint8_t>(4 * sections.size())) {
++            for (std::size_t s = 0; s < sections.size(); ++s) {
++                scan_real_roots(sections[s].d, m_roots[4 * s], m_roots[4 * s + 1]);
++                scan_real_roots(sections[s].n, m_roots[4 * s + 2], m_roots[4 * s + 3]);
++            }
++        }
++
++        bool next(float& t) noexcept {
++            std::size_t from = m_sources;
++            float       low  = std::numeric_limits<float>::max();
++            for (std::size_t source = 0; source < m_sources; ++source) {
++                if (m_roots[source] > 0.0f && m_next[source] < 65) {
++                    const std::size_t i = m_next[source];
++                    const float       x = m_roots[source] * (k_scan_octave[i % 8] * k_scan_octaves[i / 8]);
++                    if (x < low) {
++                        low  = x;
++                        from = source;
++                    }
++                }
++            }
++            if (from == m_sources) {
++                return false;
++            }
++            t = low;
++            ++m_next[from];
++            return true;
++        }
++
++      private:
++        std::uint8_t                                  m_sources;
++        std::array<float, 4 * k_scan_sections>        m_roots{};
++        std::array<std::uint8_t, 4 * k_scan_sections> m_next{};
++    };
++
+     /// The reader's point of a tangent.
+     template <typename R>
+     constexpr response_point<R> scan_point(R t) noexcept {
+@@ -202,13 +270,10 @@
+ 
+     /// The largest power gain over the scan's points, DC and Nyquist. Out of line, and apart from
+     /// the pass below: a walk is 360 bytes, and a function of the compiled core holds one.
+-    template <typename R>
+-    CATENAE_NOINLINE R scan_largest_power(span<const s_section<R>> sections) noexcept {
+-        const R   at_dc      = scan_power(sections, response_point<R>{R{0}, R{1}});
+-        const R   at_nyquist = scan_power(sections, response_point<R>{R{1}, R{0}});
+-        R         most       = at_dc > at_nyquist ? at_dc : at_nyquist;
+-        scan_walk walk(sections);
+-        float     t = 0.0f;
++    template <typename Walk, typename R>
++    CATENAE_NOINLINE R scan_largest_over(span<const s_section<R>> sections, R most) noexcept {
++        Walk  walk(sections);
++        float t = 0.0f;
+         while (walk.next(t)) {
+             const R here = scan_power(sections, scan_point(static_cast<R>(t)));
+             most         = here > most ? here : most;
+@@ -216,24 +281,32 @@
+         return most;
+     }
+ 
++    template <typename R>
++    R scan_largest_power(span<const s_section<R>> sections) noexcept {
++        const R at_dc      = scan_power(sections, response_point<R>{R{0}, R{1}});
++        const R at_nyquist = scan_power(sections, response_point<R>{R{1}, R{0}});
++        const R most       = scan_largest_over<scan_walk, R>(sections, at_dc > at_nyquist ? at_dc : at_nyquist);
++        return scan_largest_over<scan_root_walk, R>(sections, most);
++    }
++
+     /// The largest departure of the delay from `nominal` over the scan's points in the band, the
+     /// band's edges among them.
+-    template <typename R>
+-    CATENAE_NOINLINE R scan_worst(span<const s_section<R>> sections, R nominal, R floor, bool everywhere) noexcept {
++    template <typename Walk, typename R>
++    CATENAE_NOINLINE R scan_worst_over(span<const s_section<R>> sections, R nominal, R floor, bool everywhere) noexcept {
+         constexpr response_point<R> dc      = {R{0}, R{1}};
+         constexpr response_point<R> nyquist = {R{1}, R{0}};
+         const auto                  apart   = [&](response_point<R> at) noexcept {
+             return response_abs(scan_delay(sections, at) - nominal);
+         };
+-        R worst = R{0};
+-        if (everywhere || scan_power(sections, dc) >= floor) {
++        R    worst  = R{0};
++        bool was_in = everywhere || scan_power(sections, dc) >= floor;
++        if (was_in) {
+             worst = apart(dc);
+         }
+-        scan_walk walk(sections);
+-        float     t      = 0.0f;
+-        R         before = R{0};
+-        bool      was_in = false;
+-        bool      seen   = false;
++        Walk  walk(sections);
++        float t      = 0.0f;
++        R     before = R{0};
++        bool  seen   = false;
+         while (walk.next(t)) {
+             const R    x  = static_cast<R>(t);
+             const bool in = everywhere || scan_power(sections, scan_point(x)) >= floor;
+@@ -241,22 +314,39 @@
+                 const R d = apart(scan_point(x));
+                 worst     = d > worst ? d : worst;
+             }
+-            if (seen && in != was_in) {
+-                const R edge = scan_edge(sections, in ? x : before, in ? before : x, floor);
+-                const R d    = apart(scan_point(edge));
+-                worst        = d > worst ? d : worst;
++            if (in != was_in) {
++                // Between DC and the first point the edge is sought from 2^-40 of that point up.
++                const R below = seen ? before : x * static_cast<R>(k_scan_reach);
++                const R edge  = scan_edge(sections, in ? x : below, in ? below : x, floor);
++                const R d     = apart(scan_point(edge));
++                worst         = d > worst ? d : worst;
+             }
+             before = x;
+             was_in = in;
+             seen   = true;
+         }
+-        if (everywhere || scan_power(sections, nyquist) >= floor) {
++        const bool at_nyquist = everywhere || scan_power(sections, nyquist) >= floor;
++        if (at_nyquist) {
+             const R d = apart(nyquist);
+             worst     = d > worst ? d : worst;
+         }
++        if (seen && at_nyquist != was_in) {
++            // And between the last point and Nyquist to 2^40 of that point.
++            const R above = before / static_cast<R>(k_scan_reach);
++            const R edge  = scan_edge(sections, was_in ? before : above, was_in ? above : before, floor);
++            const R d     = apart(scan_point(edge));
++            worst         = d > worst ? d : worst;
++        }
+         return worst;
+     }
+ 
++    template <typename R>
++    R scan_worst(span<const s_section<R>> sections, R nominal, R floor, bool everywhere) noexcept {
++        const R first  = scan_worst_over<scan_walk, R>(sections, nominal, floor, everywhere);
++        const R second = scan_worst_over<scan_root_walk, R>(sections, nominal, floor, everywhere);
++        return first > second ? first : second;
++    }
++
+     /// The latency of the sections: the delay at `reference`, and its largest departure over the
+     /// band, or over every frequency where `everywhere`.
+     template <typename R>

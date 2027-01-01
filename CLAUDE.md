@@ -1640,6 +1640,33 @@ given, -0 as 0, and what of a latency is refused is refused under either flush-t
 bits read (CAT-FIR-DESIGN-006, CAT-FFT-FIR-DESIGN-005); the same file runs both settings, each value
 loaded from its bits. A holder's latency is finite where each sum and
 rate conversion along the way is representable in `float` (CAT-CHAIN-008).
+**CE**, what equalizers built on catenae ask of the filters (the maintainer's choices of 2026-12-31;
+its design is D78, numbered when it lands), comes before C9, which waits for all six pull requests
+of its design, the maintainer's own choice over the recommendation, which for those six was the mend
+and the ramp alone. Its first two pull requests are the two paragraphs above, merged, 195 and 196.
+The rest is one design, `docs/design/filter_surface.md`: a *reading*, `response_at(design, f)` and
+`group_delay_at(design, f)`, the response and the delay of the words a design holds, at any
+frequency; a designer over a caller's own rows, `from_rows(rows)`, which works out their latency,
+tails and residue and returns a status; and low and high cuts of 6 to 48 dB an octave in both
+`biquad` and `svf`, the choice between the two the application's, so that no page, card or default
+steers it. It is written over throwaway sketches (`docs/sketches/filter-surface/`: the reader and a
+mend of the designers' latency, the rows and the cuts, each a patch over the library), was audited
+the same day (`docs/audits/2026-12-31-filter-surface-design.md`, 4 major findings among 37) and
+revised by every finding (`docs/audits/2026-12-31-filter-surface-design-response.md`). The
+maintainer answered its 32 questions that day (its section 6: thirty as recommended, one moot, and
+Q28, that all of it stands before 1.0, his own) and decided it. Its six pull requests, in his order:
+the mend (the biquad's and the svf's designers state the delay of the words they hold, by one scan
+over the reader's kernel, tuned so that the svf's `float` designer does not double, and each number
+that states one is recorded again); the ramp (the `float` and `double` `ramped_biquad` in the form
+the design calls *ahead*, which moves every such ramp's bits); the reader; the rows; the cuts in
+`biquad` (every order from 1 to 16, and an `order` in the spec); and the cuts in `svf` (three
+sections beside 1, 2 and 4, and an `order` in its spec), with the page. None of the six is written.
+The rows and sections it amends (D56, D58, `PLAN.md` 3.3) keep their words until the pull request
+that changes the header each describes. Beside the design the maintainer chose the same day two
+small pull requests of their own, each as recommended: what a table may state, which is written and is
+the next paragraph, its compiler builtin his own choice over the recommendation, which was not to; and
+`check_detail.py`, `check_layout.py` and `check_umbrella.py` read includes and macros as
+`check_fft_namespace.py` does. Whether C9 waits for these two he has not said.
 **What a table may state** (the maintainer's choices of 2026-12-31): a table's deviation is finite and
 not below 0 in every design that takes one. `biquad_design`, `svf_design`, `svf_controlled_design` and
 `crossover_design` with its ramped form had asked only that it be finite, so one below 0 was accepted
@@ -1920,7 +1947,8 @@ a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its fi
 `oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `midi.md`, the MIDI queue's, D69's;
 `breakout.md`, CB's plan; `caller_storage.md`, D67's; `feedback_delay.md`, D68's; `taps.md`, D72's;
 `partitioned_fir.md`, D74's, and `steady.md`, the change to `steady` ahead of it;
-`multiband.md`, D76's; D75's, the pitch detector's, is catinuum's `docs/design/yin.md`),
+`multiband.md`, D76's; `filter_surface.md`, D78's, CE's; D75's, the pitch detector's, is catinuum's
+`docs/design/yin.md`),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

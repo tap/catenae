@@ -194,8 +194,13 @@ KIND: Promise
 WHEN: A design's nominal latency is read.
 THEN: >>>
 It is the group delay at the response's reference (DC; the corner for a band-pass and a morph up
-to its high-pass stop; Nyquist for a high-pass), the slope of the transfer function's phase there
-within 2.2e-7 of it.
+to its high-pass stop; Nyquist for a high-pass) of the filter its words make: within 5.4e-8 of the
+slope of that filter's phase in ``double`` and 4.3e-7 in ``float``, and, from 1e-3 of the rate,
+within 1.8e-7 and 3.3e-3 of the slope of the phase of the transfer function asked for.
+<<<
+RATIONALE: >>>
+A ``float`` design's words are rounded, so at a low corner they make a filter a little off the one
+asked for, and the latency follows the words.
 <<<
 
 [REQUIREMENT]
@@ -214,10 +219,10 @@ TITLE: The deviation
 KIND: Promise
 WHEN: A design's latency deviation is read.
 THEN: >>>
-It is the largest departure from the nominal over the card's points within the band: 67 points
-about the corner, the points the design knows, and the band's edges, the band within 3.08 dB of
-the largest gain. Against a dense search of 400,001 points under the same rule it is under by at
-most 1.92 % and over by at most 0.47 %.
+It is the largest departure from the nominal over the scan's points within the band: points about
+each section's corner and the band's edges (CAT-LATENCY-SCAN-002), the band within 3.08 dB of the
+largest gain. Against a dense search of 400,001 points under the same rule it is under by at most
+1.62 % and over by at most 0.47 %.
 <<<
 RATIONALE: >>>
 It is a definition over points and not a bound over the continuum; its margins against a dense
@@ -230,8 +235,9 @@ TITLE: Float's latency against double's
 KIND: Promise
 WHEN: A float design and a double design are made of the same numbers.
 THEN: >>>
-Their nominal latencies and deviations agree within 1.3e-5 of each, a Butterworth of four sections
-at 0.01 of the rate among them, 145.887 frames both ways.
+Their nominal latencies and deviations agree within 1.20e-3 of each, a Butterworth of four
+sections at 0.01 of the rate among them, 145.888 frames of deviation in ``float`` and 145.887 in
+``double``. Below 1e-3 of the rate they part further (CAT-SVF-DESIGN-033).
 <<<
 
 [REQUIREMENT]
@@ -431,4 +437,26 @@ RATIONALE: >>>
 The designer works in the stage's type, so a ``float`` design's numbers cost no software
 double; and the words are what the stage runs, so in fixed point the latency is that of the
 rounded words.
+<<<
+
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-033
+TITLE: A float design's latency at a low corner
+KIND: Limit
+WHEN: >>>
+A ``float`` design of one section, of each response, at Qs from 0.1 to 100 and gains of 9 dB, is
+compared with the ``double`` design of the same numbers, at its lowest corners.
+<<<
+THEN: >>>
+Its nominal latency departs from the ``double`` design's by up to 3.64 % of it from 1e-4 of the
+rate, 1.75 % from 2e-4, 0.742 % from 5e-4 and 0.279 % from 1e-3, and its deviation by up to
+2.23 %, 1.09 %, 0.468 % and 0.214 %; each within 1e-5 of its own words' delay.
+<<<
+RATIONALE: >>>
+The words a ``float`` design holds are rounded, and the lower the corner the more of a word's last
+bits its delay rests on. The latency stated is that of the filter the stage runs, which is not
+quite the one asked for. The battery's corners are eight steps of 1 % from each of the four, and
+the figures those of x86-64 with glibc; a ``tanf`` that rounds otherwise moves them, and the
+battery holds them within half as much again there.
 <<<

@@ -110,7 +110,7 @@ down from the upper end, and the corner at which the row's ``g`` is 1 where the 
 quarter of the rate but for a shelf. Its tails and its residue are the largest at those points;
 in fixed point those of the words at each point's control. A band-pass of Q 10 over 0.05 to 0.45
 of the rate reports 54.852 frames of deviation, at rest at either end; a low-pass of Q 10 over
-0.001 to 0.1, at rest at 0.001, 3,167.204.
+0.001 to 0.1, at rest at 0.001, 3,167.544 in ``float`` and 3,167.204 in ``double``.
 <<<
 RATIONALE: >>>
 A flush holds the control, so the stage is steady through its tail somewhere in the range. A

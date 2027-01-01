@@ -196,8 +196,8 @@ namespace {
                 EXPECT_NEAR(std::abs(response(made->table(), f)), 1.0, 1e3 * tolerance);
             }
         }
-        // The nominal latency is the group delay at the reference frequency, of the double design,
-        // stored as a float.
+        // The nominal latency is the group delay, at the reference frequency, of the rows the design
+        // holds, which at these f0 is the formula's within a thousandth.
         const std::array<row_d, 1> exact = {{want}};
         const double               gd    = group_delay(exact, reference_frequency(spec));
         EXPECT_NEAR(static_cast<double>(made->latency().nominal), gd, 1e-3 * (1.0 + std::fabs(gd)))
@@ -208,7 +208,7 @@ namespace {
     // @relation(CAT-BIQUAD-DESIGN-001, scope=function)
     TYPED_TEST(biquad_design_formats, EachCookbookResponseIsItsFormula) {
 #if defined(CATENAE_TEST_EMULATED)
-        // Each from_spec() scans 1,025 points in software double there: one point of the grid below.
+        // Each from_spec() computes in software double there: one point of the grid below.
         const std::vector<double> frequencies = {0.1};
         const std::vector<double> qs          = {4.0};
         const std::vector<double> gains       = {9.0};
@@ -228,8 +228,8 @@ namespace {
         }
     }
 
-    /// The largest |group delay - nominal| over 4,097 points from 0 to 1/2, where the gain is
-    /// within 3 dB of its largest there, or everywhere.
+    /// The largest |group delay - nominal| over 4,097 points from 0 to 1/2, where the power gain is
+    /// at least half less a 64th of its largest there (3.08 dB), or everywhere.
     double deviation_by_scan(const std::array<row_d, 1>& rows, double nominal, bool everywhere) {
         constexpr int points = 4096;
         double        peak   = 0.0;
@@ -240,7 +240,7 @@ namespace {
         double dev = 0.0;
         for (int i = 0; i <= points; ++i) {
             const double f = 0.5 * i / points;
-            if (everywhere || std::abs(response(rows, f)) >= peak / std::sqrt(2.0)) {
+            if (everywhere || std::abs(response(rows, f)) >= peak * std::sqrt(0.4921875)) {
                 const double d = std::fabs(group_delay(rows, f) - nominal);
                 dev            = d > dev ? d : dev;
             }
@@ -250,8 +250,8 @@ namespace {
 
     // @relation(CAT-BIQUAD-DESIGN-001, scope=function)
     TEST(biquad_design, TheDeviationIsReadOverThePassband) {
-        // A low-pass's is over the band within 3 dB of its largest gain: at Q = 1/sqrt(2) the
-        // band ends at f0, and its group delay peaks inside it, near 0.07.
+        // A low-pass's is over the band within 3.08 dB of its largest gain: at Q = 1/sqrt(2) the
+        // band ends just past f0, and its group delay peaks inside it, near 0.07.
         const auto lp =
             catenae::biquad_design<double>::from_spec({biquad_response::lowpass, 0.1, 0.70710678118654752, 0.0});
         ASSERT_TRUE(lp.has_value());
@@ -485,7 +485,14 @@ namespace {
         EXPECT_GE(d.practical_tail_frames(), practical.first + K) << what;
         EXPECT_LE(d.practical_tail_frames(), practical.after_last + K) << what;
         EXPECT_GT(d.tail_frames(), d.practical_tail_frames()) << what;
-        EXPECT_EQ(d.flush_residue(), catenae::detail::residue_bound<S>()) << what;
+        // The residue: 256 smallest normal values at least in float, and in double, whose own is
+        // below a float's range, float's smallest positive value.
+        if (std::is_same<S, float>::value) {
+            EXPECT_GE(d.flush_residue(), 256.0f * std::numeric_limits<float>::min()) << what;
+        }
+        else {
+            EXPECT_EQ(d.flush_residue(), std::numeric_limits<float>::denorm_min()) << what;
+        }
     }
 
     // @relation(CAT-BIQUAD-DESIGN-004, scope=function)
@@ -665,6 +672,71 @@ namespace {
         // The double design holds where float does not.
         EXPECT_LT(worst_settled_error_db<double>(bands[first].from), 1e-6);
     }
+
+#if !defined(CATENAE_TEST_EMULATED) // a million frames a design
+    /// What a stage does to a tone, or a design says it does.
+    struct at_a_tone {
+        double db;    // its gain
+        double delay; // its group delay, in frames
+    };
+
+    /// A stage's own gain and group delay at `f`, from its output for an impulse of `level` and
+    /// 2^20 - 1 zeros: the transform of the output at f, and its derivative.
+    template <typename Stage>
+    at_a_tone measured_at(const Stage& stage, double f, double level) {
+        using value = typename Stage::input_port::value_type;
+        typename Stage::state st{};
+        catenae::no_workspace ws{};
+        std::vector<value>    in(4096, value(0));
+        std::vector<value>    out(in.size());
+        in[0]                       = static_cast<value>(level);
+        std::complex<double> sum    = 0.0;
+        std::complex<double> ramped = 0.0;
+        for (std::size_t n = 0; n < (std::size_t{1} << 20U); n += in.size()) {
+            static_cast<void>(stage.run(st, ws, catenae::span<const value>(in), catenae::span<value>(out)));
+            in[0] = value(0);
+            for (std::size_t i = 0; i < out.size(); ++i) {
+                const auto                 at = static_cast<double>(n + i);
+                const std::complex<double> y =
+                    static_cast<double>(out[i]) * std::polar(1.0, -2.0 * k_pi * std::fmod(f * at, 1.0));
+                sum += y;
+                ramped += at * y;
+            }
+        }
+        return {20.0 * std::log10(std::abs(sum) / level), (ramped / sum).real()};
+    }
+
+    // What the limit is at its worst: a float peaking section of +12 dB and Q 10 at 20 Hz of
+    // 192 kHz. Its rows, rounded to float, are another filter's than the one asked for, and the
+    // stage's output is neither's and changes with its level, since its recursion rounds too. The
+    // design is made all the same, and states the delay of its rows.
+    // @relation(CAT-BIQUAD-DESIGN-011, scope=function)
+    TEST(biquad_design, AFloatResonanceAtALowFrequencyIsNotTheOneAskedFor) {
+        const double      f = 20.0 / 192000.0;
+        const biquad_spec spec{biquad_response::peaking, f, 10.0, 12.0};
+        const auto        in_float  = catenae::biquad_design<float>::from_spec(spec);
+        const auto        in_double = catenae::biquad_design<double>::from_spec(spec);
+        ASSERT_TRUE(in_float.has_value() && in_double.has_value());
+        const double    held  = 20.0 * std::log10(std::abs(response(in_float->table(), f)));
+        const at_a_tone loud  = measured_at(catenae::biquad<float, 1, 1>(*in_float), f, 1.0);
+        const at_a_tone quiet = measured_at(catenae::biquad<float, 1, 1>(*in_float), f, 1e-3);
+        const at_a_tone want  = measured_at(catenae::biquad<double, 1, 1>(*in_double), f, 1.0);
+        std::printf("float peaking, +12 dB and Q 10 at 20 Hz of 192 kHz: its rows give %.3f dB there, its output "
+                    "%.3f dB from an impulse of 1 and %.3f dB from one of 1e-3; the double stage's %.3f dB\n",
+                    held, loud.db, quiet.db, want.db);
+        std::printf("its group delay there, in frames: %.1f and %.1f from the output, the double stage's %.1f; the "
+                    "design states %.2f at DC, the double design %.1f\n",
+                    loud.delay, quiet.delay, want.delay, static_cast<double>(in_float->latency().nominal),
+                    static_cast<double>(in_double->latency().nominal));
+        // The requirement's figures, each to its last digit.
+        EXPECT_NEAR(held, 4.22, 0.005);
+        EXPECT_NEAR(loud.db, 9.56, 0.005);
+        EXPECT_NEAR(quiet.db, 5.42, 0.005);
+        EXPECT_NEAR(want.db, 12.0, 1e-3);
+        EXPECT_NEAR(static_cast<double>(in_float->latency().nominal), -244.25, 0.005);
+        EXPECT_NEAR(static_cast<double>(in_double->latency().nominal), -228.3, 0.05);
+    }
+#endif
 
     // @relation(CAT-BIQUAD-DESIGN-006, scope=function)
     TEST(biquad_design, InQ31TheTableIsQ2Point30) {

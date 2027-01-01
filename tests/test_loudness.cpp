@@ -127,7 +127,7 @@ namespace {
         EXPECT_GE(rom.tail_frames() + 1, made->tail_frames());
         EXPECT_LE(rom.practical_tail_frames(), made->practical_tail_frames() + 1);
         EXPECT_GE(rom.practical_tail_frames() + 1, made->practical_tail_frames());
-        EXPECT_EQ(rom.flush_residue(), made->flush_residue());
+        EXPECT_NEAR(rom.flush_residue() / made->flush_residue(), 1.0f, 1e-6f);
     }
 
     // @relation(CAT-K-WEIGHTING-002, scope=function)

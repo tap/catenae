@@ -24,8 +24,9 @@ and gains.
 THEN: >>>
 Its coefficients are the printed formula's within rounding; its gain at f0 is the response's (Q,
 0 dB, zero, the gain, half of it for a shelf; unity everywhere for the all-pass); and its nominal
-latency is its group delay at the reference frequency: DC, Nyquist for the high-pass, f0 for the
-band-passes.
+latency is the group delay, at the reference frequency (DC, Nyquist for the high-pass, f0 for the
+band-passes), of the coefficients it holds, rounded as the format holds them
+(CAT-BIQUAD-DESIGN-013), which at the battery's f0 is the printed formula's within a thousandth.
 <<<
 
 [REQUIREMENT]
@@ -166,7 +167,10 @@ float's lowest frequency, up.
 THEN: >>>
 It is within the bound ``min_frequency`` states for its frequency, 0.1 dB from 1e-3 of the rate;
 below 1e-3 it is not, more than 1 dB off somewhere between 1e-4 and 2e-4, where the double design
-is within 1e-6 dB.
+is within 1e-6 dB. A resonance there can be another filter: a peaking section of +12 dB and Q 10
+at 20 Hz of 192 kHz holds rows whose gain at 20 Hz is 4.22 dB, and its stage's own, from its
+response to an impulse, is 9.56 dB at an amplitude of 1 and 5.42 dB at 1e-3, where the double
+stage's is 12.000 dB. The design is made, and states the latency of the rows it holds.
 <<<
 RATIONALE: >>>
 Single precision in a direct form: below about 1e-3 of the rate a float design's gain at and below

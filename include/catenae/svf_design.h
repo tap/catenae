@@ -23,22 +23,26 @@
 /// a stage would hold are not damped as the row asks. The nominal latency is the group delay at the
 /// response's reference: DC, Nyquist for `highpass`, the corner for `bandpass` and for a `morph` up
 /// to its high-pass stop, so a morph's steps there, at 1/2; a boost makes it negative. The
-/// deviation is its largest departure over 67 points about the corner, the points the design knows
-/// and the band's edges, the band within 3.08 dB of the largest gain. `from_table()` derives `a1`
-/// and `a2` and checks the words finite, `g` and `k` in bounds and the damping: a failing table
-/// does not initialise a constant, and at run time reaches the handler. `from_spec()` is compiled with
-/// contraction off; `from_table()` at run time derives `a1` under its caller's flags, where a fused
-/// multiply-add can move its last bit. In q15, q31 and Q4.27 the mixes the formulas make 0, 1, -1 or
-/// -2 are those words exactly, and `a1` is a quotient and a Newton step, never above the exact
-/// reciprocal and within 1.001 of its last bit below; the exact tail is the frames each state takes
-/// from its limit to a 1,024th of the sample's last bit, and the residue bounds where the roundings
-/// leave zero input, 0 in q31 and Q4.27 and in q15 3 to 348 of its last bit at 1e-4 of the rate.
-/// It assumes nothing of its caller but that `from_spec()` is called outside the audio path.
+/// deviation is its largest departure over points about each section's corner and the band's
+/// edges, the band within 3.08 dB of the largest gain. Both are read from the words the design
+/// holds, in its own type: in float their rounding moves a low corner's filter, and its nominal
+/// with it, up to 0.28 % from double's at 1e-3 of the rate and 3.7 % at 1e-4. `from_table()`
+/// derives `a1` and `a2` and checks the words finite, `g` and `k` in bounds and the damping: a
+/// failing table does not initialise a constant, and at run time reaches the handler. `from_spec()`
+/// is compiled with contraction off; `from_table()` at run time derives `a1` under its caller's
+/// flags, where a fused multiply-add can move its last bit. In q15, q31 and Q4.27 the mixes the
+/// formulas make 0, 1, -1 or -2 are those words exactly, and `a1` is a quotient and a Newton step,
+/// never above the exact reciprocal and within 1.001 of its last bit below; the exact tail is the
+/// frames each state takes from its limit to a 1,024th of the sample's last bit, and the residue
+/// bounds where the roundings leave zero input, 0 in q31 and Q4.27 and in q15 3 to 348 of its last
+/// bit at 1e-4 of the rate. It assumes nothing of its caller but that `from_spec()` is called
+/// outside the audio path.
 ///
-/// `from_spec()` runs on the caller's stack. On the Cortex-M33 its worst call (Bench run 47618714793),
-/// a low-pass of four sections at 0.2, is 50,008 instructions in float and 1,625,288 in double,
-/// which that core computes in software; four sections take 1,208 B of stack in float and 2,124 B in
-/// double (Bench run 50440547929). `biquad_design`'s cookbook section takes 28.2 M there.
+/// `from_spec()` runs on the caller's stack. On the Cortex-M33 its worst call (the key `m33` of
+/// `scripts/icount.py` and `scripts/ceilings.py`), a low-pass of four sections at 0.2, is 41,520
+/// instructions in float and 1,231,663 in double, which that core computes in software; four
+/// sections take 1,936 B of stack in float and 3,040 B in double. `biquad_design`'s cookbook
+/// section takes 0.91 M there.
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
@@ -55,10 +59,10 @@
 /// | Contraction | `from_spec()` is compiled with it off; `from_table()` derives `a1` under its caller's flags        |
 /// | Limits      | a cascade's other responses; a morph's level between stops; a boost's latency; long tails          |
 ///
-/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-031}, are in
+/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-033}, are in
 /// `requirements/svf_design.sdoc`, its limits
 /// @reqref{CAT-SVF-DESIGN-006}, @reqref{CAT-SVF-DESIGN-008}, @reqref{CAT-SVF-DESIGN-016},
-/// @reqref{CAT-SVF-DESIGN-022} and @reqref{CAT-SVF-DESIGN-028}.
+/// @reqref{CAT-SVF-DESIGN-022}, @reqref{CAT-SVF-DESIGN-028} and @reqref{CAT-SVF-DESIGN-033}.
 //
 // Copyright 2026 Timothy Place
 

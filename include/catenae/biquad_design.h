@@ -13,12 +13,13 @@
 /// takes rows and numbers, checking exactly in S each row's poles inside the unit circle and its
 /// coefficients finite. Frequencies are in cycles per sample, from `min_frequency<S>` to 1/2 less
 /// it: 1e-5 in double, 1e-4 in float (whose gain holds from 1e-3), q31 and Q4.27, and 1e-3 in
-/// q15, the reasons beside it. The latency is the double design's `{nominal, deviation}` in
-/// frames: the group delay at DC (Nyquist for the high-pass, f0 for the band-passes), and its
-/// largest departure over the points of 1,025 from 0 to 1/2 within 3 dB of the largest gain (all
-/// of them for peaking, shelving and all-pass); a Butterworth's over 1,025 points from 0 to its
-/// cutoff, DspTap's definition. Fixed point, the tails, the residue and what `from_spec()` costs are
-/// the class's card's.
+/// q15, the reasons beside it. The latency is that of the rows the design holds, as they are
+/// rounded, read in double: `{nominal, deviation}` in frames, the group delay at DC (Nyquist for
+/// the high-pass, f0 for the band-passes), and its largest departure over the band, the points
+/// within 3.08 dB of the largest gain (every point for peaking, shelving and all-pass), points
+/// placed by each section's own corners. So a design states what its stage does, and not what was
+/// asked for where rounding parts the two. Fixed point, the tails, the residue and what
+/// `from_spec()` costs are the class's card's.
 ///
 /// | Contract    |                                                                                                 |
 /// |-------------|-------------------------------------------------------------------------------------------------|
@@ -28,12 +29,12 @@
 /// |             | even orders 2 to 16, -3 dB at the cutoff                                                        |
 /// | Frequencies | `min_frequency<S>` to 1/2 less it: 1e-5 in double, 1e-4 in float, q31 and Q4.27, 1e-3 in q15    |
 /// | Rejects     | `status::invalid_argument`: a bad argument; `status::out_of_range`: a bad frequency or design   |
-/// | Latency     | the double design's `{nominal, deviation}`: the group delay at its reference, and its departure |
+/// | Latency     | its rows' `{nominal, deviation}`: the group delay at the reference, and its departure           |
 /// | Table       | `from_table(rows, numbers)`, checked exactly in S; in fixed point a gain shift of 0 to 3 too    |
 /// | Formats     | float, double, q15, q31 and Q4.27                                                               |
-/// | Limits      | a float design's gain below 1e-3 of the rate; a tail short of the last frame its bound fails    |
+/// | Limits      | a float design below 1e-3 of the rate; a tail short of the last frame its bound fails           |
 ///
-/// Its requirements, @reqref{CAT-BIQUAD-DESIGN-001} to @reqref{CAT-BIQUAD-DESIGN-012}, are in
+/// Its requirements, @reqref{CAT-BIQUAD-DESIGN-001} to @reqref{CAT-BIQUAD-DESIGN-014}, are in
 /// `requirements/biquad_design.sdoc`, its limits @reqref{CAT-BIQUAD-DESIGN-011} and
 /// @reqref{CAT-BIQUAD-DESIGN-012}.
 //
@@ -131,8 +132,10 @@ struct biquad_numbers {
 /// 2 and 8) and of a +6 dB low shelf from a step of 0, -40 and -80 dBFS, the worst of 12
 /// frequencies a band: 0.002 dB from 5e-3, 0.026 from 2e-3, 0.077 from 1e-3, 0.19 from 5e-4, 0.90
 /// from 2e-4 and 4.28 dB from 1e-4 to 2e-4 (a 20 Hz low-pass at 192 kHz: -4.3 dB at -80 dBFS), as
-/// `biquad_design.AFloatDesignsLowFrequencyGainIsAsStated` prints them. Below 1e-3 use double,
-/// q31 or Q4.27, which hold.
+/// `biquad_design.AFloatDesignsLowFrequencyGainIsAsStated` prints them. A resonance there can be
+/// another filter: a peaking section of +12 dB and Q 10 at 20 Hz of 192 kHz holds rows that give
+/// 4.22 dB, and its stage gives 9.56 dB to an impulse of 1 and 5.42 dB to one of 1e-3. Below 1e-3
+/// double, q31 and Q4.27 hold.
 template <typename S>
 inline constexpr double min_frequency =
     std::is_same<S, double>::value ? 1e-5 : (std::is_same<S, q15>::value ? 1e-3 : 1e-4);
@@ -284,15 +287,6 @@ namespace detail {
         std::uint8_t m_shift;
     };
 
-    /// The least residue a floating design states after its exact tail, as a float: 256 times
-    /// S's smallest normal value, and float's smallest positive value where that rounds to zero.
-    template <typename S>
-    constexpr float residue_bound() noexcept {
-        const double bound = 256.0 * static_cast<double>(std::numeric_limits<S>::min());
-        const auto   f     = static_cast<float>(bound);
-        return f > 0.0f ? f : std::numeric_limits<float>::denorm_min();
-    }
-
     /// The peak gain at which a fixed-point design is refused: the joints' two guard bits,
     /// so a full-scale sine in the steady state never takes the last joint past them; its
     /// onset can, at a low Q near the limit (CAT-BIQUAD-017).
@@ -360,14 +354,19 @@ class k_weighting_design; // catenae/loudness_design.h
 /// joint's LSB (2^-29, 2^-60) fixed. The practical tail is below ln 1e-6 (120 dB) from full
 /// scale. That norm rises and falls within the slowest pole's period, so the search's n lies
 /// between the first frame the bound holds and the last it fails: 18 frames short of the last at
-/// order 8, 0.01, float. The residue is DspTap's bound floating; fixed point has none, its output
-/// zero after the exact tail (`biquad.h` pins its one q31 cycle, whose output is silent).
+/// order 8, 0.01, float. The residue, floating, is the larger of 256 and a bound made from the
+/// rows, in S's smallest normal values: under flush-to-zero each of a section's nine operations a
+/// frame can lose one, and the recursion and the sections after it pass on at most the sums of
+/// their impulse responses' magnitudes. It is an argument and no proof, run against the stage over
+/// tens of thousands of designs; near the unit circle it is far above what a stage keeps. Fixed
+/// point has none, its output zero after the exact tail (`biquad.h` pins its one q31 cycle, whose
+/// output is silent).
 ///
 /// `from_spec()` runs on the caller's stack, outside the audio path. On the Cortex-M33 its worst call
-/// (Bench run 45837885047; order 4's stack 46089381559) is, for a cookbook section, 28.2 M
-/// instructions and 1,380 B of stack; for orders 2, 4, 8 and 16, 9.8, 16.8, 33.0 and 74.8 M and
-/// 1,300, 2,168, 6,120 and 22,008 B; in q31 (Bench run 46172876014), 30.8 M and 1,908 B, and
-/// 12.4, 22.5, 50.4 and 146.0 M, order 16's 22,592 B.
+/// (the key `m33` of `scripts/icount.py` and `scripts/ceilings.py`) is, for a cookbook section,
+/// 0.91 M instructions and 2,600 B of stack; for orders 2, 4, 8 and 16, 0.67, 1.73, 5.73 and
+/// 23.8 M and 2,520, 2,656, 6,400 and 22,448 B; in q31, 3.67 M and 2,624 B, and 3.47, 7.77, 24.1
+/// and 96.9 M, order 16's 22,608 B.
 ///
 /// | Contract   |                                                                                                  |
 /// |------------|--------------------------------------------------------------------------------------------------|
@@ -377,12 +376,12 @@ class k_weighting_design; // catenae/loudness_design.h
 /// | Refuses    | fixed: G of 4 or more (+12.04 dB), or a coefficient outside Q2.30 for every k                    |
 /// | Lowest     | fixed: 1e-4 in q31 and Q4.27, 1e-3 in q15                                                        |
 /// | Tails      | exact, from S's largest to smallest normal, or 4 full scales to a joint's LSB; practical, 120 dB |
-/// | Residue    | 256 times S's smallest normal after the exact tail floating; 0 fixed, the output zero after it   |
+/// | Residue    | floating: the larger of 256 smallest normals of S and the rows' bound; fixed: 0, the output zero |
 /// | Limits     | a tail short of the last frame its bound fails                                                   |
 ///
-/// Its requirements on fixed point and on the tails, CAT-BIQUAD-DESIGN-004 and
-/// CAT-BIQUAD-DESIGN-006 to CAT-BIQUAD-DESIGN-010, and its limit, CAT-BIQUAD-DESIGN-012, are in
-/// `requirements/biquad_design.sdoc`, which the file's card links.
+/// Its requirements on fixed point, the tails and the residue, CAT-BIQUAD-DESIGN-004,
+/// CAT-BIQUAD-DESIGN-006 to CAT-BIQUAD-DESIGN-010 and CAT-BIQUAD-DESIGN-014, and its limit,
+/// CAT-BIQUAD-DESIGN-012, are in `requirements/biquad_design.sdoc`, which the file's card links.
 template <typename S, std::size_t Sections = 1>
 class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixed_point> {
     static_assert(Sections >= 1 && Sections <= 8, "catenae: a biquad design has 1 to 8 sections");

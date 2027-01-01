@@ -1,58 +1,68 @@
 /// @file svf_design.h
-/// @brief The state-variable filter's designs: one, two or four sections from a spec, in the
-/// stage's own type, and a checked table.
+/// @brief The state-variable filter's designs: one to four sections from a spec, in the stage's own
+/// type, and a checked table.
 ///
-/// A design holds each section's row (`g`, `k` and three mixes) with the two numbers a frame
-/// derives from it, and the numbers its stage reports. It is made by a designer that works in the
-/// stage's type: a `float` design is made without one operation in `double`, so a sweep, a series
-/// of `from_spec()` calls, costs single precision on a core that has no more. The filter is Simper's, by
+/// A design holds each section's row (`g`, `k` and three mixes) with the two numbers a frame derives
+/// from it, and the numbers its stage reports. It is made by a designer that works in the stage's
+/// type: a `float` design is made without one operation in `double`, so a sweep, a series of
+/// `from_spec()` calls, costs single precision on a core that has no more. The filter is Simper's, by
 /// trapezoidal integration; eight of its responses are the cookbook's (Bristow-Johnson, "Cookbook
 /// formulae for audio EQ biquad filter coefficients"): `lowpass`, `highpass`, `bandpass` (of skirt
 /// gain: its peak is Q), `notch`, `allpass`, `bell` (the peaking EQ), `low_shelf` and `high_shelf`
-/// (their Q form). `peak` is high-pass less low-pass, unity far from the corner and 2 Q at it.
-/// `morph` walks five stops a quarter apart, low-pass, band-pass, high-pass, notch and low-pass,
-/// and between two neighbours blends their mixes linearly: a blend of one section's outputs, whose
-/// level falls between stops. One section takes the spec's `q`; two or four take the Butterworth Qs
-/// of order 4 or 8 (Oppenheim and Schafer, "Discrete-Time Signal Processing", 7.2), the sharpest
-/// last, whose 1/Q the `resonance` scales by `1 - resonance` down to 1/100, so that a low-pass or a
-/// high-pass at resonance 0 is the Butterworth; a `bell` or a shelf there is `unsupported`. A spec
-/// is refused as `invalid_argument` where a member its response reads is not finite or `q` is not
-/// above 0, and as `out_of_range` where a frequency, `q` (1/16 to 100), `resonance` or `position`
-/// (0 to 1), `gain_db` (-24 to 24) or `ramp_frames` (2^24) is outside its bounds, where a row's `g`
-/// or `k` is outside its own (a bell's `k` is 1 / (Q A), a shelf's `g` its own), or where the words
-/// a stage would hold are not damped as the row asks. The nominal latency is the group delay at the
-/// response's reference: DC, Nyquist for `highpass`, the corner for `bandpass` and for a `morph` up
-/// to its high-pass stop, so a morph's steps there, at 1/2; a boost makes it negative. The
-/// deviation is its largest departure over points about each section's corner and the band's
-/// edges, the band within 3.08 dB of the largest gain. Both are read from the words the design
-/// holds, in its own type, but for what their roundings leave of a high-pass's, a notch's and a peak's
-/// middle term (@reqref{CAT-RESPONSE-KERNEL-007}): in float a low corner's filter moves, its nominal
-/// 0.28 % from double's at 1e-3 of the rate and 3.64 % at 1e-4, as measured. `from_table()`
-/// derives `a1` and `a2` and checks the words finite, `g` and `k` in bounds and the damping: a
-/// failing table does not initialise a constant, and at run time reaches the handler. `from_spec()`
-/// is compiled with contraction off; `from_table()` at run time derives `a1` under its caller's
-/// flags, where a fused multiply-add can move its last bit. In q15, q31 and Q4.27 the mixes the
-/// formulas make 0, 1, -1 or -2 are those words exactly, and `a1` is a quotient and a Newton step,
-/// never above the exact reciprocal and within 1.001 of its last bit below; the exact tail is the
-/// frames each state takes from its limit to a 1,024th of the sample's last bit, and the residue
-/// bounds where the roundings leave zero input, 0 in q31 and Q4.27 and in q15 3 to 348 of its last
-/// bit at 1e-4 of the rate. It assumes nothing of its caller but that `from_spec()` is called
-/// outside the audio path.
+/// (their Q form). `peak` is high-pass less low-pass, unity far from the corner and 2 Q at it. `morph`
+/// walks five stops a quarter apart, low-pass, band-pass, high-pass, notch and low-pass, and between
+/// two neighbours blends their mixes linearly: a blend of one section's outputs, whose level falls
+/// between stops. One section takes the spec's `q`; two to four take the Butterworth Qs of order 4, 6
+/// or 8 (Oppenheim and Schafer, "Discrete-Time Signal Processing", 7.2), the sharpest last, whose 1/Q
+/// the `resonance` scales by `1 - resonance` down to 1/100, so that a low-pass or a high-pass at
+/// resonance 0 is the Butterworth; a `bell` or a shelf there is `unsupported`.
 ///
-/// `from_spec()` runs on the caller's stack. On the Cortex-M33 its worst call (the key `m33` of
-/// `scripts/icount.py` and `scripts/ceilings.py`), a low-pass of four sections at 0.2, is 41,520
-/// instructions in float and 1,231,673 in double, which that core computes in software; four
-/// sections take 1,936 B of stack in float and 3,040 B in double. `biquad_design`'s cookbook
-/// section takes 0.91 M there.
+/// A spec's `order`, 1 to twice the sections, asks for a Butterworth low-pass or high-pass of that
+/// order. An odd one's pole alone is its first section, `{g, 2, 0, 1, 1}` or `{g, 2, 1, -1, -1}`, its
+/// pairs follow, and the sections it does not need pass their input by `{g, 2, 1, 0, 0}`, in no
+/// number, so one type runs every order up to its own. `q` is then not read and `resonance` is, at one
+/// section too: it scales the sharpest pair, so that at 0.5 every order but 1, which has no pair, is
+/// +3.010 dB at the corner. In fixed point every section is in the count of sums, so past a resonance
+/// of 0.93 an order can be refused that its own type takes. `butterworth_spec` (`biquad_design.h`)
+/// asks the other family for the same two cuts in the same words, `lowpass` and `highpass`, and
+/// differs so: its order goes to 16; it has no `q`, `resonance`, ramp or other response; its numbers
+/// are in double; and its member is `cutoff` where this one's is `frequency`. What each costs and
+/// where each is accurate is on its own card.
+///
+/// A spec is refused as `invalid_argument` where a member its response reads is not finite or `q` is
+/// not above 0, and as `out_of_range` where a frequency, `q` (1/16 to 100), `resonance` or `position`
+/// (0 to 1), `gain_db` (-24 to 24) or `ramp_frames` (2^24) is outside its bounds, where a row's `g` or
+/// `k` is outside its own (a bell's `k` is 1 / (Q A), a shelf's `g` its own), or where the words a
+/// stage would hold are not damped as the row asks. The nominal latency is the group delay at the
+/// response's reference: DC, Nyquist for `highpass`, the corner for `bandpass` and for a `morph` up to
+/// its high-pass stop, so a morph's steps there, at 1/2; a boost makes it negative. The deviation is
+/// its largest departure over points about each section's corner and the band's edges, the band within
+/// 3.08 dB of the largest gain. Both are read from the words the design holds, in its own type, but
+/// for what their roundings leave of a high-pass's, a notch's and a peak's middle term
+/// (@reqref{CAT-RESPONSE-KERNEL-007}): in float a low corner's filter moves, its nominal 0.28 % from
+/// double's at 1e-3 of the rate and 3.64 % at 1e-4, as measured. `from_table()` derives `a1` and `a2`
+/// and checks the words finite, `g` and `k` in bounds and the damping: a failing table does not
+/// initialise a constant, and at run time reaches the handler. `from_spec()` is compiled with
+/// contraction off; `from_table()` at run time derives `a1` under its caller's flags, where a fused
+/// multiply-add can move its last bit. In q15, q31 and Q4.27 the mixes the formulas make 0, 1, -1 or
+/// -2 are those words exactly, and `a1` is a quotient and a Newton step, never above the exact
+/// reciprocal and within 1.001 of its last bit below; the exact tail is the frames each state takes
+/// from its limit to a 1,024th of the sample's last bit, and the residue bounds where the roundings
+/// leave zero input, 0 in q31 and Q4.27 and in q15 3 to 348 of its last bit at 1e-4 of the rate.
+///
+/// `from_spec()` is called outside the audio path and runs on the caller's stack. On the Cortex-M33
+/// its worst call (the key `m33` of `scripts/icount.py` and `scripts/ceilings.py`), a low-pass of four
+/// sections at 0.2, is 41,520 instructions in float and 1,231,673 in double, which that core computes
+/// in software; four sections take 1,936 B of stack in float and 3,040 B in double.
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
-/// | A design    | `svf_design<S, Sections>`, Sections 1, 2, 4, by `from_spec()`, `from_rows()`, `from_table()` only  |
+/// | A design    | `svf_design<S, Sections>`, Sections 1 to 4, by `from_spec()`, `from_rows()`, `from_table()` only   |
 /// | Responses   | ten: the cookbook's eight, `peak` and `morph`                                                      |
-/// | One section | the spec's `q`, 1/16 to 100; `resonance` is not read                                               |
-/// | Two or four | the Butterworth Qs of their order, sharpest last, the last 1/Q by `1 - resonance`; `q` not read    |
+/// | One section | the spec's `q`, 1/16 to 100, and no `resonance`; with an `order` its `resonance`, and no `q`       |
+/// | Two to four | the Butterworth Qs of their order, sharpest last, the last 1/Q by `1 - resonance`; `q` not read    |
 /// | Frequencies | cycles per sample: 1e-5 to 1/2 - 1e-5 in double, 1e-4 to 1/2 - 1e-4 in float                       |
-/// | Rejects     | `invalid_argument`, `out_of_range`, and `unsupported` for a bell or a shelf at two or four         |
+/// | Rejects     | `invalid_argument`, `out_of_range`, and `unsupported` for a bell or a shelf past one section       |
 /// | Damping     | both makers refuse words whose `1 - a1 - g a2`, exactly, is not above 0 and within 1/8 of `k a2`   |
 /// | Latency     | the group delay at the response's reference, and its largest departure over the card's points      |
 /// | Read at     | `response_at()` and `group_delay_at()`, at any frequency (`catenae/response.h`)                    |
@@ -62,10 +72,10 @@
 /// | Contraction | `from_spec()` is compiled with it off; `from_table()` derives `a1` under its caller's flags        |
 /// | Limits      | a cascade's other responses; a morph's level; a boost's latency; long tails; float's low corners   |
 ///
-/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-034}, are in
-/// `requirements/svf_design.sdoc`, its limits
-/// @reqref{CAT-SVF-DESIGN-006}, @reqref{CAT-SVF-DESIGN-008}, @reqref{CAT-SVF-DESIGN-016},
-/// @reqref{CAT-SVF-DESIGN-022}, @reqref{CAT-SVF-DESIGN-028} and @reqref{CAT-SVF-DESIGN-034}.
+/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-040}, are in
+/// `requirements/svf_design.sdoc`, its limits @reqref{CAT-SVF-DESIGN-006}, @reqref{CAT-SVF-DESIGN-008},
+/// @reqref{CAT-SVF-DESIGN-016}, @reqref{CAT-SVF-DESIGN-022}, @reqref{CAT-SVF-DESIGN-028},
+/// @reqref{CAT-SVF-DESIGN-034} and @reqref{CAT-SVF-DESIGN-038} to @reqref{CAT-SVF-DESIGN-040}.
 //
 // Copyright 2026 Timothy Place
 
@@ -108,18 +118,24 @@ enum class svf_response : std::uint8_t {
 
 /// What a design is made from. Its numbers are in the type the designer works in: double for a
 /// double stage, float for every other. `svf_spec<S>{}` is a Butterworth low-pass at 1 kHz at a
-/// rate of 48 kHz, reached with no ramp.
+/// rate of 48 kHz, reached with no ramp, of its type's order.
+///
+/// `order` 0 is the type's own: twice its sections, but of one section the response at `q`. An order
+/// from 1 to twice the sections makes a low-pass or a high-pass the Butterworth of that order, the
+/// sections it does not need passing their input, with `q` not read; one above is `out_of_range`, and
+/// any order of another response is `unsupported`.
 template <typename S>
 struct svf_spec {
     using real = detail::svf_real_t<S>; ///< the type the designer works in
 
     svf_response  response    = svf_response::lowpass;                 ///< which of the ten
     real          frequency   = real{1} / real{48};                    ///< the corner, in cycles per sample
-    real          q           = static_cast<real>(0.7071067811865476); ///< one section: its Q, 1/16 to 100; else unread
-    real          resonance   = real{0};                               ///< two or four sections: 0 to 1; unread at one
+    real          q           = static_cast<real>(0.7071067811865476); ///< one section, no order: its Q, 1/16 to 100
+    real          resonance   = real{0};                               ///< 0 to 1; unread at one section with no order
     real          position    = real{0};                               ///< morph: 0 to 1; unread otherwise
     real          gain_db     = real{0}; ///< bell and shelves: dB, -24 to +24; unread otherwise
     std::uint32_t ramp_frames = 0;       ///< frames a stage takes to reach it from another, at most 2^24
+    std::uint32_t order       = 0;       ///< a cut's: 1 to twice the type's sections; 0 is the type's own
 
     /// A copy with this `response`.
     constexpr svf_spec with_response(svf_response value) const noexcept {
@@ -154,6 +170,11 @@ struct svf_spec {
     /// A copy with this `ramp_frames`.
     constexpr svf_spec with_ramp_frames(std::uint32_t value) const noexcept {
         return with(*this, &svf_spec::ramp_frames, value);
+    }
+
+    /// A copy with this `order`.
+    constexpr svf_spec with_order(std::uint32_t value) const noexcept {
+        return with(*this, &svf_spec::order, value);
     }
 };
 
@@ -209,7 +230,7 @@ namespace detail {
         svf_response  response;      ///< which of the ten
         R             frequency;     ///< the corner, in cycles per sample
         R             q;             ///< one section's Q
-        R             resonance;     ///< two or four sections' resonance
+        R             resonance;     ///< a cascade's or an order's resonance
         R             position;      ///< the morph's position
         R             gain_db;       ///< the bell's and the shelves' gain
         std::uint32_t ramp_frames;   ///< the ramp, checked and not used
@@ -217,6 +238,7 @@ namespace detail {
         R             max_frequency; ///< the format's highest corner
         R             g_low;         ///< the least `g` a row may hold
         R             g_high;        ///< the greatest
+        std::uint32_t order;         ///< 0, or a cut's order
     };
 
     // The compiled designer (src/svf_design.cpp), in float and in double, each in its own
@@ -224,7 +246,7 @@ namespace detail {
 
     /// The rows of `rows.size()` sections for `request`, the `a1` and `a2` of each into
     /// `derived`, and the design's numbers from those words; or the status of the card.
-    /// Precondition: 1, 2 or 4 sections, and `derived` as long as `rows`.
+    /// Precondition: 1 to 4 sections, and `derived` as long as `rows`.
     expected<svf_numbers, status> svf_designed(const svf_request<float>& request, span<svf_row<float>> rows,
                                                span<svf_pair<float>> derived) noexcept;
     expected<svf_numbers, status> svf_designed(const svf_request<double>& request, span<svf_row<double>> rows,
@@ -267,7 +289,7 @@ namespace detail {
     };
 
     /// The numbers of a caller's own rows, from the words, and the `a1` and `a2` of each into
-    /// `derived`; or the status of `svf_rows.h`'s card. Precondition: 1, 2 or 4 sections, and
+    /// `derived`; or the status of `svf_rows.h`'s card. Precondition: 1 to 4 sections, and
     /// `derived` as long as `rows`.
     expected<svf_numbers, status> svf_rows_numbers(const svf_rows_request<float>& request,
                                                    span<const svf_row<float>>     rows,
@@ -313,7 +335,7 @@ namespace detail {
 /// | Limits      | bounds: up to 1.03 times the words' decay over float's range, 1.17 over double's, 1.59 at 120 dB   |
 template <typename S, std::size_t Sections = 1>
 class svf_design {
-    static_assert(Sections == 1 || Sections == 2 || Sections == 4, "catenae: an svf design has 1, 2 or 4 sections");
+    static_assert(Sections >= 1 && Sections <= 4, "catenae: an svf design has 1, 2, 3 or 4 sections");
     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
                       || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
                   "catenae: an svf design is float, double, q15, q31 or Q4.27");
@@ -328,10 +350,11 @@ class svf_design {
 
     /// The design `spec` asks for, or the card's status. Outside the audio path.
     static expected<svf_design, status> from_spec(const svf_spec<S>& spec) noexcept {
-        const detail::svf_request<real>     request = {spec.response,          spec.frequency,         spec.q,
-                                                       spec.resonance,         spec.position,          spec.gain_db,
-                                                       spec.ramp_frames,       svf_min_frequency<S>,   svf_max_frequency<S>,
-                                                       detail::k_svf_g_low<S>, detail::k_svf_g_high<S>};
+        const detail::svf_request<real> request = {
+            spec.response,          spec.frequency,          spec.q,
+            spec.resonance,         spec.position,           spec.gain_db,
+            spec.ramp_frames,       svf_min_frequency<S>,    svf_max_frequency<S>,
+            detail::k_svf_g_low<S>, detail::k_svf_g_high<S>, spec.order};
         table_type                          rows{};
         derived_type                        derived{};
         const expected<svf_numbers, status> numbers = designed(request, rows, derived);

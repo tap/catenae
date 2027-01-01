@@ -27,6 +27,8 @@
 //                                                 two and a low-pass at four, at 0.001, 0.05 and
 //                                                 0.2, and a bell and a morph at one
 //   catenae_icount_callmax_design_svf_double      the same in double
+//   catenae_icount_callmax_design_svf_cut, _q31   CATENAE_DESIGN_SVF=5: a high-pass of order 1, 3, 5 and 7
+//                                                 asked of four sections, each at 0.45 / 2, 4, 8 and 16
 //   catenae_icount_callmax_design_svf_q31         the same in q31: the float design rounded to the
 //                                                 words, its sums counted (svf_design.h)
 //   catenae_icount_callmax_design_svf_count_<D>   CATENAE_DESIGN_SVF=2, CATENAE_DESIGN_COUNT=0, 1
@@ -208,7 +210,7 @@ namespace {
         return static_cast<R>(x);
     }
 
-#if CATENAE_DESIGN_SVF <= 2
+#if CATENAE_DESIGN_SVF <= 2 || CATENAE_DESIGN_SVF == 5
     /// Whether a low-pass design's g is tan(pi f), within 1e-5 of it, or in fixed point within
     /// the last bit of its word where that is more.
     template <std::size_t K>
@@ -314,6 +316,26 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     hash                       = made_and_folded<3>(hash, octaves, g_octaves);
     hash                       = made_and_folded<1>(hash, thirds, g_thirds);
     hash                       = made_and_folded<3>(hash, thirds, g_thirds);
+#elif CATENAE_DESIGN_SVF == 5
+    using spec = catenae::svf_spec<design_format>;
+    using real = typename spec::real;
+    // tan(pi f) at the four corners.
+    constexpr std::array<double, 4> divisors = {2.0, 4.0, 8.0, 16.0};
+    constexpr std::array<double, 4> gs       = {0.8540806854634666, 0.3689194771098271, 0.17857734201084857,
+                                                0.08858794916436091};
+    for (const std::uint32_t order : {1U, 3U, 5U, 7U}) {
+        for (std::size_t i = 0; i < divisors.size(); ++i) {
+            const spec cut = spec{}
+                                 .with_response(catenae::svf_response::highpass)
+                                 .with_frequency(real_of<real>(0.45 / divisors[i]))
+                                 .with_order(order);
+            catenae_call_begin();
+            const auto d = catenae::svf_design<design_format, 4>::from_spec(cut);
+            catenae_call_end();
+            s_ok = s_ok && d && near(*d, gs[i]);
+            hash = d ? fold(hash, *d) : hash;
+        }
+    }
 #elif CATENAE_DESIGN_SVF == 2
     using spec = catenae::svf_spec<design_format>;
     using real = typename spec::real;

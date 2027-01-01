@@ -1871,6 +1871,17 @@ other four within the tolerance of theirs. Hexagon's `svf_ramp_2` is Bench run
 [47861319082](https://github.com/tap/catenae/actions/runs/47861319082)'s, 5.3 % above clang 22.1.8's first record, at `44b0726`, for
 the same reason, its checksum unchanged; its other five within the tolerance of theirs.
 
+#### Three sections, and an order below the type's
+
+`svf_3` and `svf_ramp_3` are the two scenarios above at three sections, a Butterworth of order 6, and
+`svf_q15_3`, `svf_ramp_q15_3`, `svf_q31_3` and `svf_ramp_q31_3` the same in q15 and q31, Q4.27's counts
+being q31's. `svf_idle_f32` and `svf_idle_q31` run the steady filter of order 4 in a type of three sections,
+by its spec's `order`: the third section passes its input and is run as the others are, so the row costs
+what three sections do and, in float where no multiply and add are fused, prints `svf_2`'s checksum.
+`callmax_design_svf_cut` and `callmax_design_svf_cut_q31` count the worst of sixteen `from_spec()` calls of
+`svf_design<S, 4>`, `callmax_design_cut`'s high-passes (`bench/icount/design_main.cpp`, QEMU keys only). Their
+counts are in `baselines.json` from the first Bench run that measures them.
+
 #### In fixed point
 
 `svf_q15_<N>`, `svf_q31_<N>` and `svf_q4_27_<N>` are `svf_1` to `svf_4` in q15, q31 and Q4.27, the

@@ -858,11 +858,12 @@ namespace {
 
     /// A format's accepted set as the card tables it: the largest Q at one section by corner,
     /// a bell's and two shelves' at +24 dB at 0.01, 0.1, 0.25 and 0.4, and the largest
-    /// resonance of six responses at two and four sections there.
+    /// resonance of six responses at two, three and four sections there.
     struct accepted_set {
         std::array<double, 10>               one;    ///< at 0.01, 0.1, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.48 and 0.49
         std::array<std::array<double, 4>, 3> boosts; ///< bell, low shelf, high shelf
         std::array<std::array<double, 4>, 6> two;    ///< low-, high-, band-pass, notch, all-pass, peak
+        std::array<std::array<double, 4>, 6> three;  ///< the same
         std::array<std::array<double, 4>, 6> four;   ///< the same
     };
 
@@ -903,7 +904,7 @@ namespace {
                                                       svf_response::bandpass, svf_response::notch,
                                                       svf_response::allpass,  svf_response::peak};
         std::printf("%s: the largest resonance at 0.01, 0.1, 0.25 and 0.4:\n", format_name<S>());
-        std::printf("  response    two sections                four sections\n");
+        std::printf("  response    two sections                three sections              four sections\n");
         for (std::size_t c = 0; c < cascades.size(); ++c) {
             const char* what = svf_reference::name_of(cascades[c]);
             std::printf("  %-10s ", what);
@@ -911,6 +912,12 @@ namespace {
                 const double z = largest_resonance<S, 2>(cascades[c], few[i]);
                 std::printf(" %5g", z);
                 EXPECT_EQ(z, want.two[c][i]) << format_name<S>() << " " << what << " at " << few[i] << ", two";
+            }
+            std::printf("      ");
+            for (std::size_t i = 0; i < few.size(); ++i) {
+                const double z = largest_resonance<S, 3>(cascades[c], few[i]);
+                std::printf(" %5g", z);
+                EXPECT_EQ(z, want.three[c][i]) << format_name<S>() << " " << what << " at " << few[i] << ", three";
             }
             std::printf("      ");
             for (std::size_t i = 0; i < few.size(); ++i) {
@@ -925,10 +932,10 @@ namespace {
 
     // The accepted set, from from_spec() in q31, whose words and count Q4.27's are, and in q15, whose
     // limits are a quarter of theirs, printed and held to the card's tables: at one section the
-    // largest Q of the list each corner takes, a bell's and a shelf's at +24 dB, and at two and
+    // largest Q of the list each corner takes, a bell's and a shelf's at +24 dB, and at two to
     // four sections the largest resonance.
     //
-    // @relation(CAT-SVF-DESIGN-028, scope=function)
+    // @relation(CAT-SVF-DESIGN-028, CAT-SVF-DESIGN-040, scope=function)
     TEST(svf_fixed, TheAcceptedSetIsItsTables) {
         holds_accepted_set<q31>(
             {{100, 100, 100, 80, 80, 60, 40, 20, 8, 4},
@@ -939,6 +946,7 @@ namespace {
                {1, 1, 1, 1},
                {1, 1, 0.98, 0.96},
                {1, 1, 0.98, 0.96}}},
+             {{{1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 0.97, 0.95}, {0.97, 0.97, 0.96, 0.92}}},
              {{{1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 0.97, 0.92}, {0.95, 0.95, 0.92, 0.85}}}});
         holds_accepted_set<q15>({{30, 30, 25, 20, 20, 15, 10, 4, 2, 1},
                                  {{{8, 8, 4, 2}, {30, 30, 30, 15}, {30, 25, 15, 4}}},
@@ -948,6 +956,12 @@ namespace {
                                    {1, 1, 1, 1},
                                    {0.96, 0.96, 0.94, 0.85},
                                    {0.95, 0.95, 0.92, 0.85}}},
+                                 {{{0.97, 0.97, 0.96, 0.92},
+                                   {0.97, 0.97, 0.96, 0.92},
+                                   {0.97, 0.97, 0.96, 0.92},
+                                   {1, 1, 1, 1},
+                                   {0.94, 0.94, 0.9, 0.8},
+                                   {0.9, 0.9, 0.85, 0.7}}},
                                  {{{1, 1, 0.96, 0.92},
                                    {1, 1, 0.96, 0.92},
                                    {1, 1, 0.96, 0.92},
@@ -1058,7 +1072,7 @@ namespace {
     // --- The stage contract ------------------------------------------------------------------
 
     // The steady stage meets the stage contract in each fixed format, at one, two and four
-    // sections.
+    // sections (at three in test_cuts_svf.cpp).
     //
     // @relation(CAT-SVF-001, scope=function)
     TYPED_TEST(svf_fixed_formats, TheSteadyStageMeetsTheStageContract) {

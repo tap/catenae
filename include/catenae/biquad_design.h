@@ -14,10 +14,10 @@
 /// and a2 zeros. A spec's `order` asks a type for a lower one, the sections it does not need
 /// passing their input by the row {1, 0, 0, 0, 0}, in no tail and no scaling, so one type runs
 /// every order up to its own. `svf_spec` (`svf_design.h`) asks the other family for the same two
-/// cuts in the same words, `lowpass` and `highpass`, and differs so: its order is its stage's, 4 or
-/// 8 by two or four sections, and one section has the spec's `q`; it has a `resonance`, a ramp and
-/// eight more responses; its numbers are in the designer's type; and its member is `frequency`
-/// where this one's is `cutoff`. What each costs and where each is accurate is on its own card.
+/// cuts in the same words, `lowpass` and `highpass`, and differs so: its order goes to twice its
+/// sections, 8 at most, and one section with no order has the spec's `q`; it has a `resonance`, a
+/// ramp and eight more responses; its numbers are in the designer's type; and its member is
+/// `frequency` where this one's is `cutoff`. What each costs and where each is accurate is on its own card.
 /// `from_table()` takes rows and numbers, checking exactly in S each row's poles inside the unit
 /// circle and its coefficients finite. Frequencies are in cycles per sample, from
 /// `min_frequency<S>` to 1/2 less it: 1e-5 in double, 1e-4 in float (whose gain holds from 1e-3),

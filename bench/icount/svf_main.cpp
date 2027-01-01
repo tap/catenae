@@ -1,5 +1,5 @@
 /// @file svf_main.cpp
-/// @brief The state-variable filter in the ratchet: svf<S, 2, Sections> at one, two and four
+/// @brief The state-variable filter in the ratchet: svf<S, 2, Sections> at one to four
 /// sections, steady and ramping, in float, q15, q31 and Q4.27, beside the recursive family's
 /// biquads (recursive_main.cpp).
 //
@@ -27,6 +27,11 @@
 //                                 steps. So the quotient is every section's at one, the first's of
 //                                 two (the second's k is 0.77) and the first three's of four (the
 //                                 fourth's is 0.39)
+//   catenae_icount_svf_idle_f32, catenae_icount_svf_idle_q31
+//                                 CATENAE_SVF_SECTIONS=3, CATENAE_SVF_IDLE=1: the steady filter of
+//                                 order 4 in a type of three sections, by its spec's order, so the
+//                                 third passes its input: in float the output of catenae_icount_svf_2
+//                                 at the run of three sections
 //
 // The rows are from_spec()'s at those corners in float, and the words of q31's from_spec(), which are any
 // fixed format's; the numbers beside them are from_spec()'s too, and nothing here reads them. Each
@@ -50,6 +55,9 @@
 #endif
 #ifndef CATENAE_SVF_RAMP
 #define CATENAE_SVF_RAMP 0
+#endif
+#ifndef CATENAE_SVF_IDLE
+#define CATENAE_SVF_IDLE 0
 #endif
 #ifndef CATENAE_SVF_T
 #define CATENAE_SVF_T float
@@ -75,13 +83,20 @@ namespace {
 #if CATENAE_SVF_RAMP == 2
     static_assert(catenae::format_traits<sample>::is_fixed_point, "a jump is a fixed-point ramp's");
 #endif
+    static_assert(!CATENAE_SVF_IDLE || (CATENAE_SVF_SECTIONS == 3 && !CATENAE_SVF_RAMP),
+                  "CATENAE_SVF_IDLE: three sections, steady");
     static_assert((CATENAE_SVF_FIXED != 0) == catenae::format_traits<sample>::is_fixed_point,
                   "CATENAE_SVF_FIXED: 1 where CATENAE_SVF_T is a fixed-point format");
 
     // The low-pass at 0.1 of the rate and at 0.05; the steady scenarios read the first alone.
     // A jump's are at 0.2 and 0.02.
 #if !CATENAE_SVF_FIXED
-#if CATENAE_SVF_SECTIONS == 1
+#if CATENAE_SVF_IDLE
+    constexpr design k_at_0_1 = design::from_table({{{0.324919701f, 1.84775901f, 0.0f, 0.0f, 1.0f},
+                                                     {0.324919701f, 0.765366852f, 0.0f, 0.0f, 1.0f},
+                                                     {0.324919701f, 2.0f, 1.0f, 0.0f, 0.0f}}},
+                                                   {4.02118683f, 2.50654507f, 769, 79, 1.83516666e-35f}, k_ramp);
+#elif CATENAE_SVF_SECTIONS == 1
     constexpr design                  k_at_0_1 = design::from_table({{{0.324919701f, 1.41421354f, 0.0f, 0.0f, 1.0f}}},
                                                                     {2.17625093f, 0.573101759f, 394, 37, 2.09049337e-36f}, k_ramp);
     [[maybe_unused]] constexpr design k_at_0_05 =
@@ -94,6 +109,16 @@ namespace {
     [[maybe_unused]] constexpr design k_at_0_05 = design::from_table(
         {{{0.158384442f, 1.84775901f, 0.0f, 0.0f, 1.0f}, {0.158384442f, 0.765366852f, 0.0f, 0.0f, 1.0f}}},
         {8.24931431f, 4.33066654f, 1474, 147, 2.50035942e-35f}, k_ramp);
+#elif CATENAE_SVF_SECTIONS == 3
+    constexpr design                  k_at_0_1 = design::from_table({{{0.324919701f, 1.93185163f, 0.0f, 0.0f, 1.0f},
+                                                                      {0.324919701f, 1.41421354f, 0.0f, 0.0f, 1.0f},
+                                                                      {0.324919701f, 0.517638087f, 0.0f, 0.0f, 1.0f}}},
+                                                                    {5.94562817f, 4.95820713f, 1166, 134, 9.51393011e-35f}, k_ramp);
+    [[maybe_unused]] constexpr design k_at_0_05 =
+        design::from_table({{{0.158384442f, 1.93185163f, 0.0f, 0.0f, 1.0f},
+                             {0.158384442f, 1.41421354f, 0.0f, 0.0f, 1.0f},
+                             {0.158384442f, 0.517638087f, 0.0f, 0.0f, 1.0f}}},
+                           {12.1972294f, 8.72979546f, 2218, 251, 1.5181381e-34f}, k_ramp);
 #elif CATENAE_SVF_SECTIONS == 4
     constexpr design                  k_at_0_1 = design::from_table({{{0.324919701f, 1.9615705f, 0.0f, 0.0f, 1.0f},
                                                                       {0.324919701f, 1.66293919f, 0.0f, 0.0f, 1.0f},
@@ -107,22 +132,26 @@ namespace {
                              {0.158384442f, 0.390180618f, 0.0f, 0.0f, 1.0f}}},
                            {16.1816101f, 13.8569107f, 2999, 386, 7.77903315e-34f}, k_ramp);
 #else
-#error "CATENAE_SVF_SECTIONS: 1, 2 or 4"
+#error "CATENAE_SVF_SECTIONS: 1 to 4"
 #endif
 #else
     /// A Butterworth low-pass's words at the corner whose `g` word is given, its Q's `k` words.
     constexpr design::table_type lowpass(std::int32_t g) noexcept {
-#if CATENAE_SVF_SECTIONS == 1
+#if CATENAE_SVF_IDLE
+        return {{{g, 124001008, 0, 0, 67108864}, {g, 51362900, 0, 0, 67108864}, {g, 134217728, 67108864, 0, 0}}};
+#elif CATENAE_SVF_SECTIONS == 1
         return {{{g, 94906264, 0, 0, 67108864}}};
 #elif CATENAE_SVF_SECTIONS == 2
         return {{{g, 124001008, 0, 0, 67108864}, {g, 51362900, 0, 0, 67108864}}};
+#elif CATENAE_SVF_SECTIONS == 3
+        return {{{g, 129644368, 0, 0, 67108864}, {g, 94906264, 0, 0, 67108864}, {g, 34738104, 0, 0, 67108864}}};
 #elif CATENAE_SVF_SECTIONS == 4
         return {{{g, 131638768, 0, 0, 67108864},
                  {g, 111597960, 0, 0, 67108864},
                  {g, 74567376, 0, 0, 67108864},
                  {g, 26184578, 0, 0, 67108864}}};
 #else
-#error "CATENAE_SVF_SECTIONS: 1, 2 or 4"
+#error "CATENAE_SVF_SECTIONS: 1 to 4"
 #endif
     }
 

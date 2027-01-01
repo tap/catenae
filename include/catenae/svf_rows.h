@@ -33,16 +33,17 @@
 ///
 /// | Contract    |                                                                                              |
 /// |-------------|----------------------------------------------------------------------------------------------|
-/// | Rows        | g, k, m0, m1, m2 of each of 1, 2 or 4 sections, in the type the designer works in            |
+/// | Rows        | g, k, m0, m1, m2 of each of 1, 2, 3 or 4 sections, in the type the designer works in         |
 /// | Latency     | worked out: the nominal at `reference_frequency`, the deviation over `band`; or stated       |
 /// | Default     | rows that pass their input, read at 0, everywhere, with no ramp                              |
 /// | Statuses    | `invalid_argument` and `out_of_range`, as above; no design stops the program                 |
-/// | Round trip  | the rows `from_spec()` made in that type give its design, bit for bit, unless refused        |
+/// | Round trip  | the rows `from_spec()` made in that type give its design, bit for bit, unless refused; in    |
+/// |             | fixed point a lower order's residue can be one of the sample's last bit more                 |
 /// | Limits      | a `double` design whose tail is past the limit does not come back; and the deviation's own,  |
 /// |             | @reqref{CAT-ROWS-SCAN-003} and @reqref{CAT-ROWS-SCAN-004}                                    |
 ///
-/// Its requirements, @reqref{CAT-SVF-ROWS-001} to @reqref{CAT-SVF-ROWS-011}, are in
-/// `requirements/svf_rows.sdoc`, its limit @reqref{CAT-SVF-ROWS-011}.
+/// Its requirements, @reqref{CAT-SVF-ROWS-001} to @reqref{CAT-SVF-ROWS-012}, are in
+/// `requirements/svf_rows.sdoc`, its limits @reqref{CAT-SVF-ROWS-011} and @reqref{CAT-SVF-ROWS-012}.
 //
 // Copyright 2026 Timothy Place
 
@@ -65,7 +66,7 @@ CATENAE_BEGIN_NAMESPACE
 /// unchanged, its corners a quarter of the rate.
 template <typename S, std::size_t Sections = 1>
 struct svf_rows {
-    static_assert(Sections == 1 || Sections == 2 || Sections == 4, "catenae: svf_rows holds 1, 2 or 4 sections");
+    static_assert(Sections >= 1 && Sections <= 4, "catenae: svf_rows holds 1, 2, 3 or 4 sections");
 
     using real       = detail::svf_real_t<S>;                     ///< what the designer works in
     using table_type = std::array<std::array<real, 5>, Sections>; ///< every section, in order

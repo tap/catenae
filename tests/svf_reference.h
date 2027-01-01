@@ -43,10 +43,11 @@ namespace svf_reference {
         return !(a < b) && !(a > b);
     }
 
-    /// The Butterworth Qs of order 4 and of order 8, sharpest last (Oppenheim and Schafer).
-    constexpr std::array<double, 2> q_of_two  = {0.54119610014619698, 1.30656296487637653};
-    constexpr std::array<double, 4> q_of_four = {0.50979557910415917, 0.60134488693504529, 0.89997622313641570,
-                                                 2.56291544774150618};
+    /// The Butterworth Qs of orders 4, 6 and 8, sharpest last (Oppenheim and Schafer).
+    constexpr std::array<double, 2> q_of_two   = {0.54119610014619698, 1.30656296487637653};
+    constexpr std::array<double, 3> q_of_three = {0.51763809020504152, 0.70710678118654752, 1.93185165257813657};
+    constexpr std::array<double, 4> q_of_four  = {0.50979557910415917, 0.60134488693504529, 0.89997622313641570,
+                                                  2.56291544774150618};
 
     constexpr std::array<svf_response, 10> every_response = {
         svf_response::lowpass,    svf_response::highpass, svf_response::bandpass, svf_response::notch,

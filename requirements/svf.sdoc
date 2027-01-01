@@ -8,7 +8,7 @@ IMPORT_FROM_FILE: catenae.sgra
 
 [TEXT]
 STATEMENT: >>>
-What ``svf`` (``include/catenae/svf.h``) promises: the state-variable filter of one, two or four
+What ``svf`` (``include/catenae/svf.h``) promises: the state-variable filter of one to four
 sections, whose design may be replaced while it runs, the stage moving to the new one over a
 ramp. The numbers quoted are the ones the battery prints on the hosted Linux leg (GCC 13,
 glibc), ``build/tests/catenae_tests_svf``.
@@ -46,7 +46,7 @@ THEN: Each is the mono stage over its own values.
 UID: CAT-SVF-004
 TITLE: A cascade
 KIND: Promise
-WHEN: A stage runs two or four sections.
+WHEN: A stage runs two to four sections, in float or double.
 THEN: Its output is its sections run in series, each a stage of one section, bit for bit.
 
 [REQUIREMENT]
@@ -588,4 +588,130 @@ The kernel is integers alone, so a compiler moves none of them. The error a doub
 far wider than a last bit, and few signals reach the clamp of ``v2``, so neither says that a kernel
 rewritten kept its output; a pin does. ``svf_sum`` holds two products' low halves and not three, so
 the third waits for a carry.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-042
+TITLE: A cut runs as its design reads
+KIND: Promise
+WHEN: >>>
+An ``svf`` of each order from 1 to 8 and either cut runs a settled tone of half scale, at its corner
+and where its tangent is twice the corner's or half, into the stopband, its corner at 1e-4, 0.01,
+0.2 and 0.48 of the rate.
+<<<
+THEN: >>>
+The tone's amplitude in the output is the magnitude ``response_at()`` reads of the design, within
+5e-4 in float and q15 and 2e-7 in double, q31 and Q4.27, over the input's.
+<<<
+RATIONALE: >>>
+The reading is of the words, and the stage rounds besides: float's sums, and q15's output to its
+last bit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-043
+TITLE: An order in the spec runs as its own type, in float and double
+KIND: Promise
+WHEN: >>>
+A float or double ``svf`` runs a design of a lower order than its type's, by the spec's ``order``,
+built with contraction off: at rest, through ramps of its corner, and under a control that sweeps
+it.
+<<<
+THEN: >>>
+Every output is the value the stage of that order's own type gives, alone or held by a chain,
+``steady``, ``parallel`` or ``planar_section``. One thing may differ: where the thread flushes
+subnormals, a zero in the tail that is -0 from the one is +0 from the other. It passes the tests
+every stage runs.
+<<<
+RATIONALE: >>>
+A section that passes its input multiplies it by 1 and adds its two nodes times 0: the value is the
+input's, and -0 plus +0 is +0. Where a compiler may fuse a multiply and an add the two types are two
+programs, and can round apart.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-044
+TITLE: An order in the spec in fixed point
+KIND: Limit
+WHEN: >>>
+A q15, q31 or Q4.27 ``svf`` runs a design of a lower order than its type's, as in CAT-SVF-043.
+<<<
+THEN: >>>
+Its output can differ from its own type's by one of the sample's last bit, and by no more. On white
+noise of half scale over 33,554,432 frames each of a high-pass at 100 Hz of 48 kHz and a low-pass at
+1 kHz, orders 1 to 6 of four sections, ``build/tests/catenae_svf_last_bit 33554432`` counts 64,947
+such frames of 402,653,184 in q15, every one in the high-passes of orders 2, 4, 5 and 6, about one
+frame in 2,050 of each; 3 in q31; and 7 in Q4.27.
+<<<
+RATIONALE: >>>
+The section that passes the cut rounds its output to a joint's word, 10 bits below the sample's last
+in q15 and 24 in the others, and the port rounds that again: where the first rounding lands on a
+half, the second can go the other way. Each section after it passes a word that is already a
+joint's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-045
+TITLE: Cuts at the ends of the range
+KIND: Limit
+WHEN: >>>
+An ``svf`` of each order from 1 to 8 runs a settled tone of half scale: at its corner, the corner
+1e-4 of the rate or the format's highest; and in float at 1e-4, a low-pass a tone at three times it
+and a high-pass one at a tenth.
+<<<
+THEN: >>>
+At the corner every order is within 0.0045 dB of the Butterworth's -3.010 in float, 7.3e-12 in
+double, 0.0008 in q31 and 0.0003 in q15. Under the float low-pass the tone at 3e-4 is at -10.00,
+-19.14, -28.63, -38.17, -47.71, -57.25, -66.80 and -76.34 dB, the formula's. Under the float
+high-pass the tone at 1e-5 is the formula's too, 20 dB an order, and the output's largest value
+stands at -20.0, -40.0, -80.0 and -114.9 dB at orders 1, 2, 4 and 8, where the tone of order 8 is at
+-160.
+<<<
+RATIONALE: >>>
+The form's two states hold the band and the low-pass themselves, so a low corner loses no
+coefficient's bits. What is left is what each section rounds, which a high-pass's output deep in its
+stopband stands on.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-046
+TITLE: How far a cut is from double's
+KIND: Limit
+WHEN: >>>
+An ``svf`` cut of order 1, 2, 4, 6 or 8 runs white noise of half scale at 48 kHz, and the double
+stage of the same order runs the same noise.
+<<<
+THEN: >>>
+The RMS of their difference, over two seconds after the first, in dB of full scale: a high-pass at
+20 Hz -143.9, -141.5, -134.1, -125.9 and -127.4 in float and -151.8, -146.6, -139.9, -136.7 and
+-134.2 in q31; at 5 kHz -153.6, -150.8, -150.7, -149.2 and -144.5, and -181.3, -176.0, -167.2,
+-166.3 and -163.5; and a low-pass at 20 Hz -144.0, -146.4, -136.1, -128.0 and -131.0, and -151.8,
+-149.1, -144.1, -141.2 and -139.0. The battery holds each within 3 dB.
+<<<
+RATIONALE: >>>
+In float it is the sections' rounding and the corner's: a float corner is the nearest float to the
+one asked for. In q31 it is the words', which hold 26 bits after the point.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-047
+TITLE: The order changed in the spec, under a signal
+KIND: Limit
+WHEN: >>>
+At 48 kHz an ``svf`` of four sections is settled at half scale on a constant, or on a 50 Hz tone at
+eight places evenly spaced in half its period, and a design of another order, by the spec's
+``order``, is set between two calls: 1 and 2, 2 and 3, 3 and 4 and 2 and 8 each way, 7 to 8 and 1 to
+8, in both cuts at 20, 50 and 100 Hz and 1 kHz, over ramps of 0, 1,024, 4,800 and 48,000 frames.
+<<<
+THEN: >>>
+On the constant the output passes the louder of the two filters' settled levels by less than 1e-4 of
+full scale in every format and at every length: by 1.01e-5 at most in float and by one of the last
+bit in q15. On the tone it passes it by 0.434 of full scale at a length of 0, 0.088 at 1,024 frames,
+0.0196 at 4,800 and 0.0050 at 48,000, in every format.
+<<<
+RATIONALE: >>>
+The states are the band and the low-pass themselves and not products of the old rows, so a constant
+passes a change of parity at no length. Under a tone in or near both cuts' transitions the rows on
+the way between two orders are neither order's, and the faster they pass the more is heard; no
+length is silent.
 <<<

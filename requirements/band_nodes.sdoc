@@ -68,8 +68,8 @@ WHEN: The Q or the ``k`` of a pair of the Butterworth low-pass of order 1 to 16 
 THEN: >>>
 Pair i of order N has the Q 1 / (2 sin((2 j + 1) pi / (2 N))), j counted from the sharpest pair,
 which is the last: the double nearest it, in float that double's cast; and ``k`` is 1 / Q in the
-format. The ``k`` of orders 4 and 8 are the words ``svf``'s designer gives two and four sections,
-bit for bit, and sections of them in that order are in value ``svf`` of that many, low-pass and
+format. The ``k`` of orders 4, 6 and 8 are the words ``svf``'s designer gives two, three and four
+sections, bit for bit, and sections of them in that order are in value ``svf`` of that many, low-pass and
 high-pass, with contraction off.
 <<<
 

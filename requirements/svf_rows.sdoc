@@ -147,11 +147,11 @@ band the response's designer reads by.
 <<<
 THEN: >>>
 Where a design is made it is ``from_spec()``'s in S of that spec, every word and every number the same
-bits.
+bits, but for the residue of a cut whose order leaves a section idle, in fixed point (CAT-SVF-ROWS-012).
 <<<
 RATIONALE: >>>
 The two entries are one designer with the response worked out or given. ``catenae_rows_survey trip 20000
-1`` gives back 102,083 designs in eleven shapes, of 1, 2 and 4 sections, with none that differs.
+1`` gives back TRIPPED designs in thirteen shapes, of 1 to 4 sections, with none that differs.
 <<<
 
 [REQUIREMENT]
@@ -201,4 +201,24 @@ about 2.1e-7 of its Q.
 RATIONALE: >>>
 A tail of that length is a chain's to stop on, and the promise that no design made from rows does so
 comes first.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-ROWS-012
+TITLE: A lower order's rows in fixed point
+KIND: Limit
+WHEN: >>>
+The rows of a cut whose ``order`` leaves a section idle, made in ``float``, are given to
+``from_rows()`` in a fixed-point format.
+<<<
+THEN: >>>
+The residue it states can be one of the sample's last bit more than ``from_spec()``'s, and no more:
+in q15 a high-pass of order 5 at 0.000261294161 of the rate and a resonance of 0.9 states 59 of them
+where ``from_spec()`` states 58, and a low-pass of order 4 at 0.000827341108 and 0.5 states 3 where
+it states 2. It is rare, and every other number, and every word, is ``from_spec()``'s.
+<<<
+RATIONALE: >>>
+``from_spec()`` states the residue of the order's own type. A caller's rows that pass their input
+are counted as the sections they are, each a rounding to its state's word, and where the bound lies
+at the edge of a whole step that carries it past.
 <<<

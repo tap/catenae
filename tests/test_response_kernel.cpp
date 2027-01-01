@@ -851,7 +851,7 @@ namespace {
 
     // A state-variable design's nominal latency is the kernel's reading of its held words at its
     // reference, in double for a double design and in float for every other: the same bits, at
-    // one, two and four sections.
+    // one to four sections.
     // @relation(CAT-SVF-DESIGN-033, CAT-LATENCY-SCAN-001, CAT-LATENCY-SCAN-002, scope=function)
     TYPED_TEST(held_latency_formats, AStateVariableDesignsNominalIsTheReadingOfItsWords) {
         using sample = TypeParam;
@@ -861,8 +861,9 @@ namespace {
         state_variables<sample, 1>(made, differ, unruly);
         const int one = made;
         state_variables<sample, 2>(made, differ, unruly);
+        state_variables<sample, 3>(made, differ, unruly);
         state_variables<sample, 4>(made, differ, unruly);
-        std::printf("state-variable designs made: %d at one section, %d at two and four, whose nominal is not the "
+        std::printf("state-variable designs made: %d at one section, %d at two to four, whose nominal is not the "
                     "reading: %d, whose deviation is not the rule's: %d\n",
                     one, made - one, differ, unruly);
         EXPECT_GT(one, 200);

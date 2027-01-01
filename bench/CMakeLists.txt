@@ -159,6 +159,12 @@ endforeach()
 catenae_add_icount(callmax_design_cut icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_CUT=1)
 catenae_add_icount(callmax_design_q31_cut icount/design_main.cpp
                    DEFINITIONS CATENAE_DESIGN_CUT=1 CATENAE_DESIGN_T=catenae::q31)
+# The same of svf_design, a high-pass of an odd order asked of four sections.
+catenae_add_icount(callmax_design_svf_cut icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_SVF=5)
+catenae_add_icount(callmax_design_svf_cut_q31 icount/design_main.cpp
+                   DEFINITIONS CATENAE_DESIGN_SVF=5 CATENAE_DESIGN_T=catenae::q31)
+target_link_libraries(catenae_icount_callmax_design_svf_cut PRIVATE catenae::trap_handler)
+target_link_libraries(catenae_icount_callmax_design_svf_cut_q31 PRIVATE catenae::trap_handler)
 # CS's: svf_design's from_spec() in float and in double, checked by a tolerance (design_main.cpp).
 # Where a design's value() is not inlined (MinSizeRel) its check stays; the library's handler
 # traps.
@@ -260,6 +266,28 @@ foreach(_sections IN ITEMS 1 2 4)
                        DEFINITIONS CATENAE_SVF_SECTIONS=${_sections} CATENAE_SVF_RAMP=2 CATENAE_SVF_T=catenae::q31
                                    CATENAE_SVF_FIXED=1)
     target_link_libraries(catenae_icount_svf_jump_q31_${_sections} PRIVATE catenae::trap_handler)
+endforeach()
+# The same at three sections in float, q15 and q31 (Q4.27's counts are q31's), and the filter of two
+# sections as an order of a type of three, whose last passes its input.
+catenae_add_icount(svf_3 icount/svf_main.cpp DEFINITIONS CATENAE_SVF_SECTIONS=3 CATENAE_SVF_RAMP=0)
+catenae_add_icount(svf_ramp_3 icount/svf_main.cpp DEFINITIONS CATENAE_SVF_SECTIONS=3 CATENAE_SVF_RAMP=1)
+catenae_add_icount(svf_idle_f32 icount/svf_main.cpp DEFINITIONS CATENAE_SVF_SECTIONS=3 CATENAE_SVF_IDLE=1)
+catenae_add_icount(svf_idle_q31 icount/svf_main.cpp
+                   DEFINITIONS CATENAE_SVF_SECTIONS=3 CATENAE_SVF_IDLE=1 CATENAE_SVF_T=catenae::q31
+                               CATENAE_SVF_FIXED=1)
+foreach(_format IN ITEMS q15 q31)
+    foreach(_kind IN ITEMS svf:0 svf_ramp:1)
+        string(REPLACE ":" ";" _parts "${_kind}")
+        list(GET _parts 0 _kname)
+        list(GET _parts 1 _kid)
+        catenae_add_icount(${_kname}_${_format}_3 icount/svf_main.cpp
+                           DEFINITIONS CATENAE_SVF_SECTIONS=3 CATENAE_SVF_RAMP=${_kid}
+                                       CATENAE_SVF_T=catenae::${_format} CATENAE_SVF_FIXED=1)
+        target_link_libraries(catenae_icount_${_kname}_${_format}_3 PRIVATE catenae::trap_handler)
+    endforeach()
+endforeach()
+foreach(_scenario IN ITEMS svf_3 svf_ramp_3 svf_idle_f32 svf_idle_q31)
+    target_link_libraries(catenae_icount_${_scenario} PRIVATE catenae::trap_handler)
 endforeach()
 # CC's: svf's cutoff at signal rate (svf_control_main.cpp): a slow control, a fast one and one at
 # rest, at 1, 2 and 8 channels in float, q31 and q15, and one long ramp of the designed filter in

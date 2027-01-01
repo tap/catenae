@@ -149,12 +149,13 @@ namespace {
         EXPECT_GT(made, 200);
         if constexpr (!k_fixed<sample>) {
             trip<sample, 2>(made);
+            trip<sample, 3>(made);
             trip<sample, 4>(made);
-            EXPECT_GT(made, 600);
+            EXPECT_GT(made, 900);
         }
     }
 
-    // Two and four sections in fixed point, whose counts are long: a few of each.
+    // Two to four sections in fixed point, whose counts are long: a few of each.
     // @relation(CAT-SVF-ROWS-008, scope=function)
     TYPED_TEST(svf_rows_of, ACascadesRowsComeBack) {
         using sample = TypeParam;
@@ -174,15 +175,19 @@ namespace {
                                   .with_frequency(static_cast<real>(at.frequency))
                                   .with_resonance(static_cast<real>(at.resonance))
                                   .with_position(static_cast<real>(0.6));
-            const auto two  = svf_design<sample, 2>::from_spec(spec);
-            const auto four = svf_design<sample, 4>::from_spec(spec);
-            ASSERT_TRUE(two.has_value() && four.has_value());
-            const auto two_back  = svf_design<sample, 2>::from_rows(rows_as_designed<sample, 2>(spec));
-            const auto four_back = svf_design<sample, 4>::from_rows(rows_as_designed<sample, 4>(spec));
-            ASSERT_TRUE(two_back.has_value() && four_back.has_value());
+            const auto two   = svf_design<sample, 2>::from_spec(spec);
+            const auto three = svf_design<sample, 3>::from_spec(spec);
+            const auto four  = svf_design<sample, 4>::from_spec(spec);
+            ASSERT_TRUE(two.has_value() && three.has_value() && four.has_value());
+            const auto two_back   = svf_design<sample, 2>::from_rows(rows_as_designed<sample, 2>(spec));
+            const auto three_back = svf_design<sample, 3>::from_rows(rows_as_designed<sample, 3>(spec));
+            const auto four_back  = svf_design<sample, 4>::from_rows(rows_as_designed<sample, 4>(spec));
+            ASSERT_TRUE(two_back.has_value() && three_back.has_value() && four_back.has_value());
             EXPECT_EQ(two_back->rows(), two->rows());
+            EXPECT_EQ(three_back->rows(), three->rows());
             EXPECT_EQ(four_back->rows(), four->rows());
             expect_same_numbers(*two_back, *two);
+            expect_same_numbers(*three_back, *three);
             expect_same_numbers(*four_back, *four);
         }
     }

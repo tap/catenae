@@ -1,6 +1,6 @@
 /// @file svf.h
-/// @brief `svf`: the state-variable filter, of one, two or four sections, whose design may be
-/// replaced while it runs: the stage moves to the new one over a ramp.
+/// @brief `svf`: the state-variable filter, of one to four sections, whose design may be replaced
+/// while it runs: the stage moves to the new one over a ramp.
 ///
 /// A design set between calls is ramped to. Each of a section's five numbers moves linearly from
 /// its value now to the new design's over that design's `ramp_frames`, computed from the goal and
@@ -34,6 +34,10 @@
 /// a frame's `a1` takes two Newton steps from the frame before's, dividing only where the divisor
 /// jumps.
 ///
+/// A cut of an order below its type's, by the spec's `order`, runs every section and costs what the type
+/// does; its output is its own type's in value in `float` and `double`, and in fixed point within one of
+/// the last bit. A change of order ramps: a constant passes it, a tone near the corners is heard through it.
+///
 /// With `svf_control::frequency` its corner is a control's every frame, `unit::frequency`, a
 /// fraction of Nyquist (q31 in fixed point, whatever the audio's format), and its design an
 /// `svf_controlled_design`: `g` the fit of the control's value, one division, and `k`, the mixes
@@ -49,6 +53,7 @@
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
+/// | Sections    | 1 to 4, each run whatever the order the design is of                                               |
 /// | Ports       | `port<S, Ch>` in and out                                                                           |
 /// | Ratio       | 1:1, in place, input group 1                                                                       |
 /// | Configured  | an `svf_design<S, Sections>`, held by value; `set_design()` between calls                          |
@@ -66,10 +71,10 @@
 /// | Clamp       | to the range, not a number to its lowest; mid-ramp the ranges' intersection or the nearest end    |
 /// | Its limits  | at rest the fit's filter; past the count under a moving control or a ramp; the dead band's     |
 ///
-/// Its requirements, @reqref{CAT-SVF-001} to @reqref{CAT-SVF-041}, are in `requirements/svf.sdoc`,
+/// Its requirements, @reqref{CAT-SVF-001} to @reqref{CAT-SVF-047}, are in `requirements/svf.sdoc`,
 /// its limits @reqref{CAT-SVF-006}, @reqref{CAT-SVF-014}, @reqref{CAT-SVF-015}, @reqref{CAT-SVF-017},
 /// @reqref{CAT-SVF-018}, @reqref{CAT-SVF-023}, @reqref{CAT-SVF-030}, @reqref{CAT-SVF-037} to
-/// @reqref{CAT-SVF-040}.
+/// @reqref{CAT-SVF-040}, @reqref{CAT-SVF-044} to @reqref{CAT-SVF-047}.
 //
 // Copyright 2026 Timothy Place
 

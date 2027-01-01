@@ -226,6 +226,16 @@ catenae_add_test_image(catenae_tests_cuts
         test_cuts_limits.cpp)
 target_include_directories(catenae_tests_cuts PRIVATE support fixtures)
 
+# The state-variable filter's cuts, the same: one to four sections, an order in the spec beside its own
+# type, a range of corners, and what a change of order does, in every format. An image of its own beside
+# the Butterworth's, whose designs are in double and whose stages are the other family's.
+catenae_add_test_image(catenae_tests_cuts_svf
+    SOURCES
+        test_cuts_svf.cpp
+        test_cuts_svf_design.cpp
+        test_cuts_svf_limits.cpp)
+target_include_directories(catenae_tests_cuts_svf PRIVATE support fixtures)
+
 # A design read at a frequency: its response and its group delay from the words it holds, in every
 # format and both types of a reading, an FIR's from its taps and an FFT FIR's from its bins. An image
 # of its own, as it holds every recursive designer and the FFT FIR's beside them.
@@ -780,6 +790,11 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_executable(catenae_design_bits "${PROJECT_SOURCE_DIR}/tools/cuts/design_bits.cpp")
     target_link_libraries(catenae_design_bits PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings
                                                       catenae_contraction)
+    foreach(_tool IN ITEMS svf_design_bits svf_last_bit)
+        add_executable(catenae_${_tool} "${PROJECT_SOURCE_DIR}/tools/cuts/${_tool}.cpp")
+        target_link_libraries(catenae_${_tool} PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings
+                                                       catenae_contraction)
+    endforeach()
 
     # The wide runs behind a caller's own rows (tools/rows): the band's floor, the rows' scan beside
     # a dense search, what the guard lets through, and the round trip, which CTest samples. What the

@@ -356,14 +356,16 @@ namespace {
         }
     }
 
-    // The k of orders 4 and 8 are the words svf's designer gives two and four sections, and sections of
+    // The k of orders 4, 6 and 8 are the words svf's designer gives two to four sections, and sections of
     // them in the table's order are svf of that many, low and high.
     //
     // @relation(CAT-BAND-NODES-004, scope=function)
-    TYPED_TEST(band_nodes_formats, ACascadeInTheTablesOrderIsSvfOfTwoAndFourSections) {
+    TYPED_TEST(band_nodes_formats, ACascadeInTheTablesOrderIsSvfOfTwoToFourSections) {
         using sample = TypeParam;
         expect_svf_cascade<sample, 2>(svf_response::lowpass, node::low);
         expect_svf_cascade<sample, 2>(svf_response::highpass, node::high);
+        expect_svf_cascade<sample, 3>(svf_response::lowpass, node::low);
+        expect_svf_cascade<sample, 3>(svf_response::highpass, node::high);
         expect_svf_cascade<sample, 4>(svf_response::lowpass, node::low);
         expect_svf_cascade<sample, 4>(svf_response::highpass, node::high);
     }

@@ -142,6 +142,21 @@ namespace {
             EXPECT_EQ(bits_of(negative.p), bits_of(-at.p));
             EXPECT_EQ(bits_of(negative.q), bits_of(at.q));
         }
+        // At an odd multiple of a half p has the frequency's own sign, a cycle apart or not, and a section reads the
+        // same by either.
+        const auto section = section_of<real, double>(biquad_row<double>{0.3, 0.2, 0.1, -0.5, 0.25});
+        for (const real half : {static_cast<real>(0.5), static_cast<real>(1.5), static_cast<real>(4.5)}) {
+            const response_point<real> above = response_point_of(half);
+            const response_point<real> below = response_point_of(-half);
+            EXPECT_EQ(bits_of(above.p), bits_of(nyquist.p));
+            EXPECT_EQ(bits_of(above.q), bits_of(real{0}));
+            EXPECT_EQ(bits_of(below.p), bits_of(-nyquist.p));
+            EXPECT_EQ(bits_of(below.q), bits_of(real{0}));
+            EXPECT_EQ(bits_of(section_power(section, response_terms_of(above))),
+                      bits_of(section_power(section, response_terms_of(below))));
+            EXPECT_EQ(bits_of(section_delay(section, response_terms_of(above))),
+                      bits_of(section_delay(section, response_terms_of(below))));
+        }
         // A magnitude past what real counts frames to is a whole number of cycles.
         EXPECT_EQ(bits_of(response_point_of(static_cast<real>(1e30)).p), bits_of(real{0}));
     }

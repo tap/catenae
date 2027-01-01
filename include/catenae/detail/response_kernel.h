@@ -230,15 +230,16 @@ namespace detail {
             return {{static_cast<R>(both) * q26 * d0, n1, in * d2}, {d0, d1, d2}};
         }
         else {
-            using wide      = std::common_type_t<R, W>;
+            using sum_type  = std::common_type_t<R, W>;
             const bool bare = detail::svf_middle_is_zero(k, m0, m1);
-            const R    d1   = static_cast<R>(
-                detail::svf_half_damping(static_cast<wide>(g), static_cast<wide>(a1), static_cast<wide>(a2)));
-            const R d0 = static_cast<R>(g) * static_cast<R>(a2);
-            const R d2 = static_cast<R>(a1);
-            const R in = static_cast<R>(m0);
-            const R n1 = bare ? R{0} : in * d1 + static_cast<R>(m1) * static_cast<R>(a2);
-            return {{static_cast<R>(static_cast<wide>(m0) + static_cast<wide>(m2)) * d0, n1, in * d2}, {d0, d1, d2}};
+            const R    d1 = static_cast<R>(detail::svf_half_damping(static_cast<sum_type>(g), static_cast<sum_type>(a1),
+                                                                    static_cast<sum_type>(a2)));
+            const R    d0 = static_cast<R>(g) * static_cast<R>(a2);
+            const R    d2 = static_cast<R>(a1);
+            const R    in = static_cast<R>(m0);
+            const R    n1 = bare ? R{0} : in * d1 + static_cast<R>(m1) * static_cast<R>(a2);
+            return {{static_cast<R>(static_cast<sum_type>(m0) + static_cast<sum_type>(m2)) * d0, n1, in * d2},
+                    {d0, d1, d2}};
         }
     }
 

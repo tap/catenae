@@ -82,11 +82,14 @@ namespace {
     }
 
     /// The rows of the k-th frame of a ramp that takes `length` frames (k from 2, 3 frames at
-    /// least), which starts from the rows `start` of its second frame: the goal less a step for
-    /// each frame left, as the requirement writes it.
+    /// least), which starts from the rows `start` of its second frame: those, and from the third
+    /// the goal less a step for each frame left, as the requirement writes it.
     template <typename S, std::size_t K>
     table_of<S, K> ramp_rows(const table_of<S, K>& start, const table_of<S, K>& goal, std::uint32_t length,
                              std::uint32_t k) {
+        if (k == 2) {
+            return start;
+        }
         table_of<S, K> rows{};
         for (std::size_t s = 0; s < K; ++s) {
             for (std::size_t j = 0; j < 5; ++j) {
@@ -269,6 +272,81 @@ namespace {
         std::printf("the largest departure from direct form I by each frame's own rows: %.3g, %.3g ULP of 1\n", largest,
                     largest / ulp);
         EXPECT_LT(largest, 4096.0 * ulp);
+    }
+
+    /// What ran before the filter under test is set, and how the two frames after it are called.
+    struct two_frames_case {
+        std::uint32_t  length; ///< every ramp's
+        std::ptrdiff_t after;  ///< frames of a ramp run before, or below 0 where none was asked for
+        bool           cut;    ///< the two frames in two calls
+    };
+
+    /// Whether the first two frames after `next` is set have the bits of the stage left as it was. The stage runs
+    /// `filter`, and where the case asks for it a ramp to `between` is running when `next` is set.
+    template <typename S>
+    bool first_two_are_unchanged(const catenae::biquad_design<S>& filter, const catenae::biquad_design<S>& between,
+                                 const catenae::biquad_design<S>& next, const two_frames_case& c) {
+        using stage_t              = catenae::ramped_biquad<S, 2>;
+        const std::vector<S>    in = noise<S>(40 * 2, 47);
+        std::vector<S>          out(in.size());
+        std::size_t             at = 20;
+        stage_t                 stage(filter, c.length);
+        typename stage_t::state st{};
+        catenae::stage_traits<stage_t>::reset(stage, st);
+        run(stage, st, in, out, 0, at);
+        if (c.after >= 0) {
+            stage.set_design(stage.design().with_filter(between));
+            run(stage, st, in, out, at, static_cast<std::size_t>(c.after));
+            at += static_cast<std::size_t>(c.after);
+        }
+        // The stage left as it was. Where a ramp was asked for and no frame of it ran, that ramp never
+        // began, so the filter before it is the one that stays.
+        stage_t                 still    = stage;
+        typename stage_t::state st_still = st;
+        std::vector<S>          want     = out;
+        if (c.after == 0) {
+            still.set_design(still.design().with_filter(filter));
+        }
+        run(still, st_still, in, want, at, 2);
+        stage.set_design(stage.design().with_filter(next));
+        const std::size_t one = c.cut ? 1 : 2;
+        run(stage, st, in, out, at, one);
+        run(stage, st, in, out, at + one, 2 - one);
+        return std::memcmp(out.data(), want.data(), out.size() * sizeof(S)) == 0;
+    }
+
+    // The first two frames after a filter is set are the unchanged stage's, bit for bit, however large the new
+    // filter's coefficients are beside the old one's: a gain of 1 to one of 1e8 or 1e17, which rounding back from
+    // the goal would lose; sections that recur, to ones with gain and back; at rest and while a ramp runs; in one
+    // call and in two.
+    // @relation(CAT-RAMPED-BIQUAD-002, CAT-RAMPED-BIQUAD-005, scope=function)
+    TYPED_TEST(ramped_biquad_formats, TheFirstTwoFramesAreTheUnchangedStages) {
+        using design_t    = catenae::biquad_design<TypeParam>;
+        const auto gained = [](double b0) {
+            return design_t::from_table({{{static_cast<TypeParam>(b0), 0, 0, 0, 0}}}, {0.0f, 0.0f, 1, 1, 0.0f});
+        };
+        const double                        huge    = std::is_same<TypeParam, float>::value ? 1e8 : 1e17;
+        const std::array<design_t, 6>       filters = {gained(1.0),
+                                                       gained(huge),
+                                                       gained(-0.3 * huge),
+                                                       cookbook<TypeParam>(biquad_response::lowpass, 20.0 / 48000.0, 0.7071),
+                                                       cookbook<TypeParam>(biquad_response::peaking, 0.01, 1.0, 24.0),
+                                                       cookbook<TypeParam>(biquad_response::highpass, 0.2, 8.0)};
+        const std::array<std::uint32_t, 6>  lengths = {0, 3, 7, 23, 64, 48000};
+        const std::array<std::ptrdiff_t, 4> afters  = {-1, 0, 1, 9}; // frames of a ramp run before, or none begun
+        for (std::size_t a = 0; a < filters.size(); ++a) {
+            for (std::size_t b = 0; b < filters.size(); ++b) {
+                for (const std::uint32_t length : lengths) {
+                    for (const std::ptrdiff_t after : afters) {
+                        for (const bool cut : {false, true}) {
+                            EXPECT_TRUE(first_two_are_unchanged<TypeParam>(
+                                filters[a], filters[(a + 1) % filters.size()], filters[b], {length, after, cut}))
+                                << a << " to " << b << " over " << length << " after " << after << (cut ? ", cut" : "");
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // A length below 3 is 3: the two frames whose products the histories hold, and the new filter's
@@ -1151,12 +1229,12 @@ namespace {
         typename stage_t::state st{};
         catenae::stage_traits<stage_t>::reset(stage, st);
         stage.set_design(stage.design().with_filter(to));
-        const std::vector<TypeParam> in(3, TypeParam{0});
-        std::vector<TypeParam>       out(3, TypeParam{1});
+        const std::vector<TypeParam> in(3, TypeParam{1});
+        std::vector<TypeParam>       out(3, TypeParam{0});
         run(stage, st, in, out, 0, 3);
-        EXPECT_TRUE(bits_equal(out[0], TypeParam{0})); // still the first filter's rows
-        EXPECT_FALSE(std::isfinite(out[1]));
-        EXPECT_FALSE(std::isfinite(out[2])); // where the new filter's rows should give 0
+        EXPECT_TRUE(bits_equal(out[0], huge)); // still the first filter's rows
+        EXPECT_TRUE(bits_equal(out[1], huge));
+        EXPECT_FALSE(std::isfinite(out[2])); // where the new filter's rows should give -huge
         EXPECT_FALSE(std::isfinite(st.z[0]));
     }
 

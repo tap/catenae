@@ -24,10 +24,11 @@ What is read is the macros and the includes, in a file's text, by the reading th
 (`includes` and `code` of scripts/checks_common.py). A macro is read wherever it stands
 in a file's code: indented, or behind other code on its line; not in a comment, a literal or a
 preprocessor directive, so not where it is defined. An include is read by its path, however that
-is written (a "." or ".." segment, a doubled slash, a backslash): it names the file beside the one
-that includes it, the one under the tree's include/ or at its root, or a header of catenae's by
-any path that ends with that header's own; where it could name two files of the tree, either
-holds the includer. Every branch of a conditional is read, compiled or not.
+is written (a "." or ".." segment, a doubled slash, a backslash), its "#" the mark or the digraph
+for it, as any directive's is: it names the file beside the one that includes it, the one under
+the tree's include/ or at its root, or a header of catenae's by any path that ends with that
+header's own; where it could name two files of the tree, either holds the includer. Every branch
+of a conditional is read, compiled or not.
 
 Which declarations stand between the two FFT macros is not read: a file that opens the second
 namespace around one function and keeps a class that holds a transform beside it passes. And a

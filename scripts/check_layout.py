@@ -28,7 +28,8 @@ place the layout has for it; so one written any other way is not read past but r
 `macros`, and --fix puts it there. A macro is found as scripts/check_fft_namespace.py finds
 one, wherever it stands in a file's code: indented, behind a comment or other code on its line,
 before either, with blanks after it, or written across a continued line; not in a comment, a
-literal or a preprocessor directive, so not where it is defined. --fix joins one written across
+literal or a preprocessor directive (its "#" the mark or the digraph for it), so not where it is
+defined, and --fix leaves such a line as it is written. --fix joins one written across
 a continued line, parts its line before and after it, and takes its indent away where no brace is
 open; inside a namespace's braces, where the FFT namespace's macros stand in `detail`, its indent
 is the code's and clang-format's to say. In a file whose braces do not pair as written (a
@@ -36,8 +37,9 @@ conditional that opens one twice), where `blocks` reads nothing, a macro is stil
 line and its indent is not weighed.
 
 What is not read: `extern "C" {`, which `blocks` passes over only at the left margin and on a
-line of its own; and a namespace opened by hand or through a macro of another name, which is no
-macro of the tree's.
+line of its own; a namespace opened by hand or through a macro of another name, which is no
+macro of the tree's; and, by the rules that count braces, which read a line by a scan of their
+own, a character literal of more than one character (`'/*'`), taken for no literal.
 """
 import argparse
 import bisect

@@ -12,7 +12,8 @@ line as it is written: its continued lines joined, a comment a space, a directiv
 its "#" is the first thing on a line, and an include's path taken by its segments. `includes` and
 `code` are that reading for a check that asks only what a file includes and what its code names;
 `Source` is the same reading with the line of the file each thing stands on, for a check that
-reports one.
+reports one. A directive's "#" is the mark or the digraph for it, "%:". A character literal opens at
+a quote that stands in no number, so a digit separator opens none and `sizeof'"'` opens one.
 """
 import bisect
 import concurrent.futures
@@ -120,18 +121,24 @@ def source_files(root: pathlib.Path, dirs=CODE_DIRS, suffixes=(".h", ".c", ".cpp
 # A continued line's break, and what may stand before a directive's "#" and between its tokens.
 SPLICE = re.compile(r"\\\r?\n")
 GAP = r"(?:[ \t\f\v]|/\*(?:[^*]|\*(?!/))*\*/)*"
-INCLUDE = re.compile(rf'^{GAP}#{GAP}include{GAP}["<]([^">\n]+)[">]', re.MULTILINE)
+MARK = r"(?:#|%:)"
+INCLUDE = re.compile(rf'^{GAP}{MARK}{GAP}include{GAP}["<]([^">\n]+)[">]', re.MULTILINE)
 # What is not code: a comment, and each literal a comment's opening or a macro's name may stand in (a
-# raw string, a string, a character, which a digit separator does not open), then a directive's line.
-# A raw string opens where its R, with its prefix, is no identifier's last letter.
+# raw string, a string, a character), then a directive's line. A raw string opens where its R, with
+# its prefix, is no identifier's last letter. A number is taken whole and kept, from its first digit
+# through the digits, letters, points and digit separators a compiler reads on as one, so a quote in
+# it opens no character literal, and a quote behind a name that ends in a digit or a letter a to f
+# (`sizeof'"'`, `u8'a'`) does.
 COMMENT = r"//[^\n]*|/\*.*?\*/"
 RAW_HEAD = r'(?<![A-Za-z0-9_])(?:u8|[uUL])?R"'
 RAW_DELIMITER = r"[^()\\\s]{0,16}"
+NUMBER = r"(?<![A-Za-z0-9_])[0-9](?:'[0-9A-Za-z_]|[0-9A-Za-z_.])*"
 LITERAL = (rf'{RAW_HEAD}(?P<delimiter>{RAW_DELIMITER})\(.*?\)(?P=delimiter)"'
            r'|"(?:\\.|[^"\\\n])*"'
-           r"|(?:(?<![0-9A-Fa-f])|(?<=u8))'(?:\\.|[^'\\\n])*'")
+           r"|'(?:\\.|[^'\\\n])*'"
+           rf"|(?P<number>{NUMBER})")
 NOT_CODE = re.compile(f"{COMMENT}|{LITERAL}", re.DOTALL)
-DIRECTIVE = re.compile(r"^[ \t\f\v]*#[^\n]*", re.MULTILINE)
+DIRECTIVE = re.compile(rf"^[ \t\f\v]*{MARK}[^\n]*", re.MULTILINE)
 # The directives that include a file. `Source` reads all three; `includes` reads the first.
 INCLUDING = ("include", "include_next", "import")
 # What `Source` takes whole, each before a comment's opening is looked for in it: the beginning of a
@@ -139,11 +146,17 @@ INCLUDING = ("include", "include_next", "import")
 # "//" in a header's name opens no comment; then a comment; then a literal.
 _BLANK = r"[ \t\f\v]"
 _INCLUDES = "|".join(INCLUDING)
-_TOKEN = re.compile(rf'(?P<directive>^{GAP}(?:#|%:)(?:{GAP}(?:{_INCLUDES}){GAP}(?P<header>["<][^">\n]+[">]))?)'
+_TOKEN = re.compile(rf'(?P<directive>^{GAP}{MARK}(?:{GAP}(?:{_INCLUDES}){GAP}(?P<header>["<][^">\n]+[">]))?)'
                     rf"|(?P<comment>{COMMENT})|{LITERAL}", re.DOTALL | re.MULTILINE)
 _BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
 _NAMED = re.compile(rf"{_BLANK}*#{_BLANK}*([A-Za-z_]\w*)?")
 _HEADER = re.compile(rf'{_BLANK}*#{_BLANK}*(?:{_INCLUDES}){_BLANK}*(["<])([^">\n]+)([">])')
+_DIGRAPH = re.compile(rf"^({_BLANK}*)%:")
+
+
+def blanked(match: re.Match) -> str:
+    """What stands for a match of NOT_CODE in a file's code: a number itself, a comment or a literal a space."""
+    return match.group(0) if match.group("number") is not None else " "
 
 
 def normal(path: str) -> str:
@@ -210,6 +223,8 @@ class Directive(typing.NamedTuple):
     text: str          # the whole of it on one line, each comment a space and a digraph's "#" written "#"
     path: str | None   # of one that includes (INCLUDING) a header written out: the path as it is written
     quoted: bool       # that path stands between quotes, not angle brackets
+    after: str         # what follows that header on the directive's line, a comment a space
+    digraph: bool      # its "#" is written "%:"; not said of a line of a raw string
     in_literal: bool   # it is a line of a raw string, which a compiler takes for no directive
 
 
@@ -222,6 +237,7 @@ class Source:
     def __init__(self, text: str):
         self.joined = Traced(text).sub(SPLICE, "")
         self._began: set[int] = set()   # where each directive begins in `joined`
+        self._digraphs: set[int] = set()   # and each of those whose "#" is the digraph
 
     @functools.cached_property
     def uncommented(self) -> Traced:
@@ -229,7 +245,7 @@ class Source:
 
     @functools.cached_property
     def code(self) -> Traced:
-        return self.joined.sub(NOT_CODE, " ").sub(DIRECTIVE, "")
+        return self.joined.sub(NOT_CODE, blanked).sub(DIRECTIVE, "")
 
     def _kept(self, match: re.Match) -> str:
         if match.group("comment") is not None:
@@ -238,20 +254,24 @@ class Source:
             return match.group(0)
         self._began.add(match.start())
         header = match.group("header") or ""
-        opening = match.group(0)[:len(match.group(0)) - len(header)]
-        return _BLOCK_COMMENT.sub(" ", opening).replace("%:", "#", 1) + header
+        opening = _BLOCK_COMMENT.sub(" ", match.group(0)[:len(match.group(0)) - len(header)])
+        if "%:" in opening:
+            self._digraphs.add(match.start())
+        return opening + header
 
     def directives(self) -> list[Directive]:
         """Each directive, in the file's order: every line whose first mark is a "#", a line of a raw
         string among them, which `in_literal` tells apart."""
         found, read = [], self.uncommented
         for match in DIRECTIVE.finditer(read.text):
-            text = match.group(0)
+            began = read.back(match.start())
+            text, in_literal = _DIGRAPH.sub(r"\1#", match.group(0), 1), began not in self._began
             header = _HEADER.match(text)
             found.append(Directive(read.line(match.start()), _NAMED.match(text).group(1) or "", text,
                                    header.group(2) if header else None,
                                    bool(header) and header.group(1) == header.group(3) == '"',
-                                   read.back(match.start()) not in self._began))
+                                   text[header.end():] if header else "",
+                                   began in self._digraphs, in_literal))
         return found
 
 
@@ -263,7 +283,7 @@ def includes(text: str) -> list[str]:
 def code(text: str) -> str:
     """A file's text where a macro written in it is expanded: its continued lines joined, then without
     its comments and literals, then without its preprocessor directives."""
-    return DIRECTIVE.sub("", NOT_CODE.sub(" ", SPLICE.sub("", text)))
+    return DIRECTIVE.sub("", NOT_CODE.sub(blanked, SPLICE.sub("", text)))
 
 
 def compile_db(build: pathlib.Path) -> list[str]:

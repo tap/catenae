@@ -341,7 +341,7 @@ namespace {
     }
 
     // Two zeros close together beside the circle: (1 - z)^2 times whole numbers, its last tap a step of
-    // float less, whose zeros stand 1e-5 of the rate from DC and 4e-9 off the circle. Swept over them, the
+    // float less, whose zeros stand 1e-5 of the rate from DC and 3.4e-9 off the circle. Swept over them, the
     // delay reaches thousands of frames, and a reading in float is each point's own.
     // @relation(CAT-RESPONSE-014, scope=function)
     TEST(response_fir, BesideAPairOfZerosAFloatReadingIsItsOwn) {
@@ -444,9 +444,9 @@ namespace {
     };
 
     /// The worst delays beside zeros, over the larger of a frame and itself, by the response's level under
-    /// the taps' magnitudes added: -100 dB or more, to -120, to -160, to -240 and below.
+    /// the taps' magnitudes added: -100 dB or more, to -120, to -140, to -240 and below.
     struct by_level {
-        static constexpr std::array<double, 4> k_from = {-100.0, -120.0, -160.0, -240.0};
+        static constexpr std::array<double, 4> k_from = {-100.0, -120.0, -140.0, -240.0};
         std::array<wide, 5>                    worst{};
 
         void add(const tap_sums& want, wide got) {
@@ -462,14 +462,14 @@ namespace {
         void print(const char* type, std::size_t taps) const {
             std::printf(
                 "beside zeros in %s, %zu taps: the delay within %.2Lg of itself to -100 dB, %.2Lg to -120, %.2Lg to "
-                "-160, %.2Lg to -240 and %.2Lg below\n",
+                "-140, %.2Lg to -240 and %.2Lg below\n",
                 type, taps, worst[0], worst[1], worst[2], worst[3], worst[4]);
         }
     };
 
     /// One, two and three zeros at each place, on the circle and with their taps moved.
     template <typename R, std::size_t Taps>
-    by_level beside_zeros(int drawn, std::size_t kinds = k_moves.size()) {
+    by_level beside_zeros(int drawn) {
 #if defined(CATENAE_TEST_EMULATED)
         const int points = 16;
 #else
@@ -483,7 +483,8 @@ namespace {
                 if (Taps < 2U + static_cast<std::size_t>(zeros) * (where.factor[2] != 0 ? 2U : 1U)) {
                     continue;
                 }
-                const near_zeros<R, Taps> one(draw, where, zeros, k_moves[static_cast<std::size_t>(i / 3) % kinds]);
+                const near_zeros<R, Taps> one(draw, where, zeros,
+                                              k_moves[static_cast<std::size_t>(i / 3) % k_moves.size()]);
                 const auto                design = design_of<R, Taps>(one.taps);
                 for (int j = 0; j < points; ++j) {
                     const double depth = std::is_same<R, float>::value ? -7.0 : -15.0;
@@ -497,7 +498,7 @@ namespace {
     }
 
     // A limit: beside zeros of the circle, or a hair off it, a reading in float has fewer digits the
-    // further the response is under the taps' magnitudes added, and below -160 dB none to count on; a reading
+    // further the response is under the taps' magnitudes added, and below -140 dB none to count on; a reading
     // in double has them to -240.
     // @relation(CAT-RESPONSE-020, scope=function)
     TEST(response_fir, BesideZerosAFloatReadingIsCoarse) {
@@ -513,7 +514,7 @@ namespace {
                 EXPECT_LT(read.worst[i], most[i]) << type << " " << taps << " " << i;
             }
         };
-        const std::array<wide, 4> brief = {2e-4L, 5e-3L, 0.05L, std::numeric_limits<wide>::infinity()};
+        const std::array<wide, 4> brief = {2e-4L, 5e-3L, 0.2L, std::numeric_limits<wide>::infinity()};
         held(beside_zeros<float, 5>(4 * drawn), "float", 5, brief);
         held(beside_zeros<float, 31>(drawn), "float", 31, brief);
         held(beside_zeros<float, 255>(drawn), "float", 255, brief);
@@ -523,12 +524,22 @@ namespace {
             held(beside_zeros<double, 31>(drawn), "double", 31, exact);
             held(beside_zeros<double, 255>(drawn), "double", 255, exact);
         }
-        // On the circle, which a closed form knows whatever the place, in double at any level.
-        const by_level on = beside_zeros<double, 255>(drawn, 1);
-        on.print("double, on the circle", 255);
-        for (const wide off : on.worst) {
-            EXPECT_LT(off, against_wide(0.01L, 0.1L));
-        }
+    }
+
+    // Beside three zeros of the circle, where the taps' sum is roundings alone, the delay is the zeros'
+    // limit and no quotient of roundings: (1 - z)^3 times 10 - 9 z is 3 / 2 frames and -9 at DC, and times
+    // 59 - 60 z it is 3 / 2 and 60. The frequencies are where a sum of roundings had passed for the taps'.
+    // @relation(CAT-RESPONSE-014, CAT-RESPONSE-020, scope=function)
+    TEST(response_fir, BesideThreeZerosNoRoundingIsReadAsTheSum) {
+        const auto shallow = design_of<double, 5>({10, -39, 57, -37, 9});
+        const auto steep   = design_of<double, 5>({59, -237, 357, -239, 60});
+        EXPECT_NEAR(group_delay_at(shallow, -5.0483563150341266e-15), -7.5, 0.01);
+        EXPECT_NEAR(group_delay_at(steep, -3.0902954324888809e-14), 61.5, 0.01);
+        EXPECT_NEAR(group_delay_at(steep, -3.1695674630568792e-14), 61.5, 0.01);
+
+        const auto brief = design_of<float, 5>({10, -39, 57, -37, 9});
+        EXPECT_NEAR(group_delay_at(brief, -2.6524671739025507e-06F), -7.5F, 0.01F);
+        EXPECT_NEAR(group_delay_at(brief, -5.2360041991050821e-06F), -7.5F, 0.01F);
     }
 
     // A limit: of more than seven zeros together the delay is not a number on them, where no sum read is

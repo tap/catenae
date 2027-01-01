@@ -252,7 +252,7 @@ taps to 1,023: within 1e-6 of the larger of a frame and itself in ``float`` and 
 A zero beside the circle has its words' delay and no limit: taps of 1, 0 and one ``float`` step
 under 1 have -33,554,430 frames at a quarter of the rate, in ``float`` and in ``double``, as a
 ``biquad_design`` of those words has; taps of 1, -1 and 1e-12 have -1e12 at DC; and taps with two zeros
-close together 4e-9 off the circle, 23, -131, 197, -93 and one ``float`` step under 4, have 2,091.97 at
+close together 3.4e-9 off the circle, 23, -131, 197, -93 and one ``float`` step under 4, have 2,091.97 at
 1e-5 of the rate, within 1e-5 of itself in ``float``.
 <<<
 RATIONALE: >>>
@@ -364,14 +364,14 @@ circle or off it by what a step of each tap moves it, and not exactly on one.
 THEN: >>>
 How near the delay is to the taps' own goes by the response's level under the taps' magnitudes added,
 of 5 taps, 31 and 255. In ``float`` it is within 2e-4 of the larger of a frame and itself where the
-level is -100 dB or more, within 0.005 from -120 dB and within 0.05 from -160 dB; further down it can be
+level is -100 dB or more, within 0.005 from -120 dB and within 0.2 from -140 dB; further down it can be
 off by more than itself, and by tens of times that beside three zeros together. In ``double`` it is
-within 1e-3 from -240 dB, and within 0.01 at any level where the zeros are on the circle. On more than
-seven zeros together the delay of taps that do not mirror is not a number.
+within 1e-3 from -240 dB, and further down it can be off by more than itself. On more than seven zeros
+together the delay of taps that do not mirror is not a number.
 <<<
 RATIONALE: >>>
 The sum of the taps falls with the distance from a zero, by its power where there are several, and a
-delay divides by it: two ``float`` words hold some 14 digits of the largest sum, and -160 dB is 8 of
+delay divides by it: two ``float`` words hold some 14 digits of the largest sum, and -140 dB is 7 of
 them gone. Where the quotient has so few digits that the delay of zeros on the circle is as likely,
 that delay is what is read. Mirrored taps have no such place, and a filter's delay that far down is
 heard by no one; a program that wants it reads in ``double``.

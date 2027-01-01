@@ -288,12 +288,13 @@ namespace detail {
     /// zeros / 2 + Re(w a_(zeros + 1) / a_zeros), its numerator in pairs, since the quotient beside a
     /// zero is far larger than its real part. It may be off by what the two sums lost, by what the
     /// sum below moves it by where it is not 0, and by w's own place: off DC, Nyquist and a quarter w is on
-    /// the circle to about R's epsilon squared.
+    /// the circle to about R's epsilon squared. What a sum lost is an estimate, so one under 64 times it is
+    /// taken as lost: at 16, a few taps beside three zeros had a sum of roundings read as their own.
     template <typename R, std::size_t Order>
     constexpr fir_delay_reading<R> fir_delay_past(const fir_expansion<R, Order>& at, const response_complex_pair<R>& w,
                                                   std::size_t zeros) noexcept {
         const R size = detail::pair_size(at.a[zeros]);
-        if (!(size > static_cast<R>(16) * at.lost[zeros])) {
+        if (!(size > static_cast<R>(64) * at.lost[zeros])) {
             return {R{0}, R{0}, false};
         }
         const R                        power = detail::fir_power_for(size); // so that no product leaves the range

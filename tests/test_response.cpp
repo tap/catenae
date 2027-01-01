@@ -43,7 +43,7 @@ namespace {
     using catenae::svf_response;
     using response_support::against_wide;
     using response_support::bits_of;
-    using response_support::is_bare;
+    using response_support::middle;
     using response_support::numbers;
     using response_support::reading_of;
     using response_support::section_words;
@@ -75,12 +75,14 @@ namespace {
 
     /// How far readings are from their words, the worst over those taken: of the response, over the
     /// larger of its magnitude and a thousandth; of its level in decibels, where that is -20 dB or
-    /// more and where it is from -60; of the delay, over the larger of a frame and itself, from -60 dB.
+    /// more and where it is from -60; of the delay, from -60 dB, over the larger of a frame and the
+    /// delays it is the difference of, and over the larger of a frame and itself.
     struct errors {
         wide response = 0;
         wide level    = 0;
         wide low      = 0;
         wide delay    = 0;
+        wide of_own   = 0;
         int  taken    = 0;
 
         template <typename R>
@@ -90,11 +92,12 @@ namespace {
             const wide_complex got(static_cast<wide>(h.re), static_cast<wide>(h.im));
             response = std::fmax(response, std::abs(got - held) / std::fmax(size, 1e-3L));
             if (size >= 1e-3L) {
-                wide&      to  = size >= 0.1L ? level : low;
-                const wide off = std::fabs(20 * std::log10(std::abs(got) / size));
-                to             = std::fmax(to, off);
-                delay          = std::fmax(delay, std::fabs(static_cast<wide>(delay_read) - want.delay)
-                                                      / std::fmax(wide{1}, std::fabs(want.delay)));
+                wide&      to   = size >= 0.1L ? level : low;
+                const wide off  = std::fabs(20 * std::log10(std::abs(got) / size));
+                to              = std::fmax(to, off);
+                const wide late = std::fabs(static_cast<wide>(delay_read) - want.delay);
+                delay           = std::fmax(delay, late / std::fmax(wide{1}, want.parts));
+                of_own          = std::fmax(of_own, late / std::fmax(wide{1}, std::fabs(want.delay)));
             }
             ++taken;
         }
@@ -124,6 +127,10 @@ namespace {
 
     constexpr std::array<double, 5> k_corners = {0.002, 0.01, 0.07, 0.2, 0.45};
 
+    /// Gains a shelf and a bell are read at: a tenth of a decibel has a zero beside each pole, and a
+    /// delay that is a small difference of two large ones.
+    constexpr std::array<double, 3> k_gains = {6.0, -16.0, 0.1};
+
     /// Every cookbook response at each corner, and Butterworths: read in R.
     template <typename S, typename R>
     errors biquads(std::initializer_list<double> qs) {
@@ -131,11 +138,13 @@ namespace {
         for (unsigned response = 0; response < 9; ++response) {
             for (const double corner : k_corners) {
                 for (const double q : qs) {
-                    const auto design = catenae::biquad_design<S, 1>::from_spec(
-                        biquad_spec{static_cast<biquad_response>(response), corner, q, 6.0});
-                    if (design.has_value()) {
-                        take_all<R>(*design, sections_of(*design), corner, q, std::ldexp(1.0L, design->gain_shift()),
-                                    worst);
+                    for (const double gain : k_gains) {
+                        const auto design = catenae::biquad_design<S, 1>::from_spec(
+                            biquad_spec{static_cast<biquad_response>(response), corner, q, gain});
+                        if (design.has_value() && (response >= 6 || gain > 1.0)) {
+                            take_all<R>(*design, sections_of(*design), corner, q,
+                                        std::ldexp(1.0L, design->gain_shift()), worst);
+                        }
                     }
                 }
             }
@@ -154,45 +163,59 @@ namespace {
         return worst;
     }
 
-    /// The ten state-variable responses at each corner, one section and two: read in R.
+    /// The ten state-variable responses at each corner, one section and two: read in R. A morph's
+    /// positions are between its low-pass and its band-pass, its band-pass and its high-pass, its
+    /// high-pass and its notch, where its numerator has no middle term, and past its notch.
     template <typename S, typename R>
     errors state_variables(std::initializer_list<double> qs) {
         using real = typename catenae::svf_spec<S>::real;
         errors     worst;
-        const auto take = [&](const auto& design, svf_response response, double corner, double q) {
+        const auto take = [&](const auto& design, double corner, double q) {
             if (design.has_value()) {
-                take_all<R>(*design, sections_of(*design, is_bare(response)), corner, q, 1, worst);
+                take_all<R>(*design, sections_of(*design), corner, q, 1, worst);
             }
         };
-        for (unsigned i = 0; i < 10; ++i) {
-            const auto response = static_cast<svf_response>(i);
+        const auto read = [&](svf_response response, double gain, double position) {
             for (const double corner : k_corners) {
                 for (const double q : qs) {
                     const auto spec = catenae::svf_spec<S>{}
                                           .with_response(response)
                                           .with_frequency(static_cast<real>(corner))
                                           .with_q(static_cast<real>(q))
-                                          .with_gain_db(static_cast<real>(-9))
-                                          .with_position(static_cast<real>(0.3));
-                    take(catenae::svf_design<S, 1>::from_spec(spec), response, corner, q);
-                    take(catenae::svf_design<S, 2>::from_spec(spec), response, corner, q);
+                                          .with_gain_db(static_cast<real>(gain))
+                                          .with_position(static_cast<real>(position));
+                    take(catenae::svf_design<S, 1>::from_spec(spec), corner, q);
+                    take(catenae::svf_design<S, 2>::from_spec(spec), corner, q);
                 }
             }
+        };
+        for (const svf_response response : {svf_response::lowpass, svf_response::highpass, svf_response::bandpass,
+                                            svf_response::notch, svf_response::allpass, svf_response::peak}) {
+            read(response, 0.0, 0.0);
+        }
+        for (const svf_response response : {svf_response::bell, svf_response::low_shelf, svf_response::high_shelf}) {
+            for (const double gain : k_gains) {
+                read(response, gain, 0.0);
+            }
+        }
+        for (const double position : {0.1, 0.3, 0.6, 0.7, 0.9}) {
+            read(svf_response::morph, 0.0, position);
         }
         return worst;
     }
 
     // Read in double, a design in any format is its held words: every cookbook response, a
     // Butterworth of order 8 and the K-weighting, and the ten state-variable responses, at corners
-    // from 0.002 to 0.45 of the rate and Qs to 30.
+    // from 0.002 to 0.45 of the rate and Qs to 30, shelves and bells from 0.1 dB.
     // @relation(CAT-RESPONSE-001, CAT-RESPONSE-002, scope=function)
     TYPED_TEST(response_formats, InDoubleADesignReadsAsTheWordsItHolds) {
         using sample       = TypeParam;
         const errors rows  = biquads<sample, double>({0.3, 0.7071067811865476, 4.0, 30.0});
         const errors words = state_variables<sample, double>({0.3, 0.7071067811865476, 4.0, 30.0});
-        std::printf("in double: %d readings of biquads within %.3Lg, their delay %.3Lg; %d of state-variable filters "
-                    "within %.3Lg, their delay %.3Lg\n",
-                    rows.taken, rows.response, rows.delay, words.taken, words.response, words.delay);
+        std::printf("in double: %d readings of biquads within %.3Lg, their delay %.3Lg of its parts and %.3Lg of "
+                    "itself; %d of state-variable filters within %.3Lg, their delay %.3Lg and %.3Lg\n",
+                    rows.taken, rows.response, rows.delay, rows.of_own, words.taken, words.response, words.delay,
+                    words.of_own);
         EXPECT_GT(rows.taken, 1000);
         EXPECT_GT(words.taken, 1000);
         // Where long double is double the sums held against lose what a reading's compensated ones keep.
@@ -203,27 +226,135 @@ namespace {
         EXPECT_LT(words.delay, bound);
     }
 
-    // A limit: read in float, a design of a Q to 10 is its words to 0.0005 dB from -20 dB up and its
-    // delay to 2e-3 of itself, and one of a Q to 90 to 0.002 dB and 2e-2; below -20 dB a reading beside
-    // a zero is coarser.
+    // A limit: read in float, a design of a Q to 10 is its words to 0.0005 dB from -20 dB up, and its
+    // delay to 5e-5 of the delays it is the difference of; one of a Q to 90 to 0.004 dB and 1.5e-4.
+    // Below -20 dB a reading beside a zero is coarser.
     // @relation(CAT-RESPONSE-017, scope=function)
     TYPED_TEST(response_formats, InFloatADesignReadsToSinglePrecision) {
         using sample        = TypeParam;
-        const errors rows   = biquads<sample, float>({0.5, 0.7071067811865476, 2.0, 10.0});
-        const errors words  = state_variables<sample, float>({0.5, 0.7071067811865476, 2.0, 10.0});
+        const errors rows   = biquads<sample, float>({0.1, 0.5, 0.7071067811865476, 2.0, 10.0});
+        const errors words  = state_variables<sample, float>({0.1, 0.5, 0.7071067811865476, 2.0, 10.0});
         const errors sharp  = biquads<sample, float>({30.0, 60.0, 90.0});
         const errors narrow = state_variables<sample, float>({30.0, 60.0, 90.0});
-        std::printf("in float, Q to 10: biquads' levels within %.3Lg dB, %.3Lg below -20 dB, their delay %.3Lg; "
-                    "state-variable filters' %.3Lg, %.3Lg, %.3Lg\n",
-                    rows.level, rows.low, rows.delay, words.level, words.low, words.delay);
-        std::printf("in float, Q 30 to 90: %.3Lg, %.3Lg, %.3Lg; %.3Lg, %.3Lg, %.3Lg\n", sharp.level, sharp.low,
-                    sharp.delay, narrow.level, narrow.low, narrow.delay);
+        std::printf("in float, Q to 10: biquads' levels within %.3Lg dB, %.3Lg below -20 dB, their delay %.3Lg of its "
+                    "parts and %.3Lg of itself; state-variable filters' %.3Lg, %.3Lg, %.3Lg, %.3Lg\n",
+                    rows.level, rows.low, rows.delay, rows.of_own, words.level, words.low, words.delay, words.of_own);
+        std::printf("in float, Q 30 to 90: %.3Lg, %.3Lg, %.3Lg, %.3Lg; %.3Lg, %.3Lg, %.3Lg, %.3Lg\n", sharp.level,
+                    sharp.low, sharp.delay, sharp.of_own, narrow.level, narrow.low, narrow.delay, narrow.of_own);
         EXPECT_LT(std::fmax(rows.level, words.level), 5e-4L);
         EXPECT_LT(std::fmax(rows.low, words.low), 0.05L);
-        EXPECT_LT(std::fmax(rows.delay, words.delay), 2e-3L);
-        EXPECT_LT(std::fmax(sharp.level, narrow.level), 2e-3L);
-        EXPECT_LT(std::fmax(sharp.low, narrow.low), 0.3L);
-        EXPECT_LT(std::fmax(sharp.delay, narrow.delay), 2e-2L);
+        EXPECT_LT(std::fmax(rows.delay, words.delay), 5e-5L);
+        EXPECT_LT(std::fmax(sharp.level, narrow.level), 4e-3L);
+        EXPECT_LT(std::fmax(sharp.low, narrow.low), 0.4L);
+        EXPECT_LT(std::fmax(sharp.delay, narrow.delay), 1.5e-4L);
+    }
+
+    /// Readings of designs drawn: in float, of Qs to 10, of 30 to 90, and of a morph just past its notch;
+    /// and in double, of Qs to 30.
+    struct drawn {
+        std::array<errors, 3> single;
+        errors                whole;
+
+        /// A design's at six frequencies drawn, near its corner and anywhere: those in float into `to`.
+        template <typename Design>
+        void take(numbers& draw, const Design& design, double corner, double q, wide scale, errors& to) {
+            const auto words = sections_of(design);
+            for (int i = 0; i < 6; ++i) {
+                const double wide_of =
+                    corner * (1.0 + (draw.next() - 0.5) * 4.0 / q * std::pow(10.0, -3.0 * draw.next()));
+                const double at = i % 2 == 0 ? wide_of : 0.5 * std::pow(1e-4, draw.next());
+                if (at > 0.0 && at < 0.5) {
+                    const auto f = static_cast<float>(at);
+                    to.take(response_at(design, f), group_delay_at(design, f), reading_of(words, static_cast<wide>(f)),
+                            scale);
+                    if (q <= 30.0) {
+                        whole.take(response_at(design, at), group_delay_at(design, at),
+                                   reading_of(words, static_cast<wide>(at)), scale);
+                    }
+                }
+            }
+        }
+    };
+
+    template <typename S>
+    drawn read_drawn() {
+        using real = typename catenae::svf_spec<S>::real;
+#if defined(CATENAE_TEST_EMULATED)
+        const int count = 300;
+#else
+        const int count = 6000;
+#endif
+        numbers draw(29);
+        drawn   out;
+        for (int i = 0; i < count; ++i) {
+            const bool   sharp  = i % 2 == 1;
+            const double corner = 0.002 * std::pow(225.0, draw.next());
+            const double q      = sharp ? 30.0 * std::pow(3.0, draw.next()) : 0.1 * std::pow(100.0, draw.next());
+            const double gain   = (draw.next() < 0.5 ? -0.1 : 0.1) * std::pow(180.0, draw.next());
+            const double place  = draw.next();
+            errors&      to     = out.single[sharp ? 1 : 0];
+            const auto   rows   = catenae::biquad_design<S, 1>::from_spec(
+                biquad_spec{static_cast<biquad_response>(i % 9), corner, q, gain});
+            if (rows.has_value()) {
+                out.take(draw, *rows, corner, q, std::ldexp(1.0L, rows->gain_shift()), to);
+            }
+            const auto kind  = static_cast<svf_response>(i / 2 % 10);
+            const auto words = catenae::svf_design<S, 1>::from_spec(catenae::svf_spec<S>{}
+                                                                        .with_response(kind)
+                                                                        .with_frequency(static_cast<real>(corner))
+                                                                        .with_q(static_cast<real>(q))
+                                                                        .with_gain_db(static_cast<real>(gain))
+                                                                        .with_position(static_cast<real>(place)));
+            if (words.has_value()) {
+                out.take(draw, *words, corner, q, 1, kind == svf_response::morph && place > 0.75 ? out.single[2] : to);
+            }
+        }
+        return out;
+    }
+
+    // The same over designs and frequencies drawn and not listed, which a list's round numbers are
+    // kinder than; and its exception: a morph a hair past its notch has a middle term that is what is
+    // left of two products, and a delay off by up to a tenth.
+    // @relation(CAT-RESPONSE-017, CAT-RESPONSE-001, CAT-RESPONSE-002, scope=function)
+    TYPED_TEST(response_formats, DrawnDesignsReadAsTheirWords) {
+        const drawn                  worst  = read_drawn<TypeParam>();
+        const std::array<errors, 3>& single = worst.single;
+        const errors&                whole  = worst.whole;
+        for (const errors& e : single) {
+            std::printf("drawn, in float: %d, levels within %.3Lg dB, %.3Lg below -20 dB, the delay %.3Lg of its parts "
+                        "and %.3Lg of itself\n",
+                        e.taken, e.level, e.low, e.delay, e.of_own);
+        }
+        std::printf("drawn, in double, Qs to 30: within %.3Lg, the delay %.3Lg of its parts and %.3Lg of itself\n",
+                    whole.response, whole.delay, whole.of_own);
+        EXPECT_LT(single[0].level, 5e-4L);
+        EXPECT_LT(single[0].low, 0.05L);
+        EXPECT_LT(single[0].delay, 5e-5L);
+        EXPECT_LT(single[1].level, 4e-3L);
+        EXPECT_LT(single[1].low, 0.4L);
+        EXPECT_LT(single[1].delay, 1.5e-4L);
+        EXPECT_LT(single[2].level, 4e-3L);
+        EXPECT_LT(single[2].delay, 0.1L);
+        EXPECT_LT(whole.response, against_wide(1e-10L, 1e-8L));
+        EXPECT_LT(whole.delay, against_wide(1e-10L, 1e-7L));
+    }
+
+    // A delay that is a small difference of two large ones has few digits in float: a shelf of a tenth of
+    // a decibel at a Q of 90 has one a thousandth of its parts or less, and reads it half a frame off.
+    // @relation(CAT-RESPONSE-017, scope=function)
+    TYPED_TEST(response_formats, ASmallDelayOfLargePartsIsCoarseInFloat) {
+        const auto shelf =
+            catenae::biquad_design<TypeParam, 1>::from_spec({biquad_response::high_shelf, 0.002, 90.0, 0.1});
+        if (shelf.has_value()) {
+            const wide_reading want = reading_of(sections_of(*shelf), static_cast<wide>(0.002f));
+            const wide         off  = std::fabs(static_cast<wide>(group_delay_at(*shelf, 0.002f)) - want.delay);
+            std::printf("a shelf of 0.1 dB at a Q of 90: a delay of %.6Lg of parts of %.6Lg, read %.3Lg off\n",
+                        want.delay, want.parts, off);
+            EXPECT_GT(want.parts, 1e4L);
+            EXPECT_LT(off, 1.5e-4L * want.parts);
+            EXPECT_NEAR(static_cast<double>(group_delay_at(*shelf, static_cast<double>(0.002f))),
+                        static_cast<double>(want.delay), 1e-4);
+        }
     }
 
     /// How many of a list's designs were made, and how many state a nominal latency that is not the
@@ -612,30 +743,165 @@ namespace {
             }
             // The stage, its control constant.
             using stage = catenae::svf<sample, 1, 1, catenae::svf_control::frequency>;
-            const stage                             filter(*design);
-            typename stage::state                   st{};
-            typename stage::workspace               ws{};
-            std::vector<catenae::storage_t<sample>> in(4096);
-            std::vector<catenae::storage_t<sample>> out(in.size());
-            const std::vector<control>              held(in.size(), as(0.1));
-            catenae::stage_traits<stage>::reset(filter, st);
-            in[0] =
-                static_cast<catenae::storage_t<sample>>(std::ldexp(0.5, catenae::format_traits<sample>::fraction_bits));
-            static_cast<void>(filter.run(st, ws, catenae::span<const catenae::storage_t<sample>>(in),
-                                         catenae::span<catenae::storage_t<sample>>(out),
-                                         catenae::span<const control>(held)));
-            for (const double f : {0.01, 0.06, 0.2}) {
-                std::complex<double> sum = 0.0;
-                for (std::size_t n = 0; n < out.size(); ++n) {
-                    sum += response_support::as_number<sample>(out[n])
-                           * std::polar(2.0, -2.0 * 3.141592653589793 * std::fmod(f * static_cast<double>(n), 1.0));
+            const stage filter(*design);
+            for (const double c : {0.02, 0.1, 0.4}) {
+                const control             value = std::min(std::max(as(c), design->lowest()), design->highest());
+                typename stage::state     st{};
+                typename stage::workspace ws{};
+                std::vector<catenae::storage_t<sample>> in(4096);
+                std::vector<catenae::storage_t<sample>> out(in.size());
+                const std::vector<control>              held(in.size(), value);
+                catenae::stage_traits<stage>::reset(filter, st);
+                in[0] = static_cast<catenae::storage_t<sample>>(
+                    std::ldexp(0.5, catenae::format_traits<sample>::fraction_bits));
+                static_cast<void>(filter.run(st, ws, catenae::span<const catenae::storage_t<sample>>(in),
+                                             catenae::span<catenae::storage_t<sample>>(out),
+                                             catenae::span<const control>(held)));
+                for (const double f : {0.01, 0.06, 0.2}) {
+                    std::complex<double> sum = 0.0;
+                    for (std::size_t n = 0; n < out.size(); ++n) {
+                        sum += response_support::as_number<sample>(out[n])
+                               * std::polar(2.0, -2.0 * 3.141592653589793 * std::fmod(f * static_cast<double>(n), 1.0));
+                    }
+                    const complex<double> read = response_at(*design, at_control(value), f);
+                    const double          room = std::is_same<sample, q15>::value ? 5e-3 : 1e-5;
+                    EXPECT_NEAR(read.re, sum.real(), room) << c << " " << f;
+                    EXPECT_NEAR(read.im, sum.imag(), room) << c << " " << f;
                 }
-                const complex<double> read = response_at(*design, at_control(as(0.1)), f);
-                const double          room = std::is_same<sample, q15>::value ? 5e-3 : 1e-5;
-                EXPECT_NEAR(read.re, sum.real(), room) << f;
-                EXPECT_NEAR(read.im, sum.imag(), room) << f;
             }
         }
+    }
+
+    // A limit: a table's range may reach where (g a2)^2 is under what its type holds, and there a low-pass
+    // reads as not a number at DC; the designer's lowest corners are far above it.
+    // @relation(CAT-RESPONSE-023, scope=function)
+    TEST(response, AControlWhoseSquareUnderflowsReadsAsNotANumberAtDc) {
+        const auto made = catenae::svf_design<float, 1>::from_spec(catenae::svf_spec<float>{});
+        ASSERT_TRUE(made.has_value());
+        const auto reading = [&made](float lowest) {
+            const auto design =
+                catenae::svf_controlled_design<float, 1>::from_table(*made, lowest, 0.5f, 0.1f, 1.0f, made->numbers());
+            return response_at(design, at_control(lowest), 0.0f);
+        };
+        EXPECT_TRUE(std::isnan(reading(1e-12f).re));
+        for (const float lowest : {1e-8f, 2e-4f}) {
+            EXPECT_NEAR(reading(lowest).re, 1.0f, 1e-5f) << lowest;
+        }
+    }
+
+    /// A state-variable design of one floating row and nothing else.
+    catenae::svf_design<float, 1> state_of(const catenae::detail::svf_row<float>& row) {
+        return catenae::svf_design<float, 1>::from_table({{row}}, catenae::svf_numbers{}, 0);
+    }
+
+    // A limit: a high-pass, a notch, a peak and a morph from its high-pass to its notch are read as the
+    // filter they are, no middle term in their numerator, where the filter that runs has what the
+    // roundings of a1 and a2 leave it. A notch's own depth is that, and the reading does not show it.
+    // The rows are written out, so no maths library moves the figures.
+    // @relation(CAT-RESPONSE-022, scope=function)
+    TEST(response, ANotchReadsDeeperThanItsWords) {
+        struct one_case {
+            catenae::detail::svf_row<float> row;
+            double                          at;
+            double                          level; // as the words have it
+            double                          late;
+            double                          read_level; // as it is read
+            double                          read_late;
+        };
+        // A notch of Q 28 at 0.00025 of the rate and at 0.002067, each at its centre, and a high-pass of
+        // Q 28 at 0.00025 read at a fiftieth of it.
+        const std::array<one_case, 3> cases = {{{{0x1.9bc664p-11f, 0x1.24924ap-5f, 1.0f, -0x1.24924ap-5f, 0.0f},
+                                                 static_cast<double>(0.00025f),
+                                                 -54.017,
+                                                 17973765.0,
+                                                 -108.539,
+                                                 35721.713},
+                                                {{0x1.a99344p-8f, 0x1.24924ap-5f, 1.0f, -0x1.24924ap-5f, 0.0f},
+                                                 static_cast<double>(0.002067f),
+                                                 -86.145,
+                                                 87486376.0,
+                                                 -123.568,
+                                                 4312.2238},
+                                                {{0x1.9bc664p-11f, 0x1.24924ap-5f, 1.0f, -0x1.24924ap-5f, -1.0f},
+                                                 5e-6,
+                                                 -67.955,
+                                                 135.68465,
+                                                 -67.955,
+                                                 22.718463}}};
+        for (const one_case& c : cases) {
+            const auto            design = state_of(c.row);
+            const wide_reading    words  = reading_of(sections_of(design, middle::left_in), static_cast<wide>(c.at));
+            const complex<double> read   = response_at(design, c.at);
+            const double          late   = group_delay_at(design, c.at);
+            EXPECT_NEAR(response_support::decibels(std::abs(words.h)), c.level, 2e-3) << c.at;
+            EXPECT_NEAR(static_cast<double>(words.delay) / c.late, 1.0, 1e-3) << c.at;
+            EXPECT_NEAR(response_support::decibels(std::hypot(static_cast<wide>(read.re), static_cast<wide>(read.im))),
+                        c.read_level, 2e-3)
+                << c.at;
+            EXPECT_NEAR(late / c.read_late, 1.0, 1e-6) << c.at;
+        }
+#if !defined(CATENAE_TEST_EMULATED)
+        // The stage has the depth of its words: the second notch, a tone at its centre.
+        const catenae::svf<float, 1, 1> notch(state_of(cases[1].row));
+        const double                    shown = response_support::decibels(
+            std::abs(response_support::measured_at<float>(notch, cases[1].at, 1.0, std::size_t{1} << 18U).h));
+        std::printf("a float notch of Q 28 at 0.002067: read %.2f dB at its centre, its words %.2f, its stage %.2f\n",
+                    cases[1].read_level, cases[1].level, shown);
+        EXPECT_NEAR(shown, cases[1].level, 1.0);
+#endif
+    }
+
+    // And over designs drawn from 0.002 of the rate and Qs to 30: the responses so read are their
+    // words with the term left in to 1e-3 dB where they are -20 dB or more, and their delay to a
+    // twentieth of itself; in double the two are one to 1e-7. Further down a notch of float words is not
+    // near, which the test above shows.
+    // @relation(CAT-RESPONSE-022, scope=function)
+    TYPED_TEST(response_formats, ANumeratorReadWithNoMiddleTermIsNearItsWords) {
+        using sample = TypeParam;
+        using real   = typename catenae::svf_spec<sample>::real;
+#if defined(CATENAE_TEST_EMULATED)
+        const int count = 400;
+#else
+        const int count = 8000;
+#endif
+        constexpr std::array<svf_response, 4> kinds = {svf_response::highpass, svf_response::notch, svf_response::peak,
+                                                       svf_response::morph};
+        numbers                               draw(31);
+        errors                                high; // at -20 dB and more
+        int                                   made = 0;
+        int                                   bare = 0;
+        for (int i = 0; i < count; ++i) {
+            const double corner = 0.002 * std::pow(225.0, draw.next());
+            const double q      = 0.3 * std::pow(100.0, draw.next());
+            const auto   design = catenae::svf_design<sample, 1>::from_spec(
+                catenae::svf_spec<sample>{}
+                    .with_response(kinds[static_cast<std::size_t>(i % 4)])
+                    .with_frequency(static_cast<real>(corner))
+                    .with_q(static_cast<real>(q))
+                    .with_position(static_cast<real>(0.5 + 0.25 * draw.next())));
+            if (!design.has_value()) {
+                continue;
+            }
+            ++made;
+            bare += response_support::is_bare(design->rows()[0]) ? 1 : 0;
+            const auto words = sections_of(*design, middle::left_in);
+            for (int j = 0; j < 8; ++j) {
+                const double f =
+                    j % 2 == 0 ? corner * (1.0 + (draw.next() - 0.5) / q) : 0.5 * std::pow(1e-4, draw.next());
+                const wide_reading want = reading_of(words, static_cast<wide>(f));
+                if (f < 0.5 && std::abs(want.h) >= 0.1L) {
+                    high.take(response_at(*design, f), group_delay_at(*design, f), want, 1);
+                }
+            }
+        }
+        std::printf(
+            "%d of %d of no middle term against their words with it, from -20 dB: %.3Lg dB and a delay %.3Lg of "
+            "itself\n",
+            bare, made, high.level, high.of_own);
+        EXPECT_EQ(bare, made);
+        EXPECT_GT(made, count / 2);
+        EXPECT_LT(high.level, (std::is_same<sample, double>::value ? 1e-7L : 1e-3L));
+        EXPECT_LT(high.of_own, (std::is_same<sample, double>::value ? 1e-7L : 0.05L));
     }
 
 } // namespace

@@ -13,20 +13,25 @@
 /// corner is another filter than the one asked for. And it is not the stage's output: the stage
 /// rounds every product it makes. A `float` peaking `biquad` of +12 dB and Q 10 at 20 Hz of 192 kHz
 /// reads 4.22 dB at its centre, where its stage's response to an impulse of 1 is 9.56 dB and to one
-/// of 0.001 is 5.42 dB (@reqref{CAT-BIQUAD-DESIGN-011}). A design's stated latency is a reading: its
-/// nominal is `group_delay_at()` at the reference its designer names, in `double` for a biquad and
-/// in the designer's own type for a state-variable filter, bit for bit.
+/// of 0.001 is 5.42 dB (@reqref{CAT-BIQUAD-DESIGN-011}). The nominal latency a designer gives
+/// a biquad or a state-variable filter is a reading: `group_delay_at()` at the reference the designer
+/// names, in `double` for a biquad and in the designer's own type for a state-variable filter, bit for
+/// bit where the caller is built with floating-point contraction off, as the compiled core is.
 ///
-/// A biquad's and a state-variable section's words are read as a ratio of quadratics in the
-/// bilinear variable, each sum compensated, so a frequency near DC or Nyquist keeps its digits. An
-/// FIR's are summed by Horner's rule; taps that mirror each other bit for bit have the delay of their
-/// centre at every frequency, and any other's delay is the sum of n h[n] z^-n over that of h[n] z^-n.
-/// Decibels are the caller's line: 20 log10 of the magnitude, with a floor for a zero, and in
-/// `float` of the magnitude and not of its square, which leaves the type's range at -380 dB.
+/// A biquad's and a state-variable section's words are read as a ratio of quadratics in the bilinear
+/// variable, each sum compensated, so a frequency near DC or Nyquist keeps its digits. A
+/// state-variable high-pass, notch, peak or morph between its high-pass and its notch is read with
+/// the zeros it is for, where the running filter's are a rounding off them: a `float` notch of Q 28
+/// at 0.002 of the rate reads -124 dB at its centre, and its stage is 86 dB down
+/// (@reqref{CAT-RESPONSE-022}). An FIR's taps are summed by Horner's rule in two words of the
+/// reader's type, and its delay is the sum of n h[n] z^-n over that of h[n] z^-n; taps that mirror
+/// each other bit for bit have their centre's delay at every frequency. Contraction loses part of the
+/// second word. Decibels are the caller's line: 20 log10 of the magnitude, with a floor for a zero,
+/// and in `float` of the magnitude and not of its square, which leaves the type's range at -380 dB.
 ///
 /// One point costs, on a Cortex-M4F at -O3, 154 instructions for a `float` biquad section's response
 /// and 181 for its delay, 172 and 187 for a `float` state-variable section's, 236 for a q31 one's
-/// response, and 581 and 3,034 for an FIR of 63 taps that do not mirror, the loop's own among them
+/// response, and 7,062 and 19,751 for an FIR of 63 taps that do not mirror, the loop's own among them
 /// (the ratchet's `response_*` and `group_delay_*`). A `float` reading of a `float` or a fixed-point
 /// design links no software double; a reading of a `double` design, in either type, does where
 /// `double` is software.
@@ -43,9 +48,10 @@
 /// | On a zero  | the response 0, the delay its limit; beside a zero, the delay the words have          |
 /// | Gain       | its level at every frequency, and no delay                                            |
 /// | In series  | `in_series(first, second)`: the product; the delays add                               |
-/// | Limits     | `float` at a high Q; beside a zero; an FIR's delay in `float`; what a reading leaves out |
+/// | Limits     | in `float`, a recursive design and an FIR; beside a zero; a notch's depth; a table's  |
+/// |            | control of 1e-12; what a reading leaves out                                           |
 ///
-/// Its requirements, @reqref{CAT-RESPONSE-001} to @reqref{CAT-RESPONSE-021}, are in
+/// Its requirements, @reqref{CAT-RESPONSE-001} to @reqref{CAT-RESPONSE-023}, are in
 /// `requirements/response.sdoc`, its limits from @reqref{CAT-RESPONSE-017}.
 //
 // Copyright 2026 Timothy Place
@@ -60,6 +66,7 @@
 #include <type_traits>
 
 #include "catenae/biquad_design.h"
+#include "catenae/detail/fir_response.h"
 #include "catenae/detail/response_kernel.h"
 #include "catenae/fir_design.h"
 #include "catenae/gain.h"
@@ -124,62 +131,6 @@ namespace detail {
             h = catenae::in_series(h, detail::section_response(sections[i], at));
         }
         return h;
-    }
-
-    /// z^-1 at a point, (1 - s) / (1 + s) at s = j p / q.
-    template <typename R>
-    constexpr complex<R> response_back(response_point<R> at) noexcept {
-        const R all = at.q * at.q + at.p * at.p;
-        return {(at.q - at.p) * (at.q + at.p) / all, -(R{2} * at.p * at.q) / all};
-    }
-
-    /// An FIR's sum over its taps at a point, by Horner's rule, in the taps' own units.
-    template <typename R, typename C>
-    constexpr complex<R> fir_sum(const C* taps, std::size_t count, response_point<R> at) noexcept {
-        const complex<R> back = detail::response_back(at);
-        complex<R>       h    = {R{0}, R{0}};
-        for (std::size_t i = count; i-- > 0;) {
-            h = catenae::in_series(h, back);
-            h.re += static_cast<R>(taps[i]);
-        }
-        return h;
-    }
-
-    /// The delay of taps that do not mirror, as its difference from the centre's: with n counted
-    /// from the centre and S_m the sum of n^m h[n] z^-n, Re(S_1 / S_0). Where S_0 is 0 it is the
-    /// limit, Re(S_(m+1) / ((m + 1) S_m)) for the first m whose sum is not. A sum is 0 when it is at
-    /// most 8 of R's epsilon times what its own rounding and z^-1's can be: the sizes of Horner's
-    /// partial sums, added, and of the next sum, by which z^-1's own rounding moves it.
-    template <typename R, typename C>
-    constexpr R fir_delay_from_centre(const C* taps, std::size_t count, response_point<R> at) noexcept {
-        constexpr unsigned most   = 3; // a zero of higher multiplicity reads as the centre
-        const complex<R>   back   = detail::response_back(at);
-        const R            centre = static_cast<R>(count - 1) * static_cast<R>(0.5);
-        for (unsigned m = 0; m <= most; ++m) {
-            complex<R> low   = {R{0}, R{0}};
-            complex<R> high  = {R{0}, R{0}};
-            R          sizes = R{0};
-            for (std::size_t i = count; i-- > 0;) {
-                const R n = static_cast<R>(i) - centre;
-                R       w = static_cast<R>(taps[i]);
-                for (unsigned j = 0; j < m; ++j) {
-                    w *= n;
-                }
-                low  = catenae::in_series(low, back);
-                high = catenae::in_series(high, back);
-                low.re += w;
-                high.re += w * n;
-                sizes += detail::response_magnitude(low.re) + detail::response_magnitude(low.im);
-            }
-            const R size = detail::response_magnitude(low.re) + detail::response_magnitude(low.im);
-            const R next = detail::response_magnitude(high.re) + detail::response_magnitude(high.im);
-            if (size > static_cast<R>(8) * std::numeric_limits<R>::epsilon() * (sizes + next)) {
-                const R x = low.re / size;
-                const R y = low.im / size;
-                return (high.re / size * x + high.im / size * y) / ((x * x + y * y) * static_cast<R>(m + 1));
-            }
-        }
-        return R{0};
     }
 
     /// How a design is read, for each design that is: `response<R>(design, f)` and `delay<R>(design, f)`
@@ -342,19 +293,18 @@ namespace detail {
         template <typename R>
         static constexpr complex<R> response(const design_type& design, R f) noexcept {
             constexpr R      unit = static_cast<R>(1.0 / sample_traits<storage_t<S>>::coeff_scale);
-            const complex<R> h    = detail::fir_sum(design.data(), Taps, detail::response_point_of(f));
+            const complex<R> h    = detail::fir_response_sum(design.data(), Taps, f);
             return {h.re * unit, h.im * unit};
         }
 
         /// Taps that mirror have the centre's delay at every frequency, zeros among them: the
-        /// terms of S_1 about the centre cancel in pairs.
+        /// terms of its derivative about the centre cancel in pairs.
         template <typename R>
         static constexpr R delay(const design_type& design, R f) noexcept {
-            constexpr R centre = static_cast<R>(Taps - 1) * static_cast<R>(0.5);
             if (detail::fir_table_ok<tap_type, Taps>(design.data(), true)) {
-                return centre;
+                return static_cast<R>(Taps - 1) * static_cast<R>(0.5);
             }
-            return centre + detail::fir_delay_from_centre(design.data(), Taps, detail::response_point_of(f));
+            return detail::fir_response_delay(design.data(), Taps, f);
         }
     };
 
@@ -385,7 +335,7 @@ namespace detail {
         constexpr bool other       = !reader::k_reads && !a_stage && !a_chain;
         constexpr bool no_control  = reader::k_control && !AtControl;
         constexpr bool not_control = reader::k_reads && !reader::k_control && AtControl;
-        constexpr bool no_delay    = reader::k_reads && Delay && !reader::k_delays;
+        constexpr bool no_delay    = reader::k_reads && Delay && !reader::k_delays && !not_control;
         static_assert(frequency, "catenae: a design is read at a frequency in cycles per sample, a float or a double, "
                                  "the last argument");
         static_assert(

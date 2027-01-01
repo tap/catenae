@@ -20,9 +20,9 @@
 /// section's words g, k, m0, m1, m2, a1 and a2 give, with h = 1 - a1 - g a2 as the kernel's own
 /// `svf_half_damping` has it: d0 = g a2, d1 = h, d2 = a1; n0 = (m0 + m2) g a2, n1 = m0 h + m1 a2,
 /// n2 = m0 a1. Its n1 is exactly 0 where the row's own m0 k + m1 is 0, in fixed point where m0 k
-/// rounded to a word is -m1: a high-pass, a notch and a peak have no middle term, where the
-/// roundings of a1, a2 and h leave the running filter a remainder, percents of a float design's
-/// delay at the lowest corners and the highest.
+/// rounded to a word is -m1: a high-pass, a notch, a peak and a morph from its high-pass to its
+/// notch have no middle term, where the roundings of a1, a2 and h leave the running filter a
+/// remainder, percents of a float design's delay at the lowest corners and the highest.
 ///
 /// The power gain is |n|^2 / |d|^2 at the point. The delay, in frames, is the denominator's less
 /// the numerator's, each c1 (c0 q^2 + c2 p^2) / |c|^2 times (q^2 + p^2) / 2, the bilinear map's
@@ -187,8 +187,8 @@ namespace detail {
 
     /// Whether a state-variable row's numerator is read with a middle term of exactly 0: where the
     /// row's own m0 k + m1 is 0, in fixed point where m0 k rounded to a Q5.26 word is -m1, so for a
-    /// high-pass, a notch and a peak. Asked of a product compared, which no compiler fuses with an
-    /// addition. It is the one place that says so: answering false here reads every row with the
+    /// high-pass, a notch, a peak and a morph from its high-pass to its notch. Asked of a product compared, which no
+    /// compiler fuses with an addition. It is the one place that says so: answering false here reads every row with the
     /// remainder that the roundings of a1, a2 and h leave the running filter.
     template <typename W>
     constexpr bool svf_middle_is_zero(W k, W m0, W m1) noexcept {

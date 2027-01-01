@@ -131,12 +131,13 @@ int main() {
     const std::size_t controlled = catenae_probe::high_water([] { catenae_probe::probe_controlled(s_at); });
     const std::size_t fir        = catenae_probe::high_water([] { catenae_probe::probe_fir(s_at); });
     const std::size_t spectrum   = catenae_probe::high_water([] { catenae_probe::probe_spectrum(s_at); });
+    const std::size_t design     = sizeof(catenae_probe::taps_f32);
     std::printf("CATENAE_STACK biquad %lu\n", static_cast<unsigned long>(biquad));
     std::printf("CATENAE_STACK svf %lu\n", static_cast<unsigned long>(svf));
     std::printf("CATENAE_STACK controlled %lu\n", static_cast<unsigned long>(controlled));
     std::printf("CATENAE_STACK fir %lu\n", static_cast<unsigned long>(fir));
     std::printf("CATENAE_STACK spectrum %lu\n", static_cast<unsigned long>(spectrum));
-    std::printf("CATENAE_SIZEOF design %lu\n", static_cast<unsigned long>(sizeof(catenae_probe::taps_f32)));
+    std::printf("CATENAE_SIZEOF design %lu\n", static_cast<unsigned long>(design));
     const bool ok = biquad < catenae_probe::paint_bytes && svf < catenae_probe::paint_bytes
                     && controlled < catenae_probe::paint_bytes && fir < catenae_probe::paint_bytes
                     && spectrum < catenae_probe::paint_bytes;

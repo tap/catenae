@@ -19,6 +19,7 @@
 
 #include <gtest/gtest.h>
 
+#include "../src/latency_scan.h"
 #include "catenae/biquad_design.h"
 #include "catenae/detail/response_kernel.h"
 #include "catenae/loudness_design.h"
@@ -284,7 +285,7 @@ namespace {
                     "%.3Lg of the larger of a frame and itself\n",
                     in_fixed.read, in_fixed.power, in_fixed.delay);
         EXPECT_GT(in_fixed.read, 3000);
-        EXPECT_LT(in_fixed.power, 2e-3L);
+        EXPECT_LT(in_fixed.power, 1e-5L);
         EXPECT_LT(in_fixed.delay, 2e-3L);
     }
 
@@ -299,9 +300,9 @@ namespace {
                     from_002.read, from_002.power, from_002.delay);
         std::printf("the same, corners from 1e-4, %d readings: power within %.3Lg, delay within %.3Lg\n", from_low.read,
                     from_low.power, from_low.delay);
-        EXPECT_LT(from_002.power, 2e-3L);
+        EXPECT_LT(from_002.power, 1e-5L);
         EXPECT_LT(from_002.delay, 2e-3L);
-        EXPECT_LT(from_low.power, 2e-2L);
+        EXPECT_LT(from_low.power, 1e-5L);
         EXPECT_LT(from_low.delay, 2e-2L);
     }
 
@@ -576,6 +577,57 @@ namespace {
         return static_cast<float>(worst);
     }
 
+    /// The scan itself over a list of sections, their nominal read at `reference`, against the rule.
+    template <typename R>
+    void scans_by_the_rule(const std::vector<s_section<R>>& sections, R reference, const char* name) {
+        const response_point<R>      at   = response_point_of(reference);
+        const catenae::stage_latency read = catenae::detail::scanned_latency<8, R>(
+            span<const s_section<R>>(sections.data(), sections.size()), at, false);
+        const R nominal = sections_delay(sections.data(), sections.size(), response_terms_of(at));
+        EXPECT_EQ(bits_of(read.nominal), bits_of(static_cast<float>(nominal))) << name;
+        EXPECT_EQ(bits_of(read.deviation), bits_of(deviation_by_rule(sections, nominal, false))) << name;
+    }
+
+    // The scan walks its points once where it can, by the floor of a likely largest gain, and a
+    // second time where that walk's answer would be wrong: where it let in a point that the largest
+    // gain's floor does not, and where the band has more edges than it keeps. Few designs need
+    // either, one in some hundred thousand drawn at random, so these are the sections of such
+    // designs by their numbers: three morphs, and two cascades of four resonances whose tops stand
+    // within 3 dB of each other, eight edges. In each the first walk's answer is another than the
+    // rule's.
+    // @relation(CAT-LATENCY-SCAN-001, CAT-LATENCY-SCAN-002, scope=function)
+    TEST(latency_scan, ASecondWalkIsMadeWhereTheFirstWouldBeWrong) {
+        using one  = s_section<float>;
+        using four = s_section<double>;
+        scans_by_the_rule<float>(
+            {one{{0x0p+0f, 0x1.69688cp-7f, 0x1.c5b1b2p-4f}, {0x1.55074ap-13f, 0x1.60d678p-5f, 0x1.e9dd48p-1f}}}, 0.0f,
+            "a morph at 0.00415");
+        scans_by_the_rule<float>(
+            {one{{0x0p+0f, 0x1.a66424p-3f, 0x1.644bb4p-6f}, {0x1.42daecp-2f, 0x1.049aeap-1f, 0x1.67de7cp-3f}}}, 0.0f,
+            "a morph at 0.296");
+        scans_by_the_rule<float>(
+            {one{{0x0p+0f, 0x1.60614cp-3f, 0x1.2d8eb8p-5f}, {0x1.8d1ee8p-2f, 0x1.e335bcp-2f, 0x1.1f56b8p-3f}}}, 0.0f,
+            "a morph at 0.328");
+        scans_by_the_rule<double>({four{{0x1.d4471297f411ep-1, 0x1.587f30ebfb4a8p-2, 0x1.864753b84c32cp+1},
+                                        {0x1.d4471297f411fp-1, 0x1.29b9e86db232p-5, 0x1.864753b84c32cp+1}},
+                                   four{{0x1.03b30bf64efp-8, 0x1.0bdfa4eac962p-4, 0x1.fe98885d49572p+1},
+                                        {0x1.03b30bf64efp-8, 0x1.cb3c397702ep-8, 0x1.fe98885d49572p+1}},
+                                   four{{0x1.04fba1c2ce9p-9, 0x1.f108bb82804ep-5, 0x1.ff0bdf0cc2cbep+1},
+                                        {0x1.04fba1c2ce8p-9, 0x1.65c4159901p-8, 0x1.ff0bdf0cc2cbep+1}},
+                                   four{{0x1.3c7f6b0f7376ap+0, 0x1.a155626b79c4p-2, 0x1.5cc12a97efda9p+1},
+                                        {0x1.3c7f6b0f7376ap+0, 0x1.3fc7f8159a8ap-5, 0x1.5cc12a97efda8p+1}}},
+                                  0x1.d5099affdbcp-8, "four resonances, read at 0.00716");
+        scans_by_the_rule<double>({four{{0x1.205170776ed1ep+0, 0x1.27e1faa4e2e84p-2, 0x1.6c78c03eaaac1p+1},
+                                        {0x1.205170776ed1fp+0, 0x1.af43c2cef578p-6, 0x1.6c78c03eaaac2p+1}},
+                                   four{{0x1.15e3fb3f5c324p-3, 0x1.a7a964a36506p-5, 0x1.ee01162ff2ffap+1},
+                                        {0x1.15e3fb3f5c328p-3, 0x1.4154382e7a6p-8, 0x1.ee01162ff2ffap+1}},
+                                   four{{0x1.7435a7434e6p-10, 0x1.0acc084381bap-5, 0x1.ff5539e75a1a3p+1},
+                                        {0x1.7435a7434e8p-10, 0x1.f0fd8ef5fp-9, 0x1.ff5539e75a1a3p+1}},
+                                   four{{0x1.91b30f2ad14dp-3, 0x1.4c16000c2af4p-4, 0x1.e5b220a768c2bp+1},
+                                        {0x1.91b30f2ad14d4p-3, 0x1.32ae65ea2878p-7, 0x1.e5b220a768c2bp+1}}},
+                                  0x1.e3161de9fc4fp-5, "four resonances, read at 0.0590");
+    }
+
     template <typename S, std::size_t K>
     std::vector<s_section<double>> sections_of(const catenae::biquad_design<S, K>& design) {
         using word = typename catenae::biquad_design<S, K>::coefficient_type;
@@ -818,6 +870,236 @@ namespace {
         }
         std::printf("controlled designs made: %d\n", made);
         EXPECT_GT(made, 12);
+    }
+
+    /// The report points of a range, as CAT-SVF-CONTROLLED-DESIGN-006 lists them, and the rest
+    /// corner ahead of them.
+    template <typename R>
+    std::vector<R> corners_reported(R rest, R lowest, R highest) {
+        std::vector<R> at     = {rest, lowest, highest};
+        R              octave = highest;
+        for (int j = 1;; ++j) {
+            octave        = j % 2 == 0 ? octave * static_cast<R>(0.5) : octave;
+            const R point = j % 2 == 0 ? octave : octave * static_cast<R>(0.70710678118654752);
+            if (!(point > lowest)) {
+                break;
+            }
+            at.push_back(point);
+        }
+        if (lowest < static_cast<R>(0.25) && static_cast<R>(0.25) < highest) {
+            at.push_back(static_cast<R>(0.25));
+        }
+        return at;
+    }
+
+    /// A floating controlled design's sections with its control held at a corner: the design's rows
+    /// with the fit's `g`, as its stage runs them.
+    template <typename S, std::size_t Sections>
+    std::vector<s_section<S>> running_at(const catenae::svf_controlled_design<S, Sections>& design, S corner) {
+        std::vector<s_section<S>> held;
+        for (auto row : design.design().rows()) {
+            row[0] = catenae::svf_fit_g(corner + corner) * design.factor();
+            held.push_back(section_of_svf<S, S>(row, catenae::detail::svf_derived(row[0], row[1])));
+        }
+        return held;
+    }
+
+    /// The stated deviation against the least that covers the running words' latency, each read by
+    /// the kernel and the rule, at rest and at every report point.
+    template <typename S, std::size_t Sections>
+    void covers_what_runs(const catenae::svf_spec<S>& spec, S lowest, S highest) {
+        const auto design = catenae::svf_controlled_design<S, Sections>::from_spec(
+            spec, catenae::svf_control_range<S>{lowest, highest});
+        ASSERT_TRUE(design.has_value());
+        const bool everywhere = spec.response == svf_response::bell;
+        float      need       = design->design().latency().deviation;
+        for (const S corner : corners_reported<S>(spec.frequency, lowest, highest)) {
+            const auto held = running_at(*design, corner);
+            const S    nominal =
+                sections_delay(held.data(), held.size(),
+                               response_terms_of(response_point_of(reference_of(spec.with_frequency(corner)))));
+            const float apart = std::fabs(static_cast<float>(nominal) - design->latency().nominal);
+            need              = std::fmax(need, apart + deviation_by_rule(held, nominal, everywhere));
+        }
+        std::printf("%s, response %u, %zu sections over %g to %g: a deviation of %.9g, the words that run need %.9g\n",
+                    sizeof(S) == sizeof(float) ? "float" : "double", static_cast<unsigned>(spec.response), Sections,
+                    static_cast<double>(lowest), static_cast<double>(highest),
+                    static_cast<double>(design->latency().deviation), static_cast<double>(need));
+        EXPECT_EQ(bits_of(design->latency().deviation), bits_of(need));
+    }
+
+    // What a floating controlled design states of its range is read from the words its stage runs,
+    // the fit's `g` and what it derives, and not from the designer's tangent: at 0.4999 of the rate
+    // a last bit of `g` moves a float bell's deviation by a tenth.
+    // @relation(CAT-SVF-CONTROLLED-DESIGN-006, scope=function)
+    TYPED_TEST(response_readers, AControlledDesignsDeviationCoversTheWordsItsStageRuns) {
+        using real = TypeParam;
+        const catenae::svf_spec<real> at{};
+        covers_what_runs<real, 1>(at.with_response(svf_response::bell)
+                                      .with_frequency(static_cast<real>(0.444283605))
+                                      .with_q(static_cast<real>(99.5784225))
+                                      .with_gain_db(real{-24}),
+                                  static_cast<real>(0.108614348), static_cast<real>(0.4999));
+        covers_what_runs<real, 1>(
+            at.with_response(svf_response::lowpass).with_frequency(static_cast<real>(0.001)).with_q(real{10}),
+            static_cast<real>(0.001), static_cast<real>(0.1));
+        covers_what_runs<real, 1>(at.with_response(svf_response::morph)
+                                      .with_frequency(static_cast<real>(0.1))
+                                      .with_position(static_cast<real>(0.3)),
+                                  static_cast<real>(0.01), static_cast<real>(0.45));
+        covers_what_runs<real, 4>(at.with_response(svf_response::bandpass)
+                                      .with_frequency(static_cast<real>(0.4999))
+                                      .with_resonance(static_cast<real>(0.3)),
+                                  static_cast<real>(0.32), static_cast<real>(0.4999));
+    }
+
+    // The nominal a controlled design states is the designed filter's, whose `g` is the designer's
+    // tangent; the filter that runs at rest has the fit's. Near Nyquist a last bit between the two
+    // is percents of a float band-pass's delay.
+    // @relation(CAT-SVF-CONTROLLED-DESIGN-007, scope=function)
+    TYPED_TEST(response_readers, AControlledNominalIsTheDesignedFiltersAndNotTheFits) {
+        using real      = TypeParam;
+        const real rest = static_cast<real>(0.4999);
+        float      most = 0.0f;
+        for (int step = 0; step <= 20; ++step) {
+            const auto design = catenae::svf_controlled_design<real, 4>::from_spec(
+                catenae::svf_spec<real>{}
+                    .with_response(svf_response::bandpass)
+                    .with_frequency(rest)
+                    .with_resonance(static_cast<real>(step) * static_cast<real>(0.05)),
+                catenae::svf_control_range<real>{static_cast<real>(0.4), rest});
+            ASSERT_TRUE(design.has_value());
+            const auto  held = running_at(*design, rest);
+            const float runs = static_cast<float>(
+                sections_delay(held.data(), held.size(), response_terms_of(response_point_of(rest))));
+            most = std::fmax(most, std::fabs(design->latency().nominal - runs) / runs);
+        }
+        std::printf("%s: band-passes of four sections at rest at 0.4999: the nominal is that of the words that run "
+                    "within %.3g of it\n",
+                    sizeof(real) == sizeof(float) ? "float" : "double", static_cast<double>(most));
+        EXPECT_LE(most, sizeof(real) == sizeof(float) ? 0.026f : 1e-5f);
+#if defined(__x86_64__) && defined(__GLIBC__)
+        // The requirement's figure, where it was measured: a `tanf` that rounds otherwise moves it.
+        EXPECT_NEAR(most, sizeof(real) == sizeof(float) ? 0.0172f : 0.0f, 5e-5f);
+#endif
+    }
+
+    /// The transfer function of a state-variable section's words, read in double with the
+    /// numerator's middle term as the words leave it.
+    template <typename S>
+    s_section<double> section_as_it_rounds(const catenae::svf_design<S, 1>& design) {
+        constexpr double q26  = k_is_fixed<S> ? 1.490116119384765625e-8 : 1.0;
+        constexpr double q30  = k_is_fixed<S> ? 9.31322574615478515625e-10 : 1.0;
+        const auto&      row  = design.rows()[0];
+        const double     g    = static_cast<double>(row[0]) * q26;
+        const double     m0   = static_cast<double>(row[2]) * q26;
+        const double     m1   = static_cast<double>(row[3]) * q26;
+        const double     m2   = static_cast<double>(row[4]) * q26;
+        const double     a1   = static_cast<double>(design.derived()[0][0]) * q30;
+        const double     a2   = static_cast<double>(design.derived()[0][1]) * q30;
+        const double     half = catenae::detail::svf_half_damping(g, a1, a2);
+        return {{(m0 + m2) * (g * a2), m0 * half + m1 * a2, m0 * a1}, {g * a2, half, a1}};
+    }
+
+    /// How far a design's stated latency is from its words' own with the middle term left in: the
+    /// nominal, and the deviation by the scan's rule about the words' nominal, each of itself.
+    struct departures {
+        double nominal   = 0.0;
+        double deviation = 0.0;
+        int    made      = 0;
+    };
+
+    template <typename S>
+    void from_its_words(svf_response response, double frequency, double q, departures& most) {
+        using real        = typename catenae::svf_spec<S>::real;
+        const auto design = catenae::svf_design<S, 1>::from_spec(catenae::svf_spec<S>{}
+                                                                     .with_response(response)
+                                                                     .with_frequency(static_cast<real>(frequency))
+                                                                     .with_q(static_cast<real>(q)));
+        if (!design.has_value()) {
+            return; // a resonance fixed point's count refuses
+        }
+        ++most.made;
+        const std::vector<s_section<double>> words     = {section_as_it_rounds(*design)};
+        const double                         reference = response == svf_response::highpass ? 0.5 : 0.0;
+        const double own    = section_delay(words[0], response_terms_of(response_point_of(reference)));
+        const auto   all    = static_cast<double>(deviation_by_rule(words, own, false));
+        const auto   stated = design->latency();
+        most.nominal        = std::fmax(most.nominal,
+                                        std::fabs(static_cast<double>(stated.nominal) - own) / std::fmax(1.0, std::fabs(own)));
+        most.deviation =
+            std::fmax(most.deviation, std::fabs(static_cast<double>(stated.deviation) - all) / std::fmax(1.0, all));
+    }
+
+    /// How many hundredths of a corner apart the corners below are, of the eight in all: fewer
+    /// under an emulator, whose time a design and the rule's reading of it take.
+    constexpr int k_corner_step =
+#if defined(CATENAE_TEST_EMULATED)
+        4;
+#else
+        1;
+#endif
+
+    /// Eight corners from `corner`, a hundredth of it apart, or as far below Nyquist, of a
+    /// high-pass, a notch and a peak.
+    template <typename S>
+    departures near_a_corner(double corner, bool below_nyquist) {
+        departures most;
+        for (const svf_response response : {svf_response::highpass, svf_response::notch, svf_response::peak}) {
+            for (int step = 0; step < 8; step += k_corner_step) {
+                const double at = corner * (1.0 + 0.01 * step);
+                for (const double q : {0.1, 0.7071067811865476, 2.0, 10.0, 50.0, 100.0}) {
+                    from_its_words<S>(response, below_nyquist ? 0.5 - at : at, q, most);
+                }
+            }
+        }
+        return most;
+    }
+
+    // A high-pass, a notch and a peak are read with no middle term in their numerator, as their row
+    // has none, where the roundings of `a1` and `a2` leave the running filter a little: what a float
+    // design states is off its words' by what that is, percents at the lowest corners and the
+    // highest. A double design's is not, within the float its latency is stated in.
+    // @relation(CAT-RESPONSE-KERNEL-007, scope=function)
+    TEST(response_kernel, AHighpassANotchAndAPeakAreReadWithNoMiddleTerm) {
+        struct figures {
+            double corner;
+            bool   below_nyquist;
+            double nominal;   ///< the requirement's figures, of a float design
+            double deviation; ///<
+        };
+        for (const figures& f : {figures{1e-4, false, 0.0180, 0.0349}, figures{1e-3, false, 1.45e-3, 2.94e-3},
+                                 figures{1e-2, false, 3.68e-5, 4.61e-4}, figures{1e-2, true, 5.16e-5, 4.57e-4},
+                                 figures{1e-3, true, 2.94e-3, 5.96e-3}, figures{1.001e-4, true, 1.32e-2, 2.70e-2}}) {
+            const departures in_float  = near_a_corner<float>(f.corner, f.below_nyquist);
+            const departures in_double = near_a_corner<double>(f.corner, f.below_nyquist);
+            std::printf("high-passes, notches and peaks from %g of the rate %s: of their words' own nominal and "
+                        "deviation, %d in float are within %.3g and %.3g, %d in double within %.2g and %.2g\n",
+                        f.corner, f.below_nyquist ? "below Nyquist" : "up", in_float.made, in_float.nominal,
+                        in_float.deviation, in_double.made, in_double.nominal, in_double.deviation);
+            EXPECT_EQ(in_float.made, 144 / k_corner_step);
+            EXPECT_EQ(in_double.made, 144 / k_corner_step);
+            EXPECT_LE(in_float.nominal, 1.5 * f.nominal) << f.corner;
+            EXPECT_LE(in_float.deviation, 1.5 * f.deviation) << f.corner;
+            EXPECT_LE(in_double.nominal, 1e-7) << f.corner;
+            EXPECT_LE(in_double.deviation, 1e-7) << f.corner;
+#if defined(__x86_64__) && defined(__GLIBC__)
+            // The requirement's figures, to their last digit where they were measured: a `tanf` that
+            // rounds otherwise moves them.
+            EXPECT_NEAR(in_float.nominal, f.nominal, 0.005 * f.nominal) << f.corner;
+            EXPECT_NEAR(in_float.deviation, f.deviation, 0.005 * f.deviation) << f.corner;
+#endif
+        }
+#if !defined(CATENAE_TEST_EMULATED)
+        // q31's `a1` and `a2` have more bits at a low corner than float's. Its designer counts over
+        // the frames of its tail, which under an emulator is minutes here.
+        const departures in_q31 = near_a_corner<catenae::q31>(1e-3, false);
+        std::printf("the same in q31 from 0.001 of the rate up, %d designs: within %.3g and %.3g\n", in_q31.made,
+                    in_q31.nominal, in_q31.deviation);
+        EXPECT_GT(in_q31.made, 100);
+        EXPECT_LE(in_q31.nominal, 6e-5);
+        EXPECT_LE(in_q31.deviation, 6e-5);
+#endif
     }
 
 

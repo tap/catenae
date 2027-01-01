@@ -25,8 +25,8 @@
 /// to its high-pass stop, so a morph's steps there, at 1/2; a boost makes it negative. The
 /// deviation is its largest departure over points about each section's corner and the band's
 /// edges, the band within 3.08 dB of the largest gain. Both are read from the words the design
-/// holds, in its own type: in float their rounding moves a low corner's filter, and its nominal
-/// with it, up to 0.28 % from double's at 1e-3 of the rate and 3.7 % at 1e-4. `from_table()`
+/// holds, in its own type: in float their rounding moves a low corner's filter, and its nominal with
+/// it, at the designs measured 0.28 % from double's at 1e-3 of the rate and 3.64 % at 1e-4. `from_table()`
 /// derives `a1` and `a2` and checks the words finite, `g` and `k` in bounds and the damping: a
 /// failing table does not initialise a constant, and at run time reaches the handler. `from_spec()`
 /// is compiled with contraction off; `from_table()` at run time derives `a1` under its caller's
@@ -40,7 +40,7 @@
 ///
 /// `from_spec()` runs on the caller's stack. On the Cortex-M33 its worst call (the key `m33` of
 /// `scripts/icount.py` and `scripts/ceilings.py`), a low-pass of four sections at 0.2, is 41,520
-/// instructions in float and 1,231,663 in double, which that core computes in software; four
+/// instructions in float and 1,231,673 in double, which that core computes in software; four
 /// sections take 1,936 B of stack in float and 3,040 B in double. `biquad_design`'s cookbook
 /// section takes 0.91 M there.
 ///
@@ -57,7 +57,7 @@
 /// | Table       | `from_table(rows, numbers, ramp_frames)`, checked as `from_spec()` checks; `check::table_rejected` |
 /// | Formats     | float and double; q15, q31 and Q4.27 made in float, rounded to the words, their sums counted       |
 /// | Contraction | `from_spec()` is compiled with it off; `from_table()` derives `a1` under its caller's flags        |
-/// | Limits      | a cascade's other responses; a morph's level between stops; a boost's latency; long tails          |
+/// | Limits      | a cascade's other responses; a morph's level; a boost's latency; long tails; float's low corners   |
 ///
 /// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-033}, are in
 /// `requirements/svf_design.sdoc`, its limits

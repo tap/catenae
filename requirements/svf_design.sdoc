@@ -194,9 +194,11 @@ KIND: Promise
 WHEN: A design's nominal latency is read.
 THEN: >>>
 It is the group delay at the response's reference (DC; the corner for a band-pass and a morph up
-to its high-pass stop; Nyquist for a high-pass) of the filter its words make: within 5.4e-8 of the
-slope of that filter's phase in ``double`` and 4.3e-7 in ``float``, and, from 1e-3 of the rate,
-within 1.8e-7 and 3.3e-3 of the slope of the phase of the transfer function asked for.
+to its high-pass stop; Nyquist for a high-pass) of the filter its words make, a high-pass's, a
+notch's and a peak's read with no middle term in the numerator (CAT-RESPONSE-KERNEL-007): within
+5.4e-8 in ``double`` and 4.3e-7 in ``float`` of that transfer function's delay by its closed form,
+and, from 1e-3 of the rate, within 1.8e-7 and 3.3e-3 of the slope of the phase of the transfer
+function asked for, each of the larger of a frame and the delay.
 <<<
 RATIONALE: >>>
 A ``float`` design's words are rounded, so at a low corner they make a filter a little off the one
@@ -235,9 +237,11 @@ TITLE: Float's latency against double's
 KIND: Promise
 WHEN: A float design and a double design are made of the same numbers.
 THEN: >>>
-Their nominal latencies and deviations agree within 1.20e-3 of each, a Butterworth of four
-sections at 0.01 of the rate among them, 145.888 frames of deviation in ``float`` and 145.887 in
-``double``. Below 1e-3 of the rate they part further (CAT-SVF-DESIGN-033).
+At corners of 0.001, 0.01, 0.1 and 0.3 of the rate their deviations agree within 1.20e-3 of each, of
+one section of each response at Qs of 0.5, 0.7071 and 5 and of four at resonances of 0, 0.5 and 1,
+and so do one section's nominal latencies, a Butterworth of four sections at 0.01 of the rate among
+them, 145.888 frames of deviation in ``float`` and 145.887 in ``double``. At low corners and high Qs
+they part further (CAT-SVF-DESIGN-033).
 <<<
 
 [REQUIREMENT]
@@ -428,10 +432,11 @@ TITLE: The latency is the held words'
 KIND: Promise
 WHEN: ``svf_design<S, Sections>::from_spec()`` makes a design, in any format.
 THEN: >>>
-Its nominal latency is the group delay of the words it holds at the design's reference, read by
-the designers' scan in the design's own type (in ``float`` from a fixed-point design's integer
-words), bit for bit the response kernel's reading of those words; and its deviation is the scan's
-over the band, everywhere for an all-pass, a bell or a shelf.
+Its nominal latency is the response kernel's reading of the words it holds at the design's
+reference, bit for bit, in the design's own type (in ``float`` from a fixed-point design's integer
+words); and its deviation is the designers' scan's over the band, everywhere for an all-pass, a bell
+or a shelf. The reading is the group delay of those words, but for the middle term of a high-pass's,
+a notch's and a peak's numerator (CAT-RESPONSE-KERNEL-007).
 <<<
 RATIONALE: >>>
 The designer works in the stage's type, so a ``float`` design's numbers cost no software
@@ -449,14 +454,15 @@ A ``float`` design of one section, of each response, at Qs from 0.1 to 100 and g
 compared with the ``double`` design of the same numbers, at its lowest corners.
 <<<
 THEN: >>>
-Its nominal latency departs from the ``double`` design's by up to 3.64 % of it from 1e-4 of the
-rate, 1.75 % from 2e-4, 0.742 % from 5e-4 and 0.279 % from 1e-3, and its deviation by up to
-2.23 %, 1.09 %, 0.468 % and 0.214 %; each within 1e-5 of its own words' delay.
+Over the eight corners the battery tries from each of the four, a hundredth apart, its nominal
+latency departs from the ``double`` design's by at most 3.64 % of it from 1e-4 of the rate, 1.75 %
+from 2e-4, 0.742 % from 5e-4 and 0.279 % from 1e-3, and its deviation by at most 2.23 %, 1.09 %,
+0.468 % and 0.214 %; corners and Qs between those are a little further off at some. Each nominal is
+within 1e-5 of its own words' delay, read as CAT-RESPONSE-KERNEL-007 says.
 <<<
 RATIONALE: >>>
 The words a ``float`` design holds are rounded, and the lower the corner the more of a word's last
 bits its delay rests on. The latency stated is that of the filter the stage runs, which is not
-quite the one asked for. The battery's corners are eight steps of 1 % from each of the four, and
-the figures those of x86-64 with glibc; a ``tanf`` that rounds otherwise moves them, and the
-battery holds them within half as much again there.
+quite the one asked for. The figures are those of x86-64 with glibc; a ``tanf`` that rounds
+otherwise moves them, and the battery holds them within half as much again there.
 <<<

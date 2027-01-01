@@ -20,8 +20,9 @@
 /// section's words g, k, m0, m1, m2, a1 and a2 give, with h = 1 - a1 - g a2 as the kernel's own
 /// `svf_half_damping` has it: d0 = g a2, d1 = h, d2 = a1; n0 = (m0 + m2) g a2, n1 = m0 h + m1 a2,
 /// n2 = m0 a1. Its n1 is exactly 0 where the row's own m0 k + m1 is 0, in fixed point where m0 k
-/// rounded to a word is -m1: a high-pass, a notch and a peak have no middle term, which the
-/// roundings of a1, a2 and h would leave as a remainder.
+/// rounded to a word is -m1: a high-pass, a notch and a peak have no middle term, where the
+/// roundings of a1, a2 and h leave the running filter a remainder, percents of a float design's
+/// delay at the lowest corners and the highest.
 ///
 /// The power gain is |n|^2 / |d|^2 at the point. The delay, in frames, is the denominator's less
 /// the numerator's, each c1 (c0 q^2 + c2 p^2) / |c|^2 times (q^2 + p^2) / 2, the bilinear map's
@@ -37,10 +38,11 @@
 /// | Readings  | `section_power`, `section_delay`, and `section_read`, both at once, the same bits      |
 /// | Cascade   | `sections_delay`: the sections' delays added in the order they run, from 0             |
 /// | Reader    | R, float or double; no maths library, no check, a constant expression                  |
-/// | Limits    | a float reading of a corner near 0; a zero the point's rounding only just misses       |
+/// | Limits    | a float reading of a corner near 0; a numerator's middle term read as 0                |
 ///
-/// Its requirements, @reqref{CAT-RESPONSE-KERNEL-001} to @reqref{CAT-RESPONSE-KERNEL-006}, are in
-/// `requirements/response_kernel.sdoc`, its limit @reqref{CAT-RESPONSE-KERNEL-006}.
+/// Its requirements, @reqref{CAT-RESPONSE-KERNEL-001} to @reqref{CAT-RESPONSE-KERNEL-007}, are in
+/// `requirements/response_kernel.sdoc`, its limits @reqref{CAT-RESPONSE-KERNEL-006} and
+/// @reqref{CAT-RESPONSE-KERNEL-007}.
 //
 // Copyright 2026 Timothy Place
 

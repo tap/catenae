@@ -572,7 +572,9 @@ namespace detail {
                 }
             }
             if (m_watching && power > m_most) {
-                m_most   = power;
+                m_most = power;
+                // A shortcut and no condition of its own: the walk that went on would be refused at
+                // its end, by the point let in under the larger floor, or would be right.
                 m_misled = power - m_likely > m_likely * static_cast<R>(k_scan_clear);
             }
             if (in) {

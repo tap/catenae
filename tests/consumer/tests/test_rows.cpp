@@ -46,13 +46,14 @@ namespace {
         const auto smoother = catenae::biquad<float, 1, 1>::from_rows(outside::smoother_rows(0.9));
         ASSERT_TRUE(smoother.has_value());
         EXPECT_NEAR(smoother->latency().nominal, 9.0f, 1e-3f); // p / (1 - p) frames at DC
-        const auto                      strip = *smoother | outside::trim<1>(32);
-        typename decltype(strip)::state state{};
+        const auto                          strip = *smoother | outside::trim<1>(32);
+        typename decltype(strip)::state     state{};
+        typename decltype(strip)::workspace workspace{};
         strip.reset(state);
         std::array<float, 64> in{};
         std::array<float, 64> out{};
         in.fill(1.0f);
-        static_cast<void>(strip.process(state, in, out));
+        strip.process(state, workspace, in, out);
         EXPECT_NEAR(out.back(), 0.5f, 1e-3f);
         EXPECT_GE(strip.tail_frames(), smoother->tail_frames());
         EXPECT_FALSE((catenae::biquad<float, 1, 1>::from_rows(outside::smoother_rows(1.0)).has_value()));

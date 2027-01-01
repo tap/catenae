@@ -12,7 +12,7 @@ What ``ramped_biquad`` (``include/catenae/ramped_biquad.h``) promises: a cascade
 sections whose coefficients ramp when its filter changes, so a redesign does not click, in every
 format ``biquad`` has. A *row* is one section's five coefficients, b0, b1, b2, a1 and a2. The
 numbers its limits quote are printed by the tests that cite them
-(``catenae_tests --gtest_filter='ramped_*'``).
+(``catenae_tests_ramped_biquad``).
 <<<
 
 [REQUIREMENT]
@@ -32,21 +32,31 @@ TITLE: A new filter
 KIND: Promise
 WHEN: >>>
 A design with another filter is set between calls (``set_design()``) with a ramp of R frames, in
-float or double.
+float or double; R below 3 is 3.
 <<<
 THEN: >>>
-The k-th frame of the ramp (k from 1) runs every channel through rows of goal - step x (R - k),
-with step = (goal - start) / R, for each coefficient of each section, where start is the rows
-applied to the frame before; so the R-th frame runs the new filter's rows exactly. R = 0 jumps:
-the next frame is the new filter's on the histories as they stand, as ``biquad``'s is.
+The first two frames of the ramp keep the rows they were to have without it: at rest the filter's
+before. The rows of the k-th frame (k from 2) are goal - step x (R - k), with step = (goal - start) /
+(R - 2), for each coefficient of each section, where start is the second frame's rows; so the R-th
+frame runs the new filter's rows exactly. Each frame runs every channel through ``biquad``'s sections
+with b0 of its own rows, b1 and a1 of the next frame's and b2 and a2 of the frame's after that, the
+new filter's past the ramp's end. Its output is what direct form I gives by that frame's own rows, in
+exact arithmetic: each section's b0 x[n] + b1 x[n-1] + b2 x[n-2] - a1 y[n-1] - a2 y[n-2].
 <<<
 RATIONALE: >>>
-Rows that jump put a step into the recursion, which is heard as a click; a ramp spreads the
-change over R frames. Each frame's rows are computed from the goal, not by adding the step to
-the last, because a float coefficient between 1 and 2, where a low filter's a1 lies, moves in
-steps of 1.2e-7: an added step smaller than half of that would be rounded away every frame, and
-the ramp would not move until its end.
-One count serves every coefficient, so the rows keep to the straight line between the two
+Rows that jump put a step into the recursion, which is heard as a click; a ramp spreads the change
+over R frames. The sections are the transposed form, whose two histories hold products and not
+signals: what a frame writes into the first is added to the next frame's output, and into the second
+to the output of the frame after that. Made with the rows of the frame that writes it, a product
+would reach an output that runs other rows, at another scale where a section gains or loses a pole,
+and the recursion would carry the difference on: a constant would swell. Made with the rows of the
+frame that reads it, none does, and nothing more is kept or done at rest. That is why the first two
+frames' rows are settled already when a design is set, why the line takes two frames fewer than the
+ramp, and why no change takes fewer than 3.
+Each frame's rows are computed from the goal, not by adding the step to the last, because a float
+coefficient between 1 and 2, where a low filter's a1 lies, moves in steps of 1.2e-7: an added step
+smaller than half of that would be rounded away every frame, and the ramp would not move until its
+end. One count serves every coefficient, so the rows keep to the straight line between the two
 filters.
 <<<
 
@@ -77,9 +87,11 @@ TITLE: A filter set while a ramp runs
 KIND: Promise
 WHEN: A design with another filter is set while a ramp runs; or the same filter is set again.
 THEN: >>>
-Another filter starts a ramp of R frames from the rows applied to the frame before. The same
-filter, compared by its rows' bits, changes nothing: at rest no ramp starts, and a running ramp
-keeps its count and its steps.
+Another filter starts a ramp of R frames from where the rows are: in float and double the next two
+frames keep the rows the running ramp was to give them, and the new line starts from the second's;
+in fixed point it starts from the rows applied to the frame before. The same filter, compared by its
+rows' bits, changes nothing: at rest no ramp starts, and a running ramp keeps its count and its
+steps.
 <<<
 RATIONALE: >>>
 A control that sends a filter every call then moves the rows a fraction of the way each time,
@@ -94,8 +106,8 @@ WHEN: A design is set with a new ramp length and the filter unchanged.
 THEN: >>>
 No ramp starts, and the new length is the next change of filter's. A running ramp with no more
 frames left than the new length keeps the count and the steps it started with. One with more
-left runs its rest over the new length, from the rows it has reached to the same filter's, and
-at a length of 0 jumps to them.
+left runs its rest over the new length, as a ramp to the same filter set there would be: a length
+below 3 in float and double is 3, and a length of 0 in fixed point jumps to the filter.
 <<<
 RATIONALE: >>>
 The length is how long a redesign may take, so a shorter one shortens the redesign that is
@@ -145,9 +157,9 @@ WHEN: Its latency, its tails or its residue are read; or a flush begins while a 
 THEN: >>>
 The latency and the residue bound are the configured filter's, the new filter's from the moment
 it is set, and there is no exact latency. The exact and the practical tail are the filter's plus
-the ramp's length. After a full-scale input and the exact tail of zeros the output is within the
-residue bound, zero in fixed point, wherever in a ramp the zeros began and whatever length was
-set while it ran.
+the ramp's length, in float and double 3 where the length is below 3. After a full-scale input and
+the exact tail of zeros the output is within the residue bound, zero in fixed point, wherever in a
+ramp the zeros began and whatever length was set while it ran.
 <<<
 RATIONALE: >>>
 The numbers are asked of the configuration, which cannot see whether a ramp is running, so the
@@ -169,24 +181,22 @@ a control bit governs S.
 
 [REQUIREMENT]
 UID: CAT-RAMPED-BIQUAD-011
-TITLE: A transient that is smaller, not none
+TITLE: A constant is left by rounding
 KIND: Limit
 WHEN: >>>
 In float or double, a constant input of 1 is settled in a low-pass at 0.01 of the rate, which
-becomes one at 0.1, both of Q 0.7071 and of unity gain at DC, as is every row between them.
+becomes one at 0.1, or the other way, both of Q 0.7071 and of unity gain at DC, as is every row
+between them, at ramps of 0, 48, 480 and 4,800 frames.
 <<<
 THEN: >>>
-The output leaves 1 by 0.59 when the filter jumps, and by 0.24, 0.091 and 0.020 over ramps of 48,
-480 and 4,800 frames; its largest step from one frame to the next is 0.56, then 0.035, 0.0060 and
-0.00075.
+The output leaves 1 by less than 3.5e-5 in float and 2e-13 in double, at every length, where the
+low-pass at 0.01 settles away from it by 3.5e-5 and 9e-14 itself.
 <<<
 RATIONALE: >>>
-The step, which is the click, falls about as 1 / R. What is left is a slow swell, which falls more
-slowly: the transposed direct form keeps sums in its histories that were made with the rows of a
-frame or two before, and while the rows move that difference is fed to the recursion every frame,
-where a filter at a low frequency amplifies it. A structure whose histories are the signal's own
-past, direct form I, leaves a constant all but alone under the same ramp, as the fixed formats'
-does (CAT-RAMPED-BIQUAD-018); in float it would not be ``biquad`` at rest.
+A frame's output is direct form I's by its own rows (CAT-RAMPED-BIQUAD-002), over the input's and the
+output's own past, so a row of unity gain at DC holds a settled constant whatever the rows were
+before. What is left is rounding: a row's coefficients are rounded one by one, so its gain at DC is 1
+within a few ULPs, which a filter at a low frequency amplifies, and the histories' rounding with it.
 <<<
 
 [REQUIREMENT]
@@ -209,23 +219,27 @@ UID: CAT-RAMPED-BIQUAD-013
 TITLE: Stability while the rows move is not proven
 KIND: Limit
 WHEN: >>>
-In float or double, full-scale noise runs through ramps of 1 to 4,800 frames between unlike
-filters, each pair both ways: eight cookbook sections, of six responses, from 0.002 to 0.45 of the
-rate and of Q up to 20, and a Butterworth of order 8 between 0.01 and 0.4. A pair's noise is the
-same through its jump and through each of its ramps.
+In float or double, full-scale noise runs through changes of 0 frames, which is 3, and of 7 to 4,800
+frames between unlike filters, each pair both ways: eight cookbook sections, of six responses, from
+0.002 to 0.45 of the rate and of Q up to 20, and a Butterworth of order 8 between 0.01 and 0.4. A
+pair's noise is the same at each length.
 <<<
 THEN: >>>
 The output stays finite and below 256 full scales, where the filters' own largest is 4.3. Through
-the Butterworth's ramp the largest seen is 84, and after its jump 4.8; between single sections,
-23 through a ramp and 21 after a jump.
+the Butterworth's ramp the largest seen is 155, from 0.4 to 0.01 over 48 frames, and at a length of 0
+14; between single sections, 17 through a ramp and 63 at a length of 0, from a high shelf of +9 dB at
+0.1 to a low-pass at 0.002.
 <<<
 RATIONALE: >>>
 That every frame's rows are a stable filter's does not make the output bounded while they move
 (Laroche, "On the Stability of Time-Varying Recursive Filters", J. Audio Eng. Soc. 55 (6),
 460-471, 2007); nothing here proves it, and the battery states what it finds. Between filters
 that are far apart the rows on the way can have a gain far above either's, and a ramp is then
-louder than the jump it replaces: the ramp is for a change a listener would call an adjustment.
-In fixed point, louder than the word is a wrap or a clamp (CAT-RAMPED-BIQUAD-020).
+louder than the jump. A jump can be loud too: the new filter takes up the old one's last two
+outputs as its own past, and one at a low frequency carries on the slope between them, which noise
+makes steep. ``biquad``'s jump, whose histories are products, is not the same transient. The ramp is
+for a change a listener would call an adjustment. In fixed point, louder than the word is a wrap or a
+clamp (CAT-RAMPED-BIQUAD-020).
 <<<
 
 [REQUIREMENT]
@@ -233,10 +247,13 @@ UID: CAT-RAMPED-BIQUAD-015
 TITLE: Coefficients further apart than the format's largest value
 KIND: Limit
 WHEN: >>>
-A ramp of 2 frames runs over silence between two tables whose b0 are 3e38 and -3e38 in float, or
+A ramp of 3 frames runs over silence between two tables whose b0 are 3e38 and -3e38 in float, or
 1.5e308 and -1.5e308 in double.
 <<<
-THEN: The output and the histories are not finite, where the second frame's rows should be the new filter's.
+THEN: >>>
+From the ramp's second frame the output and the histories are not finite, where the third frame's
+rows should be the new filter's.
+<<<
 RATIONALE: >>>
 The step is the difference of two coefficients over the ramp's length, and a difference past the
 format's largest value is infinite: the rows computed from it are not numbers. Only tables reach
@@ -300,8 +317,8 @@ one at 0.1, or the other way, both of Q 0.7071 and of unity gain at DC, at ramps
 <<<
 THEN: >>>
 q15's output does not leave the constant; q31's leaves it by at most 102 LSB, about -146 dBFS,
-through a ramp of 4,800 frames, and not at all through the jump. The floating stage's leaves it by
-0.020 of it through the same ramp (CAT-RAMPED-BIQUAD-011).
+through a ramp of 4,800 frames, and not at all through the jump. The float stage's leaves it by its
+own rounding, up to 3.5e-5 of it (CAT-RAMPED-BIQUAD-011).
 <<<
 RATIONALE: >>>
 Direct form I keeps the input's and the output's own past, so a row of unity gain at DC holds a
@@ -350,4 +367,52 @@ The rows between unlike filters are no design (CAT-RAMPED-BIQUAD-012) and can as
 than its word. Wrapped or clamped, the section can then hold a second steady state of its own and
 keep it until it is reset, as ``biquad``'s jump can (CAT-BIQUAD-020). The ramp is for a change a
 listener would call an adjustment (CAT-RAMPED-BIQUAD-019).
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-021
+TITLE: A constant through a change of order
+KIND: Limit
+WHEN: >>>
+In float or double at 48 kHz, a constant of 0.5 is settled in a Butterworth cut of order 1 to 8, its
+rows a table of four sections, an odd order's one-pole section first and the sections an order does
+not need passing their input, and the order changes between odd and even, 1 and 2, 2 and 3, 3 and 4
+each way and 7 to 8, in high-passes at 20, 40, 80 and 100 Hz and a low-pass at 1 kHz, over ramps of
+0, 64, 1,024, 4,800 and 48,000 frames; or a third order is set while a ramp of 64 or 1,024 frames
+runs.
+<<<
+THEN: >>>
+Through a high-pass at 20 Hz from order 1 to 2 over 1,024 frames the output stays below 7.7e-5 in
+float, where the settled stage gives 7.6e-5, and below 1e-12 in double. Over every case it passes the
+louder of the two filters' settled levels by less than 5.2e-4 in float, the most at 48,000 frames and
+1.7e-5 up to 1,024, and by less than 2e-12 in double; and with a third order set, by less than 1.7e-5
+and 1e-11.
+<<<
+RATIONALE: >>>
+Where a section gains or loses its second pole its histories' products change scale; each is made
+with the rows of the frame that reads it, so none is read at the wrong one. What is left is the
+rounding of the rows between, whose gain at DC is not exactly the cut's and which a longer ramp has
+more of.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-022
+TITLE: A tone through a change of order, and a fade beside it
+KIND: Limit
+WHEN: >>>
+The same cuts, changes and lengths run on a 50 Hz tone of amplitude 0.5, the change made at eight
+places evenly spaced in half its period; or a host runs two ``biquad`` stages, the new filter's on
+the input for 4,800 frames before the change, and fades linearly from the one's output to the
+other's over the ramp's length.
+<<<
+THEN: >>>
+The worst case of each length passes the louder settled level, through the ramp by 0.188 of full scale
+at a length of 0, which is 3 frames, and by up to 0.247 at the longer ones, and through the fade by
+less than 0.0093 at any.
+<<<
+RATIONALE: >>>
+The rows between two orders are no design (CAT-RAMPED-BIQUAD-012), and a tone in or near both cuts'
+transitions is heard through them. A fade's output lies between two designs' outputs, so a host that
+moves a cut under such a tone can fade two stages instead, at the cost of the second and of the
+fade.
 <<<

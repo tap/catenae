@@ -76,18 +76,40 @@ namespace {
                   frames);
     }
 
-    /// The rows the k-th frame of a ramp of `length` frames applies (k from 1): the goal less a
-    /// step for each frame left, as the header writes it.
+    /// The frames a ramp of `length` frames takes: at least 3.
+    constexpr std::uint32_t whole(std::uint32_t length) {
+        return length > 3 ? length : 3;
+    }
+
+    /// The rows of the k-th frame of a ramp that takes `length` frames (k from 2, 3 frames at
+    /// least), which starts from the rows `start` of its second frame: the goal less a step for
+    /// each frame left, as the requirement writes it.
     template <typename S, std::size_t K>
     table_of<S, K> ramp_rows(const table_of<S, K>& start, const table_of<S, K>& goal, std::uint32_t length,
                              std::uint32_t k) {
         table_of<S, K> rows{};
         for (std::size_t s = 0; s < K; ++s) {
             for (std::size_t j = 0; j < 5; ++j) {
-                const S step = (goal[s][j] - start[s][j]) / static_cast<S>(length);
+                const S step = (goal[s][j] - start[s][j]) / static_cast<S>(length - 2);
                 const S back = step * static_cast<S>(length - k);
                 rows[s][j]   = goal[s][j] - back;
             }
+        }
+        return rows;
+    }
+
+    /// What the kernel reads in the k-th frame of a ramp (k from 1): that frame's b0, the next
+    /// frame's b1 and a1, and b2 and a2 of the frame after that. The first frame's b0 is `first`'s, the
+    /// rows that frame would have had without the new design.
+    template <typename S, std::size_t K>
+    table_of<S, K> rows_read(const table_of<S, K>& first, const table_of<S, K>& start, const table_of<S, K>& goal,
+                             std::uint32_t length, std::uint32_t k) {
+        const table_of<S, K> own = k == 1 ? first : ramp_rows<S, K>(start, goal, length, k);
+        const table_of<S, K> one = ramp_rows<S, K>(start, goal, length, std::min(k + 1, length));
+        const table_of<S, K> two = ramp_rows<S, K>(start, goal, length, std::min(k + 2, length));
+        table_of<S, K>       rows{};
+        for (std::size_t s = 0; s < K; ++s) {
+            rows[s] = {own[s][0], one[s][1], two[s][2], one[s][3], two[s][4]};
         }
         return rows;
     }
@@ -141,8 +163,8 @@ namespace {
         EXPECT_TRUE(catenae_test::splitting_is_bit_exact(eighth));
     }
 
-    // Every frame of a ramp runs every channel through the rows the formula gives, and leaves them
-    // in the state; the last frame's are the goal's.
+    // Every frame of a ramp runs every channel through the kernel over the rows the formula gives,
+    // each coefficient of the frame its product is used in; the last frame's are the goal's.
     // @relation(CAT-RAMPED-BIQUAD-002, scope=function)
     TYPED_TEST(ramped_biquad_formats, ANewFilterIsReachedOverTheRamp) {
         constexpr std::size_t   ch     = 2;
@@ -161,8 +183,7 @@ namespace {
         stage.set_design(stage.design().with_filter(second));
         for (std::uint32_t k = 1; k <= length; ++k) {
             run(stage, st, in, out, before + k - 1, 1);
-            const auto rows = ramp_rows<TypeParam, 2>(first.table(), second.table(), length, k);
-            EXPECT_TRUE(bits_equal(st.current, rows)) << "frame " << k;
+            const auto rows = rows_read<TypeParam, 2>(first.table(), first.table(), second.table(), length, k);
             EXPECT_EQ(st.remaining, length - k);
             for (std::size_t c = 0; c < ch; ++c) {
                 const TypeParam want = catenae::detail::biquad_cascade_frame<TypeParam, 2>(
@@ -170,34 +191,129 @@ namespace {
                 EXPECT_TRUE(bits_equal(want, out[(before + k - 1) * ch + c])) << "frame " << k << " channel " << c;
             }
         }
-        EXPECT_TRUE(bits_equal(st.current, second.table())); // the goal, exactly
+        EXPECT_TRUE(bits_equal(rows_read<TypeParam, 2>(first.table(), first.table(), second.table(), length, length),
+                               second.table())); // the goal, exactly
         EXPECT_TRUE(bits_equal(st.z, z));
     }
 
+    /// Direct form I in long double, one channel, its rows given frame by frame: each section's output
+    /// from its input's and its own last two values, which are signals and not products.
+    template <typename S, std::size_t K>
+    class direct_form {
+      public:
+        double frame(const table_of<S, K>& rows, S x) {
+            long double v = static_cast<long double>(x);
+            for (std::size_t s = 0; s < K; ++s) {
+                const auto        c = [&](std::size_t j) { return static_cast<long double>(rows[s][j]); };
+                const long double y =
+                    c(0) * v + c(1) * m_x[s][0] + c(2) * m_x[s][1] - c(3) * m_y[s][0] - c(4) * m_y[s][1];
+                m_x[s] = {v, m_x[s][0]};
+                m_y[s] = {y, m_y[s][0]};
+                v      = y;
+            }
+            return static_cast<double>(v);
+        }
+
+      private:
+        std::array<std::array<long double, 2>, K> m_x{};
+        std::array<std::array<long double, 2>, K> m_y{};
+    };
+
+    // The law itself: each frame's output is what direct form I gives by that frame's own rows,
+    // within rounding, through a ramp, through another set while it runs, and through lengths
+    // below 3, where the first two frames are still the rows' before.
+    // @relation(CAT-RAMPED-BIQUAD-002, CAT-RAMPED-BIQUAD-005, scope=function)
+    TYPED_TEST(ramped_biquad_formats, EveryFrameIsDirectFormOneByItsOwnRows) {
+        using table_type                           = table_of<TypeParam, 2>;
+        using stage_t                              = catenae::ramped_butterworth<TypeParam, 1, 4>;
+        const auto                         first   = butterworth_at<TypeParam, 4>(0.05);
+        const auto                         second  = butterworth_at<TypeParam, 4>(0.2);
+        const auto                         third   = butterworth_at<TypeParam, 4>(0.01);
+        constexpr std::size_t              before  = 200;
+        constexpr std::size_t              after   = 300;
+        const std::array<std::uint32_t, 5> lengths = {0, 2, 3, 48, 200};
+        double                             largest = 0.0;
+        for (const std::uint32_t length : lengths) {
+            const std::uint32_t takes = whole(length);
+            // the frames after the second filter is set that the third is
+            const std::array<std::uint32_t, 5> agains = {1, 2, takes / 2, takes - 1, takes};
+            for (const std::uint32_t again : agains) {
+                const std::vector<TypeParam> in = noise<TypeParam>(before + again + takes + after, 41);
+                std::vector<TypeParam>       out(in.size());
+                std::vector<table_type>      rows(in.size(), first.table());
+                const auto                   from = [&](std::size_t at, const table_type& goal) {
+                    const table_type start = rows[at + 1]; // the second frame's as they were to be
+                    for (std::uint32_t k = 2; k <= takes; ++k) {
+                        rows[at + k - 1] = ramp_rows<TypeParam, 2>(start, goal, takes, k);
+                    }
+                    std::fill(rows.begin() + static_cast<std::ptrdiff_t>(at + takes), rows.end(), goal);
+                };
+                from(before, second.table());
+                from(before + again, third.table());
+                stage_t                 stage(first, length);
+                typename stage_t::state st{};
+                catenae::stage_traits<stage_t>::reset(stage, st);
+                run(stage, st, in, out, 0, before);
+                stage.set_design(stage.design().with_filter(second));
+                run(stage, st, in, out, before, again);
+                stage.set_design(stage.design().with_filter(third));
+                run(stage, st, in, out, before + again, takes + after);
+                direct_form<TypeParam, 2> direct;
+                for (std::size_t n = 0; n < in.size(); ++n) {
+                    const double away = std::fabs(static_cast<double>(out[n]) - direct.frame(rows[n], in[n]));
+                    largest           = std::max(largest, away);
+                }
+            }
+        }
+        const double ulp = static_cast<double>(std::numeric_limits<TypeParam>::epsilon());
+        std::printf("the largest departure from direct form I by each frame's own rows: %.3g, %.3g ULP of 1\n", largest,
+                    largest / ulp);
+        EXPECT_LT(largest, 4096.0 * ulp);
+    }
+
+    // A length below 3 is 3: the two frames whose products the histories hold, and the new filter's
+    // first. From the frame after them the stage is biquad of it.
     // @relation(CAT-RAMPED-BIQUAD-002, scope=function)
-    TYPED_TEST(ramped_biquad_formats, ARampOfNoFramesJumpsAsBiquadDoes) {
-        constexpr std::size_t frames = 300;
-        const auto            first  = cookbook<TypeParam>(biquad_response::lowpass, 0.05, 0.7);
-        const auto            second = cookbook<TypeParam>(biquad_response::highpass, 0.2, 2.0);
-        using stage_t                = catenae::ramped_biquad<TypeParam, 2>;
-        using plain_t                = catenae::biquad<TypeParam, 2>;
-        stage_t                 stage(first, 0);
-        plain_t                 plain(first);
-        typename stage_t::state st{};
-        typename plain_t::state st_plain{};
-        catenae::stage_traits<stage_t>::reset(stage, st);
-        const std::vector<TypeParam> in = noise<TypeParam>(2 * frames * 2, 9);
-        std::vector<TypeParam>       out(in.size());
-        std::vector<TypeParam>       want(in.size());
-        run(stage, st, in, out, 0, frames);
-        run(plain, st_plain, in, want, 0, frames);
-        stage.set_design(stage.design().with_filter(second));
-        plain.set_design(second);
-        run(stage, st, in, out, frames, frames);
-        run(plain, st_plain, in, want, frames, frames);
-        EXPECT_EQ(std::memcmp(out.data(), want.data(), out.size() * sizeof(TypeParam)), 0);
-        EXPECT_EQ(st.remaining, 0u);
-        EXPECT_TRUE(bits_equal(st.current, second.table()));
+    TYPED_TEST(ramped_biquad_formats, ALengthBelowThreeFramesIsThree) {
+        constexpr std::size_t frames         = 300;
+        const auto            first          = cookbook<TypeParam>(biquad_response::lowpass, 0.05, 0.7);
+        const auto            second         = cookbook<TypeParam>(biquad_response::highpass, 0.2, 2.0);
+        using stage_t                        = catenae::ramped_biquad<TypeParam, 2>;
+        using plain_t                        = catenae::biquad<TypeParam, 2>;
+        const std::vector<TypeParam> in      = noise<TypeParam>(2 * frames * 2, 9);
+        const auto                   through = [&](std::uint32_t length) -> std::vector<TypeParam> {
+            stage_t                 stage(first, length);
+            typename stage_t::state st{};
+            catenae::stage_traits<stage_t>::reset(stage, st);
+            std::vector<TypeParam> out(in.size());
+            run(stage, st, in, out, 0, frames);
+            stage.set_design(stage.design().with_filter(second));
+            std::array<TypeParam, 4> z = st.z;
+            run(stage, st, in, out, frames, 3);
+            EXPECT_EQ(st.remaining, 0u);
+            for (std::uint32_t k = 1; k <= 3; ++k) {
+                const auto rows = rows_read<TypeParam, 1>(first.table(), first.table(), second.table(), 3, k);
+                for (std::size_t c = 0; c < 2; ++c) {
+                    const std::size_t at = (frames + k - 1) * 2 + c;
+                    const TypeParam   want =
+                        catenae::detail::biquad_cascade_frame<TypeParam, 1>(rows, z.data() + c * 2, in[at]);
+                    EXPECT_TRUE(bits_equal(want, out[at])) << length << ", frame " << k;
+                }
+            }
+            EXPECT_TRUE(bits_equal(st.z, z));
+            const plain_t           plain(second);
+            typename plain_t::state st_plain = histories<TypeParam, 2, 1>(st);
+            std::vector<TypeParam>  want     = out;
+            run(stage, st, in, out, frames + 3, frames - 3);
+            run(plain, st_plain, in, want, frames + 3, frames - 3);
+            EXPECT_EQ(std::memcmp(out.data(), want.data(), out.size() * sizeof(TypeParam)), 0) << length;
+            return out;
+        };
+        const std::vector<TypeParam> three = through(3);
+        for (const std::uint32_t length : {0u, 1u, 2u}) {
+            const std::vector<TypeParam> out = through(length);
+            EXPECT_EQ(std::memcmp(out.data(), three.data(), out.size() * sizeof(TypeParam)), 0) << length;
+        }
     }
 
     // A ramp that ends inside a call hands over to the buffer's kernel in the same call, and from the
@@ -284,15 +400,20 @@ namespace {
         std::vector<TypeParam>       out(in.size());
         stage.set_design(stage.design().with_filter(second));
         run(stage, st, in, out, 0, 5);
-        const table_of<TypeParam, 1> reached = st.current; // five frames into the first ramp
-        EXPECT_TRUE(bits_equal(reached, ramp_rows<TypeParam, 1>(first.table(), second.table(), length, 5)));
+        // Five frames into the first ramp: the next two frames keep the rows they were to have.
+        const auto               next  = ramp_rows<TypeParam, 1>(first.table(), second.table(), length, 6);
+        const auto               after = ramp_rows<TypeParam, 1>(first.table(), second.table(), length, 7);
+        std::array<TypeParam, 2> z     = st.z;
         stage.set_design(stage.design().with_filter(third));
         for (std::uint32_t k = 1; k <= length; ++k) {
             run(stage, st, in, out, 5 + k - 1, 1);
-            EXPECT_TRUE(bits_equal(st.current, ramp_rows<TypeParam, 1>(reached, third.table(), length, k))) << k;
+            const auto      rows = rows_read<TypeParam, 1>(next, after, third.table(), length, k);
+            const TypeParam want = catenae::detail::biquad_cascade_frame<TypeParam, 1>(rows, z.data(), in[5 + k - 1]);
+            EXPECT_TRUE(bits_equal(want, out[5 + k - 1])) << k;
+            EXPECT_TRUE(bits_equal(st.z, z)) << k;
             EXPECT_EQ(st.remaining, length - k);
         }
-        EXPECT_TRUE(bits_equal(st.current, third.table()));
+        EXPECT_TRUE(bits_equal(st.next_b0[0], third.table()[0][0]));
     }
 
     // The same filter set again, at rest or while its ramp runs, is no change.
@@ -390,15 +511,15 @@ namespace {
         run(stage, st, in, out, 60, 1);
         EXPECT_EQ(st.remaining, 149u);
         EXPECT_TRUE(bits_equal(st.step, steps));
-        EXPECT_TRUE(bits_equal(st.current, ramp_rows<TypeParam, 1>(first.table(), second.table(), length, 51)));
-        const table_of<TypeParam, 1>  reached = st.current;
-        std::array<TypeParam, ch * 2> z       = st.z;
+        // 51 frames in: the next two keep their rows, and the rest starts from the second's.
+        const auto                    next  = ramp_rows<TypeParam, 1>(first.table(), second.table(), length, 52);
+        const auto                    after = ramp_rows<TypeParam, 1>(first.table(), second.table(), length, 53);
+        std::array<TypeParam, ch * 2> z     = st.z;
         stage.set_design(stage.design().with_ramp_frames(shorter));
         for (std::uint32_t k = 1; k <= shorter; ++k) {
             const std::size_t at = 60 + k;
             run(stage, st, in, out, at, 1);
-            const auto rows = ramp_rows<TypeParam, 1>(reached, second.table(), shorter, k);
-            EXPECT_TRUE(bits_equal(st.current, rows)) << "frame " << k;
+            const auto rows = rows_read<TypeParam, 1>(next, after, second.table(), shorter, k);
             EXPECT_EQ(st.remaining, shorter - k);
             for (std::size_t c = 0; c < ch; ++c) {
                 const TypeParam want =
@@ -406,7 +527,7 @@ namespace {
                 EXPECT_TRUE(bits_equal(want, out[at * ch + c])) << "frame " << k << " channel " << c;
             }
         }
-        EXPECT_TRUE(bits_equal(st.current, second.table())); // the goal, exactly
+        EXPECT_TRUE(bits_equal(st.z, z));
         std::vector<TypeParam>  want(in.size());
         const plain_t           plain(second);
         typename plain_t::state st_plain = histories<TypeParam, ch, 1>(st);
@@ -415,8 +536,8 @@ namespace {
         EXPECT_EQ(std::memcmp(out.data() + 81 * ch, want.data() + 81 * ch, 319 * ch * sizeof(TypeParam)), 0);
     }
 
-    // A length of 0 set while a ramp runs jumps to the filter: `biquad` of it from the next frame,
-    // on the histories as they stand.
+    // A length of 0 set while a ramp runs ends it in 3 frames, and the stage is `biquad` of the
+    // filter from the frame after them, on the histories as they stand.
     // @relation(CAT-RAMPED-BIQUAD-006, scope=function)
     TYPED_TEST(ramped_biquad_formats, ALengthOfNoFramesEndsARunningRamp) {
         const auto first                = butterworth_at<TypeParam, 4>(0.05);
@@ -432,14 +553,27 @@ namespace {
         stage.set_design(stage.design().with_filter(second));
         run(stage, st, in, out, 0, 100);
         EXPECT_EQ(st.remaining, 380u);
+        stage.set_design(stage.design().with_ramp_frames(0));
+        run(stage, st, in, out, 100, 3);
+        EXPECT_EQ(st.remaining, 0u);
         const plain_t           plain(second);
         typename plain_t::state st_plain = histories<TypeParam, 1, 2>(st);
-        stage.set_design(stage.design().with_ramp_frames(0));
-        run(stage, st, in, out, 100, 200);
-        run(plain, st_plain, in, want, 100, 200);
-        EXPECT_EQ(st.remaining, 0u);
-        EXPECT_TRUE(bits_equal(st.current, second.table()));
-        EXPECT_EQ(std::memcmp(out.data() + 100, want.data() + 100, 200 * sizeof(TypeParam)), 0);
+        run(stage, st, in, out, 103, 197);
+        run(plain, st_plain, in, want, 103, 197);
+        EXPECT_EQ(std::memcmp(out.data() + 103, want.data() + 103, 197 * sizeof(TypeParam)), 0);
+    }
+
+    /// The rows of the frame a ramp has just run, from its second on, by the words in its state.
+    template <typename S, std::size_t K>
+    table_of<S, K> rows_just_run(const typename catenae::ramped_biquad<S, 1, K>::state& st) {
+        table_of<S, K> rows{};
+        for (std::size_t s = 0; s < K; ++s) {
+            for (std::size_t j = 0; j < 5; ++j) {
+                const S back = st.step[s][j] * static_cast<S>(st.remaining);
+                rows[s][j]   = st.goal[s][j] - back;
+            }
+        }
+        return rows;
     }
 
     /// Every frame's rows of a ramp from `from` to `to`, read from the state frame by frame.
@@ -453,11 +587,14 @@ namespace {
         stage.set_design(stage.design().with_filter(to));
         catenae::no_workspace ws{};
         std::array<S, 1>      frame{};
-        for (std::uint32_t k = 1; k <= length; ++k) {
+        for (std::uint32_t k = 1; k <= whole(length); ++k) {
             static_cast<void>(stage.run(st, ws, catenae::span<const S>(frame), catenae::span<S>(frame)));
-            ASSERT_TRUE(catenae::detail::stable_table(st.current)) << what << ", frame " << k << " of " << length;
+            if (k > 1) { // the first frame's are the filter's before
+                ASSERT_TRUE(catenae::detail::stable_table(rows_just_run<S, K>(st)))
+                    << what << ", frame " << k << " of " << length;
+            }
         }
-        ASSERT_TRUE(bits_equal(st.current, to.table())) << what;
+        ASSERT_EQ(st.remaining, 0u) << what;
     }
 
     // Each pair both ways, at ramps short and long: every frame's rows pass the check a table does.
@@ -580,6 +717,12 @@ namespace {
         stage.set_design(stage.design().with_filter(next).with_ramp_frames(48));
         EXPECT_EQ(stage.latency().nominal, next.latency().nominal);
         EXPECT_EQ(stage.tail_frames(), next.tail_frames() + 48);
+        // A length below 3 frames is 3, in the tails as in the ramp.
+        for (const std::uint32_t length : {0u, 1u, 2u, 3u}) {
+            const stage_t brief(next, length);
+            EXPECT_EQ(brief.tail_frames(), next.tail_frames() + 3);
+            EXPECT_EQ(brief.practical_tail_frames(), next.practical_tail_frames() + 3);
+        }
         const auto strip = catenae::chain(stage) | catenae::gain<TypeParam, 2>{TypeParam(0.5), 0};
         EXPECT_EQ(strip.latency().nominal, next.latency().nominal);
     }
@@ -713,68 +856,59 @@ namespace {
         EXPECT_TRUE(catenae::flush_to_zero_as_stated<float>());
     }
 
-    /// What a redesign does to a constant input of 1 when a low-pass at 0.01 of the rate becomes one
-    /// at 0.1, both of Q 0.7071 and of unity gain at DC, as is every row between them: how far the
-    /// output leaves 1, and its largest step from one frame to the next.
+    /// How far a constant input of 1 is left, from 400 frames before a low-pass at `a` of the rate
+    /// becomes one at `b`, both of Q 0.7071 and of unity gain at DC, as is every row between them:
+    /// while the first filter stands, and from the redesign on.
     struct departure {
-        double from_one;
-        double step;
+        double settled;
+        double after;
     };
 
     template <typename S>
-    departure transient(std::uint32_t length) {
+    departure constant_left_by(double a, double b, std::uint32_t length) {
         using stage_t = catenae::ramped_biquad<S, 1>;
-        stage_t                 stage(cookbook<S>(biquad_response::lowpass, 0.01, 0.7071), length);
+        stage_t                 stage(cookbook<S>(biquad_response::lowpass, a, 0.7071), length);
         typename stage_t::state st{};
         catenae::stage_traits<stage_t>::reset(stage, st);
         const std::vector<S> in(4000 + length + 4000, S{1});
         std::vector<S>       out(in.size());
         run(stage, st, in, out, 0, 4000); // settled
-        stage.set_design(stage.design().with_filter(cookbook<S>(biquad_response::lowpass, 0.1, 0.7071)));
+        stage.set_design(stage.design().with_filter(cookbook<S>(biquad_response::lowpass, b, 0.7071)));
         run(stage, st, in, out, 4000, length + 4000);
         departure worst{0.0, 0.0};
-        for (std::size_t n = 4000; n < out.size(); ++n) {
-            worst.from_one = std::max(worst.from_one, std::fabs(static_cast<double>(out[n]) - 1.0));
-            worst.step = std::max(worst.step, std::fabs(static_cast<double>(out[n]) - static_cast<double>(out[n - 1])));
+        for (std::size_t n = 3600; n < out.size(); ++n) {
+            double& side = n < 4000 ? worst.settled : worst.after;
+            side         = std::max(side, std::fabs(static_cast<double>(out[n]) - 1.0));
         }
         return worst;
     }
 
-    // The numbers the requirement quotes are this test's own, printed here.
+    // A constant is left by rounding alone: every frame's output is its own rows' over the input's
+    // and the output's past, which are the constant. The numbers the requirement quotes are this
+    // test's own, printed here.
     // @relation(CAT-RAMPED-BIQUAD-011, scope=function)
-    TYPED_TEST(ramped_biquad_formats, TheTransientIsSmallerNotNone) {
-        const departure jumped    = transient<TypeParam>(0);
-        const departure over_48   = transient<TypeParam>(48);
-        const departure over_480  = transient<TypeParam>(480);
-        const departure over_4800 = transient<TypeParam>(4800);
-        std::printf("a constant through low-pass 0.01 -> 0.1: leaves 1 by %.4f, %.4f, %.4f, %.4f and steps by "
-                    "%.5f, %.5f, %.5f, %.5f at ramps of 0, 48, 480, 4800 frames\n",
-                    jumped.from_one, over_48.from_one, over_480.from_one, over_4800.from_one, jumped.step, over_48.step,
-                    over_480.step, over_4800.step);
-        // A jump: more than half of full scale, at once.
-        EXPECT_GT(jumped.from_one, 0.5);
-        EXPECT_GT(jumped.step, 0.5);
-        // A ramp: the step falls about as 1 / R, the departure more slowly.
-        EXPECT_LT(over_48.step, 0.04);
-        EXPECT_LT(over_480.step, 0.007);
-        EXPECT_LT(over_4800.step, 0.001);
-        EXPECT_LT(over_48.from_one, 0.27);
-        EXPECT_LT(over_480.from_one, 0.1);
-        EXPECT_LT(over_4800.from_one, 0.023);
-        // And it is not none.
-        EXPECT_GT(over_4800.from_one, 0.015);
-#if !defined(CATENAE_TEST_EMULATED)
-        // The requirement's figures on a host, each to its last digit: 0.59, 0.24, 0.091 and 0.020
-        // from 1, and steps of 0.56, 0.035, 0.0060 and 0.00075.
-        EXPECT_NEAR(jumped.from_one, 0.59, 0.005);
-        EXPECT_NEAR(over_48.from_one, 0.24, 0.005);
-        EXPECT_NEAR(over_480.from_one, 0.091, 0.0005);
-        EXPECT_NEAR(over_4800.from_one, 0.020, 0.0005);
-        EXPECT_NEAR(jumped.step, 0.56, 0.005);
-        EXPECT_NEAR(over_48.step, 0.035, 0.0005);
-        EXPECT_NEAR(over_480.step, 0.0060, 0.00005);
-        EXPECT_NEAR(over_4800.step, 0.00075, 0.000005);
-#endif
+    TYPED_TEST(ramped_biquad_formats, AConstantIsLeftByRoundingAlone) {
+        const std::array<std::uint32_t, 4> lengths = {0, 48, 480, 4800};
+        double                             settled = 0.0;
+        double                             up      = 0.0;
+        double                             down    = 0.0;
+        for (const std::uint32_t length : lengths) {
+            const departure rising  = constant_left_by<TypeParam>(0.01, 0.1, length);
+            const departure falling = constant_left_by<TypeParam>(0.1, 0.01, length);
+            std::printf("a constant of 1, a ramp of %u: low-pass 0.01 -> 0.1 leaves it by %.3g (%.3g settled before), "
+                        "0.1 -> 0.01 by %.3g (%.3g)\n",
+                        static_cast<unsigned>(length), rising.after, rising.settled, falling.after, falling.settled);
+            settled = std::max(settled, std::max(rising.settled, falling.settled));
+            up      = std::max(up, rising.after);
+            down    = std::max(down, falling.after);
+        }
+        constexpr bool single = std::is_same<TypeParam, float>::value;
+        // What the low-pass at 0.01 leaves it by at rest, and no ramp to or from it by more: 3.5e-5
+        // in float and 2e-13 in double.
+        EXPECT_LT(settled, single ? 3.5e-5 : 2e-13);
+        EXPECT_LT(up, single ? 3.5e-5 : 2e-13);
+        EXPECT_LT(down, single ? 3.5e-5 : 2e-13);
+        EXPECT_GT(down, 0.0); // and it is not none
     }
 
     /// One row's largest gain, in dB, and where it is, in cycles per frame, over 16,384 frequencies
@@ -808,16 +942,16 @@ namespace {
         const auto first  = cookbook<TypeParam>(biquad_response::lowpass, 0.02, 4.0);
         const auto second = cookbook<TypeParam>(biquad_response::lowpass, 0.2, 4.0);
         using stage_t     = catenae::ramped_biquad<TypeParam, 1>;
-        stage_t                 stage(first, 2);
+        stage_t                 stage(first, 4);
         typename stage_t::state st{};
         catenae::stage_traits<stage_t>::reset(stage, st);
         stage.set_design(stage.design().with_filter(second));
-        const std::vector<TypeParam> in(1, TypeParam{0});
-        std::vector<TypeParam>       out(1);
-        run(stage, st, in, out, 0, 1); // the first of two frames: halfway
+        const std::vector<TypeParam> in(3, TypeParam{0});
+        std::vector<TypeParam>       out(3);
+        run(stage, st, in, out, 0, 3); // the third of four frames: halfway
         const resonance at_first  = peak_of(first.table()[0]);
         const resonance at_second = peak_of(second.table()[0]);
-        const resonance halfway   = peak_of(st.current[0]);
+        const resonance halfway   = peak_of(rows_just_run<TypeParam, 1>(st)[0]);
         std::printf("peaks: %.3f dB at %.4f, %.3f dB at %.4f, halfway %.3f dB at %.4f\n", at_first.db,
                     at_first.frequency, at_second.db, at_second.frequency, halfway.db, halfway.frequency);
         EXPECT_NEAR(at_first.db, 12.11, 0.01); // a Q of 4
@@ -865,7 +999,7 @@ namespace {
 #if defined(CATENAE_TEST_EMULATED)
         const std::array<std::uint32_t, 3> lengths = {0, 48, 480};
 #else
-        const std::array<std::uint32_t, 6> lengths = {0, 1, 7, 48, 480, 4800};
+        const std::array<std::uint32_t, 5> lengths = {0, 7, 48, 480, 4800};
 #endif
         const std::array<catenae::biquad_design<TypeParam>, 8> sections = {
             cookbook<TypeParam>(biquad_response::lowpass, 0.002, 0.7),
@@ -911,16 +1045,17 @@ namespace {
         EXPECT_LT(own, 8.0);
         EXPECT_LT(std::max(ramped_sections, ramped_cascade), 256.0);
         EXPECT_GT(ramped_sections, own);           // the rows between two filters can be louder than either
+        EXPECT_GT(jumped_sections, own);           // and so can the new filter on the old one's output
         EXPECT_GT(ramped_cascade, jumped_cascade); // and a ramp louder than the jump it replaces, on the same noise
 #if !defined(CATENAE_TEST_EMULATED)
         // The requirement's figures on a host, over every length, each to its last digit: the
-        // filters' own 4.3, the Butterworth's 84 through its ramp and 4.8 after its jump, and the
-        // single sections' 23 through a ramp and 21 after a jump.
+        // filters' own 4.3, the Butterworth's 155 through its ramp and 14 after its jump, and the
+        // single sections' 17.2 through a ramp and 63 after a jump.
         EXPECT_NEAR(own, 4.3, 0.05);
-        EXPECT_NEAR(ramped_cascade, 84.0, 0.5);
-        EXPECT_NEAR(jumped_cascade, 4.8, 0.05);
-        EXPECT_NEAR(ramped_sections, 23.0, 0.5);
-        EXPECT_NEAR(jumped_sections, 21.0, 0.5);
+        EXPECT_NEAR(ramped_cascade, 155.4, 0.5);
+        EXPECT_NEAR(jumped_cascade, 14.4, 0.05);
+        EXPECT_NEAR(ramped_sections, 17.2, 0.5);
+        EXPECT_NEAR(jumped_sections, 63.0, 0.5);
 #endif
     }
 
@@ -932,16 +1067,269 @@ namespace {
             catenae::biquad_design<TypeParam>::from_table({{{huge, 0, 0, 0, 0}}}, {0.0f, 0.0f, 1, 1, 0.0f});
         const auto to =
             catenae::biquad_design<TypeParam>::from_table({{{-huge, 0, 0, 0, 0}}}, {0.0f, 0.0f, 1, 1, 0.0f});
-        stage_t                 stage(from, 2);
+        stage_t                 stage(from, 3);
         typename stage_t::state st{};
         catenae::stage_traits<stage_t>::reset(stage, st);
         stage.set_design(stage.design().with_filter(to));
-        const std::vector<TypeParam> in(2, TypeParam{0});
-        std::vector<TypeParam>       out(2, TypeParam{1});
-        run(stage, st, in, out, 0, 2);
-        EXPECT_FALSE(std::isfinite(out[0]));
-        EXPECT_FALSE(std::isfinite(out[1])); // where the new filter's rows should give 0
+        const std::vector<TypeParam> in(3, TypeParam{0});
+        std::vector<TypeParam>       out(3, TypeParam{1});
+        run(stage, st, in, out, 0, 3);
+        EXPECT_TRUE(bits_equal(out[0], TypeParam{0})); // still the first filter's rows
+        EXPECT_FALSE(std::isfinite(out[1]));
+        EXPECT_FALSE(std::isfinite(out[2])); // where the new filter's rows should give 0
         EXPECT_FALSE(std::isfinite(st.z[0]));
+    }
+
+    constexpr double pi = 3.14159265358979323846;
+
+    /// A Butterworth of order 1 to 8 at `cutoff` of the rate, in four sections, its rows a caller's own: an odd
+    /// order's section of one pole first, then the pairs, the widest first, then sections that pass their input. Only
+    /// the rows are read here, so its numbers are zeros.
+    template <typename S>
+    catenae::biquad_design<S, 4> order_of(std::size_t order, double cutoff, bool highpass) {
+        const double   t = std::tan(pi * cutoff);
+        table_of<S, 4> rows{};
+        std::size_t    at  = 0;
+        const auto     add = [&](double b0, double b1, double b2, double a1, double a2) {
+            rows[at++] = {static_cast<S>(b0), static_cast<S>(b1), static_cast<S>(b2), static_cast<S>(a1),
+                          static_cast<S>(a2)};
+        };
+        if (order % 2 == 1) {
+            const double b0 = (highpass ? 1.0 : t) / (1.0 + t);
+            add(b0, highpass ? -b0 : b0, 0.0, (t - 1.0) / (t + 1.0), 0.0);
+        }
+        for (std::size_t pair = 0; pair < order / 2; ++pair) {
+            const double angle = pi * static_cast<double>(2 * (order / 2 - pair) - 1) / static_cast<double>(2 * order);
+            const double over  = 1.0 / (1.0 + 2.0 * std::sin(angle) * t + t * t);
+            const double b0    = (highpass ? 1.0 : t * t) * over;
+            add(b0, (highpass ? -2.0 : 2.0) * b0, b0, 2.0 * (t * t - 1.0) * over,
+                (1.0 - 2.0 * std::sin(angle) * t + t * t) * over);
+        }
+        while (at < 4) {
+            add(1.0, 0.0, 0.0, 0.0, 0.0);
+        }
+        return catenae::biquad_design<S, 4>::from_table(rows, {0.0f, 0.0f, 0, 0, 0.0f});
+    }
+
+    constexpr double rate = 48000.0;
+
+    /// The frame an order changes at, and the frames left after its ramp: on a board's memory, fewer.
+#if defined(CATENAE_TEST_EMULATED)
+    constexpr std::size_t change = 20000;
+#else
+    constexpr std::size_t change = 48000;
+#endif
+
+    /// A constant of 0.5, or a 50 Hz tone of that amplitude, at 48 kHz, `eighths` of half a turn into it.
+    template <typename S>
+    std::vector<S> half_scale(std::size_t frames, bool tone, std::size_t eighths = 0) {
+        const double   turn = pi * static_cast<double>(eighths) / 8.0;
+        std::vector<S> v(frames, static_cast<S>(0.5));
+        for (std::size_t n = 0; tone && n < frames; ++n) {
+            v[n] = static_cast<S>(0.5 * std::sin(2.0 * pi * 50.0 / rate * static_cast<double>(n) + turn));
+        }
+        return v;
+    }
+
+    template <typename S>
+    double loudest(const std::vector<S>& v, std::size_t from) {
+        double most = 0.0;
+        for (std::size_t n = from; n < v.size(); ++n) {
+            most = std::max(most, std::fabs(static_cast<double>(v[n])));
+        }
+        return most;
+    }
+
+    /// A filter's output once settled: `biquad`'s, over the last 4,800 frames, five periods of the tone.
+    template <typename S>
+    double settled_level(const catenae::biquad_design<S, 4>& design, const std::vector<S>& in) {
+        const catenae::biquad<S, 1, 4>           stage(design);
+        typename catenae::biquad<S, 1, 4>::state st{};
+        std::vector<S>                           out(in.size());
+        run(stage, st, in, out, 0, in.size());
+        return loudest(out, out.size() - 4800);
+    }
+
+    /// Through a filter, and from frame `change` ramping to the second over `length` frames and, where `again`
+    /// is not 0, to the third from `again` frames later: the loudest output from the change on.
+    template <typename S>
+    double loudest_through(const std::array<catenae::biquad_design<S, 4>, 3>& filters, const std::vector<S>& in,
+                           std::uint32_t length, std::size_t again) {
+        using stage_t = catenae::ramped_biquad<S, 1, 4>;
+        stage_t                 stage(filters[0], length);
+        typename stage_t::state st{};
+        catenae::stage_traits<stage_t>::reset(stage, st);
+        std::vector<S> out(in.size());
+        run(stage, st, in, out, 0, change);
+        stage.set_design(stage.design().with_filter(filters[1]));
+        if (again != 0) {
+            run(stage, st, in, out, change, again);
+            stage.set_design(stage.design().with_filter(filters[2]));
+        }
+        run(stage, st, in, out, change + again, in.size() - change - again);
+        return loudest(out, change);
+    }
+
+    /// Two `biquad`s, the second run on the input for 4,800 frames before the change, and a fade from the one's
+    /// output to the other's that a host makes over `length` frames: the loudest output from the change on.
+    template <typename S>
+    double loudest_faded(const catenae::biquad_design<S, 4>& from, const catenae::biquad_design<S, 4>& to,
+                         const std::vector<S>& in, std::uint32_t length) {
+        using plain_t = catenae::biquad<S, 1, 4>;
+        const plain_t           one(from);
+        const plain_t           other(to);
+        typename plain_t::state st_one{};
+        typename plain_t::state st_other{};
+        std::vector<S>          out(in.size());
+        std::vector<S>          next(in.size());
+        run(one, st_one, in, out, 0, in.size());
+        run(other, st_other, in, next, change - 4800, in.size() - (change - 4800));
+        for (std::size_t n = change; n < in.size(); ++n) {
+            const std::size_t k = n - change + 1;
+            const S           g = k < length ? static_cast<S>(k) / static_cast<S>(length) : S{1};
+            out[n]              = (S{1} - g) * out[n] + g * next[n];
+        }
+        return loudest(out, change);
+    }
+
+    struct cut {
+        double hertz;
+        bool   highpass;
+    };
+
+#if defined(CATENAE_TEST_EMULATED)
+    constexpr std::array<cut, 1>                        cuts   = {{{20.0, true}}};
+    constexpr std::array<std::array<std::size_t, 2>, 2> orders = {{{1, 2}, {2, 1}}};
+    constexpr std::array<std::uint32_t, 2>              ramps  = {0, 1024};
+#else
+    constexpr std::array<cut, 5> cuts = {{{20.0, true}, {40.0, true}, {80.0, true}, {100.0, true}, {1000.0, false}}};
+    constexpr std::array<std::array<std::size_t, 2>, 7> orders = {
+        {{1, 2}, {2, 1}, {2, 3}, {3, 2}, {3, 4}, {4, 3}, {7, 8}}};
+    constexpr std::array<std::uint32_t, 5> ramps = {0, 64, 1024, 4800, 48000};
+#endif
+
+    /// How far the output passes the louder of the settled levels of the filters a change is between, the most
+    /// over the cuts and the changes of order, a ramp's length each, and through a fade.
+    struct excess {
+        std::array<double, ramps.size()> ramp{};
+        std::array<double, ramps.size()> fade{};
+    };
+
+    template <typename S>
+    excess across_parity(bool tone, std::size_t eighths = 0) {
+        excess most;
+        for (const cut& c : cuts) {
+            for (const auto& o : orders) {
+                const auto           from    = order_of<S>(o[0], c.hertz / rate, c.highpass);
+                const auto           to      = order_of<S>(o[1], c.hertz / rate, c.highpass);
+                const std::vector<S> still   = half_scale<S>(2 * change, tone, eighths);
+                const double         settled = std::max(settled_level(from, still), settled_level(to, still));
+                for (std::size_t i = 0; i < ramps.size(); ++i) {
+                    const std::vector<S> in = half_scale<S>(2 * change + ramps[i], tone, eighths);
+                    most.ramp[i] =
+                        std::max(most.ramp[i], loudest_through<S>({from, to, to}, in, ramps[i], 0) - settled);
+                    most.fade[i] = std::max(most.fade[i], loudest_faded(from, to, in, ramps[i]) - settled);
+                }
+            }
+        }
+        return most;
+    }
+
+    void print(const char* what, const excess& most) {
+        std::printf("%s, the order changed across parity: past the settled level by", what);
+        for (std::size_t i = 0; i < ramps.size(); ++i) {
+            std::printf(" %.3g", most.ramp[i]);
+        }
+        std::printf(" at ramps of");
+        for (const std::uint32_t r : ramps) {
+            std::printf(" %u", static_cast<unsigned>(r));
+        }
+        std::printf("; two biquads and a fade");
+        for (std::size_t i = 0; i < ramps.size(); ++i) {
+            std::printf(" %.3g", most.fade[i]);
+        }
+        std::printf("\n");
+    }
+
+    // A cut whose order changes between odd and even, its sections gaining or losing a pole, on a constant: one
+    // case as the requirement names it, then every one, then another change while the first one's ramp runs.
+    // @relation(CAT-RAMPED-BIQUAD-021, scope=function)
+    TYPED_TEST(ramped_biquad_formats, AConstantThroughAChangeOfOrderStaysAtItsSettledLevel) {
+        const auto                   one     = order_of<TypeParam>(1, 20.0 / rate, true);
+        const auto                   two     = order_of<TypeParam>(2, 20.0 / rate, true);
+        const std::vector<TypeParam> in      = half_scale<TypeParam>(2 * change + 1024, false);
+        const double                 settled = std::max(settled_level(one, in), settled_level(two, in));
+        const double                 named   = loudest_through<TypeParam>({one, two, two}, in, 1024, 0);
+        std::printf("0.5 through a 20 Hz high-pass, order 1 to 2 over 1024 frames: %.3g, settled %.3g\n", named,
+                    settled);
+        const excess most = across_parity<TypeParam>(false);
+        print("a constant of 0.5", most);
+        double restarted = 0.0;
+#if !defined(CATENAE_TEST_EMULATED)
+        for (const double hertz : {20.0, 100.0}) {
+            for (const auto& o : {std::array<std::size_t, 3>{1, 2, 1}, std::array<std::size_t, 3>{1, 2, 4},
+                                  std::array<std::size_t, 3>{2, 1, 3}, std::array<std::size_t, 3>{4, 3, 8}}) {
+                const std::array<catenae::biquad_design<TypeParam, 4>, 3> filters = {
+                    order_of<TypeParam>(o[0], hertz / rate, true), order_of<TypeParam>(o[1], hertz / rate, true),
+                    order_of<TypeParam>(o[2], hertz / rate, true)};
+                double level = 0.0;
+                for (const auto& f : filters) {
+                    level = std::max(level, settled_level(f, in));
+                }
+                for (const std::uint32_t length : {64u, 1024u}) {
+                    for (const std::uint32_t again : {length / 4, length / 2, length - 3, length - 1}) {
+                        restarted = std::max(restarted, loudest_through(filters, in, length, again) - level);
+                    }
+                }
+            }
+        }
+        std::printf("and another order set while the ramp runs: past it by %.3g\n", restarted);
+#endif
+        constexpr bool single = std::is_same<TypeParam, float>::value;
+        // The case named: not above what a settled design gives, 7.6e-5 in float; below 1e-12 in double.
+        EXPECT_LT(named, single ? 7.7e-5 : 1e-12);
+        // Every case, the ramp of 48,000 frames the largest: 5.2e-4 in float, and below 2e-12 in double.
+        for (std::size_t i = 0; i < ramps.size(); ++i) {
+            const double float_bound = ramps[i] <= 1024 ? 1.7e-5 : 5.2e-4;
+            EXPECT_LT(most.ramp[i], single ? float_bound : 2e-12) << ramps[i];
+        }
+        EXPECT_LT(restarted, single ? 1.7e-5 : 1e-11);
+    }
+
+    // The same on a 50 Hz tone, which stands in or near the cuts' transitions, the change made at eight places in
+    // half its period: no ramp is silent there, and two stages faded by the host are quieter.
+    // @relation(CAT-RAMPED-BIQUAD-022, scope=function)
+    TYPED_TEST(ramped_biquad_formats, AToneIsHeardThroughAChangeOfOrderAndLessThroughAFade) {
+        excess most;
+#if defined(CATENAE_TEST_EMULATED)
+        constexpr std::size_t places = 1;
+#else
+        constexpr std::size_t places = 8;
+#endif
+        for (std::size_t k = 0; k < places; ++k) {
+            const excess at = across_parity<TypeParam>(true, k);
+            for (std::size_t i = 0; i < ramps.size(); ++i) {
+                most.ramp[i] = std::max(most.ramp[i], at.ramp[i]);
+                most.fade[i] = std::max(most.fade[i], at.fade[i]);
+            }
+        }
+        print("a 50 Hz tone of 0.5", most);
+        double least    = most.ramp[0];
+        double largest  = most.ramp[0];
+        double by_fades = 0.0;
+        for (std::size_t i = 0; i < ramps.size(); ++i) {
+            least    = std::min(least, most.ramp[i]);
+            largest  = std::max(largest, most.ramp[i]);
+            by_fades = std::max(by_fades, most.fade[i]);
+        }
+#if defined(CATENAE_TEST_EMULATED)
+        EXPECT_LT(largest, 0.25);
+#else
+        EXPECT_NEAR(least, 0.188, 0.0005);
+        EXPECT_NEAR(largest, 0.247, 0.0005);
+        EXPECT_GT(by_fades, 0.008);
+#endif
+        EXPECT_LT(by_fades, 0.0093);
     }
 
 } // namespace

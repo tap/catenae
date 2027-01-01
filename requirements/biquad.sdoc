@@ -349,15 +349,17 @@ A ``butterworth`` runs a design of a lower order than its type's, by the spec's 
 contraction off.
 <<<
 THEN: >>>
-Every output is the value the stage of that order's own type gives, in every format, alone or held
-by a chain, ``steady``, ``parallel`` or ``planar_section``. In float and double one thing may differ:
-where the thread flushes subnormals, a zero in the tail that is -0 from the one is +0 from the other.
-It passes the tests every stage runs, and after its exact tail it is within its residue.
+Every output is the value the stage of that order's own type gives, in every format, alone or held by a
+chain, ``steady``, ``parallel`` or ``planar_section``. In float and double two things may differ: a zero
+that is -0 from the order's own type may be +0 from the larger, never the other way; and where the one
+is not finite neither is the other, but the one may be an infinity where the other is not a number. It
+passes the tests every stage runs, and after its exact tail it is within its residue.
 <<<
 RATIONALE: >>>
-A row that passes its input multiplies by 1 and adds states that are 0: the value is the input's, and
--0 plus +0 is +0. Where a compiler may fuse a multiply and an add the two types are two programs, and
-can round apart.
+A row that passes its input multiplies by 1 and adds states that are 0: the value is the input's, and -0
+plus +0 is +0, which a tail flushed to zero meets, and a signal at the bottom of float's range on a
+thread that does not flush. It multiplies by 0 too, and 0 times an infinity is not a number. Where a
+compiler may fuse a multiply and an add the two types are two programs, and can round apart.
 <<<
 
 [REQUIREMENT]
@@ -366,22 +368,26 @@ TITLE: An order stepped between odd and even
 KIND: Limit
 WHEN: >>>
 At 48 kHz a ``butterworth`` of order 8 is settled at half scale on a constant, or on a 50 Hz tone at
-sixteen places evenly spaced in half its period, and a design of another order, by the spec's
-``order``, is set between two calls: 1 and 2, 2 and 3, 3 and 4 each way and 7 to 8, in high-passes at
-20, 40, 80 and 100 Hz and low-passes at 20, 40, 50 and 100 Hz and 1 kHz, those at or above the
-format's lowest frequency.
+sixteen places evenly spaced in half its period, and a design of another order, by the spec's ``order``,
+is set between two calls: 1 and 2, 2 and 3, 3 and 4, and 7 and 8, each way, in high-passes at 20, 40, 80
+and 100 Hz and low-passes at 20, 40, 50 and 100 Hz and 1 kHz, those at or above the format's lowest
+frequency.
 <<<
 THEN: >>>
-In float and double the output passes the louder of the two filters' settled levels by up to 87.1 full
-scales on the constant, and by up to 32.3 on the tone. In q15, q31 and Q4.27 it passes it by less than
-1e-4 on the constant and by up to 0.245 on the tone.
+In float and double a step from an odd order to an even one passes the louder of the two filters'
+settled levels by up to 87.1 full scales on the constant, and by up to 32.3 on the tone; the most is at
+the lowest corner and doubles as the corner halves, 340 in float and 348 in double at 5 Hz. A step from
+an even order to an odd one passes it by less than 0.5 on the constant and 0.55 on the tone. In q15, q31
+and Q4.27 either passes it by less than 1e-4 on the constant and 0.245 on the tone.
 <<<
 RATIONALE: >>>
-A floating section's two states are products made by earlier frames' rows. Where a row gains its second
-pole or loses it they are at another scale, and at a low corner that scale is far off. A fixed-point
-section keeps its past input and output themselves, so a constant passes. ``ramped_biquad`` reads each
-product by the rows of the frame it is used in, and a constant passes it in every format, at a length
-of 0 too (CAT-RAMPED-BIQUAD-021, CAT-RAMPED-BIQUAD-025).
+A floating section's two states are products made by earlier frames' rows. A row with one pole leaves
+its second state at 0, where the pair that takes its place would have the product of its own zeros: what
+is missing is summed twice before the pair's poles pull it back, so it grows as the corner falls. A
+pair's second state, left to a row with one pole, is added once. A fixed-point section keeps its past
+input and output themselves, so a constant passes. ``ramped_biquad`` reads each product by the rows of
+the frame it is used in, and a constant passes it in every format, at a length of 0 too
+(CAT-RAMPED-BIQUAD-021, CAT-RAMPED-BIQUAD-025).
 <<<
 
 [REQUIREMENT]
@@ -389,16 +395,20 @@ UID: CAT-BIQUAD-024
 TITLE: Cuts at the lowest corner
 KIND: Limit
 WHEN: >>>
-A ``butterworth`` of order 2, 8 or 16, its corner at 1e-4 of the rate, runs a settled tone of half
-scale.
+A ``butterworth`` of order 2, 8 or 16, its corner at 1e-4 of the rate, or a low-pass of order 15 or 16
+with a corner up to an eighth above it, runs a settled tone of half scale.
 <<<
 THEN: >>>
 In float a low-pass holds a tone at its corner at -2.94, -3.95 and -9.83 dB, where a Butterworth is at
--3.01, and one at 3e-4 at -19.1, -76.1 and -110 dB, where it is at -19.14, -76.34 and -152.68. A
+-3.01. Of a tone at 3e-4, where it is at -19.14, -76.34 and -152.68 dB, its output has -19.1, -76.1 and
+-110.3 dB, and the output's largest value, its own rounding, is at -19.1, -67.6 and -61.3 dB. A
 high-pass holds a tone at its corner at -3.02, -3.12 and -3.96 dB; and of a tone at 1e-5, where it is at
--40, -160 and -320 dB, the output's largest value stands at -39.7, -57.6 and -58.7 dB. In q31 a tone at
-the corner, and one at three times it under a low-pass or a third of it under a high-pass, is within
-0.06 dB of the Butterworth's at every one of the three orders, down to -152.7 dB.
+-40, -160 and -320 dB, the output's largest value is at -39.7, -57.6 and -58.7 dB. The lowest corner is
+not the worst: the words round another way at each, and a low-pass of order 15 at 1.1058161826638316e-4
+holds words that read 2.77 at DC, its stage passing a tone at 5e-5 at +9.9 dB. In q31 a tone at a corner
+of 1e-4, and one at three times it under a low-pass or a third of it under a high-pass, is within 0.06
+dB of the Butterworth's at every one of the three orders, down to -152.7 dB; and a low-pass of order 16
+at 1.0226347112716097e-4 passes a tone at 8.1e-5 at +0.145 dB.
 <<<
 RATIONALE: >>>
 Near z = 1 a direct form's coefficients nearly cancel, and float's 24 bits of them, and of what each

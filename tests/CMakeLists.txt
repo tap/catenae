@@ -781,6 +781,14 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_libraries(catenae_design_bits PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings
                                                       catenae_contraction)
 
+    # The wide run behind how near a cut's words are to its formula (tools/cuts), which the battery
+    # samples (catenae_tests_cuts). What the requirements quote is:
+    #   catenae_cut_distance 50000 1     (and 50000 2)
+    add_executable(catenae_cut_distance "${PROJECT_SOURCE_DIR}/tools/cuts/design_distance.cpp")
+    target_include_directories(catenae_cut_distance PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(catenae_cut_distance PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings
+                                                       catenae_contraction)
+
     # The wide runs behind a caller's own rows (tools/rows): the band's floor, the rows' scan beside
     # a dense search, what the guard lets through, and the round trip, which CTest samples. What the
     # requirements quote is the same program with its other words and more designs:

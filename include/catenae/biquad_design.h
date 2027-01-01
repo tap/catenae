@@ -144,9 +144,10 @@ struct biquad_numbers {
 /// in cycles per sample. In float 1e-4: its rounding of a1 and a2 loses a Butterworth pole
 /// to the unit circle below 4.7e-5 (DspTap's measurement), and 1e-4 keeps 4.4 times that
 /// margin. In double 1e-5. In q31 and Q4.27 1e-4, where Q2.30's numerator keeps the rounded
-/// design within 0.045 dB of the double one at every order (at 1e-5 a Butterworth's b0 is
-/// about one LSB). In q15 1e-3, where the noise of its Q2.29 joints, which poles near
-/// z = 1 amplify, leaves every order at least 12 bits (-71.6 dBFS at order 16).
+/// design within 0.062 dB of the double one at every order, and a little above it within 0.35
+/// (at 1e-5 a Butterworth's b0 is about one LSB). In q15 1e-3, where the noise of its Q2.29
+/// joints, which poles near z = 1 amplify, leaves every order at least 12 bits (-71.6 dBFS at
+/// order 16).
 ///
 /// Float's 1e-4 is stability alone. Single precision in a direct form: below about 1e-3 of the
 /// rate a float design's gain at and below its frequency departs from the double design's, by an
@@ -459,9 +460,9 @@ class k_weighting_design; // catenae/loudness_design.h
 /// the least k that puts it in Q2.30, and the stage's output by 2^k: K-weighting's is 1, and a high
 /// shelf's b1 passes -2 from about +2 dB at 0.03 of the rate. `from_spec()` refuses G of 4 or more,
 /// the joints' guard bits (a +12.04 dB peak), and a coefficient outside Q2.30 for every k. The
-/// lowest frequency is 1e-4 in q31 and Q4.27, where Q2.30's numerator keeps the response within
-/// 0.0060 dB (order 2) to 0.0448 (16) of the double design, 1.7 dB at 3e-5; and 1e-3 in q15, whose
-/// joints' noise (`biquad.h`) keeps 12 bits there.
+/// lowest frequency is 1e-4 in q31 and Q4.27, where Q2.30's numerator keeps a Butterworth within
+/// 0.062 dB of the double design at every order, and a little above it within 0.35, where the words
+/// round worse (1.7 dB at 3e-5); and 1e-3 in q15, whose joints' noise (`biquad.h`) keeps 12 bits there.
 ///
 /// The tails are of the rounded coefficients, plus a frame a section that is not one of a cut's
 /// that pass their input. The exact tail is where DspTap's binary search over A^(2^j) finds ln(the
@@ -479,9 +480,10 @@ class k_weighting_design; // catenae/loudness_design.h
 ///
 /// `from_spec()` runs on the caller's stack, outside the audio path. On the Cortex-M33 its worst call
 /// (the key `m33` of `scripts/icount.py` and `scripts/ceilings.py`) is, for a cookbook section,
-/// 0.91 M instructions and 2,600 B of stack; for orders 2, 4, 8 and 16, 0.67, 1.73, 5.73 and
-/// 23.8 M and 2,520, 2,656, 6,400 and 22,448 B; in q31, 3.67 M and 2,624 B, and 3.47, 7.77, 24.1
-/// and 96.9 M, order 16's 22,608 B.
+/// 0.91 M instructions and 2,600 B of stack; for a low-pass of order 2, 4, 8 and 16, 0.67, 1.73,
+/// 5.73 and 23.8 M and 2,520, 2,656, 6,400 and 22,448 B; in q31, 3.67 M and 2,624 B, and 3.47, 7.77,
+/// 24.1 and 96.9 M, order 16's 22,608 B. An odd order costs more: over every order and both responses
+/// a type of order 8 takes at most 6.85 M, one of 16 25.5 M, and one of 8 in q31 25.0 M.
 ///
 /// | Contract   |                                                                                                  |
 /// |------------|--------------------------------------------------------------------------------------------------|

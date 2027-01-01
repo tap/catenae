@@ -18,6 +18,7 @@
 #include <utility>
 #include <vector>
 
+#include "catenae/response.h"
 #include "catenae/sample_format.h"
 #include "catenae/span.h"
 #include "catenae/stage_traits.h"
@@ -42,6 +43,79 @@ namespace cuts_support {
     inline double decibels(double magnitude) {
         return magnitude > 0.0 ? 20.0 * std::log10(magnitude) : -999.0;
     }
+
+    /// A reading of a design and the frequency it is of.
+    struct reading {
+        double most = 0.0;
+        double at   = 0.0;
+    };
+
+    /// How far a cut's magnitude, read from the words it holds, stands from the formula's, the largest gain 1:
+    /// the most over frequencies placed by the corner's tangent, from DC to Nyquist, and where.
+    template <typename Design>
+    reading from_the_formula(const Design& design, std::size_t order, bool highpass, double corner) {
+        reading      r;
+        const double t = std::tan(k_pi * corner);
+        for (const double ratio : {0.0, 0.01, 0.02, 0.1,  0.25, 0.5, 0.7, 0.8,  0.9,   0.95,
+                                   1.0, 1.05, 1.1,  1.25, 1.4,  2.0, 4.0, 10.0, 100.0, 1e300}) {
+            const double f    = ratio > 1e299 ? 0.5 : std::atan(ratio * t) / k_pi;
+            const auto   h    = catenae::response_at(design, f);
+            const double want = std::sqrt(cuts_support::butterworth_power(order, highpass, corner, f));
+            const double off  = std::fabs(std::hypot(h.re, h.im) - want);
+            if (off > r.most) {
+                r = {off, f};
+            }
+        }
+        return r;
+    }
+
+    /// How far a design's gain stands from another's over a cut's passband, its corner in it: the most, in dB, and
+    /// where. `steps` frequencies evenly spaced in the tangent.
+    template <typename Design, typename Other>
+    reading decibels_between(const Design& design, const Other& other, bool highpass, double corner, int steps) {
+        reading      r;
+        const double t = std::tan(k_pi * corner);
+        for (int i = 0; i <= steps; ++i) {
+            const double ratio = static_cast<double>(i) / static_cast<double>(steps);
+            const double f     = !highpass ? std::atan(ratio * t) / k_pi : i == 0 ? 0.5 : std::atan(t / ratio) / k_pi;
+            const auto   a     = catenae::response_at(design, f);
+            const auto   b     = catenae::response_at(other, f);
+            const double off   = std::fabs(cuts_support::decibels(std::hypot(a.re, a.im) / std::hypot(b.re, b.im)));
+            if (off > r.most) {
+                r = {off, f};
+            }
+        }
+        return r;
+    }
+
+    /// Corners drawn from a seed, log-evenly from `lowest` to a quarter of the rate, every other one within an octave
+    /// of `lowest`, where the words of a format round the most, and each half the time mirrored toward Nyquist.
+    class corner_source {
+      public:
+        corner_source(double lowest, std::uint64_t seed)
+        : m_lowest(lowest)
+        , m_state(seed) {}
+
+        double next() {
+            m_near         = !m_near;
+            const double c = m_lowest * std::exp(uniform() * std::log(m_near ? 2.0 : 0.25 / m_lowest));
+            return uniform() < 0.5 ? c : 0.5 - c;
+        }
+
+      private:
+        /// splitmix64: the same draws on every target.
+        double uniform() {
+            m_state += 0x9e3779b97f4a7c15ull;
+            std::uint64_t z = m_state;
+            z               = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ull;
+            z               = (z ^ (z >> 27)) * 0x94d049bb133111ebull;
+            return static_cast<double>((z ^ (z >> 31)) >> 11) * 0x1p-53;
+        }
+
+        double        m_lowest;
+        std::uint64_t m_state;
+        bool          m_near = false;
+    };
 
     /// `count` corners from a format's lowest to 1/2 less it: evenly spaced in the log of the tangent, so
     /// that they mirror about a quarter of the rate.

@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 #include <type_traits>
 #include <vector>
 
@@ -23,6 +24,7 @@
 #include "catenae/ramped_biquad.h"
 #include "catenae/response.h"
 #include "catenae/steady.h"
+#include "catenae_test/floating_point.h"
 #include "catenae_test/harness.h"
 #include "cuts_support.h"
 
@@ -149,7 +151,7 @@ namespace {
         }
     }
 
-    // In value, with contraction off: a flushed tail's -0 can come out of the sections an order does not need as +0.
+    // In value, with contraction off: a -0 can come out of the sections an order does not need as +0.
     // @relation(CAT-BIQUAD-022, CAT-RAMPED-BIQUAD-024, scope=function)
     TYPED_TEST(butterworth_stages, AnOrderInTheSpecIsItsOwnTypesStageInValue) {
         using sample = TypeParam;
@@ -163,7 +165,7 @@ namespace {
                     rest.values, ramped.values, rest.cleared, ramped.cleared);
         EXPECT_EQ(rest.values, 0U);
         EXPECT_EQ(ramped.values, 0U);
-        // The exception, which float's tails meet wherever the thread flushes, and only ever this way.
+        // The exception, which float's tails meet wherever the thread flushes, and only ever that way.
         EXPECT_EQ(rest.set, 0U);
         EXPECT_EQ(ramped.set, 0U);
         if (catenae::format_traits<sample>::is_fixed_point) {
@@ -176,6 +178,73 @@ namespace {
             EXPECT_GT(ramped.cleared, 0U);
         }
 #endif
+    }
+
+    // The same zero where the thread does not flush: a signal of float's smallest values, whose products round to -0.
+    // @relation(CAT-BIQUAD-022, scope=function)
+    TEST(butterworth_stages, AMinusZeroCanBeAPlusZeroWithNoFlushing) {
+#if !CATENAE_FLUSH_TO_ZERO || CATENAE_CHECKS != CATENAE_CHECKS_AUDIT // the audit level stops a thread set otherwise
+        if (!catenae::detail::k_subnormal_control<float>) {
+            return;
+        }
+        const catenae_test::flush_to_zero_scope gradual(false);
+        cuts_support::difference                seen;
+        for (std::uint32_t seed = 1; seed <= 16; ++seed) {
+            auto in = cuts_support::noise<float>(1200, 1.0, seed);
+            for (float& x : in) {
+                x *= 1e-20f; // in two steps: no subnormal is made by the compiler
+                x *= 1e-25f;
+            }
+            const auto own  = design_of<float, 2>({0.3, butterworth_response::highpass});
+            const auto wide = design_of<float, 8>({0.3, butterworth_response::highpass, 2U});
+            const auto d    = cuts_support::between(cuts_support::through(catenae::butterworth<float, 1, 2>(own), in),
+                                                    cuts_support::through(catenae::butterworth<float, 1, 8>(wide), in));
+            seen.values += d.values;
+            seen.cleared += d.cleared;
+            seen.set += d.set;
+        }
+        std::printf("with no flushing, values that differ: %zu; a -0 that is +0: %zu\n", seen.values, seen.cleared);
+        EXPECT_EQ(seen.values, 0U);
+        EXPECT_GT(seen.cleared, 0U);
+        EXPECT_EQ(seen.set, 0U);
+#endif
+    }
+
+    /// Where an output is finite, from frame `from` on.
+    template <typename Word>
+    std::size_t finite_from(const std::vector<Word>& v, std::size_t from) {
+        std::size_t n = 0;
+        for (std::size_t i = from; i < v.size(); ++i) {
+            n += std::isfinite(v[i]) ? 1U : 0U;
+        }
+        return n;
+    }
+
+    /// An infinity at frame 300 of 600, through the stage of an order's own type and through a type of 8.
+    template <typename S>
+    void expect_neither_finite() {
+        auto in = cuts_support::noise<S>(600, 0.5, 5);
+        in[300] = std::numeric_limits<S>::infinity();
+        const butterworth_spec spec{0.1};
+        const auto             own = cuts_support::through(catenae::butterworth<S, 1, 1>(design_of<S, 1>(spec)), in);
+        const auto             wide =
+            cuts_support::through(catenae::butterworth<S, 1, 8>(design_of<S, 8>(spec.with_order(1U))), in);
+        for (std::size_t n = 0; n < 300; ++n) {
+            ASSERT_EQ(own[n], wide[n]) << n;
+        }
+        EXPECT_EQ(finite_from(own, 300), 0U);
+        EXPECT_EQ(finite_from(wide, 300), 0U);
+        // 0 times an infinity is not a number, and a row that passes its input multiplies by 0 too: it is in that row's
+        // state, and so in the frame after.
+        EXPECT_TRUE(std::isinf(own[301]));
+        EXPECT_TRUE(std::isnan(wide[301]));
+    }
+
+    // Once an output is not finite the two can part: an infinity from the one and not a number from the other.
+    // @relation(CAT-BIQUAD-022, scope=function)
+    TEST(butterworth_stages, AnInfinityCanBeNotANumberFromTheLargerType) {
+        expect_neither_finite<float>();
+        expect_neither_finite<double>();
     }
 
     /// A stage's output over `in`, in a chain whose entry checks it, and its chain's flush after it.

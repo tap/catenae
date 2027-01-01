@@ -1866,9 +1866,11 @@ frames, a high-pass at 0.1 whose first section has one pole and runs as the othe
 is the same filter as `ramped_butterworth` with a ramp of 64 frames and a new filter before every
 buffer, 0.05 and 0.1 by turns, so that every frame is a ramp's; `cut_q31` and `cut_ramp_q31` are both in
 q31 (`bench/icount/cuts_main.cpp`, its designs constants). `callmax_design_cut` and
-`callmax_design_q31_cut` count the worst of sixteen `from_spec()` calls of `butterworth_design<S, 8>`, a
-high-pass of order 1, 3, 5 and 7 by the spec's `order` at 0.45 / 2, 4, 8 and 16
-(`bench/icount/design_main.cpp`, QEMU keys only).
+`callmax_design_q31_cut` count the worst of twenty `from_spec()` calls of `butterworth_design<S, 8>`, a
+high-pass of order 1, 3, 5, 7 and 8 by the spec's `order` at 0.45 / 2, 4, 8 and 16, and
+`callmax_design_cut_16` the worst of the same of `butterworth_design<float, 16>` at orders 9, 11, 13, 15
+and 16 (`bench/icount/design_main.cpp`, QEMU keys only): an odd order's designs cost more than an even
+one's, which `callmax_design_butterworth_8` and `_16` count.
 
 ### The state-variable filter
 

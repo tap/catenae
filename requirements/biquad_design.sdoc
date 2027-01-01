@@ -103,15 +103,18 @@ TITLE: The fixed scaling
 KIND: Promise
 WHEN: The format is q15, q31 or Q4.27, and the design is one ``from_spec()`` gives.
 THEN: >>>
-Every inner joint peaks at 1 and the last at the design's peak, within the rows' rounding, the
-joints of the last sections that pass their input not among them; and
-the rounded design is the double one within the bound at the lowest frequency, 1e-4 of the rate
-in q31 and Q4.27: 0.0060 dB at order 2 to 0.0448 dB at order 16.
+Every inner joint peaks at 1 and the last at the design's peak, within the rows' rounding, the joints of
+the last sections that pass their input not among them. In q31 and Q4.27 a Butterworth is the double
+design over its passband within 0.0615 dB at the lowest frequency, 1e-4 of the rate, and at 1/2 less it,
+over the orders 1 to 16 and both responses, a low-pass from 0.0060 dB at order 2 to 0.0448 dB at 16; and
+within 0.35 dB at any frequency between them.
 <<<
 RATIONALE: >>>
-The sections are scaled by the L-infinity rule, each inner joint's peak gain 1 and the last
-carrying the design's own, so the cascade is the double design's and only the last joint nears
-its word.
+The sections are scaled by the L-infinity rule, each inner joint's peak gain 1 and the last carrying the
+design's own, so the cascade is the double design's and only the last joint nears its word. The words
+round another way at every frequency, so the lowest is not the worst: the largest distance found was
+0.165 dB, a low-pass of order 16 at 1.00397e-4, over the draws of ``catenae_cut_distance 50000 1`` and
+``50000 2`` (``tools/cuts/design_distance.cpp``), and the bound is twice it, measured and not proven.
 <<<
 
 [REQUIREMENT]
@@ -302,18 +305,24 @@ WHEN: >>>
 ``lowpass`` or ``highpass`` and a low-pass where the spec does not say, N from 1 to 16.
 <<<
 THEN: >>>
-The design is (N + 1) / 2 sections. An odd order's first has one pole, its ``b2`` and ``a2`` zeros,
-and the pairs follow it, each section's poles further out than the last's. Read from the words it
-holds, its squared magnitude at f is 1 / (1 + r^(2 N)), r being tan(pi f) / tan(pi cutoff), or its
-inverse for a high-pass. With the cutoff from the format's lowest frequency to 1/2 less it, the
-magnitude is within 2e-7 of that in double, 1e-4 in q15 and 8e-3 in q31 and Q4.27; and from 1e-3 of
-the rate to 1/2 less it within 1e-10 in double, 6e-3 in float, and 1e-4 in q15, q31 and Q4.27. An
-N of 0, or past 16, does not compile, and the message says that a Butterworth is of order 1 to 16.
+The design is (N + 1) / 2 sections. An odd order's first has one pole, its ``b2`` and ``a2`` zeros, and
+the pairs follow it, each section's poles further out than the last's. Read from the words it holds, its
+squared magnitude at f is 1 / (1 + r^(2 N)), r being tan(pi f) / tan(pi cutoff), or its inverse for a
+high-pass. With the cutoff from the format's lowest frequency to 1/2 less it, the magnitude is within
+1e-6 of that in double, 3e-4 in q15 and 0.04 in q31 and Q4.27; and from 1e-3 of the rate to 1/2 less it
+within 2e-10 in double, 0.02 in float, and 3e-4 in q15, q31 and Q4.27. An N of 0, or past 16, does not
+compile, and the message says that a Butterworth is of order 1 to 16.
 <<<
 RATIONALE: >>>
-One pole written as two, with a zero over one of them, is the same response and another set of
-words: it lost 56 dB of float's accuracy at 20 Hz. So the section of an odd order's one pole is
-written with one. Float below 1e-3 of the rate is a limit (CAT-BIQUAD-DESIGN-011, CAT-BIQUAD-024).
+One pole written as two, with a zero over one of them, is the same response and another set of words: it
+lost 56 dB of float's accuracy at 20 Hz. So the section of an odd order's one pole is written with one.
+The bounds are measured and not proven, one and a half to three times the largest departure found: a format's words
+round another way at every cutoff, the most within an octave of the range's two ends and at the highest
+orders. ``catenae_cut_distance 50000 1`` and ``50000 2`` (``tools/cuts/design_distance.cpp``) drew
+100,000 cutoffs for every order and range, a low-pass and a high-pass at each, and read each at twenty
+frequencies. The largest were 5.89e-7 in double, 1.63e-4 in q15 and 1.91e-2 in q31, whose words are
+Q4.27's, and from 1e-3 of the rate 6.43e-11 in double and 9.65e-3 in float. CTest draws a sample. Float
+below 1e-3 of the rate is a limit (CAT-BIQUAD-DESIGN-011, CAT-BIQUAD-024).
 <<<
 
 [REQUIREMENT]

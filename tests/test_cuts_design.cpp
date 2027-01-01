@@ -172,64 +172,135 @@ namespace {
         each_order<16>([](auto n) { expect_statuses<TypeParam, decltype(n)::value>(); });
     }
 
-    /// How far the magnitudes a format's words read are from the formula's, the largest gain 1: over every
-    /// corner, and over those from 1e-3 of the rate to 1/2 less it.
-    struct distance {
-        double anywhere = 0.0;
-        double inside   = 0.0;
-    };
+    /// The corners a test draws of each order, in each range.
+#if defined(CATENAE_TEST_EMULATED)
+    constexpr int k_draws = 3;
+#else
+    constexpr int k_draws = 250;
+#endif
 
-    template <typename S, std::size_t Order>
-    distance beside_the_formula() {
-        distance d;
-        for (const double corner : cuts_support::corners(min_frequency<S>, k_corners)) {
-            for (const butterworth_response response : k_responses) {
-                const bool highpass = response == butterworth_response::highpass;
-                const auto design   = butterworth_design<S, Order>::from_spec({corner, response});
-                EXPECT_TRUE(design.has_value()) << Order << " at " << corner;
-                if (!design) {
-                    continue;
-                }
-                const double t = std::tan(cuts_support::k_pi * corner);
-                for (const double at : {0.0, 0.1, 0.5, 0.9, 1.0, 1.1, 2.0, 10.0, 1e300}) {
-                    const double f    = at > 1e299 ? 0.5 : std::atan(at * t) / cuts_support::k_pi;
-                    const auto   h    = catenae::response_at(*design, f);
-                    const double want = std::sqrt(cuts_support::butterworth_power(Order, highpass, corner, f));
-                    const double off  = std::fabs(std::hypot(h.re, h.im) - want);
-                    d.anywhere        = std::max(d.anywhere, off);
-                    if (corner >= 1e-3 && corner <= 0.499) {
-                        d.inside = std::max(d.inside, off);
-                    }
+    /// The most a cut's magnitude stands from the formula's, over `k_draws` corners from `lowest` to 1/2 less it
+    /// and those two, every order and both responses: what `catenae_cut_distance` (tools/cuts) runs wider.
+    template <typename S>
+    double most_from_the_formula(double lowest) {
+        double most = 0.0;
+        each_order<16>([&most, lowest](auto n) {
+            constexpr std::size_t       order = decltype(n)::value;
+            cuts_support::corner_source source(lowest, 1000 + order);
+            double                      own = 0.0;
+            for (int i = -2; i < k_draws; ++i) {
+                const double corner = i == -2 ? lowest : i == -1 ? 0.5 - lowest : source.next();
+                for (const butterworth_response response : k_responses) {
+                    const auto design = butterworth_design<S, order>::from_spec({corner, response});
+                    ASSERT_TRUE(design.has_value()) << order << " at " << corner;
+                    const bool high = response == butterworth_response::highpass;
+                    own             = std::max(own, cuts_support::from_the_formula(*design, order, high, corner).most);
                 }
             }
-        }
-        return d;
+            std::printf(" %.2g", own);
+            most = std::max(most, own);
+        });
+        return most;
     }
 
-    // The words of every cut beside the formula, at every corner from the format's lowest to its highest: the
-    // formats differ by what their words round. Float's are another filter at its lowest, which is a limit.
-    // @relation(CAT-BIQUAD-DESIGN-002, CAT-BIQUAD-DESIGN-016, CAT-BIQUAD-024, scope=function)
+    /// The same of one cut.
+    template <typename S, std::size_t Order>
+    double one_from_the_formula(double corner, butterworth_response response) {
+        const auto design = butterworth_design<S, Order>::from_spec({corner, response});
+        EXPECT_TRUE(design.has_value());
+        return cuts_support::from_the_formula(*design, Order, response == butterworth_response::highpass, corner).most;
+    }
+
+    /// The bounds of a cut's magnitude from the formula's: from the format's lowest corner to 1/2 less it, which
+    /// float has none of, and from 1e-3 of the rate.
+    struct bounds {
+        double anywhere;
+        double inside;
+    };
+
+    template <typename S>
+    constexpr bounds k_within = std::is_same<S, float>::value    ? bounds{0.0, 0.02}
+                                : std::is_same<S, double>::value ? bounds{1e-6, 2e-10}
+                                : std::is_same<S, q15>::value    ? bounds{3e-4, 3e-4}
+                                                                 : bounds{0.04, 3e-4};
+
+    // The words of a cut beside the formula, over drawn corners, half of them within an octave of the range's ends,
+    // where a format's words round the most. Float's below 1e-3 of the rate are another filter, which is a limit.
+    // @relation(CAT-BIQUAD-DESIGN-002, CAT-BIQUAD-DESIGN-016, scope=function)
     TYPED_TEST(butterworth_cuts, ItsWordsAreTheButterworthsWhereverTheFormatMakesIt) {
         using sample = TypeParam;
-        distance most;
-        std::printf("the magnitude's distance from the formula's, orders 1 to 16:");
-        each_order<16>([&most](auto n) {
-            const distance d = beside_the_formula<sample, decltype(n)::value>();
-            std::printf(" %.2g", d.anywhere);
-            most.anywhere = std::max(most.anywhere, d.anywhere);
-            most.inside   = std::max(most.inside, d.inside);
-        });
-        std::printf("; the most %.3g, and from 1e-3 of the rate %.3g\n", most.anywhere, most.inside);
-        struct bounds {
-            double anywhere;
-            double inside;
-        };
-        const bounds within = std::is_same<sample, float>::value    ? bounds{0.4, 6e-3}
-                              : std::is_same<sample, double>::value ? bounds{2e-7, 1e-10}
-                              : std::is_same<sample, q15>::value    ? bounds{1e-4, 1e-4}
-                                                                    : bounds{8e-3, 1e-4};
-        EXPECT_LT(most.anywhere, within.anywhere);
-        EXPECT_LT(most.inside, within.inside);
+        if (!std::is_same<sample, float>::value) {
+            std::printf("the magnitude's distance from the formula's, orders 1 to 16:");
+            const double most = most_from_the_formula<sample>(min_frequency<sample>);
+            std::printf("; the most %.3g\n", most);
+            EXPECT_LT(most, k_within<sample>.anywhere);
+        }
+        std::printf("and from 1e-3 of the rate:");
+        const double most = most_from_the_formula<sample>(1e-3);
+        std::printf("; the most %.3g\n", most);
+        EXPECT_LT(most, k_within<sample>.inside);
+    }
+
+    // The worst corner the wide run found in each range (`catenae_cut_distance 50000 1` and `50000 2`), all low-passes:
+    // each is within its bound, and past the third of it, so that a bound says what a caller meets.
+    // @relation(CAT-BIQUAD-DESIGN-016, scope=function)
+    TEST(butterworth_cuts, TheWorstCornersFoundAreWithinTheBounds) {
+        constexpr butterworth_response low         = butterworth_response::lowpass;
+        const double                   single      = one_from_the_formula<float, 16>(0.001047068173558302, low);
+        const double                   wide        = one_from_the_formula<double, 16>(1.0093459143255183e-05, low);
+        const double                   wide_inside = one_from_the_formula<double, 16>(0.0010017933877655353, low);
+        const double                   coarse      = one_from_the_formula<q15, 15>(0.0010090661912307414, low);
+        const double                   fine        = one_from_the_formula<q31, 16>(0.00010039719095367648, low);
+        std::printf("the worst found: float %.4g, double %.4g and %.4g, q15 %.4g, q31 %.4g\n", single, wide,
+                    wide_inside, coarse, fine);
+        EXPECT_LT(single, k_within<float>.inside);
+        EXPECT_LT(wide, k_within<double>.anywhere);
+        EXPECT_LT(wide_inside, k_within<double>.inside);
+        EXPECT_LT(coarse, k_within<q15>.anywhere);
+        EXPECT_LT(fine, k_within<q31>.anywhere);
+        // Double's words move with the last bit of a target's tangent, and the others' do not.
+        EXPECT_GT(single, k_within<float>.inside / 3.0);
+        EXPECT_GT(coarse, k_within<q15>.anywhere / 3.0);
+        EXPECT_GT(fine, k_within<q31>.anywhere / 3.0);
+    }
+
+    // In q31 and Q4.27 the design a cut's words make beside the double one, over its passband: at the two ends of the
+    // range every order, and just inside them the worst corner found (`catenae_cut_distance`).
+    // @relation(CAT-BIQUAD-DESIGN-006, scope=function)
+    TYPED_TEST(butterworth_cuts, AFixedCutIsTheDoubleOneWithinTheCardsBound) {
+        using sample = TypeParam;
+        if constexpr (std::is_same<sample, q31>::value || std::is_same<sample, q4_27>::value) {
+            double most = 0.0;
+            std::printf("dB from the double design at 1e-4 and 0.4999, orders 1 to 16:");
+            each_order<16>([&most](auto n) {
+                constexpr std::size_t order = decltype(n)::value;
+                double                own   = 0.0;
+                for (const double corner : {1e-4, 0.4999}) {
+                    for (const butterworth_response response : k_responses) {
+                        const auto fixed = butterworth_design<sample, order>::from_spec({corner, response});
+                        const auto exact = butterworth_design<double, order>::from_spec({corner, response});
+                        ASSERT_TRUE(fixed.has_value() && exact.has_value());
+                        const bool high = response == butterworth_response::highpass;
+                        own = std::max(own, cuts_support::decibels_between(*fixed, *exact, high, corner, 128).most);
+                    }
+                }
+                std::printf(" %.4f", own);
+                most = std::max(most, own);
+            });
+            std::printf("\n");
+            EXPECT_LT(most, 0.062);
+#if !defined(CATENAE_TEST_EMULATED) // to its last digit, which another target's tangent can move
+            EXPECT_NEAR(most, 0.0615, 0.00005);
+#endif
+            const double corner = 0.00010039719095367648;
+            const auto   fixed  = butterworth_design<sample, 16>::from_spec({corner, butterworth_response::lowpass});
+            const auto   exact  = butterworth_design<double, 16>::from_spec({corner, butterworth_response::lowpass});
+            ASSERT_TRUE(fixed.has_value() && exact.has_value());
+            const double inside = cuts_support::decibels_between(*fixed, *exact, false, corner, 1024).most;
+            std::printf("and the worst corner found, a low-pass of order 16 at %.17g: %.4f dB\n", corner, inside);
+            EXPECT_LT(inside, 0.35);
+            EXPECT_GT(inside, 0.15);
+        }
     }
 
     /// An order asked of a larger type beside its own: the same rows, the same numbers.

@@ -26,9 +26,10 @@
 ///
 /// The power gain is |n|^2 / |d|^2 at the point. The delay, in frames, is the denominator's less
 /// the numerator's, each c1 (c0 q^2 + c2 p^2) / |c|^2 times (q^2 + p^2) / 2, the bilinear map's
-/// dx / d omega. Where a numerator is nothing beside its own terms at the point, within 8 of the
-/// reader's epsilon of them, its delay is the limit there: of a single zero at DC c2 / (2 c1), at
-/// Nyquist c0 / (2 c1), and 0 of a pair of zeros on the circle, where the phase only jumps.
+/// dx / d omega. Where a numerator is 0 at the point its delay is the limit there: with a zero at
+/// DC c2 / (2 c1), with one at Nyquist c0 / (2 c1), and 0 of a pair of zeros on the circle, whose
+/// middle term is 0, where the phase only jumps. A zero beside the circle takes no limit: its
+/// delay is its words', as large as 1 over its distance, whatever the squares underflow to.
 ///
 /// | Contract  |                                                                                        |
 /// |-----------|----------------------------------------------------------------------------------------|
@@ -55,6 +56,7 @@
 #include <limits>
 #include <type_traits>
 
+#include "catenae/compiler.h"
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/control_tables.h"
 #include "catenae/detail/svf_kernel.h"
@@ -183,10 +185,27 @@ namespace detail {
         return {detail::quadratic_of<R, W>(r[0], r[1], r[2]), detail::quadratic_of<R, W>(one, r[3], r[4])};
     }
 
+    /// Whether a state-variable row's numerator is read with a middle term of exactly 0: where the
+    /// row's own m0 k + m1 is 0, in fixed point where m0 k rounded to a Q5.26 word is -m1, so for a
+    /// high-pass, a notch and a peak. Asked of a product compared, which no compiler fuses with an
+    /// addition. It is the one place that says so: answering false here reads every row with the
+    /// remainder that the roundings of a1, a2 and h leave the running filter.
+    template <typename W>
+    constexpr bool svf_middle_is_zero(W k, W m0, W m1) noexcept {
+        if constexpr (std::is_integral<W>::value) {
+            const std::int64_t mk   = static_cast<std::int64_t>(m0) * k;                     // Q10.52
+            const std::int64_t word = shift_right(mk + shift_left(std::int64_t{1}, 25), 26); // Q5.26, half up
+            return word == -static_cast<std::int64_t>(m1);
+        }
+        else {
+            const W mk = m0 * k;
+            return mk <= -m1 && mk >= -m1;
+        }
+    }
+
     /// A state-variable section's, from the words a frame runs on: its row g, k, m0, m1, m2 and
-    /// the held a1 and a2, in W's own type when it floats; in fixed point the row is Q5.26, a1
-    /// and a2 are Q1.30, and h is an integer of 56 fraction bits, exact. Whether the numerator has
-    /// a middle term is asked of a product compared, which no compiler fuses with an addition.
+    /// the held a1 and a2, its sums in the wider of W and R when it floats; in fixed point the row
+    /// is Q5.26, a1 and a2 are Q1.30, and h is an integer of 56 fraction bits, exact.
     template <typename R, typename W>
     constexpr s_section<R> section_of_svf(const svf_row<W>& row, const svf_pair<W>& held) noexcept {
         const W g  = row[0];
@@ -202,9 +221,7 @@ namespace detail {
             const std::int64_t both = static_cast<std::int64_t>(m0) + m2;
             const std::int64_t turn = static_cast<std::int64_t>(g) * a2;
             const std::int64_t half = (std::int64_t{k_svf_pair_one} - a1) * std::int64_t{k_svf_row_one} - turn;
-            const std::int64_t mk   = static_cast<std::int64_t>(m0) * k;                     // Q10.52
-            const std::int64_t word = shift_right(mk + shift_left(std::int64_t{1}, 25), 26); // Q5.26, half up
-            const bool         bare = word == -static_cast<std::int64_t>(m1);
+            const bool         bare = detail::svf_middle_is_zero(k, m0, m1);
             const R            d0   = static_cast<R>(turn) * (q26 * q30);
             const R            d1   = static_cast<R>(half) * (q26 * q30);
             const R            d2   = static_cast<R>(a1) * q30;
@@ -213,14 +230,15 @@ namespace detail {
             return {{static_cast<R>(both) * q26 * d0, n1, in * d2}, {d0, d1, d2}};
         }
         else {
-            const W    mk   = m0 * k;
-            const bool bare = mk <= -m1 && mk >= -m1;
-            const R    d1   = static_cast<R>(detail::svf_half_damping(g, a1, a2));
-            const R    d0   = static_cast<R>(g) * static_cast<R>(a2);
-            const R    d2   = static_cast<R>(a1);
-            const R    in   = static_cast<R>(m0);
-            const R    n1   = bare ? R{0} : in * d1 + static_cast<R>(m1) * static_cast<R>(a2);
-            return {{static_cast<R>(m0 + m2) * d0, n1, in * d2}, {d0, d1, d2}};
+            using wide      = std::common_type_t<R, W>;
+            const bool bare = detail::svf_middle_is_zero(k, m0, m1);
+            const R    d1   = static_cast<R>(
+                detail::svf_half_damping(static_cast<wide>(g), static_cast<wide>(a1), static_cast<wide>(a2)));
+            const R d0 = static_cast<R>(g) * static_cast<R>(a2);
+            const R d2 = static_cast<R>(a1);
+            const R in = static_cast<R>(m0);
+            const R n1 = bare ? R{0} : in * d1 + static_cast<R>(m1) * static_cast<R>(a2);
+            return {{static_cast<R>(static_cast<wide>(m0) + static_cast<wide>(m2)) * d0, n1, in * d2}, {d0, d1, d2}};
         }
     }
 
@@ -267,23 +285,62 @@ namespace detail {
         return c[1] * (q.low + q.high) / q.mag * at.warp;
     }
 
-    /// The same of a numerator, which may be 0 at the point: there, and where it is nothing
-    /// beside its own terms at the point, it is the limit. A numerator with no middle term has no
-    /// delay anywhere.
+    /// The delay of a numerator whose square magnitude is 0 at the point, or so small or so large
+    /// that its squares lose digits there. Its coefficients are taken as parts of the largest,
+    /// so nothing below leaves the type's range. Where one of its zeros is at DC (c0 of 0) it is s
+    /// times c1 + c2 s, where one is at Nyquist (c2 of 0) it is c0 + c1 s, and the delay is that of
+    /// the factor which is not 0 there: c2 / (2 c1) at DC and c0 / (2 c1) at Nyquist. A pair
+    /// of zeros elsewhere on the circle has no middle term and is not asked here, so any other
+    /// numerator is a zero beside the circle, and its delay is its own, however large.
+    template <typename R>
+    CATENAE_NOINLINE constexpr R numerator_delay_at_edge(const s_quadratic<R>&    c,
+                                                         const response_terms<R>& at) noexcept {
+        const bool no_low  = detail::response_is_zero(c[0]);
+        const bool no_high = detail::response_is_zero(c[2]);
+        if (detail::response_is_zero(at.pq) && (at.pp < at.qq ? no_low : no_high)) {
+            return (at.pp < at.qq ? c[2] : c[0]) / (c[1] + c[1]);
+        }
+        R most = detail::response_magnitude(c[1]);
+        for (const R part : {detail::response_magnitude(c[0]), detail::response_magnitude(c[2])}) {
+            most = part > most ? part : most;
+        }
+        const R c0 = c[0] / most;
+        const R c1 = c[1] / most;
+        const R c2 = c[2] / most;
+        if (no_low || no_high) {
+            const R first = no_low ? c1 : c0; // the factor first + second s
+            const R other = no_low ? c2 : c1;
+            const R mag   = first * first * at.qq + other * other * at.pp;
+            return mag > R{0} ? first * other * at.warp / mag : R{0};
+        }
+        const R low  = c0 * at.qq;
+        const R high = c2 * at.pp;
+        const R re   = low - high;
+        const R im   = c1 * at.pq;
+        const R size = detail::response_magnitude(re) > detail::response_magnitude(im) ? detail::response_magnitude(re)
+                                                                                       : detail::response_magnitude(im);
+        if (!(size > R{0})) {
+            return R{0};
+        }
+        const R x = re / size;
+        const R y = im / size;
+        return c1 / size * (low + high) * at.warp / size / (x * x + y * y);
+    }
+
+    /// The same of a numerator, which may be 0 at the point, where it is the limit of the delay
+    /// beside it, and only there: a zero beside the circle has the delay it has. A numerator with
+    /// no middle term, a pair of zeros on the circle among them, has no delay anywhere.
     template <typename R>
     constexpr R numerator_delay(const s_quadratic<R>& c, const quadratic_reading<R>& q,
                                 const response_terms<R>& at) noexcept {
         if (detail::response_is_zero(c[1])) {
             return R{0};
         }
-        const R terms =
-            detail::response_magnitude(q.low) + detail::response_magnitude(q.high) + detail::response_magnitude(q.im);
-        const R small = static_cast<R>(8) * std::numeric_limits<R>::epsilon() * terms;
-        if (!(q.mag > small * small)) {
-            if (detail::response_is_zero(at.pq)) {
-                return (at.pp < at.qq ? c[2] : c[0]) / (c[1] + c[1]);
-            }
-            return R{0};
+        // Between these a square magnitude has every digit, whatever its smaller part lost.
+        constexpr R least = std::numeric_limits<R>::min() / std::numeric_limits<R>::epsilon();
+        constexpr R most  = std::numeric_limits<R>::max() * std::numeric_limits<R>::epsilon();
+        if (!(q.mag >= least && q.mag <= most)) {
+            return detail::numerator_delay_at_edge(c, at);
         }
         return c[1] * (q.low + q.high) / q.mag * at.warp;
     }

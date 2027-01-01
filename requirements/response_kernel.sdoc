@@ -82,20 +82,23 @@ reader's type by its scale, a power of two.
 
 [REQUIREMENT]
 UID: CAT-RESPONSE-KERNEL-004
-TITLE: A zero on the circle reads its limit
+TITLE: A zero on the circle reads its limit, and one beside it its own delay
 KIND: Promise
-WHEN: A section whose numerator is 0 at the point is read there.
+WHEN: A section whose numerator is 0 at the point, or nearly, is read there.
 THEN: >>>
-``section_delay`` is the limit of the delay at the frequencies beside it. Of the numerator
+Where the numerator is 0, ``section_delay`` is the limit of the delay at the frequencies beside it. Of the numerator
 ``c0 + c1 s + c2 s^2``, a zero at DC (``c0`` of 0) leaves ``c2 / (2 c1)`` frames and a zero at Nyquist
-(``c2`` of 0) ``c0 / (2 c1)``, exactly; a numerator with no middle term, a pair of zeros on the circle,
-has no delay at its zeros or beside them; and a pair of zeros a rounding off the circle reads as
-one on it at its corner, and not the spike of a zero the point only just misses.
+(``c2`` of 0) ``c0 / (2 c1)``, exactly; and a numerator with no middle term, a pair of zeros on the
+circle, has no delay at its zeros or beside them. A zero beside the circle takes no limit: its
+delay is the one its words have, a pair a quarter of an epsilon off it 8 over epsilon frames at its
+corner, and a numerator whose squares leave the type's range has its own delay too.
 <<<
 RATIONALE: >>>
 A notch at its own centre, a high-pass at DC and a low-pass at Nyquist pass nothing, and the
 phase steps there; the delay either side is finite and continuous, and a designer whose reference
-is such a point states it.
+is such a point states it. A pair only near the circle turns the phase by a half cycle within its
+distance from it, and its delay there is as large as that is small: a limit read in its place is
+another filter's.
 <<<
 
 [REQUIREMENT]

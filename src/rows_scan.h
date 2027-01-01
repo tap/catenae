@@ -140,6 +140,19 @@ namespace detail {
         return {x, detail::response_magnitude(detail::scan_delay(sections, at) - band.nominal)};
     }
 
+    /// Between three points of the walk whose middle one departs at least as far as its neighbours,
+    /// where it is near the largest met: the search's answer, kept if it is larger.
+    template <typename R>
+    CATENAE_NOINLINE void rows_peak(span<const s_section<R>> sections, const rows_point<R>& before,
+                                    const rows_point<R>& middle, const rows_point<R>& after,
+                                    rows_band<R>& band) noexcept {
+        if (before.x > R{0} && middle.apart >= before.apart && middle.apart >= after.apart
+            && middle.apart > static_cast<R>(0.5) * band.worst) {
+            const R found = detail::rows_between(sections, before.x, middle, after.x, band);
+            band.between  = found > band.between ? found : band.between;
+        }
+    }
+
     /// The largest departures over the walk's points, in ascending order: each point's, each edge's
     /// and, about a point that departs further than both its neighbours, between them.
     template <typename R>
@@ -167,10 +180,8 @@ namespace detail {
             if (in != (last.apart >= R{0})) {
                 detail::rows_edge(sections, in ? here.x : last.x, in ? last.x : here.x, band);
             }
-            if (sections.size() > 1 && before.x > R{0} && last.apart >= before.apart && last.apart >= here.apart
-                && last.apart > static_cast<R>(0.5) * band.worst) {
-                const R found = detail::rows_between(sections, before.x, last, here.x, band);
-                band.between  = found > band.between ? found : band.between;
+            if (sections.size() > 1) {
+                detail::rows_peak(sections, before, last, here, band);
             }
             before = last;
             last   = here;

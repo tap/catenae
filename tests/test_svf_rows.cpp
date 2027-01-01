@@ -93,10 +93,10 @@ namespace {
 
     // @relation(CAT-SVF-ROWS-001, scope=function)
     TYPED_TEST(svf_rows_of, TheDefaultPassesItsInput) {
-        using S           = TypeParam;
-        const auto design = svf_design<S, 2>::from_rows(svf_rows<S, 2>{});
+        using sample      = TypeParam;
+        const auto design = svf_design<sample, 2>::from_rows(svf_rows<sample, 2>{});
         ASSERT_TRUE(design.has_value());
-        const double one = k_fixed<S> ? 67108864.0 : 1.0;
+        const double one = k_fixed<sample> ? 67108864.0 : 1.0;
         for (const auto& r : design->rows()) {
             EXPECT_EQ(static_cast<double>(r[0]), one);
             EXPECT_EQ(static_cast<double>(r[1]), 2.0 * one);
@@ -143,13 +143,13 @@ namespace {
 
     // @relation(CAT-SVF-ROWS-001, CAT-SVF-ROWS-008, scope=function)
     TYPED_TEST(svf_rows_of, ADesignersRowsGiveItsDesignBack) {
-        using S  = TypeParam;
-        int made = 0;
-        trip<S, 1>(made);
+        using sample = TypeParam;
+        int made     = 0;
+        trip<sample, 1>(made);
         EXPECT_GT(made, 200);
-        if constexpr (!k_fixed<S>) {
-            trip<S, 2>(made);
-            trip<S, 4>(made);
+        if constexpr (!k_fixed<sample>) {
+            trip<sample, 2>(made);
+            trip<sample, 4>(made);
             EXPECT_GT(made, 600);
         }
     }
@@ -157,18 +157,18 @@ namespace {
     // Two and four sections in fixed point, whose counts are long: a few of each.
     // @relation(CAT-SVF-ROWS-008, scope=function)
     TYPED_TEST(svf_rows_of, ACascadesRowsComeBack) {
-        using S    = TypeParam;
-        using real = real_of<S>;
+        using sample = TypeParam;
+        using real   = real_of<sample>;
         for (const svf_response response : {svf_response::lowpass, svf_response::bandpass, svf_response::morph}) {
-            const auto spec = svf_spec<S>{}
+            const auto spec = svf_spec<sample>{}
                                   .with_response(response)
                                   .with_frequency(static_cast<real>(0.03))
                                   .with_position(static_cast<real>(0.6));
-            const auto two  = svf_design<S, 2>::from_spec(spec);
-            const auto four = svf_design<S, 4>::from_spec(spec);
+            const auto two  = svf_design<sample, 2>::from_spec(spec);
+            const auto four = svf_design<sample, 4>::from_spec(spec);
             ASSERT_TRUE(two.has_value() && four.has_value());
-            const auto two_back  = svf_design<S, 2>::from_rows(rows_as_designed<S, 2>(spec));
-            const auto four_back = svf_design<S, 4>::from_rows(rows_as_designed<S, 4>(spec));
+            const auto two_back  = svf_design<sample, 2>::from_rows(rows_as_designed<sample, 2>(spec));
+            const auto four_back = svf_design<sample, 4>::from_rows(rows_as_designed<sample, 4>(spec));
             ASSERT_TRUE(two_back.has_value() && four_back.has_value());
             EXPECT_EQ(two_back->rows(), two->rows());
             EXPECT_EQ(four_back->rows(), four->rows());
@@ -179,10 +179,11 @@ namespace {
 
     // @relation(CAT-SVF-ROWS-002, scope=function)
     TYPED_TEST(svf_rows_of, TheNominalIsTheReadingAtTheReference) {
-        using S    = TypeParam;
-        using real = real_of<S>;
+        using sample = TypeParam;
+        using real   = real_of<sample>;
         for (const real reference : {real{0}, static_cast<real>(0.05), static_cast<real>(0.31)}) {
-            const auto design = svf_design<S, 1>::from_rows(lowpass_rows<S>().with_reference_frequency(reference));
+            const auto design =
+                svf_design<sample, 1>::from_rows(lowpass_rows<sample>().with_reference_frequency(reference));
             ASSERT_TRUE(design.has_value());
             EXPECT_EQ(design->latency().nominal, static_cast<float>(catenae::group_delay_at(*design, reference)));
         }
@@ -252,21 +253,21 @@ namespace {
 
     // @relation(CAT-SVF-ROWS-003, scope=function)
     TYPED_TEST(svf_rows_of, AStatedLatencyIsTheCallers) {
-        using S         = TypeParam;
-        using real      = real_of<S>;
-        const auto read = svf_design<S, 1>::from_rows(lowpass_rows<S>());
+        using sample    = TypeParam;
+        using real      = real_of<sample>;
+        const auto read = svf_design<sample, 1>::from_rows(lowpass_rows<sample>());
         ASSERT_TRUE(read.has_value());
-        const auto rows = lowpass_rows<S>()
+        const auto rows = lowpass_rows<sample>()
                               .with_reference_frequency(std::numeric_limits<real>::quiet_NaN())
                               .with_band(static_cast<latency_band>(9));
-        const auto stated = svf_design<S, 1>::from_rows(rows, stage_latency{-3.25f, 1.5f});
+        const auto stated = svf_design<sample, 1>::from_rows(rows, stage_latency{-3.25f, 1.5f});
         ASSERT_TRUE(stated.has_value());
         EXPECT_EQ(stated->latency().nominal, -3.25f);
         EXPECT_EQ(stated->latency().deviation, 1.5f);
         EXPECT_EQ(stated->rows(), read->rows());
         EXPECT_EQ(stated->tail_frames(), read->tail_frames());
         EXPECT_EQ(stated->flush_residue(), read->flush_residue());
-        const auto zero = svf_design<S, 1>::from_rows(rows, stage_latency{2.0f, -0.0f});
+        const auto zero = svf_design<sample, 1>::from_rows(rows, stage_latency{2.0f, -0.0f});
         ASSERT_TRUE(zero.has_value());
         EXPECT_EQ(rows_support::bits_of(zero->latency().deviation), 0U);
     }
@@ -287,96 +288,100 @@ namespace {
 
     // @relation(CAT-SVF-ROWS-004, scope=function)
     TYPED_TEST(svf_rows_of, ANumberNotFiniteIsInvalidWhateverElseIsWrong) {
-        using S                 = TypeParam;
-        using real              = real_of<S>;
+        using sample            = TypeParam;
+        using real              = real_of<sample>;
         constexpr real infinity = std::numeric_limits<real>::infinity();
         for (const real x : {std::numeric_limits<real>::quiet_NaN(), infinity, -infinity}) {
             for (std::size_t j = 0; j < 5; ++j) {
-                svf_rows<S, 1> rows = lowpass_rows<S>();
-                rows.rows[0][j]     = x;
-                EXPECT_TRUE(is_status<S>(rows, status::invalid_argument)) << j;
-                EXPECT_TRUE(is_status<S>(rows.with_reference_frequency(real{2}), status::invalid_argument)) << j;
+                svf_rows<sample, 1> rows = lowpass_rows<sample>();
+                rows.rows[0][j]          = x;
+                EXPECT_TRUE(is_status<sample>(rows, status::invalid_argument)) << j;
+                EXPECT_TRUE(is_status<sample>(rows.with_reference_frequency(real{2}), status::invalid_argument)) << j;
             }
-            EXPECT_TRUE(is_status<S>(lowpass_rows<S>().with_reference_frequency(x), status::invalid_argument));
-            EXPECT_TRUE(is_status<S>(svf_rows<S, 1>{}
-                                         .with_rows({{{real{-1}, real{2}, real{1}, real{0}, real{0}}}})
-                                         .with_reference_frequency(x),
-                                     status::invalid_argument));
+            EXPECT_TRUE(
+                is_status<sample>(lowpass_rows<sample>().with_reference_frequency(x), status::invalid_argument));
+            EXPECT_TRUE(is_status<sample>(svf_rows<sample, 1>{}
+                                              .with_rows({{{real{-1}, real{2}, real{1}, real{0}, real{0}}}})
+                                              .with_reference_frequency(x),
+                                          status::invalid_argument));
             const auto wide = static_cast<float>(x);
-            EXPECT_EQ((svf_design<S, 1>::from_rows(lowpass_rows<S>(), {wide, 0.0f}).error()), status::invalid_argument);
-            EXPECT_EQ((svf_design<S, 1>::from_rows(lowpass_rows<S>(), {0.0f, wide}).error()), status::invalid_argument);
+            EXPECT_EQ((svf_design<sample, 1>::from_rows(lowpass_rows<sample>(), {wide, 0.0f}).error()),
+                      status::invalid_argument);
+            EXPECT_EQ((svf_design<sample, 1>::from_rows(lowpass_rows<sample>(), {0.0f, wide}).error()),
+                      status::invalid_argument);
         }
-        EXPECT_TRUE(is_status<S>(lowpass_rows<S>().with_band(static_cast<latency_band>(2)), status::invalid_argument));
+        EXPECT_TRUE(is_status<sample>(lowpass_rows<sample>().with_band(static_cast<latency_band>(2)),
+                                      status::invalid_argument));
     }
 
     // @relation(CAT-SVF-ROWS-005, scope=function)
     TYPED_TEST(svf_rows_of, WhatIsNoStagesIsOutOfRange) {
-        using S         = TypeParam;
-        using real      = real_of<S>;
-        const auto rows = lowpass_rows<S>();
-        EXPECT_TRUE(is_status<S>(rows.with_reference_frequency(static_cast<real>(-0.001)), status::out_of_range));
-        EXPECT_TRUE(is_status<S>(rows.with_reference_frequency(static_cast<real>(0.5001)), status::out_of_range));
-        EXPECT_TRUE(is_status<S>(rows.with_ramp_frames(16777217), status::out_of_range));
-        EXPECT_TRUE((svf_design<S, 1>::from_rows(rows.with_ramp_frames(16777216)).has_value()));
+        using sample    = TypeParam;
+        using real      = real_of<sample>;
+        const auto rows = lowpass_rows<sample>();
+        EXPECT_TRUE(is_status<sample>(rows.with_reference_frequency(static_cast<real>(-0.001)), status::out_of_range));
+        EXPECT_TRUE(is_status<sample>(rows.with_reference_frequency(static_cast<real>(0.5001)), status::out_of_range));
+        EXPECT_TRUE(is_status<sample>(rows.with_ramp_frames(16777217), status::out_of_range));
+        EXPECT_TRUE((svf_design<sample, 1>::from_rows(rows.with_ramp_frames(16777216)).has_value()));
         const auto with = [&rows](std::size_t j, double x) {
-            svf_rows<S, 1> out = rows;
-            out.rows[0][j]     = static_cast<real>(x);
+            svf_rows<sample, 1> out = rows;
+            out.rows[0][j]          = static_cast<real>(x);
             return out;
         };
         for (const double g : {0.0, -1.0, 3e-5, 4e4}) {
-            EXPECT_TRUE(is_status<S>(with(0, g), status::out_of_range)) << g;
+            EXPECT_TRUE(is_status<sample>(with(0, g), status::out_of_range)) << g;
         }
         for (const double k : {0.0, -0.5, 0.0099, 16.1}) {
-            EXPECT_TRUE(is_status<S>(with(1, k), status::out_of_range)) << k;
+            EXPECT_TRUE(is_status<sample>(with(1, k), status::out_of_range)) << k;
         }
         // A mix past the word, in fixed point alone.
         for (const double m : {33.0, -40.0}) {
-            EXPECT_EQ((svf_design<S, 1>::from_rows(with(4, m)).has_value()), !k_fixed<S>) << m;
+            EXPECT_EQ((svf_design<sample, 1>::from_rows(with(4, m)).has_value()), !k_fixed<sample>) << m;
         }
     }
 
     // A cascade whose second section's states pass their limits for a full-scale input.
     // @relation(CAT-SVF-ROWS-005, scope=function)
     TYPED_TEST(svf_rows_of, StatesPastTheirLimitAreRefusedInFixedPoint) {
-        using S    = TypeParam;
-        using real = real_of<S>;
-        svf_rows<S, 2> rows{};
+        using sample = TypeParam;
+        using real   = real_of<sample>;
+        svf_rows<sample, 2> rows{};
         rows.rows[0]    = {static_cast<real>(0.1), static_cast<real>(0.02), real{0}, real{0}, real{20}};
         rows.rows[1]    = {static_cast<real>(0.1), static_cast<real>(0.02), real{0}, real{0}, real{1}};
-        const auto made = svf_design<S, 2>::from_rows(rows);
-        EXPECT_EQ(made.has_value(), !k_fixed<S>);
+        const auto made = svf_design<sample, 2>::from_rows(rows);
+        EXPECT_EQ(made.has_value(), !k_fixed<sample>);
     }
 
     // @relation(CAT-SVF-ROWS-007, scope=function)
     TYPED_TEST(svf_rows_of, RowsThatPassTheirInputAreInNoNumber) {
-        using S          = TypeParam;
-        using real       = real_of<S>;
-        const auto alone = svf<S, 1, 1>::from_rows(lowpass_rows<S>());
+        using sample     = TypeParam;
+        using real       = real_of<sample>;
+        const auto alone = svf<sample, 1, 1>::from_rows(lowpass_rows<sample>());
         ASSERT_TRUE(alone.has_value());
         for (const double g : {1.0, 0.001}) {
-            svf_rows<S, 4> padded{};
-            padded.rows[0] = lowpass_rows<S>().rows[0];
+            svf_rows<sample, 4> padded{};
+            padded.rows[0] = lowpass_rows<sample>().rows[0];
             padded.band    = latency_band::passband;
             for (std::size_t k = 1; k < 4; ++k) {
                 padded.rows[k][0] = static_cast<real>(g);
             }
-            const auto wide = svf<S, 1, 4>::from_rows(padded);
+            const auto wide = svf<sample, 1, 4>::from_rows(padded);
             ASSERT_TRUE(wide.has_value());
             EXPECT_EQ(wide->latency().nominal, alone->latency().nominal);
             EXPECT_EQ(wide->latency().deviation, alone->latency().deviation);
             EXPECT_EQ(wide->tail_frames(), alone->tail_frames());
             EXPECT_EQ(wide->practical_tail_frames(), alone->practical_tail_frames());
-            if constexpr (k_fixed<S>) {
+            if constexpr (k_fixed<sample>) {
                 EXPECT_GE(wide->flush_residue(), alone->flush_residue());
             }
             else {
                 EXPECT_EQ(wide->flush_residue(), alone->flush_residue());
-                std::array<S, 64> in{};
-                std::array<S, 64> a{};
-                std::array<S, 64> b{};
-                in[0] = S{1};
-                rows_support::runner<svf<S, 1, 1>> ra(*alone);
-                rows_support::runner<svf<S, 1, 4>> rb(*wide);
+                std::array<sample, 64> in{};
+                std::array<sample, 64> a{};
+                std::array<sample, 64> b{};
+                in[0] = sample{1};
+                rows_support::runner<svf<sample, 1, 1>> ra(*alone);
+                rows_support::runner<svf<sample, 1, 4>> rb(*wide);
                 ra.run(in, a);
                 rb.run(in, b);
                 EXPECT_EQ(a, b);
@@ -386,18 +391,18 @@ namespace {
 
     // @relation(CAT-SVF-ROWS-009, scope=function)
     TYPED_TEST(svf_rows_of, TheStageIsMadeFromRows) {
-        using S           = TypeParam;
-        const auto rows   = lowpass_rows<S>().with_ramp_frames(480);
-        const auto design = svf_design<S, 1>::from_rows(rows);
-        const auto stage  = svf<S, 2, 1>::from_rows(rows);
-        const auto stated = svf<S, 2, 1>::from_rows(rows, stage_latency{4.0f, 1.0f});
+        using sample      = TypeParam;
+        const auto rows   = lowpass_rows<sample>().with_ramp_frames(480);
+        const auto design = svf_design<sample, 1>::from_rows(rows);
+        const auto stage  = svf<sample, 2, 1>::from_rows(rows);
+        const auto stated = svf<sample, 2, 1>::from_rows(rows, stage_latency{4.0f, 1.0f});
         ASSERT_TRUE(design && stage && stated);
         EXPECT_EQ(stage->design().rows(), design->rows());
         EXPECT_EQ(stage->design().ramp_frames(), 480U);
         expect_same_numbers(stage->design(), *design);
         EXPECT_EQ(stated->latency().nominal, 4.0f);
         EXPECT_EQ(stated->latency().deviation, 1.0f);
-        const auto wrong = svf<S, 2, 1>::from_rows(rows.with_band(static_cast<latency_band>(5)));
+        const auto wrong = svf<sample, 2, 1>::from_rows(rows.with_band(static_cast<latency_band>(5)));
         EXPECT_FALSE(wrong.has_value());
         EXPECT_EQ(wrong.error(), status::invalid_argument);
     }
@@ -417,39 +422,46 @@ namespace {
         EXPECT_EQ(design->rows()[1][3], -1.0f);
     }
 
+    /// Rows of two sections for the i-th try: of any bits, of any size, or near a stage's.
+    template <typename S>
+    svf_rows<S, 2> any_rows(rows_support::words& w, int i) {
+        using real     = real_of<S>;
+        const auto any = [&w] {
+            return std::is_same<real, double>::value ? static_cast<real>(w.any()) : static_cast<real>(w.any_float());
+        };
+        svf_rows<S, 2> rows{};
+        for (auto& r : rows.rows) {
+            for (std::size_t j = 0; j < 5; ++j) {
+                if (i % 3 == 0) {
+                    r[j] = any();
+                }
+                else if (j < 2) {
+                    r[j] = static_cast<real>(std::exp(w.between(-4.0, 3.0)));
+                }
+                else {
+                    r[j] = static_cast<real>(std::exp(w.between(-30.0, 30.0) * (i % 3 == 1 ? 1.0 : 0.02))
+                                             * w.between(-1.0, 1.0));
+                }
+            }
+        }
+        rows.reference_frequency = i % 5 == 0 ? any() : static_cast<real>(w.between(0.0, 0.5));
+        rows.band                = static_cast<latency_band>(w.next() % (i % 7 == 0 ? 4U : 2U));
+        return rows;
+    }
+
     // Rows of any bits, and rows near a stage's: the program stands, a design that is made states finite numbers
     // and a tail a chain holds, and one that is not says which of the two it is.
     // @relation(CAT-SVF-ROWS-004, CAT-SVF-ROWS-005, CAT-SVF-ROWS-006, scope=function)
     TYPED_TEST(svf_rows_of, AnyBitsMakeADesignOrAStatus) {
-        using S                     = TypeParam;
-        using real                  = real_of<S>;
-        constexpr int       k_tries = k_fixed<S> ? 300 : 2000;
+        using sample                = TypeParam;
+        constexpr int       k_tries = k_fixed<sample> ? 300 : 2000;
         rows_support::words w(0x2545F4914F6CDD1DU);
-        const auto          any = [&w] {
-            return std::is_same<real, double>::value ? static_cast<real>(w.any()) : static_cast<real>(w.any_float());
-        };
-        int made    = 0;
-        int invalid = 0;
-        int outside = 0;
+        int                 made    = 0;
+        int                 invalid = 0;
+        int                 outside = 0;
         for (int i = 0; i < k_tries; ++i) {
-            svf_rows<S, 2> rows{};
-            for (auto& r : rows.rows) {
-                for (std::size_t j = 0; j < 5; ++j) {
-                    if (i % 3 == 0) {
-                        r[j] = any();
-                    }
-                    else if (j < 2) {
-                        r[j] = static_cast<real>(std::exp(w.between(-4.0, 3.0)));
-                    }
-                    else {
-                        r[j] = static_cast<real>(std::exp(w.between(-30.0, 30.0) * (i % 3 == 1 ? 1.0 : 0.02))
-                                                 * w.between(-1.0, 1.0));
-                    }
-                }
-            }
-            rows.reference_frequency = i % 5 == 0 ? any() : static_cast<real>(w.between(0.0, 0.5));
-            rows.band                = static_cast<latency_band>(w.next() % (i % 7 == 0 ? 4U : 2U));
-            const auto design        = svf_design<S, 2>::from_rows(rows);
+            const svf_rows<sample, 2> rows   = any_rows<sample>(w, i);
+            const auto                design = svf_design<sample, 2>::from_rows(rows);
             if (!design) {
                 invalid += design.error() == status::invalid_argument ? 1 : 0;
                 outside += design.error() == status::out_of_range ? 1 : 0;
@@ -461,7 +473,8 @@ namespace {
             EXPECT_GE(design->latency().deviation, 0.0f);
             EXPECT_LT(design->tail_frames(), std::size_t{1} << 31U);
             EXPECT_LT(design->flush_residue(), 1.0f);
-            const auto chain = svf<S, 1, 2>(*design) | svf<S, 1, 1>(*svf_design<S, 1>::from_rows(svf_rows<S, 1>{}));
+            const auto chain = svf<sample, 1, 2>(*design)
+                               | svf<sample, 1, 1>(*svf_design<sample, 1>::from_rows(svf_rows<sample, 1>{}));
             EXPECT_GE(chain.tail_frames(), design->tail_frames());
         }
         EXPECT_EQ(made + invalid + outside, k_tries);

@@ -378,6 +378,19 @@ namespace {
         return spec;
     }
 
+    /// The first `k` of eight sections drawn from a family's specs, one the designer refuses drawn again.
+    std::array<cd::s_section<double>, 8> drawn_sections(draw& d, unsigned kind, std::size_t k) {
+        std::array<cd::s_section<double>, 8> sections{};
+        for (std::size_t j = 0; j < k;) {
+            const auto design = biquad_design<double>::from_spec(drawn_spec(d, kind));
+            if (design) {
+                sections[j] = sections_of(*design)[0];
+                ++j;
+            }
+        }
+        return sections;
+    }
+
     int survey_cascades(int count, std::uint64_t seed) {
         constexpr std::array<const char*, 3> k_names{"two bells", "two to four of any response", "two to eight bells"};
         for (unsigned kind = 0; kind < k_names.size(); ++kind) {
@@ -385,15 +398,8 @@ namespace {
             shortfall designers;
             shortfall rows;
             for (int i = 0; i < count; ++i) {
-                std::array<cd::s_section<double>, 8> sections{};
-                const std::size_t                    k = kind == 0 ? 2U : 2U + d.below(kind == 1 ? 3U : 7U);
-                for (std::size_t j = 0; j < k;) {
-                    const auto design = biquad_design<double>::from_spec(drawn_spec(d, kind));
-                    if (design) {
-                        sections[j] = sections_of(*design)[0];
-                        ++j;
-                    }
-                }
+                const std::size_t                          k = kind == 0 ? 2U : 2U + d.below(kind == 1 ? 3U : 7U);
+                const std::array<cd::s_section<double>, 8> sections = drawn_sections(d, kind, k);
                 const double reference = i % 3 == 0 ? 0.0 : (i % 3 == 1 ? 0.5 : d.between(0.0, 0.5));
                 beside_dense(span<const cd::s_section<double>>(sections.data(), k), reference,
                              i % 2 == 0 ? latency_band::passband : latency_band::everywhere, designers, rows);

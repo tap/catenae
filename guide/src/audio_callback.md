@@ -38,15 +38,16 @@ call, `from_spec()`, and measures its stack.
 | On the Cortex-M33 | Instructions | Stack, bytes |
 |---|--:|--:|
 | The channel strip's callback: 64 stereo frames through the filter and a gain | about 4,300 | |
-| One `from_spec()`, Butterworth of order 4 | 16,757,532 | 2,008 |
-| One `from_spec()`, Butterworth of order 16 | 74,826,914 | 22,008 |
-| One `from_spec()`, a single equaliser section (the cookbook's) | 28,189,561 | 1,380 |
+| One `from_spec()`, Butterworth of order 4 | 1,730,097 | 2,656 |
+| One `from_spec()`, Butterworth of order 16 | 23,807,555 | 22,448 |
+| One `from_spec()`, a single equaliser section (the cookbook's) | 909,244 | 2,600 |
 
-The numbers are from [bench run
-45837885047](https://github.com/tap/catenae/actions/runs/45837885047), recorded in
+The designers' numbers are from [bench run
+53116255737](https://github.com/tap/catenae/actions/runs/53116255737), the callback's from
+[45837885047](https://github.com/tap/catenae/actions/runs/45837885047), recorded in
 `bench/README.md`. The callback's figure is the `recursive` workload: 1000 buffers cost
-4,325,126 instructions. The stack is the static worst path; the measured high-water at
-order 4 is 2,000 bytes. These reproduce the counts, then the stack:
+4,325,126 instructions. The stack is the static worst path; the measured high-water
+equals it at order 4. These reproduce the counts, then the stack:
 
 ```sh
 cmake -S . -B build-17 -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m33-mps2.cmake \
@@ -66,12 +67,12 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
 
 Read the four lines against the table.
 
-- **Making one design costs about 3,900 callbacks**, all in the buffer where the control
+- **Making one design costs about 400 callbacks**, all in the buffer where the control
   moves. No deadline sized for the filter survives that.
 - **The cost depends on the core, not on your code.** The Cortex-M55 has `double` in
-  hardware, and the same order-4 `from_spec()` is 481,214 instructions there. Code that
+  hardware, and the same order-4 `from_spec()` is 68,164 instructions there. Code that
   met its deadline on one core misses it on the other, unchanged.
-- **The stack is the callback's.** 2,008 bytes at order 4, and 22,008 at order 16, land on
+- **The stack is the callback's.** 2,656 bytes at order 4, and 22,448 at order 16, land on
   the stack the callback runs on, often an interrupt's, sized for the filtering.
 - **It can fail where nothing can be done.** If the designer refuses the cutoff, the
   callback still owes a buffer. It has no one to report to and no time to ask.
@@ -141,7 +142,7 @@ The second way is `from_spec()`, when the cutoff is known only at run time.
 written for C++17. It and `status` are `[[nodiscard]]`, so the compiler warns if the
 answer is dropped, and warnings are errors in catenae's builds.
 
-`retune` runs wherever 16.8 million instructions and 2 KB of stack are affordable: a
+`retune` runs wherever 1.7 million instructions and 2.7 KB of stack are affordable: a
 control thread, or the main loop. A failure there has somewhere to go. The caller can show
 it, clamp the control, or ignore it. The callback keeps the design it has.
 

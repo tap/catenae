@@ -83,11 +83,30 @@ namespace response_support {
         return {{(b0 + b2) + b1, 2 * (b0 - b2), (b0 + b2) - b1}, {(1 + a2) + a1, 2 * (1 - a2), (1 + a2) - a1}};
     }
 
-    /// A state-variable section's, its numerator's middle term 0 where `bare` says so.
+    /// Whether a state-variable row's numerator is read with no middle term: where the row's m0 k, rounded
+    /// to a word, is -m1, as a high-pass's, a notch's and a peak's is and a morph's between them may be.
+    template <typename W>
+    bool is_bare(const catenae::detail::svf_row<W>& row) {
+        if constexpr (std::is_integral<W>::value) {
+            const wide word = std::floor(static_cast<wide>(row[2]) * static_cast<wide>(row[1]) * 0x1p-26L + 0.5L);
+            return std::fabs(word + static_cast<wide>(row[3])) < 0.5L;
+        }
+        else {
+            const W product = row[2] * row[1];
+            return !(product < -row[3]) && !(product > -row[3]);
+        }
+    }
+
+    /// How a numerator with no middle term of its own is taken: as it is read, or with what the roundings
+    /// of a1 and a2 leave the filter that runs.
+    enum class middle { as_read, left_in };
+
+    /// A state-variable section's.
     template <typename W>
     section_words words_of(const catenae::detail::svf_row<W>& row, const catenae::detail::svf_pair<W>& held,
-                           bool bare) {
+                           middle how) {
         const bool fixed = std::is_integral<W>::value;
+        const bool bare  = how == middle::as_read && is_bare(row);
         const wide q26   = fixed ? 0x1p-26L : 1.0L;
         const wide q30   = fixed ? 0x1p-30L : 1.0L;
         const wide g     = static_cast<wide>(row[0]) * q26;
@@ -110,20 +129,15 @@ namespace response_support {
         return out;
     }
 
-    /// The same of a state-variable design, the responses whose numerator has no middle term named.
+    /// The same of a state-variable design.
     template <typename S, std::size_t Sections>
-    std::vector<section_words> sections_of(const catenae::svf_design<S, Sections>& design, bool bare) {
+    std::vector<section_words> sections_of(const catenae::svf_design<S, Sections>& design,
+                                           middle                                  how = middle::as_read) {
         std::vector<section_words> out;
         for (std::size_t i = 0; i < Sections; ++i) {
-            out.push_back(words_of(design.rows()[i], design.derived()[i], bare));
+            out.push_back(words_of(design.rows()[i], design.derived()[i], how));
         }
         return out;
-    }
-
-    /// Whether a response's numerator has no middle term: a high-pass, a notch or a peak.
-    inline bool is_bare(catenae::svf_response response) {
-        return response == catenae::svf_response::highpass || response == catenae::svf_response::notch
-               || response == catenae::svf_response::peak;
     }
 
     /// A quadratic's value at a frequency, over (1 + s)^2's size.
@@ -149,20 +163,25 @@ namespace response_support {
         return c[1] * (c[0] * q * q + c[2] * p * p) / (2 * n);
     }
 
-    /// A reading in long double.
+    /// A reading in long double, and the delays of every numerator and denominator, their magnitudes
+    /// added, which a reading's own is the difference of.
     struct wide_reading {
         wide_complex h;
         wide         delay;
+        wide         parts = 0;
     };
 
     /// What the sections' words do at f, 0 to 1/2, exactly at its ends.
     inline wide_reading reading_of(const std::vector<section_words>& sections, wide f) {
         const wide   p   = is_zero(f - 0.5L) ? wide{1} : std::sin(k_pi * f);
         const wide   q   = is_zero(f - 0.5L) ? wide{0} : std::cos(k_pi * f);
-        wide_reading out = {1, 0};
+        wide_reading out = {1, 0, 0};
         for (const section_words& s : sections) {
             out.h *= value_of(s.n, p, q) / value_of(s.d, p, q);
-            out.delay += delay_of(s.d, p, q) - delay_of(s.n, p, q);
+            const wide poles = delay_of(s.d, p, q);
+            const wide zeros = delay_of(s.n, p, q);
+            out.delay += poles - zeros;
+            out.parts += std::fabs(poles) + std::fabs(zeros);
         }
         return out;
     }
@@ -197,7 +216,7 @@ namespace response_support {
                 ramped += at * y;
             }
         }
-        return {wide_complex(sum / level), static_cast<wide>((ramped / sum).real())};
+        return {wide_complex(sum / level), static_cast<wide>((ramped / sum).real()), 0};
     }
 
     /// 20 log10 of a magnitude.

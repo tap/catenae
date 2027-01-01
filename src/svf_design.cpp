@@ -958,8 +958,11 @@ namespace detail {
                 }
             }
             const expected<svf_numbers, status> rest = numbers_at(request, sections, true);
-            if (!rest || exactly(range.lowest, range.highest)) {
-                return rest;
+            if (!rest) {
+                return unexpected(rest.error());
+            }
+            if (exactly(range.lowest, range.highest)) {
+                return *rest;
             }
             svf_numbers    over  = rest.value_or(svf_numbers{});
             const float    about = over.nominal_latency;
@@ -1117,7 +1120,7 @@ namespace detail {
             expected<svf_numbers, status> made = designed_in(at, span<svf_row<R>>(rows.data(), sections),
                                                              span<svf_pair<R>>(derived.data(), sections), false);
             if (!made) {
-                return made;
+                return unexpected(made.error());
             }
             const R g = svf_fit_g(at.frequency + at.frequency) * factor;
             for (std::size_t s = 0; s < sections; ++s) {

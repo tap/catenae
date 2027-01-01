@@ -194,8 +194,15 @@ KIND: Promise
 WHEN: A design's nominal latency is read.
 THEN: >>>
 It is the group delay at the response's reference (DC; the corner for a band-pass and a morph up
-to its high-pass stop; Nyquist for a high-pass), the slope of the transfer function's phase there
-within 2.2e-7 of it.
+to its high-pass stop; Nyquist for a high-pass) of the filter its words make, a high-pass's, a
+notch's and a peak's read with no middle term in the numerator (CAT-RESPONSE-KERNEL-007): within
+5.4e-8 in ``double`` and 4.3e-7 in ``float`` of that transfer function's delay by its closed form,
+and, from 1e-3 of the rate, within 1.8e-7 and 3.3e-3 of the slope of the phase of the transfer
+function asked for, each of the larger of a frame and the delay.
+<<<
+RATIONALE: >>>
+A ``float`` design's words are rounded, so at a low corner they make a filter a little off the one
+asked for, and the latency follows the words.
 <<<
 
 [REQUIREMENT]
@@ -214,10 +221,10 @@ TITLE: The deviation
 KIND: Promise
 WHEN: A design's latency deviation is read.
 THEN: >>>
-It is the largest departure from the nominal over the card's points within the band: 67 points
-about the corner, the points the design knows, and the band's edges, the band within 3.08 dB of
-the largest gain. Against a dense search of 400,001 points under the same rule it is under by at
-most 1.92 % and over by at most 0.47 %.
+It is the largest departure from the nominal over the scan's points within the band: points about
+each section's corner and the band's edges (CAT-LATENCY-SCAN-002), the band within 3.08 dB of the
+largest gain. Against a dense search of 400,001 points under the same rule it is under by at most
+1.62 % and over by at most 0.47 %.
 <<<
 RATIONALE: >>>
 It is a definition over points and not a bound over the continuum; its margins against a dense
@@ -230,8 +237,11 @@ TITLE: Float's latency against double's
 KIND: Promise
 WHEN: A float design and a double design are made of the same numbers.
 THEN: >>>
-Their nominal latencies and deviations agree within 1.3e-5 of each, a Butterworth of four sections
-at 0.01 of the rate among them, 145.887 frames both ways.
+At corners of 0.001, 0.01, 0.1 and 0.3 of the rate their deviations agree within 1.20e-3 of each, of
+one section of each response at Qs of 0.5, 0.7071 and 5 and of four at resonances of 0, 0.5 and 1,
+and so do one section's nominal latencies, a Butterworth of four sections at 0.01 of the rate among
+them, 145.888 frames of deviation in ``float`` and 145.887 in ``double``. At low corners and high Qs
+they part further (CAT-SVF-DESIGN-034).
 <<<
 
 [REQUIREMENT]
@@ -256,8 +266,17 @@ THEN: It is that design, bit for bit.
 UID: CAT-SVF-DESIGN-021
 TITLE: What from_table() refuses
 KIND: Promise
-WHEN: ``from_table()`` is given a word that is not finite, a ``g`` or ``k`` outside its bounds, words not damped as their row asks, numbers that are not finite, or a ramp past 2^24 frames.
-THEN: In a constant it does not compile; at run time it reaches the handler, ``check::table_rejected``.
+WHEN: ``from_table()`` is given a word that is not finite, a ``g`` or ``k`` outside its bounds, words not damped as their row asks, numbers that are not finite, a deviation below 0, or a ramp past 2^24 frames.
+THEN: >>>
+In a constant it does not compile; at run time it reaches the handler, ``check::table_rejected``.
+The deviation is read by its bits, so what is refused is the same whatever the thread's
+flush-to-zero bits (CAT-SVF-DESIGN-032). A design it makes states the numbers as given, the
+deviation as given where it is not zero and as 0 where it is, so a deviation of -0 is accepted and
+stated as 0.
+<<<
+RATIONALE: >>>
+A deviation is a distance, so none below 0 is stated.
+<<<
 
 [REQUIREMENT]
 UID: CAT-SVF-DESIGN-022
@@ -414,4 +433,65 @@ most half that bit below ``a2`` and less than half above it.
 RATIONALE: >>>
 A product of 63 bits at most, a half added and a shift: rounding to nearest halves the bias a floor
 would leave, and the stage's distance from the ideal design (CAT-SVF-023) is measured with it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-032
+TITLE: A subnormal deviation under either flush-to-zero setting
+KIND: Promise
+WHEN: >>>
+``svf_design``'s ``from_table`` is given a deviation that is subnormal, in a constant or when the
+program runs, on a thread whose flush-to-zero bits are set or clear.
+<<<
+THEN: >>>
+One below 0 is refused, as any deviation below 0 is, and one above 0 is accepted and stated as
+given, bit for bit. The answer is the same in a constant and at run time, and whatever the thread's
+bits.
+<<<
+RATIONALE: >>>
+A thread that flushes subnormals to zero reads a subnormal operand as zero, so a comparison made
+there would not tell a subnormal below 0 from zero, nor one above 0 from none. The check reads the
+value's bits as integers, by the compiler's bit cast, which a constant expression evaluates too, so
+``from_table`` stays one function for a constant and for a run and gives one answer.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-033
+TITLE: The latency is the held words'
+KIND: Promise
+WHEN: ``svf_design<S, Sections>::from_spec()`` makes a design, in any format.
+THEN: >>>
+Its nominal latency is the response kernel's reading of the words it holds at the design's
+reference, bit for bit, in the design's own type (in ``float`` from a fixed-point design's integer
+words); and its deviation is the designers' scan's over the band, everywhere for an all-pass, a bell
+or a shelf. The reading is the group delay of those words, but for the middle term of a high-pass's,
+a notch's and a peak's numerator (CAT-RESPONSE-KERNEL-007).
+<<<
+RATIONALE: >>>
+The designer works in the stage's type, so a ``float`` design's numbers cost no software
+double; and the words are what the stage runs, so in fixed point the latency is that of the
+rounded words.
+<<<
+
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-034
+TITLE: A float design's latency at a low corner
+KIND: Limit
+WHEN: >>>
+A ``float`` design of one section, of each response, at Qs from 0.1 to 100 and gains of 9 dB, is
+compared with the ``double`` design of the same numbers, at its lowest corners.
+<<<
+THEN: >>>
+Over the eight corners the battery tries from each of the four, a hundredth apart, its nominal
+latency departs from the ``double`` design's by at most 3.64 % of it from 1e-4 of the rate, 1.75 %
+from 2e-4, 0.742 % from 5e-4 and 0.279 % from 1e-3, and its deviation by at most 2.23 %, 1.09 %,
+0.468 % and 0.214 %; corners and Qs between those are a little further off at some. Each nominal is
+within 1e-5 of its own words' delay, read as CAT-RESPONSE-KERNEL-007 says.
+<<<
+RATIONALE: >>>
+The words a ``float`` design holds are rounded, and the lower the corner the more of a word's last
+bits its delay rests on. The latency stated is that of the filter the stage runs, which is not
+quite the one asked for. The figures are those of x86-64 with glibc; a ``tanf`` that rounds
+otherwise moves them, and the battery holds them within half as much again there.
 <<<

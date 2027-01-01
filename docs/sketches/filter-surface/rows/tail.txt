@@ -1,0 +1,12 @@
+angle and 1 - r near 1e-2: 300 pairs made, the guard keeps 300; under 0.99 of the pole's decay: the search alone   0 (of the kept 0, least ratio 1), the larger of the two 0 (least ratio 1.00231); without end 0
+angle and 1 - r near 1e-3: 300 pairs made, the guard keeps 300; under 0.99 of the pole's decay: the search alone   0 (of the kept 0, least ratio 1), the larger of the two 0 (least ratio 1.00337); without end 0
+angle and 1 - r near 1e-4: 300 pairs made, the guard keeps  89; under 0.99 of the pole's decay: the search alone  41 (of the kept 2, least ratio 0.569), the larger of the two 0 (least ratio 1); without end 0
+angle and 1 - r near 1e-5: 300 pairs made, the guard keeps   0; under 0.99 of the pole's decay: the search alone  57 (of the kept 0, least ratio 0.0094), the larger of the two 0 (least ratio 1); without end 155
+angle and 1 - r near 1e-6: 300 pairs made, the guard keeps   0; under 0.99 of the pole's decay: the search alone   9 (of the kept 0, least ratio 0.000424), the larger of the two 0 (least ratio 1); without end 289
+angle and 1 - r near 1e-7: 295 pairs made, the guard keeps   0; under 0.99 of the pole's decay: the search alone   8 (of the kept 0, least ratio 0.000207), the larger of the two 0 (least ratio 1); without end 287
+angle and 1 - r near 1e-8:   0 pairs made, the guard keeps   0; under 0.99 of the pole's decay: the search alone   0 (of the kept 0, least ratio 1e+300), the larger of the two 0 (least ratio 1e+300); without end 0
+angle and 1 - r near 1e-9:   0 pairs made, the guard keeps   0; under 0.99 of the pole's decay: the search alone   0 (of the kept 0, least ratio 1e+300), the larger of the two 0 (least ratio 1e+300); without end 0
+low-pass 2e-8, Q 0.7071, numerator al z^-2: the search's tail 363330508, the rows design's 15959969577, practical 6149155, residue 0
+  an impulse, the largest output in the 65,536 frames ending at the search's tail: 8.2e-15
+  and in those ending at the rows design's tail: 9.76e-303
+  (65 s)

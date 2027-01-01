@@ -34,12 +34,12 @@ namespace example {
     /// from_spec(sweep_spec), at 200 Hz: where the sweep starts.
     inline constexpr auto sweep_low =
         sweep_design_t::from_table({{{0x1.acf4e8p-7f, 0x1p-2f, 0x0p+0f, 0x0p+0f, 0x1p+0f}}},
-                                   {0x1.318f5cp+3f, 0x1.28104cp+8f, 51555, 4373, 0x1.7c9d96p-114f}, 64);
+                                   {0x1.319086p+3f, 0x1.280f1ap+8f, 51555, 4373, 0x1.7c9d96p-114f}, 64);
 
     /// from_spec(sweep_spec.with_frequency(8000.0f / 48000.0f)): where it ends.
     inline constexpr auto sweep_high =
         sweep_design_t::from_table({{{0x1.279a76p-1f, 0x1p-2f, 0x0p+0f, 0x0p+0f, 0x1p+0f}}},
-                                   {0x1.bb67acp-3f, 0x1.20acd6p+3f, 1584, 134, 0x1.8fac2ep-118f}, 64);
+                                   {0x1.bb67a8p-3f, 0x1.20acdap+3f, 1584, 134, 0x1.8fac2ep-118f}, 64);
 
     /// The filter as it starts, a constant: a static chain of it is built by constant
     /// initialisation.

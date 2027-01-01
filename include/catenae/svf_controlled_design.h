@@ -19,17 +19,17 @@
 /// and each corner at which the row's `g` is the tangent of pi p/q, p/q a fraction of the rate with
 /// q up to 24, with a point a 64th of an octave either side of each; a range wider than one word
 /// is refused where the largest sum raised by a 16th is past a limit. Its numbers are over the range:
-/// the latency nominal at the rest corner and its deviation widened to cover the design at each of
-/// the range's two ends, two points to the octave and the corner at which the row's `g` is 1, and
+/// the latency nominal at the rest corner and its deviation widened to cover the words that run at
+/// rest, at the range's two ends, two points to the octave and the corner where the row's `g` is 1, and
 /// the tails and the residue the largest there. Those points miss what lies between them, by the
 /// limits below. `from_table()` checks a design's words as `from_spec()` would hold them. The fit
 /// is anyone's, `svf_fit_g(c)` in `float` and `double`: a tangent with no maths library.
 ///
 /// `from_spec()` over a range runs on the caller's stack and outside the audio path, and the count is
-/// most of it. On the Cortex-M33 (Bench run 48650692988) its worst call among a low-pass at one and
-/// four sections over 0.001 to 0.2, a peak, a bell, a morph and a high shelf is 947,620
-/// instructions in float, 30.8 M in double, which that core computes in software, and 1.32 G in
-/// q31; one q31 low-pass over 0.01 to 0.4 is 1.69 M at a Q of 0.7071 and 25.9 M at 20, and one
+/// most of it. On the Cortex-M33 (`scripts/icount.py`'s key `m33`) its worst call among a low-pass
+/// at one and four sections over 0.001 to 0.2, a peak, a bell, a morph and a high shelf is 830,666
+/// instructions in float, 24.3 M in double, which that core computes in software, and 1.32 G in
+/// q31; one q31 low-pass over 0.01 to 0.4 is 1.68 M at a Q of 0.7071 and 25.9 M at 20, and one
 /// over 1e-4 to 0.01 at a Q of 100 is 5.28 G.
 ///
 /// | Contract   |                                                                                     |
@@ -44,11 +44,12 @@
 /// | Numbers    | the latency at rest, widened over the points; the largest tails and residue there   |
 /// | Rejects    | the spec's own; `out_of_range` for a range outside the bounds or not holding it     |
 /// | Table      | `from_table(design, lowest, highest, rest, factor, numbers)`; `check::table_rejected` |
+/// | Deviation  | a table's: finite, not below 0 by its bits, whatever the thread flushes; -0 as 0    |
 /// | Fit        | `svf_fit_g(c)`, public: the row's `g` of a control in `float` and `double`          |
 /// | Limits     | a shelf's range; what the points miss; what a ranged `from_spec()` costs            |
 ///
 /// Its requirements, @reqref{CAT-SVF-CONTROLLED-DESIGN-001} to
-/// @reqref{CAT-SVF-CONTROLLED-DESIGN-010}, are in `requirements/svf_controlled_design.sdoc`.
+/// @reqref{CAT-SVF-CONTROLLED-DESIGN-012}, are in `requirements/svf_controlled_design.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -62,6 +63,7 @@
 
 #include "catenae/check.h"
 #include "catenae/detail/control_tables.h"
+#include "catenae/detail/stated_bound.h"
 #include "catenae/detail/svf_kernel.h"
 #include "catenae/expected.h"
 #include "catenae/log_domain.h"
@@ -286,13 +288,15 @@ class svf_controlled_design {
     /// and the numbers over the range, checked: the values numbers with the lowest above 0, the rest
     /// between the two ends and the highest below Nyquist (in fixed point, at least the fit's least
     /// word and at most the highest a `from_spec()` gives), the factor positive and finite, the numbers
-    /// finite. A table that fails does not initialise a constant; at run time it reaches the handler.
-    /// The numbers are its author's, and a fixed-point table's sums are not counted.
+    /// finite and the latency's deviation not below 0. A table that fails does not initialise a
+    /// constant; at run time it reaches the handler. The numbers are its author's, the deviation
+    /// read by its bits whatever the thread's flush-to-zero setting (a subnormal one below 0 refused,
+    /// -0 stated as 0), and a fixed-point table's sums are not counted.
     static constexpr svf_controlled_design from_table(const inner_type& inner, control_type lowest,
                                                       control_type highest, control_type rest, factor_type factor,
                                                       const svf_numbers& numbers) noexcept {
         bool ok = detail::svf_finite_number(numbers.nominal_latency)
-                  && detail::svf_finite_number(numbers.latency_deviation)
+                  && detail::stated_bound_ok(numbers.latency_deviation)
                   && detail::svf_finite_number(numbers.flush_residue);
         if constexpr (k_fixed) {
             ok = ok && lowest >= detail::k_svf_least_control && lowest <= rest && rest <= highest
@@ -304,7 +308,7 @@ class svf_controlled_design {
                  && highest < control_type{1} && factor > control_type{0};
         }
         check_always(ok, check::table_rejected);
-        return svf_controlled_design(inner, lowest, highest, rest, factor, numbers);
+        return svf_controlled_design(inner, lowest, highest, rest, factor, numbers, detail::from_a_table{});
     }
 
     /// The design at rest: `k`, the mixes and the ramp the stage runs; its `g` is not read.
@@ -388,6 +392,14 @@ class svf_controlled_design {
     , m_rest(rest)
     , m_factor(factor)
     , m_numbers(numbers) {}
+
+    /// A table's design: the same, the deviation stated by `stated_bound()` where it stands.
+    constexpr svf_controlled_design(const inner_type& inner, control_type lowest, control_type highest,
+                                    control_type rest, factor_type factor, const svf_numbers& numbers,
+                                    detail::from_a_table) noexcept
+    : svf_controlled_design(inner, lowest, highest, rest, factor, numbers) {
+        detail::state_deviation(m_numbers);
+    }
 
     inner_type   m_inner;
     control_type m_lowest;

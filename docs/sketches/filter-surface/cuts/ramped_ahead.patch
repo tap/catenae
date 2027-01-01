@@ -1,0 +1,131 @@
+--- a/include/catenae/ramped_biquad.h	2026-12-31 13:21:56.000000000 +0000
++++ b/include/catenae/ramped_biquad.h	2026-12-31 14:36:26.884213130 +0000
+@@ -113,8 +113,9 @@
+ 
+         table_type                                  current;   ///< the rows applied to the last frame
+         table_type                                  goal;      ///< the rows being ramped to
+-        table_type                                  step;      ///< per frame, while a ramp runs
++        table_type                                  step;      ///< per frame of the line, while a ramp runs
+         std::uint32_t                               remaining; ///< frames of ramp left
++        std::uint32_t                               line;      ///< the frames the rows' line takes: the ramp's less 2
+         std::array<storage_t<S>, Ch * 2 * Sections> z;         ///< per channel z1 then z2 of each section
+     };
+ 
+@@ -216,6 +217,9 @@
+             st.shift      = m_design.filter.gain_shift();
+             st.goal_shift = m_design.filter.gain_shift();
+         }
++        else {
++            st.line = 0;
++        }
+         st.z = {};
+     }
+ 
+@@ -232,7 +236,7 @@
+         // A new filter starts a ramp from where the rows are. So does a length shorter than what
+         // a running ramp has left: its rest takes the new length, or jumps at 0, and no ramp is
+         // left more frames than the length the tail is reported from.
+-        if (!same_rows(st.goal, rows) || !same_shift(st, k) || st.remaining > m_design.ramp_frames) {
++        if (!same_rows(st.goal, rows) || !same_shift(st, k) || st.remaining > whole_ramp()) {
+             start(st, rows, k);
+         }
+         const std::size_t frames  = in.size() / Ch;
+@@ -261,12 +265,12 @@
+     /// length configured, run() shortening one that has more left, and the filter's tail holds
+     /// from any history.
+     std::size_t tail_frames() const noexcept {
+-        return m_design.filter.tail_frames() + m_design.ramp_frames;
++        return m_design.filter.tail_frames() + whole_ramp();
+     }
+ 
+     /// The filter's practical tail and the ramp's length.
+     std::size_t practical_tail_frames() const noexcept {
+-        return m_design.filter.practical_tail_frames() + m_design.ramp_frames;
++        return m_design.filter.practical_tail_frames() + whole_ramp();
+     }
+ 
+     /// The filter's residue bound.
+@@ -298,6 +302,12 @@
+         return differing == 0;
+     }
+ 
++    /// The frames a change of filter takes. In float and double at least 3: a section's two states
++    /// read their rows one and two frames ahead of its output, so a jump is a frame for each.
++    constexpr std::uint32_t whole_ramp() const noexcept {
++        return (k_fixed || m_design.ramp_frames >= 3) ? m_design.ramp_frames : 3;
++    }
++
+     /// Whether the state's goal is at gain shift k: always, in floating point.
+     static bool same_shift(const state& st, int k) noexcept {
+         if constexpr (k_fixed) {
+@@ -342,17 +352,17 @@
+         }
+         else {
+             static_cast<void>(k);
+-            if (length == 0) {
+-                st.current   = rows;
+-                st.remaining = 0;
+-                return;
+-            }
+-            const value_type frames = static_cast<value_type>(length);
++            // The rows move along a line of the length less two frames, which the two leads take.
++            const std::uint32_t whole  = whole_ramp();
++            const value_type    frames = static_cast<value_type>(whole - 2);
+             for (std::size_t s = 0; s < Sections; ++s) {
+                 for (std::size_t j = 0; j < 5; ++j) {
+                     st.step[s][j] = (rows[s][j] - st.current[s][j]) / frames;
+                 }
+             }
++            st.line      = whole - 2;
++            st.remaining = whole;
++            return;
+         }
+         st.remaining = length;
+     }
+@@ -366,14 +376,23 @@
+             ramp_fixed(st, in, n, out);
+         }
+         else {
+-            table_type    rows = st.current;
+-            std::uint32_t left = st.remaining;
++            // Each state's update reads the rows of the frame that state is read in: b1 and a1 one
++            // frame ahead of b0, b2 and a2 two. Frame n's output is then b0[n] x[n] + b1[n] x[n-1]
++            // + b2[n] x[n-2] - a1[n] y[n-1] - a2[n] y[n-2] by the line's rows at n, in exact
++            // arithmetic: no state carries a product made by another frame's rows.
++            table_type          rows = st.current;
++            std::uint32_t       left = st.remaining;
++            const std::uint32_t line = st.line;
++            value_type          second{};
+             for (std::size_t f = 0; f < n; ++f) {
+                 --left;
+-                const value_type to_go = static_cast<value_type>(left);
++                const value_type output = static_cast<value_type>(left < line ? left : line);
++                const value_type first  = static_cast<value_type>(left > 1 ? left - 1 : 0);
++                second                  = static_cast<value_type>(left > 2 ? left - 2 : 0);
++                const value_type to_go[5] = {output, first, second, first, second};
+                 for (std::size_t s = 0; s < Sections; ++s) {
+                     for (std::size_t j = 0; j < 5; ++j) {
+-                        rows[s][j] = st.goal[s][j] - st.step[s][j] * to_go;
++                        rows[s][j] = st.goal[s][j] - st.step[s][j] * to_go[j];
+                     }
+                 }
+                 for (std::size_t c = 0; c < Ch; ++c) {
+@@ -382,7 +401,17 @@
+                 }
+             }
+             st.remaining = left;
+-            st.current   = left == 0 ? st.goal : rows;
++            if (left == 0) {
++                st.current = st.goal;
++            }
++            else {
++                // Another ramp starts from the rows the second state last read.
++                for (std::size_t s = 0; s < Sections; ++s) {
++                    for (std::size_t j = 0; j < 5; ++j) {
++                        st.current[s][j] = st.goal[s][j] - st.step[s][j] * second;
++                    }
++                }
++            }
+         }
+     }
+ 

@@ -34,16 +34,16 @@
 /// | State       | per channel 2 Sections values of S, or 2 (Sections + 1) int32 (q15) or int64 joints; rests at zero |
 /// | Workspace   | none                                                                                               |
 /// | Latency     | not exact: the design's `{nominal, deviation}`; a `parallel` arm with it is aligned by its caller  |
-/// | Tail        | the design's exact and practical tails, and its residue: S's bound floating, 0 fixed               |
+/// | Tail        | the design's exact and practical tails, and its residue: its rows' bound floating, 0 fixed         |
 /// | Formats     | float, double, q15, q31 and Q4.27, which is q31's integers                                         |
 /// | Overflow    | fixed: a joint past its word wraps (`unchecked`, the default) or is clamped there (`saturates`)    |
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves floating formats' last bits  |
-/// | Limits      | not finite; cycles under flush-to-zero, some past the residue; q15 joints wrap; q31 and q15 cycles |
+/// | Limits      | not finite; cycles under flush-to-zero, within the residue; q15 joints wrap; q31 and q15 cycles    |
 /// |             | a redesign under a live signal can leave the output wrong until a reset, wrapped or clamped        |
 ///
 /// Its requirements, @reqref{CAT-BIQUAD-001} to @reqref{CAT-BIQUAD-020}, are in
-/// `requirements/biquad.sdoc`, its limits @reqref{CAT-BIQUAD-010} to @reqref{CAT-BIQUAD-017} and
-/// @reqref{CAT-BIQUAD-020}.
+/// `requirements/biquad.sdoc`, its limits @reqref{CAT-BIQUAD-010} to @reqref{CAT-BIQUAD-014},
+/// @reqref{CAT-BIQUAD-016}, @reqref{CAT-BIQUAD-017} and @reqref{CAT-BIQUAD-020}.
 //
 // Copyright 2026 Timothy Place
 

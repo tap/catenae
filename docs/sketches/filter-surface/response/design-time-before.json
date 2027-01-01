@@ -1,0 +1,104 @@
+{
+  "host": {
+    "_butterworth_16": {
+      "checksum": "a52d95e0a9e59454",
+      "insns": 8453758
+    },
+    "_butterworth_2": {
+      "checksum": "4393bd7a272320d7",
+      "insns": 1469061
+    },
+    "_butterworth_4": {
+      "checksum": "ebfe803f10140187",
+      "insns": 2174590
+    },
+    "_butterworth_8": {
+      "checksum": "7f2a6083a2168cb3",
+      "insns": 3915297
+    },
+    "_cookbook": {
+      "checksum": "b120d811dc94e2a4",
+      "insns": 10741358
+    },
+    "_k_weighting": {
+      "checksum": "ca9ed12f7d4afe66",
+      "insns": 4497694
+    },
+    "_k_weighting_q31": {
+      "checksum": "d92259aee77f1367",
+      "insns": 5006867
+    },
+    "_ppm": {
+      "checksum": "5c72d1223fe4f81d",
+      "insns": 9360130
+    },
+    "_q31_butterworth_16": {
+      "checksum": "40882e0cb74d122d",
+      "insns": 15327104
+    },
+    "_q31_butterworth_2": {
+      "checksum": "328c085bdf6b7009",
+      "insns": 1871767
+    },
+    "_q31_butterworth_4": {
+      "checksum": "5141ede73ac8eca1",
+      "insns": 2934877
+    },
+    "_q31_butterworth_8": {
+      "checksum": "d58511e65fa681e9",
+      "insns": 5916462
+    },
+    "_q31_cookbook": {
+      "checksum": "3b319ad2f5d336c6",
+      "insns": 12598172
+    },
+    "_svf": {
+      "checksum": "b7572bb5e60f1ccf",
+      "insns": 379850
+    },
+    "_svf_count_lowest": {
+      "checksum": "38790778e194b3dc",
+      "insns": 950001413
+    },
+    "_svf_count_sharp": {
+      "checksum": "201e247684343224",
+      "insns": 1924306
+    },
+    "_svf_count_short": {
+      "checksum": "c81b8338f57e98a0",
+      "insns": 91312
+    },
+    "_svf_double": {
+      "checksum": "f519e83949d3ea1d",
+      "insns": 388803
+    },
+    "_svf_q31": {
+      "checksum": "4bc52172824bc19b",
+      "insns": 328694914
+    },
+    "_svf_ranged": {
+      "checksum": "03e267ff375f7140",
+      "insns": 2566337
+    },
+    "_svf_ranged_count_lowest": {
+      "checksum": "fc39b5041631a551",
+      "insns": 5427180469
+    },
+    "_svf_ranged_count_sharp": {
+      "checksum": "79ed7c58c23b500e",
+      "insns": 25127921
+    },
+    "_svf_ranged_count_short": {
+      "checksum": "3490f7f4eedbacf2",
+      "insns": 1504667
+    },
+    "_svf_ranged_double": {
+      "checksum": "71a566eab8f52fb5",
+      "insns": 2611193
+    },
+    "_svf_ranged_q31": {
+      "checksum": "ccadfa59b326cfc9",
+      "insns": 1385800231
+    }
+  }
+}

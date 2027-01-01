@@ -1,0 +1,1622 @@
+diff -ruN a/include/catenae/biquad_design.h b/include/catenae/biquad_design.h
+--- a/include/catenae/biquad_design.h	2026-12-31 13:21:56.000000000 +0000
++++ b/include/catenae/biquad_design.h	2026-12-31 14:21:03.624111177 +0000
+@@ -50,6 +50,7 @@
+ 
+ #include "catenae/check.h"
+ #include "catenae/detail/biquad_kernel.h"
++#include "catenae/detail/response_kernel.h"
+ #include "catenae/detail/iir_fixed.h"
+ #include "catenae/detail/recursive_tail.h"
+ #include "catenae/expected.h"
+@@ -209,18 +210,25 @@
+     /// cutoff within the double bounds.
+     void butterworth_sections(std::size_t order, double cutoff, span<biquad_row<double>> out) noexcept;
+ 
+-    /// The cascade's group delay at f cycles per sample, in frames.
+-    double cascade_group_delay(span<const biquad_row<double>> sections, double f) noexcept;
+-
+-    /// The cascade's magnitude at f.
+-    double cascade_magnitude(span<const biquad_row<double>> sections, double f) noexcept;
+-
+-    /// A cookbook section's latency, by the card's rule.
+-    stage_latency cookbook_latency(const biquad_row<double>& section, const biquad_spec& spec) noexcept;
++    /// Where a design's latency is read: the frequency its nominal delay is the reading at, and
++    /// whether its deviation is over every frequency or over the band.
++    struct latency_reference {
++        double frequency;
++        bool   everywhere;
++    };
+ 
+-    /// A Butterworth's latency: the group delay at DC and the largest departure from it
+-    /// over 1,025 points from 0 to the cutoff.
+-    stage_latency butterworth_latency(span<const biquad_row<double>> sections, double cutoff) noexcept;
++    /// A cookbook response's: Nyquist for a high-pass, the centre for a band-pass, DC otherwise;
++    /// every frequency for an all-pass, a peaking section and a shelf.
++    latency_reference cookbook_reference(const biquad_spec& spec) noexcept;
++
++    /// The latency of the held sections, by the one reader in double: the group delay at the
++    /// reference, and its largest departure over the scan's points (src/latency_scan.h).
++    stage_latency held_latency(span<const s_section<double>> held, latency_reference at) noexcept;
++
++    /// The residue of the held rows in a floating format whose least normal value is `least`:
++    /// what the flushes of a frame, nine a section, each through the rest of its own section and
++    /// the sections after it, can hold at the output, and at least 256 least normal values.
++    float rows_residue(span<const biquad_row<double>> rounded, double least) noexcept;
+ 
+     /// The peak magnitude of each partial cascade, sections 0 to i, over [0, 1/2]: the
+     /// largest of 1,025 uniform points and of 65 about each complex pole pair's angle, over
+@@ -292,17 +300,18 @@
+         }
+     }
+ 
+-    /// A design's residue after its exact tail: S's bound when it floats, none in fixed
+-    /// point, whose magnitude truncation drains the joints to zero there at the battery's
++    /// A design's residue after its exact tail: a bound made from its rows when it floats, none
++    /// in fixed point, whose magnitude truncation drains the joints to zero there at the battery's
+     /// designs; a section whose pole is very close to the circle can hold a cycle of an LSB or
+     /// two at q15's output (CAT-BIQUAD-016).
+     template <typename S>
+-    constexpr float design_residue() noexcept {
++    float design_residue(span<const biquad_row<double>> rounded) noexcept {
+         if constexpr (format_traits<S>::is_fixed_point) {
++            static_cast<void>(rounded);
+             return 0.0f;
+         }
+         else {
+-            return residue_bound<S>();
++            return rows_residue(rounded, static_cast<double>(std::numeric_limits<S>::min()));
+         }
+     }
+ 
+@@ -385,7 +394,7 @@
+             return unexpected(designed.error());
+         }
+         const std::array<detail::biquad_row<double>, 1> exact = {{*designed}};
+-        return from_double(exact, detail::cookbook_latency(*designed, spec));
++        return from_double(exact, detail::cookbook_reference(spec));
+     }
+ 
+     /// A design from its rows and numbers, checked: every row's poles inside the unit
+@@ -445,10 +454,10 @@
+     , m_rows(rows)
+     , m_numbers(numbers) {}
+ 
+-    /// The design of the double sections in S: rounded, checked, its tails from the
+-    /// rounded coefficients and its latency the double design's.
++    /// The design of the double sections in S: rounded, checked, and its numbers those of the
++    /// rounded coefficients, its latency what the reader reads of them.
+     static expected<biquad_design, status> from_double(const std::array<detail::biquad_row<double>, Sections>& exact,
+-                                                       stage_latency latency) noexcept {
++                                                       detail::latency_reference at) noexcept {
+         table_type                                       rows{};
+         std::array<detail::biquad_row<double>, Sections> rounded{};
+         int                                              shift = 0;
+@@ -479,9 +488,15 @@
+         if (!detail::stable_table(rows)) {
+             return unexpected(status::out_of_range);
+         }
+-        const biquad_numbers numbers = {latency.nominal, latency.deviation,
+-                                        detail::design_exact_tail<S, Sections>(rounded),
+-                                        detail::practical_tail_frames<Sections>(rounded), detail::design_residue<S>()};
++        std::array<detail::s_section<double>, Sections> held{};
++        for (std::size_t s = 0; s < Sections; ++s) {
++            held[s] = detail::section_of<double>(rows[s]);
++        }
++        const stage_latency  latency = detail::held_latency(span<const detail::s_section<double>>(held), at);
++        const biquad_numbers numbers = {
++            latency.nominal, latency.deviation, detail::design_exact_tail<S, Sections>(rounded),
++            detail::practical_tail_frames<Sections>(rounded),
++            detail::design_residue<S>(span<const detail::biquad_row<double>>(rounded))};
+         return biquad_design(rows, numbers, shift);
+     }
+ 
+@@ -523,8 +538,7 @@
+         }
+         std::array<detail::biquad_row<double>, Order / 2> exact{};
+         detail::butterworth_sections(Order, cutoff, span<detail::biquad_row<double>>(exact));
+-        return design_type::from_double(
+-            exact, detail::butterworth_latency(span<const detail::biquad_row<double>>(exact), cutoff));
++        return design_type::from_double(exact, detail::latency_reference{0.0, false});
+     }
+ };
+ 
+diff -ruN a/include/catenae/detail/response_kernel.h b/include/catenae/detail/response_kernel.h
+--- a/include/catenae/detail/response_kernel.h	1970-01-01 00:00:00.000000000 +0000
++++ b/include/catenae/detail/response_kernel.h	2026-12-31 14:36:41.170626653 +0000
+@@ -0,0 +1,328 @@
++/// @file response_kernel.h
++/// @brief The one reader: a recursive section's response and group delay at a point (a sketch).
++//
++// Copyright 2026 Timothy Place
++//
++// What `response_at()` and `group_delay_at()` read with, and what the designers of the mend take a
++// latency from, so that one design states one delay at one frequency. It names no design: it takes
++// the words a design holds, a biquad's rows or a state-variable section's row and derived pair.
++//
++// Every second-order section is a ratio of two quadratics in s = j x, x = tan(pi f):
++//   H = (n0 + n1 s + n2 s^2) / (d0 + d1 s + d2 s^2).
++// A biquad's come from its rows by z = (1 + s) / (1 - s) (Oppenheim and Schafer, 7.2):
++//   n0 = b0 + b1 + b2, n1 = 2 (b0 - b2), n2 = b0 - b1 + b2, and 1, a1, a2 for the d's,
++// each sum of three with what its additions rounded away (Knuth's two-sum), or exact in integers.
++// A state-variable section's come from the words its frame runs on, h = 1 - a1 - g a2 their damping:
++//   d0 = g a2, d1 = h, d2 = a1; n0 = (m0 + m2) g a2, n1 = m0 h + m1 a2, n2 = m0 a1,
++// and n1 is exactly 0 where the row's own m0 k + m1 is 0: a high-pass, a notch and a peak have no
++// middle term, which three roundings of a1, a2 and h would otherwise leave as a remainder.
++// x is held as p / q. A frequency gives p = c R(c^2), q = (1 - c)(1 + c), c = 2 f, the library's own
++// fit of the tangent in its two halves, so DC (p = 0) and Nyquist (q = 0) are points like any other
++// and no maths library is called; a designer's scan gives {t, 1} for a tangent t it already has.
++//
++// SKETCH_RESPONSE_PLAIN_SUMS, defined, takes the sums of three left to right: the measurement's other
++// arm (sums.cpp), not a mode to ship.
++
++#ifndef CATENAE_DETAIL_RESPONSE_KERNEL_H
++#define CATENAE_DETAIL_RESPONSE_KERNEL_H
++
++#include <array>
++#include <cstddef>
++#include <cstdint>
++#include <limits>
++#include <type_traits>
++
++#include "catenae/check.h"
++#include "catenae/detail/biquad_kernel.h"
++#include "catenae/detail/control_tables.h"
++#include "catenae/detail/svf_kernel.h"
++#include "catenae/namespace.h"
++#include "catenae/sample_format.h"
++#include "catenae/shift.h"
++
++CATENAE_BEGIN_NAMESPACE
++
++
++namespace detail {
++
++    /// x = tan(pi f) as p / q.
++    template <typename R>
++    struct response_point {
++        R p;
++        R q;
++    };
++
++    /// |x|.
++    template <typename R>
++    constexpr R response_abs(R x) noexcept {
++        return x < R{0} ? -x : x;
++    }
++
++    /// A finite frequency less its nearest whole number of cycles, -1/2 to 1/2: the response is
++    /// periodic in 1, and at -f it is the conjugate of what it is at f. A value at or above
++    /// 2^digits is a whole number of cycles in R, so it reads as 0. Both subtractions are exact.
++    template <typename R>
++    constexpr R response_folded(R f) noexcept {
++        using whole_type = std::conditional_t<sizeof(R) == sizeof(float), std::int32_t, std::int64_t>;
++        const R mag      = response_abs(f);
++        if (mag <= static_cast<R>(0.5)) {
++            return f;
++        }
++        const R whole_from = static_cast<R>(std::uint64_t{1} << static_cast<unsigned>(std::numeric_limits<R>::digits));
++        if (!(mag < whole_from)) {
++            return R{0};
++        }
++        const R rest = mag - static_cast<R>(static_cast<whole_type>(mag));
++        const R near = rest > static_cast<R>(0.5) ? rest - R{1} : rest;
++        return f < R{0} ? -near : near;
++    }
++
++    /// The point of a finite frequency in cycles per sample, folded, p taking the folded
++    /// frequency's sign. It checks nothing: a designer, which has refused a frequency that is not
++    /// finite by its own status, reads its reference here, and so links no handler for it.
++    template <typename R>
++    constexpr response_point<R> response_point_of(R f) noexcept {
++        static_assert(std::is_same<R, float>::value || std::is_same<R, double>::value,
++                      "catenae: a frequency is a float or a double, the type of what is returned");
++        const R near = response_folded(f);
++        const R c    = R{2} * response_abs(near);
++        const R u    = c * c;
++        R       acc  = R{0};
++        if constexpr (std::is_same<R, float>::value) {
++            const auto& r = k_tan_quotient_f32;
++            acc           = r[r.size() - 1];
++            for (std::size_t i = r.size() - 1; i-- > 0;) {
++                acc = r[i] + acc * u;
++            }
++        }
++        else {
++            const auto& r = k_tan_quotient_f64;
++            acc           = r[r.size() - 1];
++            for (std::size_t i = r.size() - 1; i-- > 0;) {
++                acc = r[i] + acc * u;
++            }
++        }
++        return {near < R{0} ? -(c * acc) : c * acc, (R{1} - c) * (R{1} + c)};
++    }
++
++    /// The point of a caller's frequency: any finite one; one that is not finite fails
++    /// `check::argument_out_of_range` at the boundary level.
++    template <typename R>
++    constexpr response_point<R> response_point_at(R f) noexcept {
++        check_always(f <= std::numeric_limits<R>::max() && f >= -std::numeric_limits<R>::max(),
++                     check::argument_out_of_range);
++        return response_point_of(f);
++    }
++
++    /// c0 + c1 s + c2 s^2.
++    template <typename R>
++    using s_quadratic = std::array<R, 3>;
++
++    /// A section, its numerator and its denominator.
++    template <typename R>
++    struct s_section {
++        s_quadratic<R> n;
++        s_quadratic<R> d;
++    };
++
++    /// a + b + c, rounded once: the two additions' errors are added back (Knuth's two-sum).
++    template <typename T>
++    constexpr T response_sum3(T a, T b, T c) noexcept {
++#ifdef SKETCH_RESPONSE_PLAIN_SUMS
++        return (a + b) + c;
++#else
++        const T s1 = a + b;
++        const T b1 = s1 - a;
++        const T e1 = (a - (s1 - b1)) + (b - b1);
++        const T s2 = s1 + c;
++        const T b2 = s2 - s1;
++        const T e2 = (s1 - (s2 - b2)) + (c - b2);
++        return s2 + (e1 + e2);
++#endif
++    }
++
++    /// z0 + z1 z^-1 + z2 z^-2 in s: the sums in the wider of the words' type and R, or exact in
++    /// integers (Q2.30), then rounded once to R.
++    template <typename R, typename W>
++    constexpr s_quadratic<R> quadratic_of(W z0, W z1, W z2) noexcept {
++        if constexpr (std::is_integral<W>::value) {
++            constexpr R        lsb = static_cast<R>(9.31322574615478515625e-10); // 2^-30
++            const std::int64_t a = z0, b = z1, c = z2;
++            return {static_cast<R>(a + b + c) * lsb, static_cast<R>(2 * (a - c)) * lsb,
++                    static_cast<R>(a - b + c) * lsb};
++        }
++        else {
++            using wide   = std::common_type_t<R, W>;
++            const wide a = static_cast<wide>(z0);
++            const wide b = static_cast<wide>(z1);
++            const wide c = static_cast<wide>(z2);
++            return {static_cast<R>(response_sum3(a, b, c)), static_cast<R>(wide{2} * (a - c)),
++                    static_cast<R>(response_sum3(a, -b, c))};
++        }
++    }
++
++    /// A biquad row's section.
++    template <typename R, typename W>
++    constexpr s_section<R> section_of(const biquad_row<W>& r) noexcept {
++        constexpr W one = std::is_integral<W>::value ? static_cast<W>(1073741824) : W{1};
++        return {quadratic_of<R>(r[0], r[1], r[2]), quadratic_of<R>(one, r[3], r[4])};
++    }
++
++    /// A state-variable section's, from the words a frame runs on: its row g, k, m0, m1, m2 and the
++    /// held a1 and a2. Each word is W's own when it floats; in fixed point the row is Q5.26, a1 and
++    /// a2 are Q1.30, and h is an integer of 56 fraction bits, exact. The middle term of the
++    /// numerator is 0 where the row's m0 k, rounded to a word, is -m1: a product compared, which no
++    /// compiler fuses with an addition.
++    template <typename R, typename W>
++    constexpr s_section<R> section_of_svf(const svf_row<W>& row, const svf_pair<W>& held) noexcept {
++        const W g = row[0], k = row[1], m0 = row[2], m1 = row[3], m2 = row[4], a1 = held[0], a2 = held[1];
++        if constexpr (std::is_integral<W>::value) {
++            constexpr R        q26    = static_cast<R>(1.490116119384765625e-8);    // 2^-26
++            constexpr R        q30    = static_cast<R>(9.31322574615478515625e-10); // 2^-30
++            const std::int64_t both   = static_cast<std::int64_t>(m0) + m2;
++            const std::int64_t turn   = static_cast<std::int64_t>(g) * a2;
++            const std::int64_t half   = (std::int64_t{k_svf_pair_one} - a1) * std::int64_t{k_svf_row_one} - turn;
++            const std::int64_t mk     = static_cast<std::int64_t>(m0) * k;      // Q10.52
++            const std::int64_t word   = shift_right(mk + (std::int64_t{1} << 25), 26); // to Q5.26, half up
++            const bool         middle = word != -static_cast<std::int64_t>(m1);
++            const R            d0     = static_cast<R>(turn) * (q26 * q30);
++            const R            d1     = static_cast<R>(half) * (q26 * q30);
++            const R            d2     = static_cast<R>(a1) * q30;
++            const R            in     = static_cast<R>(m0) * q26;
++            const R            n1     = middle ? in * d1 + static_cast<R>(m1) * q26 * (static_cast<R>(a2) * q30) : R{0};
++            return {{static_cast<R>(both) * q26 * d0, n1, in * d2}, {d0, d1, d2}};
++        }
++        else {
++            const bool middle = !(m0 * k <= -m1 && m0 * k >= -m1);
++            const R    d1     = static_cast<R>(svf_half_damping(g, a1, a2));
++            const R    d0     = static_cast<R>(g) * static_cast<R>(a2);
++            const R    d2     = static_cast<R>(a1);
++            const R    in     = static_cast<R>(m0);
++            const R    n1     = middle ? in * d1 + static_cast<R>(m1) * static_cast<R>(a2) : R{0};
++            return {{static_cast<R>(m0 + m2) * d0, n1, in * d2}, {d0, d1, d2}};
++        }
++    }
++
++    template <typename R>
++    constexpr complex<R> response_product(complex<R> a, complex<R> b) noexcept {
++        return {a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re};
++    }
++
++    /// The section's response at the point.
++    template <typename R>
++    constexpr complex<R> section_response(const s_section<R>& s, response_point<R> at) noexcept {
++        const R qq  = at.q * at.q;
++        const R pp  = at.p * at.p;
++        const R pq  = at.p * at.q;
++        const R nr  = s.n[0] * qq - s.n[2] * pp;
++        const R ni  = s.n[1] * pq;
++        const R dr  = s.d[0] * qq - s.d[2] * pp;
++        const R di  = s.d[1] * pq;
++        const R inv = R{1} / (dr * dr + di * di);
++        return {(nr * dr + ni * di) * inv, (ni * dr - nr * di) * inv};
++    }
++
++    /// The section's power gain at the point.
++    template <typename R>
++    constexpr R section_power(const s_section<R>& s, response_point<R> at) noexcept {
++        const R qq = at.q * at.q;
++        const R pp = at.p * at.p;
++        const R pq = at.p * at.q;
++        const R nr = s.n[0] * qq - s.n[2] * pp;
++        const R ni = s.n[1] * pq;
++        const R dr = s.d[0] * qq - s.d[2] * pp;
++        const R di = s.d[1] * pq;
++        return (nr * nr + ni * ni) / (dr * dr + di * di);
++    }
++
++    /// The delay of a denominator's phase, in frames: its poles are inside the circle, so it is
++    /// nowhere 0.
++    template <typename R>
++    constexpr R denominator_delay(const s_quadratic<R>& c, response_point<R> at) noexcept {
++        const R qq = at.q * at.q;
++        const R pp = at.p * at.p;
++        const R re = c[0] * qq - c[2] * pp;
++        const R im = c[1] * (at.p * at.q);
++        return c[1] * (c[0] * qq + c[2] * pp) / (re * re + im * im) * (qq + pp) * static_cast<R>(0.5);
++    }
++
++    /// The same of a numerator, which may be 0 at the point: there, and where it is nothing beside
++    /// its own terms at the point (within 8 of R's epsilon of them: a zero on the circle whose
++    /// angle the point's rounding only just misses), it is the limit. Of a single zero at DC that is
++    /// c2 / (2 c1), at Nyquist c0 / (2 c1); of a pair of zeros on the circle, or two at DC or at
++    /// Nyquist, 0, the phase only jumping there. A numerator with no middle term has no delay
++    /// anywhere.
++    template <typename R>
++    constexpr R numerator_delay(const s_quadratic<R>& c, response_point<R> at) noexcept {
++        if (!(c[1] > R{0} || c[1] < R{0})) {
++            return R{0};
++        }
++        const R qq    = at.q * at.q;
++        const R pp    = at.p * at.p;
++        const R pq    = at.p * at.q;
++        const R re    = c[0] * qq - c[2] * pp;
++        const R im    = c[1] * pq;
++        const R mag   = re * re + im * im;
++        const R terms = response_abs(c[0]) * qq + response_abs(c[2]) * pp + response_abs(im);
++        const R small = static_cast<R>(8) * std::numeric_limits<R>::epsilon() * terms;
++        if (!(mag > small * small)) {
++            if (!(pq > R{0} || pq < R{0})) {
++                return (pp < qq ? c[2] : c[0]) / (c[1] + c[1]);
++            }
++            return R{0};
++        }
++        return c[1] * (c[0] * qq + c[2] * pp) / mag * (qq + pp) * static_cast<R>(0.5);
++    }
++
++    template <typename R>
++    constexpr R section_delay(const s_section<R>& s, response_point<R> at) noexcept {
++        return denominator_delay(s.d, at) - numerator_delay(s.n, at);
++    }
++
++    /// A cascade of biquad rows at a point: its response, its power gain and its delay.
++    template <typename R, typename W>
++    constexpr complex<R> biquad_rows_response(const biquad_row<W>* rows, std::size_t count,
++                                              response_point<R> at) noexcept {
++        complex<R> h = {R{1}, R{0}};
++        for (std::size_t i = 0; i < count; ++i) {
++            h = response_product(h, section_response(section_of<R>(rows[i]), at));
++        }
++        return h;
++    }
++
++    template <typename R, typename W>
++    constexpr R biquad_rows_delay(const biquad_row<W>* rows, std::size_t count, response_point<R> at) noexcept {
++        R sum = R{0};
++        for (std::size_t i = 0; i < count; ++i) {
++            sum += section_delay(section_of<R>(rows[i]), at);
++        }
++        return sum;
++    }
++
++    /// A cascade of state-variable sections at a point, from their rows and held pairs.
++    template <typename R, typename W>
++    constexpr complex<R> svf_rows_response(const svf_row<W>* rows, const svf_pair<W>* held, std::size_t count,
++                                           response_point<R> at) noexcept {
++        complex<R> h = {R{1}, R{0}};
++        for (std::size_t i = 0; i < count; ++i) {
++            h = response_product(h, section_response(section_of_svf<R>(rows[i], held[i]), at));
++        }
++        return h;
++    }
++
++    template <typename R, typename W>
++    constexpr R svf_rows_delay(const svf_row<W>* rows, const svf_pair<W>* held, std::size_t count,
++                               response_point<R> at) noexcept {
++        R sum = R{0};
++        for (std::size_t i = 0; i < count; ++i) {
++            sum += section_delay(section_of_svf<R>(rows[i], held[i]), at);
++        }
++        return sum;
++    }
++
++} // namespace detail
++
++
++CATENAE_END_NAMESPACE
++
++#endif // CATENAE_DETAIL_RESPONSE_KERNEL_H
+diff -ruN a/include/catenae/loudness_design.h b/include/catenae/loudness_design.h
+--- a/include/catenae/loudness_design.h	2026-12-31 13:21:56.000000000 +0000
++++ b/include/catenae/loudness_design.h	2026-12-31 14:20:36.264557216 +0000
+@@ -77,8 +77,8 @@
+     expected<std::array<biquad_row<double>, 2>, status> k_weighting_sections(double sample_rate_hz,
+                                                                              double low) noexcept;
+ 
+-    /// The latency by the card's rule.
+-    stage_latency k_weighting_latency(span<const biquad_row<double>> sections, double sample_rate_hz) noexcept;
++    /// Where the K-weighting's latency is read: 1 kHz at the rate, and over its band.
++    latency_reference k_weighting_reference(double sample_rate_hz) noexcept;
+ 
+ } // namespace detail
+ 
+@@ -115,8 +115,7 @@
+         }
+         // Taken once, where the compiler sees it is there: no check is left to reach a handler.
+         const std::array<detail::biquad_row<double>, 2> sections = *exact;
+-        return design_type::from_double(
+-            sections, detail::k_weighting_latency(span<const detail::biquad_row<double>>(sections), sample_rate_hz));
++        return design_type::from_double(sections, detail::k_weighting_reference(sample_rate_hz));
+     }
+ };
+ 
+diff -ruN a/include/catenae/response.h b/include/catenae/response.h
+--- a/include/catenae/response.h	1970-01-01 00:00:00.000000000 +0000
++++ b/include/catenae/response.h	2026-12-31 14:14:50.583726322 +0000
+@@ -0,0 +1,308 @@
++/// @file response.h
++/// @brief A design's complex response and its group delay at one frequency (a sketch, revised).
++//
++// Copyright 2026 Timothy Place
++//
++// response_at(design, frequency) is H(e^{j 2 pi f}) of the words the design holds, in exact
++// arithmetic up to the reading's own rounding; group_delay_at(design, frequency) is its delay in
++// frames. The frequency is in cycles per sample, a float or a double, the type the reading works in
++// and returns; any finite one is read, folded onto 0 to 1/2; one that is not finite fails
++// check::argument_out_of_range. A reading is not the spec's curve, and it leaves out what the
++// stage's own rounding of each frame adds (README.md, "What a reading is").
++//
++// What answers: biquad_design (so a Butterworth's and the K-weighting's), svf_design,
++// ramped_biquad_design by its goal, gain_design, fir_design by its sum, fft_fir_design from its bins
++// (the response alone, at a cost in proportion to its transform), and svf_controlled_design at a
++// control, which is its own type: response_at(design, at_control(c), f).
++
++#ifndef CATENAE_RESPONSE_H
++#define CATENAE_RESPONSE_H
++
++#include <array>
++#include <cstddef>
++#include <cstdint>
++#include <limits>
++#include <type_traits>
++
++#include "catenae/biquad_design.h"
++#include "catenae/check.h"
++#include "catenae/detail/response_kernel.h"
++#include "catenae/fft_fir_design.h"
++#include "catenae/fir_design.h"
++#include "catenae/gain.h"
++#include "catenae/namespace.h"
++#include "catenae/ramped_biquad.h"
++#include "catenae/sample_format.h"
++#include "catenae/sample_traits.h"
++#include "catenae/svf_controlled_design.h"
++#include "catenae/svf_design.h"
++
++CATENAE_BEGIN_NAMESPACE
++
++
++namespace detail {
++
++    /// z^-1 at a point: ((q^2 - p^2) - 2 j p q) / (q^2 + p^2).
++    template <typename R>
++    constexpr complex<R> response_back(response_point<R> at) noexcept {
++        const R qq  = at.q * at.q;
++        const R pp  = at.p * at.p;
++        const R one = R{1} / (qq + pp);
++        return {(qq - pp) * one, -(R{2} * at.p * at.q) * one};
++    }
++
++    /// An FIR's sum over its taps, by Horner.
++    template <typename R, typename C>
++    constexpr complex<R> fir_response(const C* taps, std::size_t count, response_point<R> at) noexcept {
++        const complex<R> back = response_back(at);
++        complex<R>       h    = {R{0}, R{0}};
++        for (std::size_t i = count; i-- > 0;) {
++            const complex<R> turned = response_product(h, back);
++            h                       = {turned.re + static_cast<R>(taps[i]), turned.im};
++        }
++        return h;
++    }
++
++    /// An FIR's delay: Re(S1 / S0), S_m the sum of n^m h[n] z^-n. Where S0 is nothing beside the
++    /// sum of its terms' magnitudes (within 2 Taps of R's epsilon: a zero on the circle, or a
++    /// stopband the reading cannot resolve) it is the limit there, Re(S_{m+1} / ((m + 1) S_m)) for
++    /// the first m, to 3, whose sum is something: (Taps - 1) / 2 at each zero of a mean or a comb.
++    template <typename R, typename C>
++    constexpr R fir_delay(const C* taps, std::size_t count, response_point<R> at) noexcept {
++        const complex<R> back = response_back(at);
++        const R          tol  = static_cast<R>(2 * count) * std::numeric_limits<R>::epsilon();
++        for (unsigned m = 0;; ++m) {
++            complex<R> low   = {R{0}, R{0}};
++            complex<R> high  = {R{0}, R{0}};
++            R          terms = R{0};
++            for (std::size_t i = count; i-- > 0;) {
++                const R n = static_cast<R>(i);
++                R       w = static_cast<R>(taps[i]);
++                for (unsigned j = 0; j < m; ++j) {
++                    w *= n;
++                }
++                const complex<R> a = response_product(low, back);
++                const complex<R> b = response_product(high, back);
++                low                = {a.re + w, a.im};
++                high               = {b.re + w * n, b.im};
++                terms += response_abs(w);
++            }
++            const R mag = low.re * low.re + low.im * low.im;
++            if (mag > tol * terms * (tol * terms) || m == 3) {
++                return mag > R{0} ? (high.re * low.re + high.im * low.im) / (mag * static_cast<R>(m + 1)) : R{0};
++            }
++        }
++    }
++
++    /// 1 / the units of a fixed design's level or bin, as R.
++    template <typename R>
++    inline constexpr R k_q27 = static_cast<R>(7.450580596923828125e-9); // 2^-27
++    template <typename R>
++    inline constexpr R k_q29 = static_cast<R>(1.862645149230957031e-9); // 2^-29
++
++} // namespace detail
++
++
++/// The response of `design` at `frequency`, cycles per sample: H(e^{j 2 pi f}).
++template <typename S, std::size_t Sections, typename R>
++constexpr complex<R> response_at(const biquad_design<S, Sections>& design, R frequency) noexcept {
++    const complex<R> h = detail::biquad_rows_response(design.table().data(), Sections,
++                                                      detail::response_point_at(frequency));
++    const R          k = static_cast<R>(1u << static_cast<unsigned>(design.gain_shift()));
++    return {h.re * k, h.im * k};
++}
++
++/// The group delay of `design` at `frequency`, in frames.
++template <typename S, std::size_t Sections, typename R>
++constexpr R group_delay_at(const biquad_design<S, Sections>& design, R frequency) noexcept {
++    return detail::biquad_rows_delay(design.table().data(), Sections, detail::response_point_at(frequency));
++}
++
++template <typename S, std::size_t Sections, typename R>
++constexpr complex<R> response_at(const svf_design<S, Sections>& design, R frequency) noexcept {
++    return detail::svf_rows_response(design.rows().data(), design.derived().data(), Sections,
++                                     detail::response_point_at(frequency));
++}
++
++template <typename S, std::size_t Sections, typename R>
++constexpr R group_delay_at(const svf_design<S, Sections>& design, R frequency) noexcept {
++    return detail::svf_rows_delay(design.rows().data(), design.derived().data(), Sections,
++                                  detail::response_point_at(frequency));
++}
++
++/// A ramped design's: its goal filter's.
++template <typename S, std::size_t Sections, typename R>
++constexpr complex<R> response_at(const ramped_biquad_design<S, Sections>& design, R frequency) noexcept {
++    return response_at(design.filter, frequency);
++}
++
++template <typename S, std::size_t Sections, typename R>
++constexpr R group_delay_at(const ramped_biquad_design<S, Sections>& design, R frequency) noexcept {
++    return group_delay_at(design.filter, frequency);
++}
++
++/// A gain's: its level at every frequency, with no delay. The frequency is read, so that one that
++/// is not finite is refused here as it is everywhere.
++template <typename S, typename R>
++constexpr complex<R> response_at(const gain_design<S>& design, R frequency) noexcept {
++    static_cast<void>(detail::response_point_at(frequency));
++    if constexpr (format_traits<S>::is_fixed_point) {
++        return {static_cast<R>(design.level) * detail::k_q27<R>, R{0}};
++    }
++    else {
++        return {static_cast<R>(design.level), R{0}};
++    }
++}
++
++template <typename S, typename R>
++constexpr R group_delay_at(const gain_design<S>&, R frequency) noexcept {
++    static_cast<void>(detail::response_point_at(frequency));
++    return R{0};
++}
++
++/// An FIR's: the sum over its taps.
++template <typename S, std::size_t Taps, fir_phase Phase, typename R>
++constexpr complex<R> response_at(const fir_design<S, Taps, Phase>& design, R frequency) noexcept {
++    const complex<R> h     = detail::fir_response(design.data(), Taps, detail::response_point_at(frequency));
++    R                scale = R{1};
++    if constexpr (format_traits<S>::is_fixed_point) {
++        scale = static_cast<R>(1.0 / sample_traits<storage_t<S>>::coeff_scale);
++    }
++    return {h.re * scale, h.im * scale};
++}
++
++/// An FIR's delay: (Taps - 1) / 2 at linear phase, with no sum; else from its taps.
++template <typename S, std::size_t Taps, fir_phase Phase, typename R>
++constexpr R group_delay_at(const fir_design<S, Taps, Phase>& design, R frequency) noexcept {
++    const detail::response_point<R> at = detail::response_point_at(frequency);
++    if constexpr (Phase == fir_phase::linear) {
++        static_cast<void>(at);
++        static_cast<void>(design);
++        return static_cast<R>(Taps - 1) * static_cast<R>(0.5);
++    }
++    else {
++        return detail::fir_delay<R>(design.data(), Taps, at);
++    }
++}
++
++/// An FFT FIR's, from its Hop + 1 bins alone. The bins are the spectrum of at most N = 2 Hop taps,
++/// so they determine the response everywhere: H(z) = (1 / N) sum over k of X_k (1 - u_k^N) /
++/// (1 - u_k), u_k = z^-1 at f - k / N, each read at its own point, and u_k^N = z^-1 at N f for
++/// every k, read there too (N f is exact, N being a power of two). The bin nearest the frequency
++/// takes the quotient as the product of (1 + u^(2^i)), i below log2 N, which does not cancel beside
++/// the bin. Its cost is in proportion to N: a point and one division a bin.
++template <typename S, std::size_t Taps, std::size_t Hop, fir_phase Phase, typename R>
++constexpr complex<R> response_at(const fft_fir_design<S, Taps, Hop, Phase>& design, R frequency) noexcept {
++    constexpr std::size_t n = 2 * Hop;
++    static_cast<void>(detail::response_point_at(frequency)); // refuses one that is not finite
++    const R           f       = detail::response_folded(frequency);
++    const R           bin     = R{1} / static_cast<R>(n); // exact
++    const auto        beside  = static_cast<std::size_t>(detail::response_abs(f) * static_cast<R>(n) + static_cast<R>(0.5));
++    const std::size_t nearest = f < R{0} ? (n - beside) % n : beside;
++    // 1 - z^-1 at a point is 2 p (p + j q) / (p^2 + q^2), and its reciprocal 1/2 - j q / (2 p):
++    // neither subtracts from 1.
++    const detail::response_point<R> whole = detail::response_point_at(f * static_cast<R>(n));
++    const R                         twice = R{2} * whole.p / (whole.p * whole.p + whole.q * whole.q);
++    const complex<R>                rest  = {twice * whole.p, twice * whole.q}; // 1 - u_k^N, the same for every k
++    const auto*                     bins  = design.data();
++    complex<R>                      sum   = {R{0}, R{0}};
++    for (std::size_t k = 0; k < n; ++k) {
++        const std::size_t               from  = k <= Hop ? k : n - k;
++        const complex<R>                value = {static_cast<R>(bins[from].re),
++                                                 k <= Hop ? static_cast<R>(bins[from].im) : -static_cast<R>(bins[from].im)};
++        const R                         away  = f - static_cast<R>(k) * bin;
++        const detail::response_point<R> at    = detail::response_point_at(away);
++        complex<R>                      quot  = {R{1}, R{0}};
++        if (k == nearest) {
++            // 1 + u^(2^i), each u^(2^i) read at 2^i (f - k / N), which is exact: 2 q (q - j p) / (p^2 + q^2).
++            R times = R{1};
++            for (std::size_t i = n; i > 1; i /= 2) {
++                const detail::response_point<R> here = detail::response_point_at(away * times);
++                const R                         two  = R{2} * here.q / (here.p * here.p + here.q * here.q);
++                quot  = detail::response_product(quot, complex<R>{two * here.q, -two * here.p});
++                times = times + times;
++            }
++        }
++        else {
++            quot = detail::response_product(rest, complex<R>{static_cast<R>(0.5), -at.q / (at.p + at.p)});
++        }
++        const complex<R> term = detail::response_product(value, quot);
++        sum                   = {sum.re + term.re, sum.im + term.im};
++    }
++    // A floating design's bins are the spectrum times 2 / N; a fixed one's are Q2.29.
++    const R scale = format_traits<S>::is_fixed_point ? detail::k_q29<R> / static_cast<R>(n) : static_cast<R>(0.5);
++    return {sum.re * scale, sum.im * scale};
++}
++
++
++/// A control's value where a controlled design is read: a type of its own, so that it is never
++/// taken for the frequency beside it.
++template <typename T>
++struct held_control {
++    T value;
++};
++
++/// `value` as the control a controlled design is read at.
++template <typename T>
++constexpr held_control<T> at_control(T value) noexcept {
++    return {value};
++}
++
++namespace detail {
++
++    /// The section of a controlled design at a control: the row with the `g` the stage's frame
++    /// makes of it, clamped as the stage clamps, and the pair it derives.
++    template <typename R, typename S, std::size_t Sections>
++    constexpr s_section<R> controlled_section(const svf_controlled_design<S, Sections>&                 design,
++                                              typename svf_controlled_design<S, Sections>::control_type control,
++                                              std::size_t                                               i) noexcept {
++        const auto held =
++            control >= design.lowest() ? (control <= design.highest() ? control : design.highest()) : design.lowest();
++        auto row = design.design().rows()[i];
++        if constexpr (format_traits<S>::is_fixed_point) {
++            row[0] = svf_times_factor(svf_fit_g_q26(held), design.factor());
++        }
++        else {
++            row[0] = svf_fit_g(held) * design.factor();
++        }
++        return section_of_svf<R>(row, svf_derived(row[0], row[1]));
++    }
++
++} // namespace detail
++
++/// A controlled filter's, its corner held at a control: `response_at(design, at_control(c), f)`.
++template <typename S, std::size_t Sections, typename R>
++constexpr complex<R>
++response_at(const svf_controlled_design<S, Sections>&                               design,
++            held_control<typename svf_controlled_design<S, Sections>::control_type> control, R frequency) noexcept {
++    const detail::response_point<R> at = detail::response_point_at(frequency);
++    complex<R>                      h  = {R{1}, R{0}};
++    for (std::size_t i = 0; i < Sections; ++i) {
++        h = detail::response_product(
++            h, detail::section_response(detail::controlled_section<R>(design, control.value, i), at));
++    }
++    return h;
++}
++
++template <typename S, std::size_t Sections, typename R>
++constexpr R group_delay_at(const svf_controlled_design<S, Sections>&                               design,
++                           held_control<typename svf_controlled_design<S, Sections>::control_type> control,
++                           R                                                                       frequency) noexcept {
++    const detail::response_point<R> at  = detail::response_point_at(frequency);
++    R                               sum = R{0};
++    for (std::size_t i = 0; i < Sections; ++i) {
++        sum += detail::section_delay(detail::controlled_section<R>(design, control.value, i), at);
++    }
++    return sum;
++}
++
++/// Two responses one after the other: what runs in a chain.
++template <typename R>
++constexpr complex<R> in_series(complex<R> first, complex<R> second) noexcept {
++    return detail::response_product(first, second);
++}
++
++
++CATENAE_END_NAMESPACE
++
++#endif // CATENAE_RESPONSE_H
+diff -ruN a/src/biquad_design.cpp b/src/biquad_design.cpp
+--- a/src/biquad_design.cpp	2026-12-31 13:21:56.000000000 +0000
++++ b/src/biquad_design.cpp	2026-12-31 14:36:41.173933638 +0000
+@@ -23,6 +23,7 @@
+ #include "catenae/expected.h"
+ #include "catenae/span.h"
+ #include "catenae/stage_traits.h"
++#include "latency_scan.h"
+ 
+ CATENAE_BEGIN_NAMESPACE
+ 
+@@ -33,9 +34,6 @@
+ 
+         constexpr double k_pi = 3.141592653589793238462643383279502884;
+ 
+-        /// The grid both latency scans use: 1,024 intervals.
+-        constexpr int k_grid = 1024;
+-
+         bool finite(double x) noexcept {
+             return x <= std::numeric_limits<double>::max() && x >= -std::numeric_limits<double>::max();
+         }
+@@ -132,49 +130,57 @@
+         }
+     }
+ 
+-    double cascade_group_delay(span<const biquad_row<double>> sections, double f) noexcept {
+-        const std::complex<double> zi  = std::polar(1.0, -2.0 * k_pi * f);
+-        const std::complex<double> zi2 = zi * zi;
+-        double                     tau = 0.0;
+-        for (const biquad_row<double>& c : sections) {
+-            const std::complex<double> b = c[0] + c[1] * zi + c[2] * zi2;
+-            const std::complex<double> a = 1.0 + c[3] * zi + c[4] * zi2;
+-            tau += std::real((c[1] * zi + 2.0 * c[2] * zi2) / b) - std::real((c[3] * zi + 2.0 * c[4] * zi2) / a);
+-        }
+-        return tau;
++    latency_reference cookbook_reference(const biquad_spec& spec) noexcept {
++        return {reference_frequency(spec), passes_everywhere(spec.response)};
+     }
+ 
+-    double cascade_magnitude(span<const biquad_row<double>> sections, double f) noexcept {
+-        const std::complex<double> zi  = std::polar(1.0, -2.0 * k_pi * f);
+-        const std::complex<double> zi2 = zi * zi;
+-        std::complex<double>       r   = 1.0;
+-        for (const biquad_row<double>& c : sections) {
+-            r *= (c[0] + c[1] * zi + c[2] * zi2) / (1.0 + c[3] * zi + c[4] * zi2);
+-        }
+-        return std::abs(r);
++    stage_latency held_latency(span<const s_section<double>> held, latency_reference at) noexcept {
++        return scanned_latency(held, response_point_of(at.frequency), at.everywhere);
+     }
+ 
+-    stage_latency cookbook_latency(const biquad_row<double>& section, const biquad_spec& spec) noexcept {
+-        const span<const biquad_row<double>> s(&section, 1);
+-        const double                         nominal = cascade_group_delay(s, reference_frequency(spec));
+-        const bool                           all     = passes_everywhere(spec.response);
+-        double                               peak    = 0.0;
+-        if (!all) {
+-            for (int i = 0; i <= k_grid; ++i) {
+-                const double m = cascade_magnitude(s, 0.5 * static_cast<double>(i) / k_grid);
+-                peak           = m > peak ? m : peak;
+-            }
+-        }
+-        const double floor = peak / std::sqrt(2.0);
+-        double       dev   = 0.0;
+-        for (int i = 0; i <= k_grid; ++i) {
+-            const double f = 0.5 * static_cast<double>(i) / k_grid;
+-            if (all || cascade_magnitude(s, f) >= floor) {
+-                const double d = std::fabs(cascade_group_delay(s, f) - nominal);
+-                dev            = d > dev ? d : dev;
++    namespace {
++
++        /// A bound of the sum of the magnitudes of the impulse response of
++        /// (c0 + c1 z^-1 + c2 z^-2) / (1 + a1 z^-1 + a2 z^-2), from its two modes: c0, and the
++        /// rest, d1 z^-1 + d2 z^-2 over the denominator, by the smaller of two bounds, the two
++        /// poles' sums one after the other, and each mode's own.
++        double impulse_sum_bound(double c0, double c1, double c2, double a1, double a2) noexcept {
++            const double d1    = c1 - c0 * a1;
++            const double d2    = c2 - c0 * a2;
++            const double half  = -0.5 * a1;
++            const double disc  = half * half - a2;
++            double       mp    = 0.0;
++            double       mq    = 0.0;
++            double       modes = std::numeric_limits<double>::infinity();
++            if (disc < 0.0) {
++                const double im = std::sqrt(-disc);
++                mp              = std::sqrt(a2);
++                mq              = mp;
++                modes           = std::hypot(d1 * half + d2, d1 * im) / (im * (1.0 - mp));
++            }
++            else {
++                const double r = std::sqrt(disc);
++                mp             = std::fabs(half + r);
++                mq             = std::fabs(half - r);
++                if (r > 0.0) {
++                    modes = std::fabs((d1 * (half + r) + d2) / (2.0 * r)) / (1.0 - mp)
++                            + std::fabs((d1 * (half - r) + d2) / (2.0 * r)) / (1.0 - mq);
++                }
+             }
++            const double both = (std::fabs(d1) + std::fabs(d2)) / ((1.0 - mp) * (1.0 - mq));
++            return std::fabs(c0) + (modes < both ? modes : both);
+         }
+-        return {static_cast<float>(nominal), static_cast<float>(dev)};
++
++    } // namespace
++
++    float rows_residue(span<const biquad_row<double>> rounded, double least) noexcept {
++        double held = 0.0;
++        for (const biquad_row<double>& c : rounded) {
++            held = held * impulse_sum_bound(c[0], c[1], c[2], c[3], c[4])
++                   + 9.0 * impulse_sum_bound(1.0, 0.0, 0.0, c[3], c[4]);
++        }
++        const auto f = static_cast<float>((held > 256.0 ? held : 256.0) * least);
++        return f > 0.0f ? f : std::numeric_limits<float>::denorm_min();
+     }
+ 
+     namespace {
+@@ -383,17 +389,6 @@
+         return -1;
+     }
+ 
+-    stage_latency butterworth_latency(span<const biquad_row<double>> sections, double cutoff) noexcept {
+-        const double nominal = cascade_group_delay(sections, 0.0);
+-        double       dev     = 0.0;
+-        for (int i = 0; i <= k_grid; ++i) {
+-            const double f = cutoff * static_cast<double>(i) / k_grid;
+-            const double d = std::fabs(cascade_group_delay(sections, f) - nominal);
+-            dev            = d > dev ? d : dev;
+-        }
+-        return {static_cast<float>(nominal), static_cast<float>(dev)};
+-    }
+-
+ } // namespace detail
+ 
+ 
+diff -ruN a/src/latency_scan.h b/src/latency_scan.h
+--- a/src/latency_scan.h	1970-01-01 00:00:00.000000000 +0000
++++ b/src/latency_scan.h	2026-12-31 14:45:23.799818269 +0000
+@@ -0,0 +1,275 @@
++/// @file latency_scan.h
++/// A design's latency from its held words: the delay at a reference and its largest departure
++/// over the band, each read by the one reader (`catenae/detail/response_kernel.h`).
++//
++// Copyright 2026 Timothy Place
++//
++// Private to the compiled designers. The points are the state-variable designer's, carried to any
++// cascade of second-order sections: about each section's corner (those of sections whose corners
++// are within a 16th of an octave of an earlier one's share its grid) four octaves each way at
++// eight to the octave; nine across the corner's width; the gain's peak and its mirror; nine
++// across the numerator's corner; DC and Nyquist; and each edge of the band, found by bisection
++// between the two points it lies between. The band is where the power gain is at least
++// 0.4921875 of its largest over those points, or everywhere. A point is a tangent, held in
++// float: where the points lie needs no more, and what is read at them is read in R.
++
++#ifndef CATENAE_SRC_LATENCY_SCAN_H
++#define CATENAE_SRC_LATENCY_SCAN_H
++
++#include <array>
++#include <cmath>
++#include <cstddef>
++#include <cstdint>
++#include <limits>
++
++#include "catenae/compiler.h"
++#include "catenae/detail/response_kernel.h"
++#include "catenae/namespace.h"
++#include "catenae/span.h"
++#include "catenae/stage_traits.h"
++
++CATENAE_BEGIN_NAMESPACE
++
++
++namespace detail {
++
++    /// The most sections a scan takes: a Butterworth of order 16.
++    inline constexpr std::size_t k_scan_sections = 8;
++
++    inline constexpr std::array<float, 8> k_scan_octave = {1.0f,
++                                                           1.0905077326652577f,
++                                                           1.189207115002721f,
++                                                           1.2968395546510096f,
++                                                           1.4142135623730951f,
++                                                           1.5422108254079407f,
++                                                           1.681792830507429f,
++                                                           1.8340080864093424f};
++    inline constexpr std::array<float, 9> k_scan_octaves = {0.0625f, 0.125f, 0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f, 16.0f};
++    inline constexpr std::array<float, 9> k_scan_skirt = {-1.0f, -0.5f, -0.25f, -0.125f, 0.0f, 0.125f, 0.25f, 0.5f, 1.0f};
++    inline constexpr int                  k_scan_bisections = 24;
++
++    /// What a section's words say of where its response turns, as tangents.
++    struct scan_marks {
++        float corner;     ///< the denominator's corner
++        float width;      ///< its damping, at most 1
++        float peak;       ///< where its gain peaks, as a part of the corner; 0 where it does not
++        float zero;       ///< the numerator's corner; 0 where it has none
++        float zero_width; ///< its damping, at most 1
++    };
++
++    template <typename R>
++    scan_marks scan_marks_of(const s_section<R>& s) noexcept {
++        scan_marks m      = {1.0f, 1.0f, 0.0f, 0.0f, 0.0f};
++        const R    across = s.d[0] * s.d[2];
++        if (across > R{0}) {
++            const R k = s.d[1] / std::sqrt(across);
++            m.corner  = static_cast<float>(std::sqrt(s.d[0] / s.d[2]));
++            m.width   = static_cast<float>(k < R{1} ? k : R{1});
++            if (k * k < R{2}) {
++                m.peak = static_cast<float>(std::sqrt(R{1} - k * k / R{2}));
++            }
++        }
++        const R zeros = s.n[0] * s.n[2];
++        if (zeros > R{0}) {
++            const R k    = response_abs(s.n[1]) / std::sqrt(zeros);
++            m.zero       = static_cast<float>(std::sqrt(s.n[0] / s.n[2]));
++            m.zero_width = static_cast<float>(k < R{1} ? k : R{1});
++        }
++        return m;
++    }
++
++    /// The scan's points above 0, ascending: four runs a section, merged. It holds each section's
++    /// marks and how far each run has gone, 200 bytes at eight sections, and makes each run's
++    /// next point again at each step: a function of the compiled core has 512 bytes of stack.
++    class scan_walk {
++      public:
++        template <typename R>
++        explicit scan_walk(span<const s_section<R>> sections) noexcept
++        : m_sources(static_cast<std::uint8_t>(4 * sections.size())) {
++            for (std::size_t s = 0; s < sections.size(); ++s) {
++                m_marks[s] = scan_marks_of(sections[s]);
++                bool own   = true;
++                for (std::size_t e = 0; e < s; ++e) {
++                    const float ratio = m_marks[s].corner / m_marks[e].corner;
++                    if (has_grid(e) && ratio > 0.957603281f && ratio < 1.044273782f) { // 2^(-1/16), 2^(1/16)
++                        own = false;
++                    }
++                }
++                if (own) {
++                    m_grids = static_cast<std::uint8_t>(m_grids | (1u << s));
++                }
++            }
++        }
++
++        bool next(float& t) noexcept {
++            std::size_t from = m_sources;
++            float       low  = std::numeric_limits<float>::max();
++            for (std::size_t source = 0; source < m_sources; ++source) {
++                const std::size_t count = count_of(source);
++                while (m_next[source] < count) {
++                    const float x = point_of(source, m_next[source]);
++                    if (x > 0.0f && x < std::numeric_limits<float>::max()) {
++                        if (x < low) {
++                            low  = x;
++                            from = source;
++                        }
++                        break;
++                    }
++                    ++m_next[source];
++                }
++            }
++            if (from == m_sources) {
++                return false;
++            }
++            t = low;
++            ++m_next[from];
++            return true;
++        }
++
++      private:
++        bool has_grid(std::size_t section) const noexcept {
++            return ((static_cast<unsigned>(m_grids) >> section) & 1u) != 0u;
++        }
++
++        std::size_t count_of(std::size_t source) const noexcept {
++            switch (source % 4) {
++            case 0:
++                return has_grid(source / 4) ? std::size_t{65} : std::size_t{0};
++            case 2:
++                return 2;
++            default:
++                return 9;
++            }
++        }
++
++        float point_of(std::size_t source, std::size_t i) const noexcept {
++            const scan_marks& m = m_marks[source / 4];
++            switch (source % 4) {
++            case 0:
++                return m.corner * (k_scan_octave[i % 8] * k_scan_octaves[i / 8]);
++            case 1:
++                return m.corner * (1.0f + k_scan_skirt[i] * m.width);
++            case 2:
++                return m.peak > 0.0f ? (i == 0 ? m.corner * m.peak : m.corner / m.peak) : 0.0f;
++            default:
++                return m.zero * (1.0f + k_scan_skirt[i] * m.zero_width);
++            }
++        }
++
++        std::uint8_t                                  m_sources;
++        std::uint8_t                                  m_grids = 0; ///< bit s: section s brings a grid
++        std::array<scan_marks, k_scan_sections>       m_marks{};
++        std::array<std::uint8_t, 4 * k_scan_sections> m_next{};
++    };
++
++    /// The reader's point of a tangent.
++    template <typename R>
++    constexpr response_point<R> scan_point(R t) noexcept {
++        return t <= R{1} ? response_point<R>{t, R{1}} : response_point<R>{R{1}, R{1} / t};
++    }
++
++    template <typename R>
++    CATENAE_NOINLINE R scan_power(span<const s_section<R>> sections, response_point<R> at) noexcept {
++        R out = R{1};
++        for (const s_section<R>& s : sections) {
++            out *= section_power(s, at);
++        }
++        return out;
++    }
++
++    template <typename R>
++    CATENAE_NOINLINE R scan_delay(span<const s_section<R>> sections, response_point<R> at) noexcept {
++        R sum = R{0};
++        for (const s_section<R>& s : sections) {
++            sum += section_delay(s, at);
++        }
++        return sum;
++    }
++
++    template <typename R>
++    R scan_edge(span<const s_section<R>> sections, R inside, R outside, R floor) noexcept {
++        for (int pass = 0; pass < k_scan_bisections; ++pass) {
++            const R mid = std::sqrt(inside * outside);
++            if (scan_power(sections, scan_point(mid)) >= floor) {
++                inside = mid;
++            }
++            else {
++                outside = mid;
++            }
++        }
++        return inside;
++    }
++
++    /// The largest power gain over the scan's points, DC and Nyquist. Out of line, and apart from
++    /// the pass below: a walk is 360 bytes, and a function of the compiled core holds one.
++    template <typename R>
++    CATENAE_NOINLINE R scan_largest_power(span<const s_section<R>> sections) noexcept {
++        const R   at_dc      = scan_power(sections, response_point<R>{R{0}, R{1}});
++        const R   at_nyquist = scan_power(sections, response_point<R>{R{1}, R{0}});
++        R         most       = at_dc > at_nyquist ? at_dc : at_nyquist;
++        scan_walk walk(sections);
++        float     t = 0.0f;
++        while (walk.next(t)) {
++            const R here = scan_power(sections, scan_point(static_cast<R>(t)));
++            most         = here > most ? here : most;
++        }
++        return most;
++    }
++
++    /// The largest departure of the delay from `nominal` over the scan's points in the band, the
++    /// band's edges among them.
++    template <typename R>
++    CATENAE_NOINLINE R scan_worst(span<const s_section<R>> sections, R nominal, R floor, bool everywhere) noexcept {
++        constexpr response_point<R> dc      = {R{0}, R{1}};
++        constexpr response_point<R> nyquist = {R{1}, R{0}};
++        const auto                  apart   = [&](response_point<R> at) noexcept {
++            return response_abs(scan_delay(sections, at) - nominal);
++        };
++        R worst = R{0};
++        if (everywhere || scan_power(sections, dc) >= floor) {
++            worst = apart(dc);
++        }
++        scan_walk walk(sections);
++        float     t      = 0.0f;
++        R         before = R{0};
++        bool      was_in = false;
++        bool      seen   = false;
++        while (walk.next(t)) {
++            const R    x  = static_cast<R>(t);
++            const bool in = everywhere || scan_power(sections, scan_point(x)) >= floor;
++            if (in) {
++                const R d = apart(scan_point(x));
++                worst     = d > worst ? d : worst;
++            }
++            if (seen && in != was_in) {
++                const R edge = scan_edge(sections, in ? x : before, in ? before : x, floor);
++                const R d    = apart(scan_point(edge));
++                worst        = d > worst ? d : worst;
++            }
++            before = x;
++            was_in = in;
++            seen   = true;
++        }
++        if (everywhere || scan_power(sections, nyquist) >= floor) {
++            const R d = apart(nyquist);
++            worst     = d > worst ? d : worst;
++        }
++        return worst;
++    }
++
++    /// The latency of the sections: the delay at `reference`, and its largest departure over the
++    /// band, or over every frequency where `everywhere`.
++    template <typename R>
++    stage_latency scanned_latency(span<const s_section<R>> sections, response_point<R> reference,
++                                  bool everywhere) noexcept {
++        const R nominal = scan_delay(sections, reference);
++        const R floor   = everywhere ? R{0} : static_cast<R>(0.4921875) * scan_largest_power(sections);
++        return {static_cast<float>(nominal), static_cast<float>(scan_worst(sections, nominal, floor, everywhere))};
++    }
++
++} // namespace detail
++
++
++CATENAE_END_NAMESPACE
++
++#endif // CATENAE_SRC_LATENCY_SCAN_H
+diff -ruN a/src/loudness_design.cpp b/src/loudness_design.cpp
+--- a/src/loudness_design.cpp	2026-12-31 13:21:56.000000000 +0000
++++ b/src/loudness_design.cpp	2026-12-31 14:20:36.264916829 +0000
+@@ -99,23 +99,8 @@
+             {transformed(shelf, sample_rate_hz), transformed(highpass, sample_rate_hz)}};
+     }
+ 
+-    stage_latency k_weighting_latency(span<const biquad_row<double>> sections, double sample_rate_hz) noexcept {
+-        const double nominal = cascade_group_delay(sections, k_reference_hz / sample_rate_hz);
+-        double       peak    = 0.0;
+-        for (int i = 0; i <= k_loudness_grid; ++i) {
+-            const double m = cascade_magnitude(sections, 0.5 * static_cast<double>(i) / k_loudness_grid);
+-            peak           = m > peak ? m : peak;
+-        }
+-        const double floor = peak / std::sqrt(2.0);
+-        double       dev   = 0.0;
+-        for (int i = 0; i <= k_loudness_grid; ++i) {
+-            const double f = 0.5 * static_cast<double>(i) / k_loudness_grid;
+-            if (cascade_magnitude(sections, f) >= floor) {
+-                const double d = std::fabs(cascade_group_delay(sections, f) - nominal);
+-                dev            = d > dev ? d : dev;
+-            }
+-        }
+-        return {static_cast<float>(nominal), static_cast<float>(dev)};
++    latency_reference k_weighting_reference(double sample_rate_hz) noexcept {
++        return {k_reference_hz / sample_rate_hz, false};
+     }
+ 
+ } // namespace detail
+diff -ruN a/src/svf_design.cpp b/src/svf_design.cpp
+--- a/src/svf_design.cpp	2026-12-31 13:21:56.000000000 +0000
++++ b/src/svf_design.cpp	2026-12-31 14:36:41.176518207 +0000
+@@ -31,6 +31,7 @@
+ #include "catenae/expected.h"
+ #include "catenae/span.h"
+ #include "catenae/svf_controlled_design.h"
++#include "latency_scan.h"
+ #include "svf_design_parts.h"
+ 
+ CATENAE_BEGIN_NAMESPACE
+@@ -52,39 +53,6 @@
+         template <typename R>
+         constexpr std::array<R, 4> k_q_of_four = k_butterworth_qs<R, 8>;
+ 
+-        /// The eight points of an octave, 2^(j/8).
+-        template <typename R>
+-        constexpr std::array<R, 8> k_octave = {static_cast<R>(1.0),
+-                                               static_cast<R>(1.0905077326652577),
+-                                               static_cast<R>(1.189207115002721),
+-                                               static_cast<R>(1.2968395546510096),
+-                                               static_cast<R>(1.4142135623730951),
+-                                               static_cast<R>(1.5422108254079407),
+-                                               static_cast<R>(1.681792830507429),
+-                                               static_cast<R>(1.8340080864093424)};
+-
+-        /// 2^-4 to 2^4.
+-        template <typename R>
+-        constexpr std::array<R, 9> k_octaves = {static_cast<R>(0.0625), static_cast<R>(0.125), static_cast<R>(0.25),
+-                                                static_cast<R>(0.5),    static_cast<R>(1.0),   static_cast<R>(2.0),
+-                                                static_cast<R>(4.0),    static_cast<R>(8.0),   static_cast<R>(16.0)};
+-
+-        /// The grid's finite points above 0: four octaves each side of the corner, eight an octave.
+-        constexpr std::size_t k_grid_points = 65;
+-
+-        /// How far from its centre each point about a corner is, in halves of its width.
+-        template <typename R>
+-        constexpr std::array<R, 9> k_skirt = {static_cast<R>(-1.0),   static_cast<R>(-0.5), static_cast<R>(-0.25),
+-                                              static_cast<R>(-0.125), static_cast<R>(0.0),  static_cast<R>(0.125),
+-                                              static_cast<R>(0.25),   static_cast<R>(0.5),  static_cast<R>(1.0)};
+-
+-        /// The points a section's row knows about itself: nine about its corner, two at its
+-        /// gain's peak, nine about its numerator's corner.
+-        constexpr std::size_t k_known_points = 20;
+-
+-        /// The bisections that find an edge of the band.
+-        constexpr int k_edge_bisections = 24;
+-
+         /// Whether the response reads its gain, which only one section can have.
+         constexpr bool has_gain(svf_response r) noexcept {
+             return r == svf_response::bell || r == svf_response::low_shelf || r == svf_response::high_shelf;
+@@ -145,129 +113,6 @@
+         // (TSan on arm64), their copies inlined took a caller past the 512 bytes a frame may take.
+ 
+         /// A section's numerator, n2 s^2 + n1 s + n0, over s^2 + k s + 1.
+-        template <typename R>
+-        struct numerator {
+-            R n2;
+-            R n1;
+-            R n0;
+-        };
+-
+-        template <typename R>
+-        numerator<R> numerator_of(const svf_row<R>& row) noexcept {
+-            return {row[2], row[2] * row[1] + row[3], row[2] + row[4]};
+-        }
+-
+-        /// The cascade's power gain at x, and at Nyquist, where x is without bound.
+-        template <typename R>
+-        CATENAE_NOINLINE R power_gain(span<const svf_row<R>> rows, R x) noexcept {
+-            const R xx  = x * x;
+-            const R u   = (R{1} - x) * (R{1} + x); // 1 - x^2, with no cancellation beside the corner
+-            R       out = R{1};
+-            for (const svf_row<R>& row : rows) {
+-                const numerator<R> n  = numerator_of(row);
+-                const R            re = n.n0 - n.n2 * xx;
+-                out *= (re * re + n.n1 * n.n1 * xx) / (u * u + row[1] * row[1] * xx);
+-            }
+-            return out;
+-        }
+-
+-        template <typename R>
+-        R power_gain_at_nyquist(span<const svf_row<R>> rows) noexcept {
+-            R out = R{1};
+-            for (const svf_row<R>& row : rows) {
+-                out *= row[2] * row[2];
+-            }
+-            return out;
+-        }
+-
+-        /// The cascade's group delay at x, in frames: each section's denominator's less its
+-        /// numerator's (none where the numerator is a constant or a pure power of s), times the
+-        /// bilinear map's dx / d omega.
+-        template <typename R>
+-        CATENAE_NOINLINE R group_delay(span<const svf_row<R>> rows, R x) noexcept {
+-            const R xx  = x * x;
+-            const R u   = (R{1} - x) * (R{1} + x);
+-            R       sum = R{0};
+-            for (const svf_row<R>& row : rows) {
+-                const R            g    = row[0];
+-                const R            k    = row[1];
+-                const numerator<R> n    = numerator_of(row);
+-                const R            re   = n.n0 - n.n2 * xx;
+-                const R            mag  = re * re + n.n1 * n.n1 * xx;
+-                const R            den  = k * (R{1} + xx) / (u * u + k * k * xx);
+-                const R            num  = mag > R{0} ? n.n1 * (n.n0 + n.n2 * xx) / mag : R{0};
+-                const R            warp = (R{1} + g * g * xx) / (R{2} * g);
+-                sum += (den - num) * warp;
+-            }
+-            return sum;
+-        }
+-
+-        template <typename R>
+-        R group_delay_at_nyquist(span<const svf_row<R>> rows) noexcept {
+-            R sum = R{0};
+-            for (const svf_row<R>& row : rows) {
+-                const numerator<R> n   = numerator_of(row);
+-                R                  num = R{0};
+-                if (magnitude(n.n2) > R{0}) {
+-                    num = n.n1 / n.n2;
+-                }
+-                else if (magnitude(n.n1) > R{0}) {
+-                    num = n.n0 / n.n1;
+-                }
+-                sum += (row[1] - num) * row[0] / R{2};
+-            }
+-            return sum;
+-        }
+-
+-        /// What a row knows of where its delay turns: the half-width of its corner, its gain's
+-        /// peak (0 where it has none), its numerator's corner (0 where it has none) and that
+-        /// corner's half-width.
+-        template <typename R>
+-        struct landmarks {
+-            R width;
+-            R peak;
+-            R zero;
+-            R zero_width;
+-        };
+-
+-        template <typename R>
+-        landmarks<R> landmarks_of(const svf_row<R>& row) noexcept {
+-            const R            k = row[1];
+-            const numerator<R> n = numerator_of(row);
+-            landmarks<R>       m = {smaller(k, R{1}), R{0}, R{0}, R{0}};
+-            if (k * k < R{2}) {
+-                m.peak = std::sqrt(R{1} - k * k / R{2});
+-            }
+-            if (n.n0 * n.n2 > R{0}) {
+-                m.zero       = std::sqrt(n.n0 / n.n2);
+-                m.zero_width = smaller(magnitude(n.n1) / std::sqrt(n.n0 * n.n2), R{1});
+-            }
+-            return m;
+-        }
+-
+-        /// The j-th of a row's known points, in three ascending runs (0 to 8, 9 and 10, 11 to 19);
+-        /// not above 0 where the row has no such point.
+-        template <typename R>
+-        R known_point(const landmarks<R>& m, std::size_t j) noexcept {
+-            if (j < 9) {
+-                return R{1} + k_skirt<R>[j] * m.width;
+-            }
+-            if (j < 11) {
+-                if (!(m.peak > R{0})) {
+-                    return R{0};
+-                }
+-                return j == 9 ? m.peak : R{1} / m.peak;
+-            }
+-            return m.zero * (R{1} + k_skirt<R>[j - 11] * m.zero_width);
+-        }
+-
+-        /// The i-th finite point of the grid above 0: 2^((i - 32) / 8).
+-        template <typename R>
+-        R grid_point(std::size_t i) noexcept {
+-            return k_octave<R>[i % 8] * k_octaves<R>[i / 8];
+-        }
+-
+-        /// Where a response's nominal latency is read.
+         enum class reference : std::uint8_t { dc, corner, nyquist };
+ 
+         template <typename R>
+@@ -283,170 +128,25 @@
+         }
+ 
+         /// The largest power gain over the grid, the rows' known points and Nyquist.
+-        template <typename R>
+-        CATENAE_NOINLINE R largest_gain(span<const svf_row<R>> rows) noexcept {
+-            R most = larger(power_gain(rows, R{0}), power_gain_at_nyquist(rows));
+-            for (std::size_t i = 0; i < k_grid_points; ++i) {
+-                most = larger(most, power_gain(rows, grid_point<R>(i)));
+-            }
+-            for (const svf_row<R>& row : rows) {
+-                const landmarks<R> m = landmarks_of(row);
+-                for (std::size_t j = 0; j < k_known_points; ++j) {
+-                    const R x = known_point(m, j);
+-                    if (x > R{0}) {
+-                        most = larger(most, power_gain(rows, x));
+-                    }
+-                }
+-            }
+-            return most;
+-        }
+-
+-        /// The points in ascending order, each met once and none kept: the grid and, for each
+-        /// section, its three runs of known points, merged by their heads.
+-        template <typename R>
+-        class point_walk {
+-          public:
+-            explicit point_walk(span<const svf_row<R>> rows) noexcept
+-            : m_sections(rows.size()) {
+-                for (std::size_t s = 0; s < m_sections; ++s) {
+-                    m_marks[s] = landmarks_of(rows[s]);
+-                }
+-                for (std::size_t source = 0; source < 1 + 3 * m_sections; ++source) {
+-                    m_next[source] = 0;
+-                    settle(source);
+-                }
+-            }
+-
+-            /// The next point into `x`, or false when there are no more.
+-            bool next(R& x) noexcept {
+-                std::size_t from = k_none;
+-                R           low  = std::numeric_limits<R>::max();
+-                for (std::size_t source = 0; source < 1 + 3 * m_sections; ++source) {
+-                    if (m_head[source] < low) {
+-                        low  = m_head[source];
+-                        from = source;
+-                    }
+-                }
+-                if (from == k_none) {
+-                    return false;
+-                }
+-                x = low;
+-                ++m_next[from];
+-                settle(from);
+-                return true;
+-            }
+-
+-          private:
+-            static constexpr std::size_t k_none    = 13;
+-            static constexpr std::size_t k_sources = 13; // the grid, and three runs a section
+-
+-            /// How many points a source has, and its i-th.
+-            static std::size_t count_of(std::size_t source) noexcept {
+-                if (source == 0) {
+-                    return k_grid_points;
+-                }
+-                return (source - 1) % 3 == 1 ? std::size_t{2} : std::size_t{9};
+-            }
+-
+-            R point_of(std::size_t source, std::size_t i) const noexcept {
+-                if (source == 0) {
+-                    return grid_point<R>(i);
+-                }
+-                const std::size_t run   = (source - 1) % 3;
+-                const std::size_t first = run == 0 ? std::size_t{0} : (run == 1 ? std::size_t{9} : std::size_t{11});
+-                return known_point(m_marks[(source - 1) / 3], first + i);
+-            }
+-
+-            /// The source's head at its cursor, past any point not above 0; R's largest when the
+-            /// source has no more.
+-            void settle(std::size_t source) noexcept {
+-                m_head[source] = std::numeric_limits<R>::max();
+-                while (m_next[source] < count_of(source)) {
+-                    const R x = point_of(source, m_next[source]);
+-                    if (x > R{0}) {
+-                        m_head[source] = x;
+-                        return;
+-                    }
+-                    ++m_next[source];
+-                }
+-            }
+-
+-            std::size_t                         m_sections;
+-            std::array<landmarks<R>, 4>         m_marks{};
+-            std::array<R, k_sources>            m_head{};
+-            std::array<std::uint8_t, k_sources> m_next{};
+-        };
+-
+-        /// The edge of the band between `inside`, whose power gain is at least `floor`, and
+-        /// `outside`, whose is not, found by bisecting their geometric mean.
+-        template <typename R>
+-        R edge_of(span<const svf_row<R>> rows, R inside, R outside, R floor) noexcept {
+-            for (int pass = 0; pass < k_edge_bisections; ++pass) {
+-                const R mid = std::sqrt(inside * outside);
+-                if (power_gain(rows, mid) >= floor) {
+-                    inside = mid;
+-                }
+-                else {
+-                    outside = mid;
+-                }
+-            }
+-            return inside;
+-        }
+-
+-        /// `worst` raised to the largest departure of the group delay from `nominal` over the
+-        /// walk's points that are in the band, `all` or at least `floor`, an edge of the band
+-        /// found between two neighbours one of which is in it. The walk is the caller's, so that
+-        /// no one frame holds both it and the loop.
+-        template <typename R>
+-        CATENAE_NOINLINE R deviation_over_walk(span<const svf_row<R>> rows, point_walk<R>& walk, R nominal, R floor,
+-                                               bool all, R worst) noexcept {
+-            R    x        = R{0};
+-            R    before   = R{0};
+-            bool was_in   = false;
+-            bool any_seen = false;
+-            while (walk.next(x)) {
+-                const bool in = all || power_gain(rows, x) >= floor;
+-                if (in) {
+-                    worst = larger(worst, magnitude(group_delay(rows, x) - nominal));
+-                }
+-                if (any_seen && in != was_in) {
+-                    const R edge = edge_of(rows, in ? x : before, in ? before : x, floor);
+-                    worst        = larger(worst, magnitude(group_delay(rows, edge) - nominal));
+-                }
+-                before   = x;
+-                was_in   = in;
+-                any_seen = true;
+-            }
+-            return worst;
+-        }
+-
+-        /// `{nominal, deviation}` in frames: the group delay at the response's reference, and
+-        /// its largest departure over the points that are in the band, at 0, along the walk and
+-        /// at Nyquist.
+-        template <typename R>
+-        CATENAE_NOINLINE stage_latency latency_of(const svf_request<R>& request, span<const svf_row<R>> rows) noexcept {
+-            const reference at      = reference_of(request);
+-            const R         nominal = at == reference::nyquist ? group_delay_at_nyquist(rows)
+-                                                               : group_delay(rows, at == reference::corner ? R{1} : R{0});
+-            const bool all = passes_everywhere(request.response);
+-            // Half power less a sixty-fourth: at half power exactly a Butterworth's cutoff is a
+-            // tie, which a float design and a double one would break differently.
+-            const R floor = all ? R{0} : static_cast<R>(0.4921875) * largest_gain(rows);
+-            R       worst = R{0};
+-            if (all || power_gain(rows, R{0}) >= floor) {
+-                worst = magnitude(group_delay(rows, R{0}) - nominal);
+-            }
+-            point_walk<R> walk(rows);
+-            worst = deviation_over_walk(rows, walk, nominal, floor, all, worst);
+-            if (all || power_gain_at_nyquist(rows) >= floor) {
+-                worst = larger(worst, magnitude(group_delay_at_nyquist(rows) - nominal));
++        /// The latency of the held words, by the one reader in R: the delay at the response's
++        /// reference, DC, Nyquist or the spec's own frequency, and its largest departure over
++        /// the scan's points (latency_scan.h). W is the words' type, R or a fixed design's.
++        template <typename R, typename W>
++        CATENAE_NOINLINE stage_latency latency_of(const svf_request<R>& request, span<const svf_row<W>> rows,
++                                                  span<const svf_pair<W>> derived) noexcept {
++            std::array<s_section<R>, 4> held{};
++            for (std::size_t s = 0; s < rows.size(); ++s) {
++                held[s] = section_of_svf<R>(rows[s], derived[s]);
+             }
+-            return {static_cast<float>(nominal), static_cast<float>(worst)};
++            const reference at = reference_of(request);
++            const R         frequency =
++                at == reference::nyquist ? static_cast<R>(0.5) : (at == reference::corner ? request.frequency : R{0});
++            const response_point<R> point = response_point_of(frequency);
++            return scanned_latency(span<const s_section<R>>(held.data(), rows.size()), point,
++                                   passes_everywhere(request.response));
+         }
+ 
+-        // --- Tails: from the words a stage holds ------------------------------------------------
+ 
+-        /// What the tails and the residue take from a section's words.
+         template <typename R>
+         struct section_numbers {
+             R decay; ///< nepers a frame, of the slower pole
+@@ -673,7 +373,8 @@
+                 }
+             }
+             const span<const svf_row<R>> made(rows.data(), count);
+-            const stage_latency          latency = latency_of(request, made);
++            const stage_latency          latency =
++                latency_of<R, R>(request, made, span<const svf_pair<R>>(derived.data(), count));
+             svf_numbers                  numbers = {latency.nominal, latency.deviation, 0, 0, 0.0f};
+             tails_of(made, span<const svf_pair<R>>(derived.data(), count), numbers);
+             if (!svf_finite(numbers.nominal_latency) || !svf_finite(numbers.latency_deviation)
+@@ -930,7 +631,10 @@
+                 return unexpected(made.error());
+             }
+             const span<const fixed_section> words(sections.data(), count);
+-            svf_numbers                     numbers = {made->nominal_latency, made->latency_deviation, 0, 0, 0.0f};
++            const stage_latency             latency = latency_of<float, std::int32_t>(
++                request, span<const svf_row<std::int32_t>>(rows.data(), count),
++                span<const svf_pair<std::int32_t>>(derived.data(), count));
++            svf_numbers numbers = {latency.nominal, latency.deviation, 0, 0, 0.0f};
+             fixed_tails_of(words, format, numbers);
+             if (!within_limits(words, numbers.practical_tail_frames, format)) {
+                 return unexpected(status::out_of_range);

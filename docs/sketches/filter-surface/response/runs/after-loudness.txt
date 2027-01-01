@@ -1,0 +1,113 @@
+Running main() from /tmp/catenae-sketch-multiband/host-g++-boundary/_deps/googletest-src/googletest/src/gtest_main.cc
+[==========] Running 33 tests from 6 test suites.
+[----------] Global test environment set-up.
+[----------] 11 tests from loudness/0, where TypeParam = <type>
+[ RUN      ] loudness/0.KWeightingIsTheTablesCarriedToTheRate
+[       OK ] loudness/0.KWeightingIsTheTablesCarriedToTheRate (1 ms)
+[ RUN      ] loudness/0.KWeightingRejectsWhatItsCardNames
+[       OK ] loudness/0.KWeightingRejectsWhatItsCardNames (0 ms)
+[ RUN      ] loudness/0.PowersAreTheKWeightedSums
+[       OK ] loudness/0.PowersAreTheKWeightedSums (0 ms)
+[ RUN      ] loudness/0.Tech3341SteadyAndGatedTones
+[       OK ] loudness/0.Tech3341SteadyAndGatedTones (139 ms)
+[ RUN      ] loudness/0.Tech3341WindowsHoldTheirMean
+[       OK ] loudness/0.Tech3341WindowsHoldTheirMean (10 ms)
+[ RUN      ] loudness/0.Tech3341LargestReadingsAtTwentyMilliseconds
+[       OK ] loudness/0.Tech3341LargestReadingsAtTwentyMilliseconds (119 ms)
+[ RUN      ] loudness/0.Tech3341AtOtherRates
+[       OK ] loudness/0.Tech3341AtOtherRates (49 ms)
+[ RUN      ] loudness/0.IntegratedIsTheHistogramsGatedMean
+[       OK ] loudness/0.IntegratedIsTheHistogramsGatedMean (10 ms)
+[ RUN      ] loudness/0.MakeChecksTheStepAndWeights
+[       OK ] loudness/0.MakeChecksTheStepAndWeights (0 ms)
+[ RUN      ] loudness/0.ABinStopsAtItsLargestCount
+[       OK ] loudness/0.ABinStopsAtItsLargestCount (0 ms)
+[ RUN      ] loudness/0.SilenceDecaysAsABiquadStagesDoes
+[       OK ] loudness/0.SilenceDecaysAsABiquadStagesDoes (15 ms)
+[----------] 11 tests from loudness/0 (349 ms total)
+
+[----------] 11 tests from loudness/1, where TypeParam = <type>
+[ RUN      ] loudness/1.KWeightingIsTheTablesCarriedToTheRate
+[       OK ] loudness/1.KWeightingIsTheTablesCarriedToTheRate (1 ms)
+[ RUN      ] loudness/1.KWeightingRejectsWhatItsCardNames
+[       OK ] loudness/1.KWeightingRejectsWhatItsCardNames (0 ms)
+[ RUN      ] loudness/1.PowersAreTheKWeightedSums
+[       OK ] loudness/1.PowersAreTheKWeightedSums (0 ms)
+[ RUN      ] loudness/1.Tech3341SteadyAndGatedTones
+[       OK ] loudness/1.Tech3341SteadyAndGatedTones (139 ms)
+[ RUN      ] loudness/1.Tech3341WindowsHoldTheirMean
+[       OK ] loudness/1.Tech3341WindowsHoldTheirMean (10 ms)
+[ RUN      ] loudness/1.Tech3341LargestReadingsAtTwentyMilliseconds
+[       OK ] loudness/1.Tech3341LargestReadingsAtTwentyMilliseconds (119 ms)
+[ RUN      ] loudness/1.Tech3341AtOtherRates
+[       OK ] loudness/1.Tech3341AtOtherRates (50 ms)
+[ RUN      ] loudness/1.IntegratedIsTheHistogramsGatedMean
+[       OK ] loudness/1.IntegratedIsTheHistogramsGatedMean (10 ms)
+[ RUN      ] loudness/1.MakeChecksTheStepAndWeights
+[       OK ] loudness/1.MakeChecksTheStepAndWeights (1 ms)
+[ RUN      ] loudness/1.ABinStopsAtItsLargestCount
+[       OK ] loudness/1.ABinStopsAtItsLargestCount (0 ms)
+[ RUN      ] loudness/1.SilenceDecaysAsABiquadStagesDoes
+[       OK ] loudness/1.SilenceDecaysAsABiquadStagesDoes (79 ms)
+[----------] 11 tests from loudness/1 (414 ms total)
+
+[----------] 2 tests from k_weighting
+[ RUN      ] k_weighting.ExampleTableIsTheStandards
+/tmp/claude-0/s/726186548417/scratchpad/next/fs-build-response/after/tests/test_loudness.cpp:124: Failure
+The difference between rom.latency().nominal and made->latency().nominal is 5.9604644775390625e-07, which exceeds 2e-7f, where
+rom.latency().nominal evaluates to -1.3067275285720825,
+made->latency().nominal evaluates to -1.3067269325256348, and
+2e-7f evaluates to 2.0000000233721948e-07.
+
+/tmp/claude-0/s/726186548417/scratchpad/next/fs-build-response/after/tests/test_loudness.cpp:125: Failure
+The difference between rom.latency().deviation and made->latency().deviation is 1.4543533325195312e-05, which exceeds 3e-7f, where
+rom.latency().deviation evaluates to 2.2938799858093262,
+made->latency().deviation evaluates to 2.2938945293426514, and
+3e-7f evaluates to 3.0000001061125658e-07.
+
+/tmp/claude-0/s/726186548417/scratchpad/next/fs-build-response/after/tests/test_loudness.cpp:130: Failure
+Expected equality of these values:
+  rom.flush_residue()
+    Which is: 3.00926554e-36
+  made->flush_residue()
+    Which is: 1.28505116e-32
+
+[  FAILED  ] k_weighting.ExampleTableIsTheStandards (0 ms)
+[ RUN      ] k_weighting.ExampleQ31TableIsWhatMakeGives
+[       OK ] k_weighting.ExampleQ31TableIsWhatMakeGives (0 ms)
+[----------] 2 tests from k_weighting (0 ms total)
+
+[----------] 3 tests from loudness_fixed/0, where TypeParam = <type>
+[ RUN      ] loudness_fixed/0.KWeightingTakesAGainShiftOf1
+[       OK ] loudness_fixed/0.KWeightingTakesAGainShiftOf1 (0 ms)
+[ RUN      ] loudness_fixed/0.Tech3341SteadyAndGatedTones
+[       OK ] loudness_fixed/0.Tech3341SteadyAndGatedTones (299 ms)
+[ RUN      ] loudness_fixed/0.PowersFollowTheFloatMeters
+[       OK ] loudness_fixed/0.PowersFollowTheFloatMeters (4 ms)
+[----------] 3 tests from loudness_fixed/0 (303 ms total)
+
+[----------] 3 tests from loudness_fixed/1, where TypeParam = <type>
+[ RUN      ] loudness_fixed/1.KWeightingTakesAGainShiftOf1
+[       OK ] loudness_fixed/1.KWeightingTakesAGainShiftOf1 (0 ms)
+[ RUN      ] loudness_fixed/1.Tech3341SteadyAndGatedTones
+[       OK ] loudness_fixed/1.Tech3341SteadyAndGatedTones (316 ms)
+[ RUN      ] loudness_fixed/1.PowersFollowTheFloatMeters
+[       OK ] loudness_fixed/1.PowersFollowTheFloatMeters (3 ms)
+[----------] 3 tests from loudness_fixed/1 (320 ms total)
+
+[----------] 3 tests from loudness_fixed/2, where TypeParam = <type>
+[ RUN      ] loudness_fixed/2.KWeightingTakesAGainShiftOf1
+[       OK ] loudness_fixed/2.KWeightingTakesAGainShiftOf1 (0 ms)
+[ RUN      ] loudness_fixed/2.Tech3341SteadyAndGatedTones
+[       OK ] loudness_fixed/2.Tech3341SteadyAndGatedTones (325 ms)
+[ RUN      ] loudness_fixed/2.PowersFollowTheFloatMeters
+[       OK ] loudness_fixed/2.PowersFollowTheFloatMeters (3 ms)
+[----------] 3 tests from loudness_fixed/2 (329 ms total)
+
+[----------] Global test environment tear-down
+[==========] 33 tests from 6 test suites ran. (1717 ms total)
+[  PASSED  ] 32 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] k_weighting.ExampleTableIsTheStandards
+
+ 1 FAILED TEST

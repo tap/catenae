@@ -7,7 +7,7 @@
 // catenae_icount_callmax_design_k_weighting, a callmax_ scenario: every from_spec() is bracketed by
 // tools/probe/call_marker.h's markers and the count is the worst single call (QEMU keys only,
 // scripts/icount.py). It makes the K-weighting in float at 44.1, 48 and 96 kHz: the inversion,
-// the two sections made again, the latency's two scans of 1,025 points and the tails' searches,
+// the two sections made again, the latency's scan, the residue's bound and the tails' searches,
 // in double; the sections go through an FNV-1a-64 fold, so the checksum is a fingerprint of what
 // from_spec() returned. catenae_icount_callmax_design_k_weighting_q31 (CATENAE_K_T=catenae::q31) makes it
 // in q31: the same, then the L-infinity scaling, the Q2.30 rounding and the gain shift.

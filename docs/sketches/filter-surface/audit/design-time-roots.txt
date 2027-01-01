@@ -1,0 +1,27 @@
+host
+row                                        mended        roots   ratio  checksum
+callmax_design_butterworth_16             3482362      3491626   1.003  the same
+callmax_design_butterworth_2               170471       172503   1.012  the same
+callmax_design_butterworth_4               292162       295222   1.010  the same
+callmax_design_butterworth_8               933234       938370   1.006  the same
+callmax_design_cookbook                    730748       736598   1.008  the same
+callmax_design_k_weighting                 431757       434574   1.007  the same
+callmax_design_k_weighting_q31             945175      1015651   1.075  the same
+callmax_design_ppm                        9360130      9360130   1.000  the same
+callmax_design_q31_butterworth_16        10392407     11449345   1.102  the same
+callmax_design_q31_butterworth_2           557906       591875   1.061  the same
+callmax_design_q31_butterworth_4          1056937      1152701   1.091  the same
+callmax_design_q31_butterworth_8          2946324      3251844   1.104  the same
+callmax_design_q31_cookbook               2582687      2616162   1.013  the same
+callmax_design_svf                         781936       846851   1.083  the same
+callmax_design_svf_count_lowest         950049961    950051027   1.000  the same
+callmax_design_svf_count_sharp            1972776      1973852   1.001  the same
+callmax_design_svf_count_short             135032       135930   1.007  the same
+callmax_design_svf_double                  779336       843693   1.083  the same
+callmax_design_svf_q31                  329844008    329973855   1.000  the same
+callmax_design_svf_ranged                 5251061      5661735   1.078  the same
+callmax_design_svf_ranged_count_lowest   5427502798   5427512908   1.000  the same
+callmax_design_svf_ranged_count_sharp     25419171     25428302   1.000  the same
+callmax_design_svf_ranged_count_short      1754573      1762191   1.004  the same
+callmax_design_svf_ranged_double          5222201      5628965   1.078  the same
+callmax_design_svf_ranged_q31          1388901310   1389355340   1.000  the same

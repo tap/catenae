@@ -1,0 +1,188 @@
+Running main() from /tmp/catenae-sketch-multiband/host-g++-boundary/_deps/googletest-src/googletest/src/gtest_main.cc
+[==========] Running 76 tests from 7 test suites.
+[----------] Global test environment set-up.
+[----------] 19 tests from ramped_biquad_formats/0, where TypeParam = <type>
+[ RUN      ] ramped_biquad_formats/0.AtRestItIsBiquad
+[       OK ] ramped_biquad_formats/0.AtRestItIsBiquad (0 ms)
+[ RUN      ] ramped_biquad_formats/0.ANewFilterIsReachedOverTheRamp
+[       OK ] ramped_biquad_formats/0.ANewFilterIsReachedOverTheRamp (0 ms)
+[ RUN      ] ramped_biquad_formats/0.ARampOfNoFramesJumpsAsBiquadDoes
+[       OK ] ramped_biquad_formats/0.ARampOfNoFramesJumpsAsBiquadDoes (0 ms)
+[ RUN      ] ramped_biquad_formats/0.AfterTheRampItIsBiquadOfTheNewFilter
+[       OK ] ramped_biquad_formats/0.AfterTheRampItIsBiquadOfTheNewFilter (0 ms)
+[ RUN      ] ramped_biquad_formats/0.AnySplitIsTheSame
+[       OK ] ramped_biquad_formats/0.AnySplitIsTheSame (0 ms)
+[ RUN      ] ramped_biquad_formats/0.AFilterSetWhileARampRunsStartsFromWhereTheRowsAre
+[       OK ] ramped_biquad_formats/0.AFilterSetWhileARampRunsStartsFromWhereTheRowsAre (0 ms)
+[ RUN      ] ramped_biquad_formats/0.TheSameFilterSetAgainChangesNothing
+[       OK ] ramped_biquad_formats/0.TheSameFilterSetAgainChangesNothing (0 ms)
+[ RUN      ] ramped_biquad_formats/0.ANewLengthAloneStartsNoRamp
+[       OK ] ramped_biquad_formats/0.ANewLengthAloneStartsNoRamp (0 ms)
+[ RUN      ] ramped_biquad_formats/0.ALengthShorterThanWhatIsLeftShortensARunningRamp
+[       OK ] ramped_biquad_formats/0.ALengthShorterThanWhatIsLeftShortensARunningRamp (0 ms)
+[ RUN      ] ramped_biquad_formats/0.ALengthOfNoFramesEndsARunningRamp
+[       OK ] ramped_biquad_formats/0.ALengthOfNoFramesEndsARunningRamp (0 ms)
+[ RUN      ] ramped_biquad_formats/0.EveryFramesRowsAreAStableFilters
+[       OK ] ramped_biquad_formats/0.EveryFramesRowsAreAStableFilters (62 ms)
+[ RUN      ] ramped_biquad_formats/0.ItsDesignIsItsFilterAndItsLength
+[       OK ] ramped_biquad_formats/0.ItsDesignIsItsFilterAndItsLength (0 ms)
+[ RUN      ] ramped_biquad_formats/0.ItReportsItsFiltersNumbersAndTheRamp
+[       OK ] ramped_biquad_formats/0.ItReportsItsFiltersNumbersAndTheRamp (0 ms)
+[ RUN      ] ramped_biquad_formats/0.AFlushThatBeginsInsideARampIsCovered
+[       OK ] ramped_biquad_formats/0.AFlushThatBeginsInsideARampIsCovered (4 ms)
+[ RUN      ] ramped_biquad_formats/0.AFlushAfterTheLengthIsChangedInsideARampIsCovered
+[       OK ] ramped_biquad_formats/0.AFlushAfterTheLengthIsChangedInsideARampIsCovered (3 ms)
+[ RUN      ] ramped_biquad_formats/0.TheTransientIsSmallerNotNone
+a constant through low-pass 0.01 -> 0.1: leaves 1 by 0.5906, 0.2411, 0.0906, 0.0204 and steps by 0.55915, 0.03469, 0.00598, 0.00075 at ramps of 0, 48, 480, 4800 frames
+[       OK ] ramped_biquad_formats/0.TheTransientIsSmallerNotNone (0 ms)
+[ RUN      ] ramped_biquad_formats/0.HalfwayBetweenTwoLowPassesIsNoLowPassOfTheirs
+peaks: 12.110 dB at 0.0197, 12.110 dB at 0.1976, halfway 15.227 dB at 0.1329
+[       OK ] ramped_biquad_formats/0.HalfwayBetweenTwoLowPassesIsNoLowPassOfTheirs (2 ms)
+[ RUN      ] ramped_biquad_formats/0.OverTheBatterysPairsTheOutputStaysBounded
+full-scale noise: the filters' own largest output 4.26; between single sections 21.22 after a jump and 23.43 through a ramp; the Butterworth 4.82 after its jump and 83.70 through its ramp
+[       OK ] ramped_biquad_formats/0.OverTheBatterysPairsTheOutputStaysBounded (18 ms)
+[ RUN      ] ramped_biquad_formats/0.CoefficientsFurtherApartThanTheFormatsLargestValueDoNotRamp
+[       OK ] ramped_biquad_formats/0.CoefficientsFurtherApartThanTheFormatsLargestValueDoNotRamp (0 ms)
+[----------] 19 tests from ramped_biquad_formats/0 (91 ms total)
+
+[----------] 19 tests from ramped_biquad_formats/1, where TypeParam = <type>
+[ RUN      ] ramped_biquad_formats/1.AtRestItIsBiquad
+[       OK ] ramped_biquad_formats/1.AtRestItIsBiquad (0 ms)
+[ RUN      ] ramped_biquad_formats/1.ANewFilterIsReachedOverTheRamp
+[       OK ] ramped_biquad_formats/1.ANewFilterIsReachedOverTheRamp (0 ms)
+[ RUN      ] ramped_biquad_formats/1.ARampOfNoFramesJumpsAsBiquadDoes
+[       OK ] ramped_biquad_formats/1.ARampOfNoFramesJumpsAsBiquadDoes (0 ms)
+[ RUN      ] ramped_biquad_formats/1.AfterTheRampItIsBiquadOfTheNewFilter
+[       OK ] ramped_biquad_formats/1.AfterTheRampItIsBiquadOfTheNewFilter (0 ms)
+[ RUN      ] ramped_biquad_formats/1.AnySplitIsTheSame
+[       OK ] ramped_biquad_formats/1.AnySplitIsTheSame (0 ms)
+[ RUN      ] ramped_biquad_formats/1.AFilterSetWhileARampRunsStartsFromWhereTheRowsAre
+[       OK ] ramped_biquad_formats/1.AFilterSetWhileARampRunsStartsFromWhereTheRowsAre (0 ms)
+[ RUN      ] ramped_biquad_formats/1.TheSameFilterSetAgainChangesNothing
+[       OK ] ramped_biquad_formats/1.TheSameFilterSetAgainChangesNothing (0 ms)
+[ RUN      ] ramped_biquad_formats/1.ANewLengthAloneStartsNoRamp
+[       OK ] ramped_biquad_formats/1.ANewLengthAloneStartsNoRamp (0 ms)
+[ RUN      ] ramped_biquad_formats/1.ALengthShorterThanWhatIsLeftShortensARunningRamp
+[       OK ] ramped_biquad_formats/1.ALengthShorterThanWhatIsLeftShortensARunningRamp (0 ms)
+[ RUN      ] ramped_biquad_formats/1.ALengthOfNoFramesEndsARunningRamp
+[       OK ] ramped_biquad_formats/1.ALengthOfNoFramesEndsARunningRamp (0 ms)
+[ RUN      ] ramped_biquad_formats/1.EveryFramesRowsAreAStableFilters
+[       OK ] ramped_biquad_formats/1.EveryFramesRowsAreAStableFilters (105 ms)
+[ RUN      ] ramped_biquad_formats/1.ItsDesignIsItsFilterAndItsLength
+[       OK ] ramped_biquad_formats/1.ItsDesignIsItsFilterAndItsLength (0 ms)
+[ RUN      ] ramped_biquad_formats/1.ItReportsItsFiltersNumbersAndTheRamp
+[       OK ] ramped_biquad_formats/1.ItReportsItsFiltersNumbersAndTheRamp (0 ms)
+[ RUN      ] ramped_biquad_formats/1.AFlushThatBeginsInsideARampIsCovered
+[       OK ] ramped_biquad_formats/1.AFlushThatBeginsInsideARampIsCovered (18 ms)
+[ RUN      ] ramped_biquad_formats/1.AFlushAfterTheLengthIsChangedInsideARampIsCovered
+[       OK ] ramped_biquad_formats/1.AFlushAfterTheLengthIsChangedInsideARampIsCovered (6 ms)
+[ RUN      ] ramped_biquad_formats/1.TheTransientIsSmallerNotNone
+a constant through low-pass 0.01 -> 0.1: leaves 1 by 0.5906, 0.2411, 0.0906, 0.0204 and steps by 0.55918, 0.03470, 0.00598, 0.00075 at ramps of 0, 48, 480, 4800 frames
+[       OK ] ramped_biquad_formats/1.TheTransientIsSmallerNotNone (0 ms)
+[ RUN      ] ramped_biquad_formats/1.HalfwayBetweenTwoLowPassesIsNoLowPassOfTheirs
+peaks: 12.110 dB at 0.0197, 12.110 dB at 0.1976, halfway 15.227 dB at 0.1329
+[       OK ] ramped_biquad_formats/1.HalfwayBetweenTwoLowPassesIsNoLowPassOfTheirs (2 ms)
+[ RUN      ] ramped_biquad_formats/1.OverTheBatterysPairsTheOutputStaysBounded
+full-scale noise: the filters' own largest output 4.26; between single sections 21.22 after a jump and 23.43 through a ramp; the Butterworth 4.82 after its jump and 83.70 through its ramp
+[       OK ] ramped_biquad_formats/1.OverTheBatterysPairsTheOutputStaysBounded (17 ms)
+[ RUN      ] ramped_biquad_formats/1.CoefficientsFurtherApartThanTheFormatsLargestValueDoNotRamp
+[       OK ] ramped_biquad_formats/1.CoefficientsFurtherApartThanTheFormatsLargestValueDoNotRamp (0 ms)
+[----------] 19 tests from ramped_biquad_formats/1 (151 ms total)
+
+[----------] 2 tests from ramped_biquad
+[ RUN      ] ramped_biquad.ATableDesignIsAConstant
+[       OK ] ramped_biquad.ATableDesignIsAConstant (0 ms)
+[ RUN      ] ramped_biquad.AtAuditRunChecksItsBuffersAndTheFlushToZeroSetting
+[       OK ] ramped_biquad.AtAuditRunChecksItsBuffersAndTheFlushToZeroSetting (0 ms)
+[----------] 2 tests from ramped_biquad (0 ms total)
+
+[----------] 11 tests from ramped_fixed/0, where TypeParam = <type>
+[ RUN      ] ramped_fixed/0.AtRestItIsBiquad
+[       OK ] ramped_fixed/0.AtRestItIsBiquad (3 ms)
+[ RUN      ] ramped_fixed/0.ANewFilterIsReachedInIntegers
+[       OK ] ramped_fixed/0.ANewFilterIsReachedInIntegers (0 ms)
+[ RUN      ] ramped_fixed/0.ARampOfNoFramesTakesTheLastJointToTheNewShift
+[       OK ] ramped_fixed/0.ARampOfNoFramesTakesTheLastJointToTheNewShift (0 ms)
+[ RUN      ] ramped_fixed/0.AfterTheRampItIsBiquadOfTheNewFilter
+[       OK ] ramped_fixed/0.AfterTheRampItIsBiquadOfTheNewFilter (0 ms)
+[ RUN      ] ramped_fixed/0.AnySplitIsTheSame
+[       OK ] ramped_fixed/0.AnySplitIsTheSame (0 ms)
+[ RUN      ] ramped_fixed/0.AFilterSetWhileARampRunsStartsFromWhereTheRowsAre
+[       OK ] ramped_fixed/0.AFilterSetWhileARampRunsStartsFromWhereTheRowsAre (0 ms)
+[ RUN      ] ramped_fixed/0.ALengthShorterThanWhatIsLeftShortensARunningRamp
+[       OK ] ramped_fixed/0.ALengthShorterThanWhatIsLeftShortensARunningRamp (0 ms)
+[ RUN      ] ramped_fixed/0.EveryFramesRowsAreAStableFilters
+[       OK ] ramped_fixed/0.EveryFramesRowsAreAStableFilters (11 ms)
+[ RUN      ] ramped_fixed/0.ItReportsItsFiltersNumbersAndTheRamp
+[       OK ] ramped_fixed/0.ItReportsItsFiltersNumbersAndTheRamp (0 ms)
+[ RUN      ] ramped_fixed/0.AFlushThatBeginsInsideARampIsCovered
+[       OK ] ramped_fixed/0.AFlushThatBeginsInsideARampIsCovered (3 ms)
+[ RUN      ] ramped_fixed/0.AFlushAfterTheLengthIsChangedInsideARampIsCovered
+[       OK ] ramped_fixed/0.AFlushAfterTheLengthIsChangedInsideARampIsCovered (3 ms)
+[----------] 11 tests from ramped_fixed/0 (23 ms total)
+
+[----------] 11 tests from ramped_fixed/1, where TypeParam = <type>
+[ RUN      ] ramped_fixed/1.AtRestItIsBiquad
+[       OK ] ramped_fixed/1.AtRestItIsBiquad (5 ms)
+[ RUN      ] ramped_fixed/1.ANewFilterIsReachedInIntegers
+[       OK ] ramped_fixed/1.ANewFilterIsReachedInIntegers (0 ms)
+[ RUN      ] ramped_fixed/1.ARampOfNoFramesTakesTheLastJointToTheNewShift
+[       OK ] ramped_fixed/1.ARampOfNoFramesTakesTheLastJointToTheNewShift (0 ms)
+[ RUN      ] ramped_fixed/1.AfterTheRampItIsBiquadOfTheNewFilter
+[       OK ] ramped_fixed/1.AfterTheRampItIsBiquadOfTheNewFilter (0 ms)
+[ RUN      ] ramped_fixed/1.AnySplitIsTheSame
+[       OK ] ramped_fixed/1.AnySplitIsTheSame (0 ms)
+[ RUN      ] ramped_fixed/1.AFilterSetWhileARampRunsStartsFromWhereTheRowsAre
+[       OK ] ramped_fixed/1.AFilterSetWhileARampRunsStartsFromWhereTheRowsAre (0 ms)
+[ RUN      ] ramped_fixed/1.ALengthShorterThanWhatIsLeftShortensARunningRamp
+[       OK ] ramped_fixed/1.ALengthShorterThanWhatIsLeftShortensARunningRamp (0 ms)
+[ RUN      ] ramped_fixed/1.EveryFramesRowsAreAStableFilters
+[       OK ] ramped_fixed/1.EveryFramesRowsAreAStableFilters (9 ms)
+[ RUN      ] ramped_fixed/1.ItReportsItsFiltersNumbersAndTheRamp
+[       OK ] ramped_fixed/1.ItReportsItsFiltersNumbersAndTheRamp (0 ms)
+[ RUN      ] ramped_fixed/1.AFlushThatBeginsInsideARampIsCovered
+[       OK ] ramped_fixed/1.AFlushThatBeginsInsideARampIsCovered (4 ms)
+[ RUN      ] ramped_fixed/1.AFlushAfterTheLengthIsChangedInsideARampIsCovered
+[       OK ] ramped_fixed/1.AFlushAfterTheLengthIsChangedInsideARampIsCovered (6 ms)
+[----------] 11 tests from ramped_fixed/1 (27 ms total)
+
+[----------] 11 tests from ramped_fixed/2, where TypeParam = <type>
+[ RUN      ] ramped_fixed/2.AtRestItIsBiquad
+[       OK ] ramped_fixed/2.AtRestItIsBiquad (5 ms)
+[ RUN      ] ramped_fixed/2.ANewFilterIsReachedInIntegers
+[       OK ] ramped_fixed/2.ANewFilterIsReachedInIntegers (0 ms)
+[ RUN      ] ramped_fixed/2.ARampOfNoFramesTakesTheLastJointToTheNewShift
+[       OK ] ramped_fixed/2.ARampOfNoFramesTakesTheLastJointToTheNewShift (0 ms)
+[ RUN      ] ramped_fixed/2.AfterTheRampItIsBiquadOfTheNewFilter
+[       OK ] ramped_fixed/2.AfterTheRampItIsBiquadOfTheNewFilter (0 ms)
+[ RUN      ] ramped_fixed/2.AnySplitIsTheSame
+[       OK ] ramped_fixed/2.AnySplitIsTheSame (0 ms)
+[ RUN      ] ramped_fixed/2.AFilterSetWhileARampRunsStartsFromWhereTheRowsAre
+[       OK ] ramped_fixed/2.AFilterSetWhileARampRunsStartsFromWhereTheRowsAre (0 ms)
+[ RUN      ] ramped_fixed/2.ALengthShorterThanWhatIsLeftShortensARunningRamp
+[       OK ] ramped_fixed/2.ALengthShorterThanWhatIsLeftShortensARunningRamp (0 ms)
+[ RUN      ] ramped_fixed/2.EveryFramesRowsAreAStableFilters
+[       OK ] ramped_fixed/2.EveryFramesRowsAreAStableFilters (9 ms)
+[ RUN      ] ramped_fixed/2.ItReportsItsFiltersNumbersAndTheRamp
+[       OK ] ramped_fixed/2.ItReportsItsFiltersNumbersAndTheRamp (0 ms)
+[ RUN      ] ramped_fixed/2.AFlushThatBeginsInsideARampIsCovered
+[       OK ] ramped_fixed/2.AFlushThatBeginsInsideARampIsCovered (5 ms)
+[ RUN      ] ramped_fixed/2.AFlushAfterTheLengthIsChangedInsideARampIsCovered
+[       OK ] ramped_fixed/2.AFlushAfterTheLengthIsChangedInsideARampIsCovered (6 ms)
+[----------] 11 tests from ramped_fixed/2 (27 ms total)
+
+[----------] 3 tests from ramped_biquad_fixed
+[ RUN      ] ramped_biquad_fixed.AConstantIsAllButLeftAlone
+[ measured ] a half-scale constant through a low-pass at 0.01 that becomes one at 0.1 and back, LSB from it: q15 0 0, 0 0, 0 0, 0 0; q31 0 0, 23 43, 48 57, 102 100 at ramps of 0, 48, 480 and 4,800 frames
+[       OK ] ramped_biquad_fixed.AConstantIsAllButLeftAlone (2 ms)
+[ RUN      ] ramped_biquad_fixed.AnAdjustmentKeepsEveryJointInItsWord
+[ measured ] adjustments: 0 ramps leave a joint's word in q15, 0 in q31; the largest joint 3.137 and 2.936 full scales
+[       OK ] ramped_biquad_fixed.AnAdjustmentKeepsEveryJointInItsWord (166 ms)
+[ RUN      ] ramped_biquad_fixed.BetweenUnlikeFiltersAJointCanLeaveItsWordAndStayWrong
+[ measured ] full scales from the new filter 18,000 frames after a ramp of 480: a Butterworth of order 8 from 0.4 to 0.01 under a sine at 0.07, q15 1.000 unchecked and 0.000 saturating, q31 1.000 and 0.000; a band-pass of Q 20 at 0.45 to a +11 dB peak at 0.01 under a sine at 0.1, q15 1.962 and 1.962, q31 1.962 and 1.962
+[       OK ] ramped_biquad_fixed.BetweenUnlikeFiltersAJointCanLeaveItsWordAndStayWrong (10 ms)
+[----------] 3 tests from ramped_biquad_fixed (179 ms total)
+
+[----------] Global test environment tear-down
+[==========] 76 tests from 7 test suites ran. (500 ms total)
+[  PASSED  ] 76 tests.

@@ -1016,15 +1016,20 @@ And a redesign that ramps (D56, the maintainer's choices of 2026-12-04, the row 
 day). `ramped_biquad<S, Ch, Sections>` (`catenae/ramped_biquad.h`, with
 `ramped_butterworth`) is `biquad` at rest, bit for bit, and ramps every coefficient linearly to a
 new filter over the length its design holds (`ramped_biquad_design`, a `biquad_design` and
-`ramp_frames`), each frame's rows computed from the goal and not accumulated; after the ramp it is
+`ramp_frames`), each frame's rows computed from the goal and not accumulated, and in `float` and
+`double` each coefficient read in the frame its product is used, b1 and a1 a frame ahead and b2 and a2
+two (the maintainer's choice of 2026-12-31), so a frame's output is direct form I's by its own rows, the
+next two frames keep theirs when a design is set, and a length below 3 is 3; after the ramp it is
 `biquad` of the new filter. A length set shorter than what a running ramp has left gives its rest
 that length, so the tail the design reports covers any ramp that is running (the maintainer's
 choice of 2026-12-05, CAT-RAMPED-BIQUAD-006). Its header was written in the moved form and its
 requirements are the third StrictDoc document (`requirements/ramped_biquad.sdoc`), its limits
-measured and pinned there (CAT-RAMPED-BIQUAD-011 to 013 and 015): a swell under a constant input
-that falls more slowly than the click, rows between two filters that are no design and can be
-louder than either, stability while they move, which is not proven, and coefficients further apart
-than the format's largest value, whose ramp is not finite. Its ratchet rows are
+measured and pinned there (CAT-RAMPED-BIQUAD-011 to 013, 015 and 021 to 023): a constant left by the
+rows' rounding alone, a change of a cut's order between odd and even included; a short ramp to a low
+corner loud under a tone above it, where `biquad`'s step is quieter; a tone heard through a change of
+order, where a host's fade of two `biquad`s, the new one run ahead, is quieter; rows between two filters
+that are no design and can be louder than either, and a jump that can be; stability while they move,
+which is not proven; and coefficients further apart than the format's largest value, whose ramp is not finite. Its ratchet rows are
 `ramped_biquad_rest`, whose output is `recursive`'s, and `ramped_biquad_ramp`, a new filter before
 every block.
 Then the maintainer's choices of 2026-12-06, on an exploration whose findings are
@@ -1636,14 +1641,75 @@ scale and compare the number in `float` as it is, and `tests/test_fir_negative_l
 `catenae_tests_each_band`, holds each to it over such a bell, whose delay is taken from its taps and,
 through the two stages, a chain and `steady`, measured on a ramp, which comes out ahead by it, in
 `float` and `double`, and through the two stages in q31. A table's design states its deviation as
-given where the comparison reads it above 0 and otherwise 0, so none states one below 0, and what
-of a latency is refused is refused under either flush-to-zero setting, but for a subnormal deviation
-below 0: a constant and a thread that does not flush refuse it, and a comparison made at run time on
-a thread that flushes reads it as zero and accepts it, a limit of each design (CAT-FIR-DESIGN-006,
-CAT-FFT-FIR-DESIGN-005), since C++17 gives a constant expression no way to read a float's bits, the
-library has one code path and takes no compiler's builtin for it; the same file runs both settings,
-each value loaded from its bits. A holder's latency is finite where each sum and
+given, -0 as 0, and what of a latency is refused is refused under either flush-to-zero setting, its
+bits read (CAT-FIR-DESIGN-006, CAT-FFT-FIR-DESIGN-005); the same file runs both settings, each value
+loaded from its bits. A holder's latency is finite where each sum and
 rate conversion along the way is representable in `float` (CAT-CHAIN-008).
+**CE**, what equalizers built on catenae ask of the filters (the maintainer's choices of 2026-12-31;
+its design is D78, numbered when it lands), comes before C9, which waits for all six pull requests
+of its design, the maintainer's own choice over the recommendation, which for those six was the mend
+and the ramp alone. Its first two pull requests are the two paragraphs above, merged, 195 and 196.
+The rest is one design, `docs/design/filter_surface.md`: a *reading*, `response_at(design, f)` and
+`group_delay_at(design, f)`, the response and the delay of the words a design holds, at any
+frequency; a designer over a caller's own rows, `from_rows(rows)`, which works out their latency,
+tails and residue and returns a status; and low and high cuts of 6 to 48 dB an octave in both
+`biquad` and `svf`, the choice between the two the application's, so that no page, card or default
+steers it. It is written over throwaway sketches (`docs/sketches/filter-surface/`: the reader and a
+mend of the designers' latency, the rows and the cuts, each a patch over the library), was audited
+the same day (`docs/audits/2026-12-31-filter-surface-design.md`, 4 major findings among 37) and
+revised by every finding (`docs/audits/2026-12-31-filter-surface-design-response.md`). The
+maintainer answered its 32 questions that day (its section 6: thirty as recommended, one moot, and
+Q28, that all of it stands before 1.0, his own) and decided it. Its six pull requests, in his order:
+the mend (the biquad's and the svf's designers state the delay of the words they hold, by one scan
+over the reader's kernel, tuned so that the svf's `float` designer does not double, and each number
+that states one is recorded again); the ramp (the `float` and `double` `ramped_biquad` in the form
+the design calls *ahead*, which moves every such ramp's bits); the reader; the rows; the cuts in
+`biquad` (every order from 1 to 16, and an `order` in the spec); and the cuts in `svf` (three
+sections beside 1, 2 and 4, and an `order` in its spec), with the page. The first is written, below,
+and the second, the ramp, whose record is D56's paragraph above.
+The rows and sections it amends (D56, D58, `PLAN.md` 3.3) keep their words until the pull request
+that changes the header each describes. Beside the design the maintainer chose the same day two
+small pull requests of their own, each as recommended: what a table may state, which is written and is
+the next paragraph, its compiler builtin his own choice over the recommendation, which was not to; and
+`check_detail.py`, `check_layout.py` and `check_umbrella.py` read includes and macros as
+`check_fft_namespace.py` does. Whether C9 waits for these two he has not said.
+**The mend**, the first of CE's six: every recursive designer but the crossover's and the filter bank's
+states the group delay of the rows or words it holds, by one scan (`src/latency_scan.h`) over a private
+response kernel (`catenae/detail/response_kernel.h`): `biquad`'s, the Butterworth's and the
+K-weighting's in `double`, `svf`'s in its own type, so a `float` one links no software double. The band
+is one rule for all, a power gain at least 0.4921875 of the largest. A floating biquad's residue is the
+larger of 256 smallest normal values and a bound from its rows (CAT-BIQUAD-DESIGN-015), an argument and
+no proof, held to the stage by `catenae_biquad_residue` (`tools/residue/`), whose wide run is the
+requirement's and whose sample is CTest's; CAT-BIQUAD-015 is withdrawn by it. A float biquad's
+resonance at a very low corner is another filter than the one asked for and is still made
+(CAT-BIQUAD-DESIGN-011), and a float `svf`'s latency follows its words there (CAT-SVF-DESIGN-034), a
+high-pass's, a notch's and a peak's read with no middle term in the numerator, where a `float` stage's
+own has the roundings' (CAT-RESPONSE-KERNEL-007, a Limit); a `float` or `double` controlled `svf`'s
+deviation is read from the words that run, whose `g` is the fit's (CAT-SVF-CONTROLLED-DESIGN-006).
+Stated latencies, deviations and residues moved, and no output did. Its battery is
+`tests/test_response_kernel.cpp` in `catenae_tests_svf`; its requirements are
+`requirements/response_kernel.sdoc`, `latency_scan.sdoc`, CAT-BIQUAD-DESIGN-014 and 015,
+CAT-K-WEIGHTING-003, CAT-SVF-DESIGN-033 and 034 and CAT-SVF-CONTROLLED-DESIGN-006, 007 and 012.
+**What a table may state** (the maintainer's choices of 2026-12-31): a table's deviation is finite and
+not below 0 in every design that takes one. `biquad_design`, `svf_design`, `svf_controlled_design` and
+`crossover_design` with its ramped form had asked only that it be finite, so one below 0 was accepted
+and stated; each now refuses it as the FIR tables do, in a constant and at run time
+(`check::table_rejected`), and states -0 as 0; of a residue those four still ask only that it is finite,
+so one below 0 is stated as given, where the filter bank's table refuses it. The rule is one private
+helper, `detail/stated_bound.h`, which the FIR and the filter bank's tables use too, the bank's for its
+residue besides; each
+`from_table()` states the bound in the design it has made, in place, since a copy of the numbers cost
+the filter bank's probe 16 bytes of stack on the M4F, past its ceiling.
+And the library may read a float's bits in a constant expression by a compiler's builtin where every
+compiler of CI's has it: `__builtin_bit_cast`, recorded as DEV-022 and named in one place,
+`detail/float_bits.h`, since `__builtin_is_constant_evaluated()` is refused by Clang's `-Weverything`
+for a branch that cannot run. Through it these are refused under either flush-to-zero setting: a subnormal
+deviation or residue below 0, taps symmetric but for a subnormal and a subnormal imaginary
+part at DC or Nyquist, each of which a comparison on a thread that flushes read as zero; what
+were Limits (CAT-FIR-DESIGN-006, CAT-FFT-FIR-DESIGN-005) are promises, with CAT-BIQUAD-DESIGN-013,
+CAT-SVF-DESIGN-032, CAT-CROSSOVER-DESIGN-033, CAT-SVF-CONTROLLED-DESIGN-011 and
+CAT-FILTER-BANK-DESIGN-032 beside them. The bits are read out of line but under GCC: Clang 22 compiles
+an inlined test of them against zero to a floating-point compare, which such a thread answers wrongly.
 
 ## How to work here
 
@@ -1904,7 +1970,8 @@ a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its fi
 `oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `midi.md`, the MIDI queue's, D69's;
 `breakout.md`, CB's plan; `caller_storage.md`, D67's; `feedback_delay.md`, D68's; `taps.md`, D72's;
 `partitioned_fir.md`, D74's, and `steady.md`, the change to `steady` ahead of it;
-`multiband.md`, D76's; D75's, the pitch detector's, is catinuum's `docs/design/yin.md`),
+`multiband.md`, D76's; `filter_surface.md`, D78's, CE's; D75's, the pitch detector's, is catinuum's
+`docs/design/yin.md`),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

@@ -83,22 +83,22 @@ namespace {
     [[maybe_unused]] constexpr design::table_type k_goal_rows = {
         {{0x1.a8279ap-2f, 0x1.d906bcp+0f, 0x0p+0f, 0x0p+0f, 0x1p+0f},
          {0x1.a8279ap-2f, 0x1.87de2ap-1f, 0x0p+0f, 0x0p+0f, 0x1p+0f}}};
-    [[maybe_unused]] constexpr catenae::svf_numbers k_rest_numbers  = {0x1.a8811p+3f, 0x1.adbe8p+2f, 2332, 231,
+    [[maybe_unused]] constexpr catenae::svf_numbers k_rest_numbers  = {0x1.a88114p+3f, 0x1.adbe58p+2f, 2332, 231,
                                                                        0x1.6ba6e8p-115f};
-    [[maybe_unused]] constexpr catenae::svf_numbers k_goal_numbers  = {0x1.93c0dp+1f, 0x1.1ce1fp+1f, 636, 66,
+    [[maybe_unused]] constexpr catenae::svf_numbers k_goal_numbers  = {0x1.93c0d4p+1f, 0x1.1ce1f4p+1f, 636, 66,
                                                                        0x1.71c918p-116f};
-    [[maybe_unused]] constexpr catenae::svf_numbers k_range_numbers = {0x1.a8811p+3f, 0x1.23d5d8p+7f, 18327, 1806,
+    [[maybe_unused]] constexpr catenae::svf_numbers k_range_numbers = {0x1.a88114p+3f, 0x1.23d604p+7f, 18327, 1806,
                                                                        0x1.1df3d4p-112f};
 #else
     [[maybe_unused]] constexpr design::table_type k_rest_rows = {
         {{6609646, 124001008, 0, 0, 67108864}, {6609646, 51362900, 0, 0, 67108864}}};
     [[maybe_unused]] constexpr design::table_type k_goal_rows = {
         {{27797402, 124001008, 0, 0, 67108864}, {27797402, 51362900, 0, 0, 67108864}}};
-    constexpr bool                                  k_q15          = std::is_same<sample, catenae::q15>::value;
-    [[maybe_unused]] constexpr catenae::svf_numbers k_rest_numbers = {0x1.a8811p+3f, 0x1.adbe8p+2f, k_q15 ? 329u : 496u,
-                                                                      231, 0.0f};
-    [[maybe_unused]] constexpr catenae::svf_numbers k_goal_numbers = {0x1.93c0dp+1f, 0x1.1ce1fp+1f, 137, 66, 0.0f};
-    [[maybe_unused]] constexpr catenae::svf_numbers k_range_numbers = {0x1.a8811p+3f, 0x1.23d5d8p+7f,
+    constexpr bool                                  k_q15           = std::is_same<sample, catenae::q15>::value;
+    [[maybe_unused]] constexpr catenae::svf_numbers k_rest_numbers  = {0x1.a88116p+3f, 0x1.adbe7cp+2f,
+                                                                      k_q15 ? 329u : 496u, 231, 0.0f};
+    [[maybe_unused]] constexpr catenae::svf_numbers k_goal_numbers  = {0x1.93c0d4p+1f, 0x1.1ce1f4p+1f, 137, 66, 0.0f};
+    [[maybe_unused]] constexpr catenae::svf_numbers k_range_numbers = {0x1.a88116p+3f, 0x1.23d5d4p+7f,
                                                                        k_q15 ? 2586u : 3916u, 1806, 0.0f};
 #endif
 

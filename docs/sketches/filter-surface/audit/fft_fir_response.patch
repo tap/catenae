@@ -1,0 +1,142 @@
+--- a/include/catenae/response.h	2026-12-31 16:59:10.095189437 +0000
++++ b/include/catenae/response.h	2026-12-31 17:15:30.050281415 +0000
+@@ -27,7 +27,6 @@
+ #include "catenae/biquad_design.h"
+ #include "catenae/check.h"
+ #include "catenae/detail/response_kernel.h"
+-#include "catenae/fft_fir_design.h"
+ #include "catenae/fir_design.h"
+ #include "catenae/gain.h"
+ #include "catenae/namespace.h"
+@@ -185,54 +184,6 @@
+     }
+ }
+ 
+-/// An FFT FIR's, from its Hop + 1 bins alone. The bins are the spectrum of at most N = 2 Hop taps,
+-/// so they determine the response everywhere: H(z) = (1 / N) sum over k of X_k (1 - u_k^N) /
+-/// (1 - u_k), u_k = z^-1 at f - k / N, each read at its own point, and u_k^N = z^-1 at N f for
+-/// every k, read there too (N f is exact, N being a power of two). The bin nearest the frequency
+-/// takes the quotient as the product of (1 + u^(2^i)), i below log2 N, which does not cancel beside
+-/// the bin. Its cost is in proportion to N: a point and one division a bin.
+-template <typename S, std::size_t Taps, std::size_t Hop, fir_phase Phase, typename R>
+-constexpr complex<R> response_at(const fft_fir_design<S, Taps, Hop, Phase>& design, R frequency) noexcept {
+-    constexpr std::size_t n = 2 * Hop;
+-    static_cast<void>(detail::response_point_at(frequency)); // refuses one that is not finite
+-    const R           f       = detail::response_folded(frequency);
+-    const R           bin     = R{1} / static_cast<R>(n); // exact
+-    const auto        beside  = static_cast<std::size_t>(detail::response_abs(f) * static_cast<R>(n) + static_cast<R>(0.5));
+-    const std::size_t nearest = f < R{0} ? (n - beside) % n : beside;
+-    // 1 - z^-1 at a point is 2 p (p + j q) / (p^2 + q^2), and its reciprocal 1/2 - j q / (2 p):
+-    // neither subtracts from 1.
+-    const detail::response_point<R> whole = detail::response_point_at(f * static_cast<R>(n));
+-    const R                         twice = R{2} * whole.p / (whole.p * whole.p + whole.q * whole.q);
+-    const complex<R>                rest  = {twice * whole.p, twice * whole.q}; // 1 - u_k^N, the same for every k
+-    const auto*                     bins  = design.data();
+-    complex<R>                      sum   = {R{0}, R{0}};
+-    for (std::size_t k = 0; k < n; ++k) {
+-        const std::size_t               from  = k <= Hop ? k : n - k;
+-        const complex<R>                value = {static_cast<R>(bins[from].re),
+-                                                 k <= Hop ? static_cast<R>(bins[from].im) : -static_cast<R>(bins[from].im)};
+-        const R                         away  = f - static_cast<R>(k) * bin;
+-        const detail::response_point<R> at    = detail::response_point_at(away);
+-        complex<R>                      quot  = {R{1}, R{0}};
+-        if (k == nearest) {
+-            // 1 + u^(2^i), each u^(2^i) read at 2^i (f - k / N), which is exact: 2 q (q - j p) / (p^2 + q^2).
+-            R times = R{1};
+-            for (std::size_t i = n; i > 1; i /= 2) {
+-                const detail::response_point<R> here = detail::response_point_at(away * times);
+-                const R                         two  = R{2} * here.q / (here.p * here.p + here.q * here.q);
+-                quot  = detail::response_product(quot, complex<R>{two * here.q, -two * here.p});
+-                times = times + times;
+-            }
+-        }
+-        else {
+-            quot = detail::response_product(rest, complex<R>{static_cast<R>(0.5), -at.q / (at.p + at.p)});
+-        }
+-        const complex<R> term = detail::response_product(value, quot);
+-        sum                   = {sum.re + term.re, sum.im + term.im};
+-    }
+-    // A floating design's bins are the spectrum times 2 / N; a fixed one's are Q2.29.
+-    const R scale = format_traits<S>::is_fixed_point ? detail::k_q29<R> / static_cast<R>(n) : static_cast<R>(0.5);
+-    return {sum.re * scale, sum.im * scale};
+-}
+ 
+ 
+ /// A control's value where a controlled design is read: a type of its own, so that it is never
+--- /dev/null
++++ b/include/catenae/fft_fir_response.h	2026-12-31 17:15:30.050399439 +0000
+@@ -0,0 +1,74 @@
++/// @file fft_fir_response.h
++/// The reading of an FFT FIR's design, in the FFT namespace: the design holds a transform's bins.
++//
++// Copyright 2026 Timothy Place
++
++#ifndef CATENAE_FFT_FIR_RESPONSE_H
++#define CATENAE_FFT_FIR_RESPONSE_H
++
++#include <cstddef>
++
++#include "catenae/fft_fir_design.h"
++#include "catenae/namespace.h"
++#include "catenae/response.h"
++
++CATENAE_BEGIN_NAMESPACE
++
++
++CATENAE_BEGIN_FFT_NAMESPACE
++
++/// An FFT FIR's, from its Hop + 1 bins alone. The bins are the spectrum of at most N = 2 Hop taps,
++/// so they determine the response everywhere: H(z) = (1 / N) sum over k of X_k (1 - u_k^N) /
++/// (1 - u_k), u_k = z^-1 at f - k / N, each read at its own point, and u_k^N = z^-1 at N f for
++/// every k, read there too (N f is exact, N being a power of two). The bin nearest the frequency
++/// takes the quotient as the product of (1 + u^(2^i)), i below log2 N, which does not cancel beside
++/// the bin. Its cost is in proportion to N: a point and one division a bin.
++template <typename S, std::size_t Taps, std::size_t Hop, fir_phase Phase, typename R>
++constexpr complex<R> response_at(const fft_fir_design<S, Taps, Hop, Phase>& design, R frequency) noexcept {
++    constexpr std::size_t n = 2 * Hop;
++    static_cast<void>(detail::response_point_at(frequency)); // refuses one that is not finite
++    const R           f       = detail::response_folded(frequency);
++    const R           bin     = R{1} / static_cast<R>(n); // exact
++    const auto        beside  = static_cast<std::size_t>(detail::response_abs(f) * static_cast<R>(n) + static_cast<R>(0.5));
++    const std::size_t nearest = f < R{0} ? (n - beside) % n : beside;
++    // 1 - z^-1 at a point is 2 p (p + j q) / (p^2 + q^2), and its reciprocal 1/2 - j q / (2 p):
++    // neither subtracts from 1.
++    const detail::response_point<R> whole = detail::response_point_at(f * static_cast<R>(n));
++    const R                         twice = R{2} * whole.p / (whole.p * whole.p + whole.q * whole.q);
++    const complex<R>                rest  = {twice * whole.p, twice * whole.q}; // 1 - u_k^N, the same for every k
++    const auto*                     bins  = design.data();
++    complex<R>                      sum   = {R{0}, R{0}};
++    for (std::size_t k = 0; k < n; ++k) {
++        const std::size_t               from  = k <= Hop ? k : n - k;
++        const complex<R>                value = {static_cast<R>(bins[from].re),
++                                                 k <= Hop ? static_cast<R>(bins[from].im) : -static_cast<R>(bins[from].im)};
++        const R                         away  = f - static_cast<R>(k) * bin;
++        const detail::response_point<R> at    = detail::response_point_at(away);
++        complex<R>                      quot  = {R{1}, R{0}};
++        if (k == nearest) {
++            // 1 + u^(2^i), each u^(2^i) read at 2^i (f - k / N), which is exact: 2 q (q - j p) / (p^2 + q^2).
++            R times = R{1};
++            for (std::size_t i = n; i > 1; i /= 2) {
++                const detail::response_point<R> here = detail::response_point_at(away * times);
++                const R                         two  = R{2} * here.q / (here.p * here.p + here.q * here.q);
++                quot  = detail::response_product(quot, complex<R>{two * here.q, -two * here.p});
++                times = times + times;
++            }
++        }
++        else {
++            quot = detail::response_product(rest, complex<R>{static_cast<R>(0.5), -at.q / (at.p + at.p)});
++        }
++        const complex<R> term = detail::response_product(value, quot);
++        sum                   = {sum.re + term.re, sum.im + term.im};
++    }
++    // A floating design's bins are the spectrum times 2 / N; a fixed one's are Q2.29.
++    const R scale = format_traits<S>::is_fixed_point ? detail::k_q29<R> / static_cast<R>(n) : static_cast<R>(0.5);
++    return {sum.re * scale, sum.im * scale};
++}
++
++CATENAE_END_FFT_NAMESPACE
++
++
++CATENAE_END_NAMESPACE
++
++#endif // CATENAE_FFT_FIR_RESPONSE_H

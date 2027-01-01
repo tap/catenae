@@ -1,0 +1,56 @@
+[DOCUMENT]
+TITLE: latency_scan
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the designers' one scan of a design's group delay (``src/latency_scan.h``) promises: the
+nominal latency and its deviation, read through the response kernel from the words a design
+holds. It is private to the compiled designers.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LATENCY-SCAN-001
+TITLE: The nominal is the reading at the reference
+KIND: Promise
+WHEN: >>>
+``scanned_latency(sections, reference, everywhere)`` is given a design's sections and its reference point.
+<<<
+THEN: >>>
+The nominal it returns is the response kernel's delay of the cascade at the reference, bit for
+bit, as a ``float``.
+<<<
+RATIONALE: >>>
+One reader gives every designer's nominal, so a design's stated latency can be read again from
+the design and compared exactly.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LATENCY-SCAN-002
+TITLE: The deviation is the largest over the band's points
+KIND: Promise
+WHEN: ``scanned_latency`` returns a deviation.
+THEN: >>>
+It is the largest magnitude of the delay less the nominal over the band: every point of the
+scan at which the cascade's power gain is at least 0.4921875 of the largest over the points, or
+every point where ``everywhere`` is set, and each edge of the band, the tangent between a point in
+the band and its neighbour outside it found by 24 bisections, with an edge sought beside DC and
+beside Nyquist where the first or the last point is in the band and the end is not. The points
+are DC, Nyquist and, for each section: 65 about its denominator's corner, eight to the octave over
+four octaves either side; nine across the corner's width and two beside its peak, where the pair is
+resonant; nine across a numerator's pair of zeros near the circle; and 65 about each real root of
+either quadratic, a grid left out where it lies within a sixteenth of an octave of one already
+brought. The result is bit for bit that of reading every point in order of frequency, each once.
+<<<
+RATIONALE: >>>
+A deviation read on a uniform grid misses a resonance narrower than its spacing and a
+passband's edge between two of its points; points placed by the sections' own corners find both at
+any corner, and cost the same wherever the corner is. The scan is tuned (a likely largest gain
+from the ends and the resonances first, the edges deferred to the walk's end, a second walk only
+where the first was misled), and the tuning changes no bit: the test reads the rule written out
+plainly and compares.
+<<<

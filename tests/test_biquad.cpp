@@ -85,7 +85,7 @@ namespace {
         EXPECT_NEAR(static_cast<double>(table.tail_frames()), static_cast<double>(made.tail_frames()), 1.0);
         EXPECT_NEAR(static_cast<double>(table.practical_tail_frames()),
                     static_cast<double>(made.practical_tail_frames()), 1.0);
-        EXPECT_EQ(table.flush_residue(), made.flush_residue());
+        EXPECT_TRUE(within_an_ulp(table.flush_residue(), made.flush_residue()));
     }
 
     // @relation(CAT-BIQUAD-001, scope=function)
@@ -147,7 +147,15 @@ namespace {
         static_cast<void>(fresh.run(held, ws, catenae::span<const TypeParam>(in.data() + frames, frames),
                                     catenae::span<TypeParam>(want)));
         EXPECT_EQ(std::memcmp(want.data(), out.data() + frames, frames * sizeof(TypeParam)), 0);
-        EXPECT_EQ(std::memcmp(&stage.design(), &second, sizeof(second)), 0);
+        // The stage holds the new design, member by member: what pads it holds no value.
+        const auto& held_rows = stage.design().table();
+        EXPECT_EQ(std::memcmp(&held_rows, &second.table(), sizeof(held_rows)), 0);
+        EXPECT_EQ(stage.design().gain_shift(), second.gain_shift());
+        EXPECT_EQ(stage.latency().nominal, second.latency().nominal);
+        EXPECT_EQ(stage.latency().deviation, second.latency().deviation);
+        EXPECT_EQ(stage.tail_frames(), second.tail_frames());
+        EXPECT_EQ(stage.practical_tail_frames(), second.practical_tail_frames());
+        EXPECT_EQ(stage.flush_residue(), second.flush_residue());
     }
 
     // @relation(CAT-BIQUAD-003, scope=function)
@@ -347,16 +355,17 @@ namespace {
         constexpr bool    flushed = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<float>;
         const auto        high    = butterworth_at<float, 16>(0.45);
         const auto        notch   = cookbook<float>(biquad_response::notch, 0.15, 8.0);
-        const float       bound   = high.flush_residue() / std::numeric_limits<float>::min(); // 256
         const std::size_t runs    = 2 * periods.size();
         std::size_t       cycling = 0;
         float             largest = 0.0f;
         float             of_high = 0.0f; // the Butterworth's own largest
         for (const std::size_t period : periods) {
-            const float at_high = left_after_the_tail(high, period);
-            of_high             = at_high > of_high ? at_high : of_high;
-            for (const float left : {at_high, left_after_the_tail(notch, period)}) {
-                EXPECT_LE(left, bound) << "period " << period;
+            const float at_high  = left_after_the_tail(high, period);
+            const float at_notch = left_after_the_tail(notch, period);
+            of_high              = at_high > of_high ? at_high : of_high;
+            EXPECT_LE(at_high, high.flush_residue() / std::numeric_limits<float>::min()) << "period " << period;
+            EXPECT_LE(at_notch, notch.flush_residue() / std::numeric_limits<float>::min()) << "period " << period;
+            for (const float left : {at_high, at_notch}) {
                 cycling += left > 0.0f ? 1u : 0u;
                 largest = left > largest ? left : largest;
             }
@@ -375,39 +384,40 @@ namespace {
         }
     }
 
-    // Three Butterworths that from_spec() accepts, at cutoffs further out than the battery's other
-    // designs, hold a cycle above their residue after their tail under flush-to-zero, from a
-    // full-scale square of period 64; under gradual underflow they decay within it. The emulated
-    // legs try the two whose tails are shortest, about 300,000 frames each.
-    // @relation(CAT-BIQUAD-015, scope=function)
-    TEST(biquad, SomeFloatButterworthsCycleAboveTheirResidue) {
-        constexpr bool     flushed = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<float>;
-        std::vector<float> times;
-        const auto         measure = [&](const auto& design) {
-            const float residue = design.flush_residue() / std::numeric_limits<float>::min(); // 256
-            times.push_back(left_after_the_tail(design, 64) / residue);
+    // Three Butterworths at cutoffs further out than the battery's other designs hold a larger cycle
+    // after their tail under flush-to-zero, from a full-scale square of period 64: past 256 smallest
+    // normals, and within the residue their rows give. The emulated legs try the two whose tails are
+    // shortest, about 300,000 frames each.
+    // @relation(CAT-BIQUAD-012, CAT-BIQUAD-DESIGN-015, scope=function)
+    TEST(biquad, AFloatButterworthFarOutCyclesWithinItsResidue) {
+        constexpr bool flushed = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<float>;
+        struct kept {
+            float left;    // after the tail, in smallest normals
+            float residue; // what the design states, in smallest normals
+        };
+        std::vector<kept> found;
+        const auto        measure = [&](const auto& design) {
+            found.push_back(
+                {left_after_the_tail(design, 64), design.flush_residue() / std::numeric_limits<float>::min()});
         };
         measure(butterworth_at<float, 16>(0.001));
         measure(butterworth_at<float, 4>(0.0003));
 #if !defined(CATENAE_TEST_EMULATED)
         measure(butterworth_at<float, 8>(0.4999));
-        // The requirement's figures on a host, to their hundredth: 1.85, 1.54 and 7.55 times the residue.
-        const std::array<float, 3> quoted = {1.85f, 1.54f, 7.55f};
+        // The requirement's figures on a host, to their tenth.
+        const std::array<float, 3> quoted = {474.9f, 393.0f, 1932.6f};
 #endif
-        for (std::size_t k = 0; k < times.size(); ++k) {
-            if constexpr (flushed) {
-                EXPECT_GT(times[k], 1.0f) << "design " << k;
-                EXPECT_LE(times[k], 16.0f) << "design " << k;
-#if !defined(CATENAE_TEST_EMULATED)
-                EXPECT_NEAR(times[k], quoted[k], 0.005f) << "design " << k;
-#endif
-            }
-            else {
-                EXPECT_LE(times[k], 1.0f) << "design " << k;
-            }
-            std::printf("after the tail under %s: design %u leaves %.2f times its residue\n",
+        for (std::size_t k = 0; k < found.size(); ++k) {
+            std::printf("after the tail under %s: design %u leaves %.1f smallest normals, its residue %.4g\n",
                         flushed ? "flush-to-zero" : "gradual underflow", static_cast<unsigned>(k),
-                        static_cast<double>(times[k]));
+                        static_cast<double>(found[k].left), static_cast<double>(found[k].residue));
+            EXPECT_LE(found[k].left, found[k].residue) << "design " << k;
+            if constexpr (flushed) {
+                EXPECT_GT(found[k].left, 256.0f) << "design " << k;
+#if !defined(CATENAE_TEST_EMULATED)
+                EXPECT_NEAR(found[k].left, quoted[k], 0.05f) << "design " << k;
+#endif
+            }
         }
     }
 

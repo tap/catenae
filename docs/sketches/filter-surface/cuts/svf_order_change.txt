@@ -1,0 +1,71 @@
+the largest amount, in full scales, by which the output passes the settled level of either design; columns: a ramp of 0 (a jump), 64, 1,024 and 4,800 frames
+float  resonance 0.0 one parity    constant   1.01e-05   6.44e-06   1.46e-06   3.98e-07   worst: high-pass 20 Hz, 2 to 8, output 1.009e-05 where either settles at 3.642e-16
+float  resonance 0.0 one parity    tone          0.194     0.0492      0.012    0.00293   worst: high-pass 100 Hz, 2 to 8, output 0.3154 where either settles at 0.1213
+float  resonance 0.0 across parity constant   8.52e-06   8.52e-06   8.52e-06   8.52e-06   worst: high-pass 20 Hz, 2 to 1, output 1.317e-05 where either settles at 4.649e-06
+float  resonance 0.0 across parity tone         0.0965       0.09    0.00815    0.00162   worst: high-pass 100 Hz, 7 to 8, output 0.1004 where either settles at 0.003906
+float  resonance 0.5 one parity    constant      1e-05   9.48e-06   5.19e-06   2.03e-06   worst: high-pass 20 Hz, 4 to 2, output 1.001e-05 where either settles at 1.38e-10
+float  resonance 0.5 one parity    tone          0.433      0.203     0.0149     0.0054   worst: high-pass 100 Hz, 2 to 8, output 0.5841 where either settles at 0.1508
+float  resonance 0.5 across parity constant   7.45e-06   7.23e-06   2.96e-06   5.36e-07   worst: high-pass 20 Hz, 4 to 3, output 7.446e-06 where either settles at 1.38e-10
+float  resonance 0.5 across parity tone          0.104      0.119      0.013    0.00448   worst: high-pass 100 Hz, 3 to 4, output 0.1894 where either settles at 0.07071
+float  resonance 0.9 one parity    constant   1.79e-07   9.55e-08   3.92e-08   3.94e-08   worst: high-pass 1000 Hz, 4 to 2, output 1.788e-07 where either settles at 1.488e-37
+float  resonance 0.9 one parity    tone          0.643      0.327      0.118     0.0123   worst: high-pass 100 Hz, 2 to 8, output 0.8086 where either settles at 0.1659
+float  resonance 0.9 across parity constant   3.96e-06   3.87e-06   2.56e-06   2.98e-07   worst: high-pass 20 Hz, 1 to 2, output 8.613e-06 where either settles at 4.649e-06
+float  resonance 0.9 across parity tone          0.205      0.243     0.0697    0.00788   worst: high-pass 100 Hz, 1 to 2, output 0.4665 where either settles at 0.2236
+float  pairs of designs made 720, refused 0
+
+double resonance 0.0 one parity    constant   7.16e-15   6.38e-15   2.05e-15      5e-16   worst: high-pass 20 Hz, 4 to 2, output 7.161e-15 where either settles at 7.981e-20
+double resonance 0.0 one parity    tone          0.194     0.0492      0.012    0.00292   worst: high-pass 100 Hz, 2 to 8, output 0.3154 where either settles at 0.1213
+double resonance 0.0 across parity constant    1.4e-14    1.3e-14   3.32e-15   1.89e-15   worst: high-pass 20 Hz, 4 to 3, output 1.397e-14 where either settles at 7.981e-20
+double resonance 0.0 across parity tone         0.0965       0.09    0.00816    0.00162   worst: high-pass 100 Hz, 7 to 8, output 0.1004 where either settles at 0.003906
+double resonance 0.5 one parity    constant   4.67e-15   3.73e-15   7.45e-16   3.51e-16   worst: high-pass 20 Hz, 2 to 4, output 5.326e-15 where either settles at 6.612e-16
+double resonance 0.5 one parity    tone          0.433      0.203     0.0149     0.0054   worst: high-pass 100 Hz, 2 to 8, output 0.5841 where either settles at 0.1508
+double resonance 0.5 across parity constant   2.39e-15   1.78e-15   1.21e-16   8.86e-17   worst: high-pass 20 Hz, 1 to 2, output 1.066e-14 where either settles at 8.271e-15
+double resonance 0.5 across parity tone          0.105      0.119      0.013    0.00448   worst: high-pass 100 Hz, 3 to 4, output 0.1894 where either settles at 0.07071
+double resonance 0.9 one parity    constant   2.22e-16   1.64e-16   6.46e-17   6.53e-17   worst: high-pass 1000 Hz, 4 to 2, output 2.22e-16 where either settles at 6.246e-43
+double resonance 0.9 one parity    tone          0.643      0.327      0.118     0.0123   worst: high-pass 100 Hz, 2 to 8, output 0.8086 where either settles at 0.1659
+double resonance 0.9 across parity constant   1.39e-15   1.22e-15   1.11e-16   9.71e-17   worst: high-pass 100 Hz, 1 to 2, output 3.053e-15 where either settles at 1.665e-15
+double resonance 0.9 across parity tone          0.205      0.243     0.0697    0.00788   worst: high-pass 100 Hz, 1 to 2, output 0.4665 where either settles at 0.2236
+double pairs of designs made 720, refused 0
+
+q31    resonance 0.0 one parity    constant          0          0          0   2.24e-08   worst: low-pass 1000 Hz, 2 to 8, output 0.5 where either settles at 0.5
+q31    resonance 0.0 one parity    tone          0.194     0.0492      0.012    0.00292   worst: high-pass 100 Hz, 2 to 8, output 0.3154 where either settles at 0.1213
+q31    resonance 0.0 across parity constant          0          0          0   2.79e-08   worst: low-pass 1000 Hz, 8 to 1, output 0.5 where either settles at 0.5
+q31    resonance 0.0 across parity tone         0.0965       0.09    0.00816    0.00162   worst: high-pass 100 Hz, 7 to 8, output 0.1004 where either settles at 0.003906
+q31    resonance 0.5 one parity    constant          0          0          0   2.24e-08   worst: low-pass 1000 Hz, 2 to 8, output 0.5 where either settles at 0.5
+q31    resonance 0.5 one parity    tone          0.433      0.203     0.0149     0.0054   worst: high-pass 100 Hz, 2 to 8, output 0.5841 where either settles at 0.1508
+q31    resonance 0.5 across parity constant          0          0          0   3.03e-08   worst: low-pass 1000 Hz, 8 to 1, output 0.5 where either settles at 0.5
+q31    resonance 0.5 across parity tone          0.105      0.119      0.013    0.00448   worst: high-pass 100 Hz, 3 to 4, output 0.1894 where either settles at 0.07071
+q31    resonance 0.9 one parity    constant          0          0          0   2.24e-08   worst: low-pass 1000 Hz, 2 to 8, output 0.5 where either settles at 0.5
+q31    resonance 0.9 one parity    tone          0.643      0.327      0.118     0.0123   worst: high-pass 100 Hz, 2 to 8, output 0.8086 where either settles at 0.1659
+q31    resonance 0.9 across parity constant          0          0          0   3.26e-08   worst: low-pass 1000 Hz, 8 to 1, output 0.5 where either settles at 0.5
+q31    resonance 0.9 across parity tone          0.205      0.243     0.0697    0.00788   worst: high-pass 100 Hz, 1 to 2, output 0.4665 where either settles at 0.2236
+q31    pairs of designs made 720, refused 0
+
+q4_27  resonance 0.0 one parity    constant          0          0          0   2.24e-08   worst: low-pass 1000 Hz, 2 to 8, output 0.5 where either settles at 0.5
+q4_27  resonance 0.0 one parity    tone          0.194     0.0492      0.012    0.00292   worst: high-pass 100 Hz, 2 to 8, output 0.3154 where either settles at 0.1213
+q4_27  resonance 0.0 across parity constant          0          0          0   2.98e-08   worst: low-pass 1000 Hz, 8 to 1, output 0.5 where either settles at 0.5
+q4_27  resonance 0.0 across parity tone         0.0965       0.09    0.00816    0.00162   worst: high-pass 100 Hz, 7 to 8, output 0.1004 where either settles at 0.003906
+q4_27  resonance 0.5 one parity    constant          0          0          0   2.24e-08   worst: low-pass 1000 Hz, 2 to 8, output 0.5 where either settles at 0.5
+q4_27  resonance 0.5 one parity    tone          0.433      0.203     0.0149     0.0054   worst: high-pass 100 Hz, 2 to 8, output 0.5841 where either settles at 0.1508
+q4_27  resonance 0.5 across parity constant          0          0          0   2.98e-08   worst: low-pass 1000 Hz, 8 to 1, output 0.5 where either settles at 0.5
+q4_27  resonance 0.5 across parity tone          0.105      0.119      0.013    0.00448   worst: high-pass 100 Hz, 3 to 4, output 0.1894 where either settles at 0.07071
+q4_27  resonance 0.9 one parity    constant          0          0          0   2.24e-08   worst: low-pass 1000 Hz, 2 to 8, output 0.5 where either settles at 0.5
+q4_27  resonance 0.9 one parity    tone          0.643      0.327      0.118     0.0123   worst: high-pass 100 Hz, 2 to 8, output 0.8086 where either settles at 0.1659
+q4_27  resonance 0.9 across parity constant          0          0          0   2.98e-08   worst: low-pass 1000 Hz, 8 to 1, output 0.5 where either settles at 0.5
+q4_27  resonance 0.9 across parity tone          0.205      0.243     0.0697    0.00788   worst: high-pass 100 Hz, 1 to 2, output 0.4665 where either settles at 0.2236
+q4_27  pairs of designs made 720, refused 0
+
+q15    resonance 0.0 one parity    constant   3.05e-05   3.05e-05          0          0   worst: high-pass 20 Hz, 2 to 8, output 3.052e-05 where either settles at 0
+q15    resonance 0.0 one parity    tone          0.194     0.0493      0.012    0.00293   worst: high-pass 100 Hz, 2 to 8, output 0.3154 where either settles at 0.1213
+q15    resonance 0.0 across parity constant   3.05e-05   3.05e-05          0          0   worst: high-pass 20 Hz, 4 to 3, output 3.052e-05 where either settles at 0
+q15    resonance 0.0 across parity tone         0.0965       0.09    0.00815    0.00165   worst: high-pass 100 Hz, 7 to 8, output 0.1004 where either settles at 0.003906
+q15    resonance 0.5 one parity    constant   3.05e-05   3.05e-05   3.05e-05   3.05e-05   worst: high-pass 20 Hz, 2 to 4, output 3.052e-05 where either settles at 0
+q15    resonance 0.5 one parity    tone          0.433      0.203      0.015     0.0054   worst: high-pass 100 Hz, 2 to 8, output 0.5841 where either settles at 0.1508
+q15    resonance 0.5 across parity constant   3.05e-05   3.05e-05          0          0   worst: high-pass 20 Hz, 3 to 4, output 3.052e-05 where either settles at 0
+q15    resonance 0.5 across parity tone          0.104      0.119      0.013    0.00449   worst: high-pass 100 Hz, 3 to 4, output 0.1894 where either settles at 0.07071
+q15    resonance 0.9 one parity    constant          0          0          0          0
+q15    resonance 0.9 one parity    tone          0.643      0.327      0.118     0.0124   worst: high-pass 100 Hz, 2 to 8, output 0.8086 where either settles at 0.1659
+q15    resonance 0.9 across parity constant          0          0          0          0
+q15    resonance 0.9 across parity tone          0.205      0.243     0.0697    0.00787   worst: high-pass 100 Hz, 1 to 2, output 0.4665 where either settles at 0.2236
+q15    pairs of designs made 720, refused 0
+

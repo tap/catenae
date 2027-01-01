@@ -194,9 +194,12 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)
 endif()
 
 # The state-variable filter (CS): its designs and the stage, with the reference its battery holds
-# them against (svf_reference.h). An image of their own, as the analyzers are.
+# them against (svf_reference.h). An image of their own, as the analyzers are. The response
+# kernel's battery is here too, with every recursive design's nominal latency against the kernel's
+# reading of the words the design holds: the main image is near the M55's 2 MB of code.
 catenae_add_test_image(catenae_tests_svf
     SOURCES
+        test_response_kernel.cpp
         test_svf.cpp
         test_svf_design.cpp
         test_svf_fixed.cpp)
@@ -726,6 +729,16 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_bands>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/examples/third_octaves_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_bands.cmake")
+
+    # The wide run behind a floating biquad design's residue (tools/residue): the stage itself under
+    # flush-to-zero over many designs, against the bound made from the rows each holds. CTest runs
+    # a sample of it; the run the requirement quotes is the same program with more designs:
+    #   catenae_biquad_residue --designs 10000 --seed 1     (and --seed 2)
+    add_executable(catenae_biquad_residue "${PROJECT_SOURCE_DIR}/tools/residue/biquad_residue.cpp")
+    target_link_libraries(catenae_biquad_residue PRIVATE catenae::catenae catenae::trap_handler catenae::test_support
+                                                         catenae_test_warnings catenae_contraction)
+    add_test(NAME residue.NoDesignOfASampleKeepsMoreThanItsBound
+             COMMAND catenae_biquad_residue --designs 150 --seed 7 --literal 100000 --settle 100000 --watch 200000)
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).

@@ -281,15 +281,20 @@ THEN: >>>
 It calls ``check_failed(check::table_rejected)`` where a section is one no bank runs: a word that is
 not finite, a corner outside S's, a damping outside 1/100 to 16, an ``a1`` or an ``a2`` further from
 its own row's than 4 of the format's epsilon times it, which is 4 to 7 last bits, or words whose own
-damping, ``1 - a1 - g a2``, is not within an eighth of their row's, ``k a2``; and where a number the
-bank would report is not finite or is under 0. Every table that ``from_spec()`` makes, in either
-format, is taken.
+damping, ``1 - a1 - g a2``, is not within an eighth of their row's, ``k a2``; and where the latency,
+its deviation or the residue the bank would report is not finite, or the deviation or the residue is
+under 0. The deviation and the residue are read by their bits, so what is refused is the same
+whatever the thread's flush-to-zero bits (CAT-FILTER-BANK-DESIGN-032). The design states the numbers
+as given, the deviation and the residue as given where each is not zero and as 0 where it is, so one
+of -0 is accepted and stated as 0. Every table that ``from_spec()`` makes, in either format, is
+taken.
 <<<
 RATIONALE: >>>
 A table in ROM is checked once where it is taken up, so the audio path checks nothing. ``a1`` and
 ``a2`` are held to their row and not to the last bit, since a table written by another compiler may
 differ there. At the lowest corners what damps a section is a few last bits of ``a1``, so words that
-near their row's can still ring far longer than it asks, or grow.
+near their row's can still ring far longer than it asks, or grow. A deviation is a distance and a
+residue a bound on a magnitude, so neither is under 0.
 <<<
 
 [REQUIREMENT]
@@ -520,4 +525,25 @@ states 47,428 frames at one section in ``double`` and falls 120 dB in 45,024; at
 RATIONALE: >>>
 The sections ring together and not one after another. The sum is a bound that needs no search of the
 cascade's own decay, and a host that flushes by it flushes long.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-032
+TITLE: A subnormal deviation or residue under either flush-to-zero setting
+KIND: Promise
+WHEN: >>>
+``from_table`` of a bank's design, of either form, is given a deviation or a residue that is
+subnormal, in a constant or when the program runs, on a thread whose flush-to-zero bits are set or
+clear.
+<<<
+THEN: >>>
+One below 0 is refused, as any below 0 is, and one above 0 is accepted and stated as given, bit for
+bit: a bank's residue in ``double``, float's smallest positive value, among them. The answer is the
+same in a constant and at run time, and whatever the thread's bits.
+<<<
+RATIONALE: >>>
+A thread that flushes subnormals to zero reads a subnormal operand as zero, so a comparison made
+there would not tell a subnormal below 0 from zero, nor one above 0 from none. The check reads the
+value's bits as integers, by the compiler's bit cast, which a constant expression evaluates too, so
+``from_table`` stays one function for a constant and for a run and gives one answer.
 <<<

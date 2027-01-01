@@ -103,7 +103,7 @@ namespace {
     constexpr auto k_lowpass_at_0_05 = catenae::biquad_design<float, 2>::from_table(
         {{{0x1.37e642p-6f, 0x1.37e642p-5f, 0x1.37e642p-6f, -0x1.7acbeep+0f, 0x1.1c94a4p-1f},
           {0x1.668b88p-6f, 0x1.668b88p-5f, 0x1.668b88p-6f, -0x1.b37266p+0f, 0x1.93b63cp-1f}}},
-        {0x1.07fa62p+3f, 0x1.159c9p+2f, 1504, 138, 0x1p-118f});
+        {0x1.07fa64p+3f, 0x1.1529a6p+2f, 1504, 138, 0x1.ac4cb2p-117f});
 #elif CATENAE_RECURSIVE_KIND == 8 || CATENAE_RECURSIVE_KIND == 10
     /// The same filter in q15 or q31, as `butterworth_design<q15, 4>::from_spec(butterworth_spec{0.05})`
     /// and the q31 one gave it on the hosted Linux build (GCC 13, glibc): its sections scaled and rounded to
@@ -111,7 +111,7 @@ namespace {
     constexpr auto k_lowpass_at_0_05 = catenae::biquad_design<ramped_type::input_port::format, 2>::from_table(
         {{{20440642, 40881285, 20440643, -1588788093, 596808838},
           {23497607, 46995214, 23497607, -1826396544, 846645149}}},
-        {0x1.07fa62p+3f, 0x1.159c9p+2f, CATENAE_RECURSIVE_KIND == 8 ? 202u : 384u, 138, 0.0f});
+        {0x1.07fa62p+3f, 0x1.1529bp+2f, CATENAE_RECURSIVE_KIND == 8 ? 202u : 384u, 138, 0.0f});
 #endif
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};

@@ -1,0 +1,14 @@
+bm4f:
+  cuts_link_0_float: text 32472 bytes; REFUSED, 52 software-double or double-libm symbol(s): __adddf3, __aeabi_cdcmpeq, __aeabi_cdcmple, __aeabi_cdrcmple, __aeabi_d2f, __aeabi_d2iz, __aeabi
+  cuts_link_0_q15: text 39848 bytes; REFUSED, 60 software-double or double-libm symbol(s): __adddf3, __aeabi_cdcmpeq, __aeabi_cdcmple, __aeabi_cdrcmple, __aeabi_d2f, __aeabi_d2iz, __aeabi
+  cuts_link_0_q31: text 39848 bytes; REFUSED, 60 software-double or double-libm symbol(s): __adddf3, __aeabi_cdcmpeq, __aeabi_cdcmple, __aeabi_cdrcmple, __aeabi_d2f, __aeabi_d2iz, __aeabi
+  cuts_link_1_float: text 24048 bytes; passes, no software-double or double-libm symbol
+  cuts_link_1_q15: text 32640 bytes; REFUSED, 21 software-double or double-libm symbol(s): __adddf3, __aeabi_d2uiz, __aeabi_dadd, __aeabi_ddiv, __aeabi_dmul, __aeabi_drsub, __aeabi_dsub, 
+  cuts_link_1_q31: text 32640 bytes; REFUSED, 21 software-double or double-libm symbol(s): __adddf3, __aeabi_d2uiz, __aeabi_dadd, __aeabi_ddiv, __aeabi_dmul, __aeabi_drsub, __aeabi_dsub, 
+bm4f-orig:
+  cuts_link_0_float: text 32280 bytes; REFUSED, 52 software-double or double-libm symbol(s): __adddf3, __aeabi_cdcmpeq, __aeabi_cdcmple, __aeabi_cdrcmple, __aeabi_d2f, __aeabi_d2iz, __aeabi
+  cuts_link_0_q15: text 39720 bytes; REFUSED, 60 software-double or double-libm symbol(s): __adddf3, __aeabi_cdcmpeq, __aeabi_cdcmple, __aeabi_cdrcmple, __aeabi_d2f, __aeabi_d2iz, __aeabi
+  cuts_link_0_q31: text 39720 bytes; REFUSED, 60 software-double or double-libm symbol(s): __adddf3, __aeabi_cdcmpeq, __aeabi_cdcmple, __aeabi_cdrcmple, __aeabi_d2f, __aeabi_d2iz, __aeabi
+  cuts_link_1_float: text 23748 bytes; passes, no software-double or double-libm symbol
+  cuts_link_1_q15: text 32276 bytes; REFUSED, 21 software-double or double-libm symbol(s): __adddf3, __aeabi_d2uiz, __aeabi_dadd, __aeabi_ddiv, __aeabi_dmul, __aeabi_drsub, __aeabi_dsub, 
+  cuts_link_1_q31: text 32276 bytes; REFUSED, 21 software-double or double-libm symbol(s): __adddf3, __aeabi_d2uiz, __aeabi_dadd, __aeabi_ddiv, __aeabi_dmul, __aeabi_drsub, __aeabi_dsub, 

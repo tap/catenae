@@ -35,6 +35,7 @@
 #include "catenae_test/floating_point.h"
 #include "crossover_measures.h"
 #include "crossover_support.h"
+#include "stated_bound_support.h"
 #include "three_bands_tables.h"
 
 namespace {
@@ -597,6 +598,52 @@ namespace {
             CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
                                  static_cast<void>(ramped::from_table(good, k_carried, frames)));
         }
+    }
+
+    /// The deviation a design states whose table states this one: the static form of two bands in
+    /// float, the moving form of four at order 8 in double, and the static form in Q4.27, its word Q5.26.
+    float table_states(float deviation) noexcept {
+        return crossover_design<float, 2>::from_table({0.25f}, {12.25f, deviation, 4000, 300, 1e-27f})
+            .latency()
+            .deviation;
+    }
+
+    float ramped_table_states(float deviation) noexcept {
+        return ramped_crossover_design<double, 4, 8>::from_table({0.01, 0.25, 2.0},
+                                                                 {12.25f, deviation, 4000, 300, 1e-27f}, 480)
+            .filter.latency()
+            .deviation;
+    }
+
+    float fixed_table_states(float deviation) noexcept {
+        return crossover_design<catenae::q4_27, 2>::from_table({16777216}, {12.25f, deviation, 4000, 300, 0.0f})
+            .latency()
+            .deviation;
+    }
+
+    // A deviation that is not finite or is below 0 is refused, and one that is neither is stated, as
+    // given above 0 and as 0 at -0, with the thread's flush-to-zero bits set and clear.
+    // @relation(CAT-CROSSOVER-DESIGN-010, CAT-CROSSOVER-DESIGN-011, CAT-CROSSOVER-DESIGN-029, scope=function)
+    TEST(crossover_table_deviation, IsCheckedAlikeWhateverTheFlushToZero) {
+        stated_bound_support::expect_checked_alike(&table_states);
+        stated_bound_support::expect_checked_alike(&ramped_table_states);
+        stated_bound_support::expect_checked_alike(&fixed_table_states);
+        // In a constant the same: -0 is stated as 0, and a subnormal above 0 as given.
+        using design           = crossover_design<float, 2>;
+        constexpr float  tiny  = std::numeric_limits<float>::denorm_min();
+        constexpr design below = design::from_table({0.25f}, {12.25f, -0.0f, 4000, 300, 1e-27f});
+        constexpr design above = design::from_table({0.25f}, {12.25f, tiny, 4000, 300, 1e-27f});
+        EXPECT_EQ(stated_bound_support::bits_of(below.latency().deviation), stated_bound_support::k_zero);
+        EXPECT_EQ(stated_bound_support::bits_of(above.latency().deviation), stated_bound_support::k_least);
+    }
+
+    // A subnormal deviation is read by its bits: one below 0 is refused and one above 0 is stated as
+    // given, whether or not the thread that makes the design flushes subnormals to zero.
+    // @relation(CAT-CROSSOVER-DESIGN-033, scope=function)
+    TEST(crossover_table_deviation, ASubnormalOneIsReadByItsBits) {
+        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&table_states);
+        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&ramped_table_states);
+        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&fixed_table_states);
     }
 
     // --- The moving form's design ----------------------------------------------------------------

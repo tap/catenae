@@ -126,7 +126,7 @@ It returns the card's status: ``invalid_argument`` for an unknown response, a me
 reads that is not finite, or a Q not above 0; ``out_of_range`` for a frequency, Q, resonance,
 position, gain or ramp outside its bounds, and a row's ``g`` or ``k`` outside its own, and in q15,
 q31 and Q4.27 a design whose counted sums pass their limits (CAT-SVF-DESIGN-027); ``unsupported``
-for a bell or a shelf at two sections or more.
+for a bell or a shelf at two sections or more; and for an ``order`` what CAT-SVF-DESIGN-036 says.
 <<<
 
 [REQUIREMENT]

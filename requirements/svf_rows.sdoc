@@ -151,7 +151,7 @@ bits, but for the residue of a cut whose order leaves a section idle, in fixed p
 <<<
 RATIONALE: >>>
 The two entries are one designer with the response worked out or given. ``catenae_rows_survey trip 20000
-1`` gives back TRIPPED designs in thirteen shapes, of 1 to 4 sections, with none that differs.
+1`` gives back 123,684 designs in thirteen shapes, of 1 to 4 sections, with none that differs.
 <<<
 
 [REQUIREMENT]

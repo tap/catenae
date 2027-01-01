@@ -169,11 +169,11 @@ namespace detail {
                     static_cast<R>(a - b + c) * lsb};
         }
         else {
-            using wide   = std::common_type_t<R, W>;
-            const wide a = static_cast<wide>(z0);
-            const wide b = static_cast<wide>(z1);
-            const wide c = static_cast<wide>(z2);
-            return {static_cast<R>(detail::response_sum3(a, b, c)), static_cast<R>(wide{2} * (a - c)),
+            using sum_type   = std::common_type_t<R, W>;
+            const sum_type a = static_cast<sum_type>(z0);
+            const sum_type b = static_cast<sum_type>(z1);
+            const sum_type c = static_cast<sum_type>(z2);
+            return {static_cast<R>(detail::response_sum3(a, b, c)), static_cast<R>(sum_type{2} * (a - c)),
                     static_cast<R>(detail::response_sum3(a, -b, c))};
         }
     }

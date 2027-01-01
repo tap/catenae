@@ -1690,6 +1690,9 @@ Stated latencies, deviations and residues moved, and no output did. Its battery 
 `tests/test_response_kernel.cpp` in `catenae_tests_svf`; its requirements are
 `requirements/response_kernel.sdoc`, `latency_scan.sdoc`, CAT-BIQUAD-DESIGN-014 and 015,
 CAT-K-WEIGHTING-003, CAT-SVF-DESIGN-033 and 034 and CAT-SVF-CONTROLLED-DESIGN-006, 007 and 012.
+The designers' counts, and the ceilings of the probe sets `designers`, `designers_fixed` and
+`svf_float_designer`, are Bench run 53116255737's: a cookbook section on the M33 is 909,244 instructions
+where it was 28,189,561.
 **What a table may state** (the maintainer's choices of 2026-12-31): a table's deviation is finite and
 not below 0 in every design that takes one. `biquad_design`, `svf_design`, `svf_controlled_design` and
 `crossover_design` with its ramped form had asked only that it be finite, so one below 0 was accepted

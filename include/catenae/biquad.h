@@ -108,6 +108,17 @@ class biquad : public one_to_one {
         return made<biquad>(design_type::from_spec(spec));
     }
 
+    /// The stage of the design a caller's own sections make (`biquad_rows.h`), or the status.
+    /// Outside the audio path.
+    static expected<biquad, status> from_rows(const biquad_rows<Sections>& rows) noexcept {
+        return made<biquad>(design_type::from_rows(rows));
+    }
+
+    /// The same with the latency stated by the caller.
+    static expected<biquad, status> from_rows(const biquad_rows<Sections>& rows, stage_latency latency) noexcept {
+        return made<biquad>(design_type::from_rows(rows, latency));
+    }
+
     /// The design it runs.
     constexpr const design_type& design() const noexcept {
         return m_design;

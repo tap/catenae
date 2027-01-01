@@ -1,0 +1,223 @@
+[DOCUMENT]
+TITLE: biquad_rows
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What a caller's own sections, ``biquad_rows``, and the designs and stages made from them promise
+(``include/catenae/biquad_rows.h``, ``biquad_design::from_rows()``, ``biquad::from_rows()``,
+``ramped_biquad_design::from_rows()`` and ``ramped_biquad::from_rows()``).
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-ROWS-001
+TITLE: The rows are held as a designer holds its own
+KIND: Promise
+WHEN: >>>
+``from_rows(rows)`` makes a ``biquad_design<S, K>``.
+<<<
+THEN: >>>
+Its rows are the given ones in S's words: each rounded to ``float``, kept in ``double``, or in fixed
+point scaled by the rule ``from_spec()`` scales by and rounded to Q2.30, the design's gain shift taken
+from the last numerator. ``biquad_rows<K>{}`` is K rows that pass their input.
+<<<
+RATIONALE: >>>
+One path from a section in ``double`` to the words makes a caller's section and a designer's the same
+filter where they are the same numbers.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-ROWS-002
+TITLE: The latency is read from the words
+KIND: Promise
+WHEN: >>>
+``from_rows(rows)`` makes a design.
+<<<
+THEN: >>>
+Its nominal latency is the group delay of the words it holds at ``reference_frequency``, bit for bit
+what ``group_delay_at(design, reference_frequency)`` reads in ``double``, as a ``float``, and its
+deviation the rows' scan's over ``band``.
+<<<
+RATIONALE: >>>
+What a stage delays by is its words' delay and not the given rows'. A caller who reads the design finds
+the number it states.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-ROWS-003
+TITLE: A stated latency is the caller's
+KIND: Promise
+WHEN: >>>
+``from_rows(rows, latency)`` is given a finite nominal and a finite deviation not below 0.
+<<<
+THEN: >>>
+The design states them as given, a nominal below 0 among them and a deviation of -0 as 0, and reads
+neither the rows' reference nor their band, whatever they hold. Every other number is worked out.
+<<<
+RATIONALE: >>>
+A caller who knows a latency, a whole number of frames an all-pass was made for, states it exactly
+where a reading rounds. A filter can have a negative delay at DC.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-ROWS-004
+TITLE: A number that is not finite, or no band, is invalid
+KIND: Promise
+WHEN: >>>
+A word, the reference, the band, or a stated nominal or deviation is asked about.
+<<<
+THEN: >>>
+Where a word, the reference, or either stated number is not finite, or the band is neither of the two,
+the answer is ``status::invalid_argument``, before anything else is asked of the rows.
+<<<
+RATIONALE: >>>
+The first status is then the same whatever else is wrong, and no comparison that a NaN answers reaches
+the other checks.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-ROWS-005
+TITLE: Rows that are no stage's are out of range
+KIND: Promise
+WHEN: >>>
+The numbers are finite and the band is one of the two.
+<<<
+THEN: >>>
+The answer is ``status::out_of_range`` for a reference outside 0 to 1/2; a stated deviation below 0,
+read by its bits whatever the thread's flush-to-zero setting; a pole on or outside the unit circle in the
+given rows or in the words; a row with a pole whose corner, sqrt((1 + a1 + a2) / (1 - a1 + a2)) as the
+tangent of pi f, is under 0.9990234375 times that of ``min_frequency<S>`` or over its reciprocal; in fixed
+point a cascade whose peak is 4 or more or a coefficient past Q2.30; and numerators whose largest
+magnitudes multiply to 1e300 or more. Nothing else of the rows is refused: a numerator of zeros, poles at
+0 and a real pole at each end of the spectrum are made.
+<<<
+RATIONALE: >>>
+Each is a design whose stage would not be the filter, would not run, or could not say how long it takes
+to end. The corner's room is a 1,024th, so a designer's section at exactly the lowest frequency comes
+back.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-ROWS-006
+TITLE: No design made stops a chain that asks for its tail
+KIND: Promise
+WHEN: >>>
+``from_rows()`` works out the tails and the residue.
+<<<
+THEN: >>>
+They are ``from_spec()``'s of the same words, the exact tail the larger of its search and the slowest
+pole's own decay in every format; and where either tail is 2^31 frames or more, or the residue is full
+scale or more, the answer is ``status::out_of_range``. The program does not stop, whatever the rows.
+<<<
+RATIONALE: >>>
+A chain counts a flush in 32 bits and stops the program where its stages' tails sum past it. Half of
+that leaves a chain of one such design, and as much again, standing. ``size_t`` is 32 bits on a
+Cortex-M, where the search's own count ends at 2^31, so the same rows are made on every target.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-ROWS-007
+TITLE: Rows that pass their input are in no number
+KIND: Promise
+WHEN: >>>
+The last rows are exactly {1, 0, 0, 0, 0}, and at least one row is kept.
+<<<
+THEN: >>>
+The design's latency, tails, residue and gain shift are those of the design of the rows before them, and
+its output is that design's, bit for bit, in every format.
+<<<
+RATIONALE: >>>
+A chain's type is written before its filter is known, so a caller has more sections than some filters
+need. A section that is not needed then costs its instructions and changes nothing that is stated.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-ROWS-008
+TITLE: A designer's rows give its design back
+KIND: Promise
+WHEN: >>>
+The rows of a ``double`` design that ``from_spec()`` made of a spec are given to ``from_rows()`` in S,
+with the reference and the band the response's designer reads by.
+<<<
+THEN: >>>
+Where a design is made it is ``from_spec()``'s in S of that spec, every word and every number the same
+bits, whether the spec is a cookbook section's, a Butterworth's or the K-weighting's.
+<<<
+RATIONALE: >>>
+The two entries are one designer with the response worked out or given. ``catenae_rows_survey trip 20000
+1`` gives back 65,464 cookbook designs over the five formats with none that differs.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-ROWS-009
+TITLE: The stages are made from rows
+KIND: Promise
+WHEN: >>>
+``biquad<S, Ch, K>::from_rows()``, ``ramped_biquad_design<S, K>::from_rows()`` or
+``ramped_biquad<S, Ch, K>::from_rows()`` is called, the ramped ones with their ramp's frames last.
+<<<
+THEN: >>>
+The result is the stage, or the ramped design, of ``biquad_design<S, K>::from_rows()``'s design of the
+same rows and the same stated latency, or its status.
+<<<
+RATIONALE: >>>
+A stage made where it is used is written in one line, as from a spec.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-ROWS-010
+TITLE: The words of a low corner can be another filter
+KIND: Limit
+WHEN: >>>
+A row's corner is at or above the format's lowest frequency and its words are ``float``.
+<<<
+THEN: >>>
+The design is made and can be far from its rows: a bell of +6 dB at 1e-4 and a Q of 2 by 1.593 dB; of
+19,698 cookbook sections at 1e-4 to 1e-3 and a Q of 0.1 to 100, 2,921 by over 3 dB, and the worst by 88.71
+dB, beside a notch; of 132,323 rows of two real poles, one under the lowest frequency, 54 by over 1.593 dB
+and the worst by 2.09 dB (``catenae_rows_survey guard 200000 2``).
+<<<
+RATIONALE: >>>
+The guard asks where the poles are and not what the words make of them, since ``from_spec()`` makes the
+same sections and its rows are to come back. A guard of each real pole refused 407 of 2,268 cookbook
+designs, and one that compared the gain at three frequencies kept designs 51.869 dB off. The reader shows
+what a design holds.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-ROWS-011
+TITLE: A nominal where nothing passes is the words'
+KIND: Limit
+WHEN: >>>
+The reference is a frequency at which the numerator has a zero on the unit circle.
+<<<
+THEN: >>>
+The nominal is the words' delay there, which their rounding can make anything: a q31 low-pass at 0.05
+read at Nyquist states a nominal over 1e7 frames.
+<<<
+RATIONALE: >>>
+The floor is the deviation's: a nominal is asked for at one frequency, and a reading there is the only
+answer there is.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-ROWS-012
+TITLE: What does not come back
+KIND: Limit
+WHEN: >>>
+The rows of a design ``from_spec()`` made are refused.
+<<<
+THEN: >>>
+They are a shelf's whose poles' corner, its own times or over the root of its gain's, is past the
+format's lowest frequency or 1/2 less it: 229 of 12,087 shelves in ``catenae_rows_survey trip 20000 1``,
+and no other response; or in ``double`` a section whose exact tail is 2^31 frames or more, 79 of 20,000
+there, which is a corner under about 2.1e-7 of its Q.
+<<<
+RATIONALE: >>>
+``from_spec()`` asks where a shelf's own corner is, which rows do not say. A tail of that length is a
+chain's to stop on, and the promise that no design made from rows does so comes first.
+<<<

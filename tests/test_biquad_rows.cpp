@@ -1,0 +1,577 @@
+/// @file test_biquad_rows.cpp
+/// @brief A caller's own biquad sections (include/catenae/biquad_rows.h): what is made of them, what is
+/// refused, the round trip with the designers, and the stages.
+//
+// Copyright 2026 Timothy Place
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <limits>
+#include <type_traits>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "catenae/biquad.h"
+#include "catenae/biquad_rows.h"
+#include "catenae/chain.h"
+#include "catenae/gain.h"
+#include "catenae/latency_band.h"
+#include "catenae/loudness_design.h"
+#include "catenae/ramped_biquad.h"
+#include "catenae/response.h"
+#include "catenae_test/floating_point.h"
+#include "rows_support.h"
+#include "stated_bound_support.h"
+
+namespace {
+
+    using catenae::biquad;
+    using catenae::biquad_design;
+    using catenae::biquad_response;
+    using catenae::biquad_rows;
+    using catenae::biquad_spec;
+    using catenae::latency_band;
+    using catenae::min_frequency;
+    using catenae::q15;
+    using catenae::q31;
+    using catenae::q4_27;
+    using catenae::stage_latency;
+    using catenae::status;
+    using rows_support::expect_same_numbers;
+    using rows_support::k_pi;
+
+    constexpr double k_nan      = std::numeric_limits<double>::quiet_NaN();
+    constexpr double k_infinity = std::numeric_limits<double>::infinity();
+
+    using row = std::array<double, 5>;
+
+    // A low-pass at 0.05, Q 1, in double: an ordinary row.
+    constexpr row k_lowpass{0.02141905116902, 0.04283810233803, 0.02141905116902, -1.64745998107698, 0.73313618575305};
+
+    template <typename S>
+    bool is_status(const biquad_rows<1>& rows, status expected) {
+        const auto made = biquad_design<S>::from_rows(rows);
+        return !made && made.error() == expected;
+    }
+
+    /// A response's reference and band, as its designer reads it.
+    biquad_rows<1> rows_as_designed(const biquad_spec& spec, const row& exact) {
+        biquad_rows<1> rows{};
+        rows.rows = {exact};
+        rows.band = latency_band::passband;
+        switch (spec.response) {
+        case biquad_response::highpass:
+            rows.reference_frequency = 0.5;
+            break;
+        case biquad_response::bandpass_skirt:
+        case biquad_response::bandpass_peak:
+            rows.reference_frequency = spec.frequency;
+            break;
+        case biquad_response::allpass:
+        case biquad_response::peaking:
+        case biquad_response::low_shelf:
+        case biquad_response::high_shelf:
+            rows.band = latency_band::everywhere;
+            break;
+        case biquad_response::lowpass:
+        case biquad_response::notch:
+            break;
+        }
+        return rows;
+    }
+
+    // @relation(CAT-LATENCY-BAND-001, scope=function)
+    TEST(latency_band, EverywhereIsItsZeroAndTheRowsDefault) {
+        static_assert(std::is_same<std::underlying_type_t<latency_band>, std::uint8_t>::value, "an unsigned byte");
+        static_assert(latency_band{} == latency_band::everywhere, "its zero");
+        static_assert(static_cast<int>(latency_band::passband) == 1, "the other");
+        static_assert(!std::is_convertible<latency_band, int>::value, "scoped");
+        static_assert(biquad_rows<3>{}.band == latency_band::everywhere, "a biquad's rows");
+        static_assert(catenae::svf_rows<float, 2>{}.band == latency_band::everywhere, "a state-variable filter's");
+    }
+
+    template <typename S>
+    class biquad_rows_of : public ::testing::Test {};
+
+    using formats = ::testing::Types<float, double, q15, q31, q4_27>;
+    TYPED_TEST_SUITE(biquad_rows_of, formats, );
+
+    // @relation(CAT-BIQUAD-ROWS-001, scope=function)
+    TYPED_TEST(biquad_rows_of, TheDefaultPassesItsInput) {
+        using S           = TypeParam;
+        const auto design = biquad_design<S, 3>::from_rows(biquad_rows<3>{});
+        ASSERT_TRUE(design.has_value());
+        constexpr bool fixed = catenae::format_traits<S>::is_fixed_point;
+        for (const auto& r : design->table()) {
+            EXPECT_EQ(static_cast<double>(r[0]), fixed ? 1073741824.0 : 1.0);
+            for (std::size_t j = 1; j < 5; ++j) {
+                EXPECT_EQ(static_cast<double>(r[j]), 0.0);
+            }
+        }
+        EXPECT_EQ(design->gain_shift(), 0);
+        EXPECT_EQ(design->latency().nominal, 0.0f);
+        EXPECT_EQ(design->latency().deviation, 0.0f);
+    }
+
+    // The words of a row and its gain shift are those the designer of the same section holds.
+    // @relation(CAT-BIQUAD-ROWS-001, CAT-BIQUAD-ROWS-008, scope=function)
+    TYPED_TEST(biquad_rows_of, ADesignersRowsGiveItsDesignBack) {
+        using S     = TypeParam;
+        int made    = 0;
+        int refused = 0;
+        for (int response = 0; response < 9; ++response) {
+            for (const double f : {1e-4, 1e-3, 0.0104, 0.05, 0.21, 0.25, 0.4, 0.499}) {
+                for (const double q : {0.3, 0.70710678, 4.0, 30.0}) {
+                    for (const double g : {-18.0, 9.0}) {
+                        const biquad_spec spec{static_cast<biquad_response>(response), f, q, g};
+                        const auto        exact  = biquad_design<double>::from_spec(spec);
+                        const auto        wanted = biquad_design<S>::from_spec(spec);
+                        if (!wanted || !exact) {
+                            continue;
+                        }
+                        ++made;
+                        const auto back = biquad_design<S>::from_rows(rows_as_designed(spec, exact->table()[0]));
+                        if (!back) {
+                            // A shelf whose poles' corner is past the format's end, and nothing else.
+                            ++refused;
+                            EXPECT_EQ(back.error(), status::out_of_range);
+                            EXPECT_TRUE(spec.response == biquad_response::low_shelf
+                                        || spec.response == biquad_response::high_shelf)
+                                << response << " " << f << " " << q << " " << g;
+                            continue;
+                        }
+                        EXPECT_EQ(back->table(), wanted->table()) << response << " " << f << " " << q << " " << g;
+                        EXPECT_EQ(back->gain_shift(), wanted->gain_shift());
+                        expect_same_numbers(*back, *wanted);
+                    }
+                }
+            }
+        }
+        EXPECT_GT(made, 250);
+        EXPECT_LT(refused, 20);
+    }
+
+    // @relation(CAT-BIQUAD-ROWS-008, scope=function)
+    TYPED_TEST(biquad_rows_of, AButterworthsAndTheKWeightingsRowsComeBack) {
+        using S    = TypeParam;
+        int orders = 0;
+        for (const double f : {0.01, 0.03, 0.2, 0.41}) {
+            const auto wanted = catenae::butterworth_design<S, 8>::from_spec({f});
+            const auto exact  = catenae::butterworth_design<double, 8>::from_spec({f});
+            ASSERT_TRUE(exact.has_value());
+            if (!wanted) {
+                continue; // q15's sections do not hold every corner
+            }
+            ++orders;
+            const biquad_design<S, 4>& design = *wanted;
+            const auto                 back   = biquad_design<S, 4>::from_rows(
+                biquad_rows<4>{}.with_rows(exact->table()).with_band(latency_band::passband));
+            ASSERT_TRUE(back.has_value()) << f;
+            EXPECT_EQ(back->table(), design.table());
+            expect_same_numbers(*back, design);
+        }
+        EXPECT_GE(orders, 3);
+        for (const double rate : {44100.0, 48000.0}) {
+            const auto wanted = catenae::k_weighting_design<S>::from_spec(catenae::loudness_spec{rate});
+            const auto exact  = catenae::k_weighting_design<double>::from_spec(catenae::loudness_spec{rate});
+            ASSERT_TRUE(exact.has_value());
+            ASSERT_EQ(wanted.has_value(), !(std::is_same<S, q15>::value)); // whose sections do not hold 38 Hz
+            if (!wanted) {
+                continue;
+            }
+            const biquad_design<S, 2>& design = *wanted;
+            const auto back = biquad_design<S, 2>::from_rows({exact->table(), 997.0 / rate, latency_band::passband});
+            ASSERT_TRUE(back.has_value()) << rate;
+            EXPECT_EQ(back->table(), design.table());
+            expect_same_numbers(*back, design);
+        }
+    }
+
+    // @relation(CAT-BIQUAD-ROWS-002, scope=function)
+    TYPED_TEST(biquad_rows_of, TheNominalIsTheReadingAtTheReference) {
+        using S = TypeParam;
+        for (const double reference : {0.0, 0.013, 0.05, 0.31}) {
+            const auto design = biquad_design<S>::from_rows(biquad_rows<1>{{{k_lowpass}}, reference});
+            ASSERT_TRUE(design.has_value());
+            EXPECT_EQ(design->latency().nominal, static_cast<float>(catenae::group_delay_at(*design, reference)));
+        }
+    }
+
+    // The passband of a cut leaves out its own centre, where its delay departs the furthest; everywhere holds it.
+    // @relation(CAT-BIQUAD-ROWS-002, CAT-ROWS-SCAN-001, scope=function)
+    TYPED_TEST(biquad_rows_of, TheBandIsWhatTheDeviationIsReadOver) {
+        using S           = TypeParam;
+        const auto cut    = biquad_design<double>::from_spec({biquad_response::peaking, 0.05, 2.0, -12.0});
+        const auto banded = biquad_design<S>::from_rows({cut->table(), 0.0, latency_band::passband});
+        const auto every  = biquad_design<S>::from_rows({cut->table()});
+        ASSERT_TRUE(banded.has_value() && every.has_value());
+        const std::vector<double> xs      = rows_support::octave_tangents(96);
+        const double              nominal = static_cast<double>(every->latency().nominal);
+        const double              within  = rows_support::dense_deviation(*banded, nominal, 0.4921875, xs);
+        const double              whole   = rows_support::dense_deviation(*every, nominal, 1e-12, xs);
+        EXPECT_GT(whole, 1.5 * within);
+        EXPECT_NEAR(static_cast<double>(banded->latency().deviation), within, 0.01 * within);
+        EXPECT_NEAR(static_cast<double>(every->latency().deviation), whole, 0.03 * whole);
+    }
+
+    // @relation(CAT-BIQUAD-ROWS-003, scope=function)
+    TYPED_TEST(biquad_rows_of, AStatedLatencyIsTheCallers) {
+        using S         = TypeParam;
+        const auto read = biquad_design<S>::from_rows(biquad_rows<1>{{{k_lowpass}}});
+        ASSERT_TRUE(read.has_value());
+        // The reference and the band are not looked at, whatever they hold.
+        const biquad_rows<1> rows{{{k_lowpass}}, k_nan, static_cast<latency_band>(7)};
+        const auto           stated = biquad_design<S>::from_rows(rows, stage_latency{-3.25f, 1.5f});
+        ASSERT_TRUE(stated.has_value());
+        EXPECT_EQ(stated->latency().nominal, -3.25f);
+        EXPECT_EQ(stated->latency().deviation, 1.5f);
+        EXPECT_EQ(stated->table(), read->table());
+        EXPECT_EQ(stated->tail_frames(), read->tail_frames());
+        EXPECT_EQ(stated->practical_tail_frames(), read->practical_tail_frames());
+        EXPECT_EQ(stated->flush_residue(), read->flush_residue());
+        const auto zero = biquad_design<S>::from_rows(rows, stage_latency{2.0f, -0.0f});
+        ASSERT_TRUE(zero.has_value());
+        EXPECT_EQ(rows_support::bits_of(zero->latency().deviation), 0U);
+    }
+
+    // A deviation below 0 is refused by its bits under either setting of the thread.
+    // @relation(CAT-BIQUAD-ROWS-003, CAT-BIQUAD-ROWS-005, scope=function)
+    TEST(biquad_rows, AStatedDeviationBelowZeroIsRefusedByItsBits) {
+        namespace sb = stated_bound_support;
+        for (const bool flushed : {false, true}) {
+            const catenae_test::flush_to_zero_scope scope(flushed);
+            const biquad_rows<1>                    rows{{{k_lowpass}}};
+            for (const std::uint32_t below : {sb::k_below | sb::k_least, sb::k_below | sb::k_normal, 0xBF800000U}) {
+                const auto made = biquad_design<float>::from_rows(rows, stage_latency{1.0f, sb::of_bits(below)});
+                EXPECT_FALSE(made.has_value());
+                EXPECT_EQ(made.error(), status::out_of_range);
+            }
+            const auto least = biquad_design<float>::from_rows(rows, stage_latency{1.0f, sb::of_bits(sb::k_least)});
+            ASSERT_TRUE(least.has_value());
+            EXPECT_EQ(sb::bits_of(least->latency().deviation), sb::k_least);
+        }
+    }
+
+    // @relation(CAT-BIQUAD-ROWS-004, scope=function)
+    TYPED_TEST(biquad_rows_of, ANumberNotFiniteIsInvalidWhateverElseIsWrong) {
+        using S = TypeParam;
+        for (const double x : {k_nan, k_infinity, -k_infinity}) {
+            for (std::size_t j = 0; j < 5; ++j) {
+                row r = k_lowpass;
+                r[j]  = x;
+                EXPECT_TRUE(is_status<S>({{{r}}}, status::invalid_argument)) << j;
+                EXPECT_TRUE(is_status<S>({{{r}}, 2.0}, status::invalid_argument)) << j;
+            }
+            EXPECT_TRUE(is_status<S>({{{k_lowpass}}, x}, status::invalid_argument));
+            // A pole outside the circle beside a reference that is no number: the first status is its.
+            EXPECT_TRUE(is_status<S>({{{{1.0, 0.0, 0.0, 0.0, 2.0}}}, x}, status::invalid_argument));
+            const auto wide = static_cast<float>(x);
+            EXPECT_EQ((biquad_design<S>::from_rows({{{k_lowpass}}}, {wide, 0.0f}).error()), status::invalid_argument);
+            EXPECT_EQ((biquad_design<S>::from_rows({{{k_lowpass}}}, {0.0f, wide}).error()), status::invalid_argument);
+        }
+        EXPECT_TRUE(is_status<S>({{{k_lowpass}}, 0.0, static_cast<latency_band>(2)}, status::invalid_argument));
+    }
+
+    // @relation(CAT-BIQUAD-ROWS-005, scope=function)
+    TYPED_TEST(biquad_rows_of, WhatIsNoStagesIsOutOfRange) {
+        using S = TypeParam;
+        EXPECT_TRUE(is_status<S>({{{k_lowpass}}, -0.001}, status::out_of_range));
+        EXPECT_TRUE(is_status<S>({{{k_lowpass}}, 0.5001}, status::out_of_range));
+        for (const row& r :
+             {row{1.0, 0.0, 0.0, 0.0, 1.0}, row{1.0, 0.0, 0.0, -2.0, 1.0}, row{1.0, 0.0, 0.0, 0.0, 1.5},
+              row{1.0, 0.0, 0.0, -1.0, 0.0}, row{1.0, 0.0, 0.0, 1.9, 0.5}, row{1.0, 0.0, 0.0, 0.0, -1.0}}) {
+            EXPECT_TRUE(is_status<S>({{{r}}}, status::out_of_range)) << r[3] << " " << r[4];
+        }
+        // What fixed point's joints do not hold, and a floating format does.
+        constexpr bool fixed = catenae::format_traits<S>::is_fixed_point;
+        const auto     bell  = biquad_design<double>::from_spec({biquad_response::peaking, 0.1, 1.0, 40.0});
+        ASSERT_TRUE(bell.has_value());
+        for (const row& r : {row{5.0, 0.0, 0.0, 0.0, 0.0}, bell->table()[0], row{1.0, 0.0, 0.0, 0.0, -0.998001}}) {
+            const auto made = biquad_design<S>::from_rows({{{r}}});
+            EXPECT_EQ(made.has_value(), !fixed) << r[0];
+        }
+    }
+
+    // @relation(CAT-BIQUAD-ROWS-005, scope=function)
+    TYPED_TEST(biquad_rows_of, ACornerIsHeldToTheFormatsLowest) {
+        using S              = TypeParam;
+        const auto with_pole = [](double f, double q) {
+            // A pair of poles at f and Q by the bilinear transform, over a numerator of 1.
+            const double al = 0.5 * std::sin(2.0 * k_pi * f) / q;
+            return row{1.0, 0.0, 0.0, -2.0 * std::cos(2.0 * k_pi * f) / (1.0 + al), (1.0 - al) / (1.0 + al)};
+        };
+        const double low = min_frequency<S>;
+        for (const double f : {0.9 * low, 0.998 * low, 0.5 - 0.998 * low, 0.5 - 0.9 * low}) {
+            EXPECT_TRUE(is_status<S>({{{with_pole(f, 0.7)}}}, status::out_of_range)) << f;
+            // Ahead of or behind a row in range, the same.
+            const auto pair = biquad_design<S, 2>::from_rows({{{k_lowpass, with_pole(f, 0.7)}}});
+            EXPECT_FALSE(pair.has_value());
+        }
+        if constexpr (!catenae::format_traits<S>::is_fixed_point) {
+            for (const double f : {1.001 * low, 0.5 - 1.001 * low}) {
+                EXPECT_TRUE(biquad_design<S>::from_rows({{{with_pole(f, 0.7)}}}).has_value()) << f;
+            }
+        }
+        // Rows with no pole have no corner.
+        EXPECT_TRUE(biquad_design<S>::from_rows({{{{0.25, 0.5, 0.25, 0.0, 0.0}}}}).has_value());
+    }
+
+    // @relation(CAT-BIQUAD-ROWS-005, scope=function)
+    TEST(biquad_rows, NumeratorsPastWhatADoubleMultipliesAreRefused) {
+        const row loud{1e200, 0.0, 0.0, 0.0, 0.0};
+        EXPECT_FALSE((biquad_design<double, 2>::from_rows({{{loud, loud}}}).has_value()));
+        EXPECT_TRUE((biquad_design<double>::from_rows({{{loud}}}).has_value()));
+        EXPECT_TRUE(is_status<float>({{{loud}}}, status::out_of_range)); // no float holds it
+    }
+
+    // Zeros pass nothing: the words' poles give the latency, everywhere.
+    // @relation(CAT-BIQUAD-ROWS-005, scope=function)
+    TYPED_TEST(biquad_rows_of, ANumeratorOfZerosIsMade) {
+        using S           = TypeParam;
+        const row  r      = {0.0, 0.0, 0.0, k_lowpass[3], k_lowpass[4]};
+        const auto design = biquad_design<S>::from_rows({{{r}}});
+        ASSERT_TRUE(design.has_value());
+        EXPECT_GT(design->latency().nominal, 1.0f);
+        EXPECT_GT(design->tail_frames(), 10U);
+    }
+
+    // The tail is never under the slowest pole's own decay, and a design that is made holds a chain's sum.
+    // @relation(CAT-BIQUAD-ROWS-006, scope=function)
+    TEST(biquad_rows, TheExactTailIsNoShorterThanTheSlowestPolesDecay) {
+        constexpr double nepers = 1416.7901; // (1024 + 1021 + 1) ln 2 is 1418.17; less a part in 1,000
+        int              made   = 0;
+        for (const double gap : {1e-2, 1e-4, 3e-6, 1.1e-6}) {
+            for (const double angle : {0.0007, 0.01, 0.4, 1.3, 3.0}) {
+                const double radius = 1.0 - gap;
+                const row    r{1.0, 0.0, 0.0, -2.0 * radius * std::cos(angle), radius * radius};
+                const auto   design = biquad_design<double>::from_rows({{{r}}});
+                if (!design) {
+                    continue; // the corner is under the lowest frequency
+                }
+                ++made;
+                EXPECT_GE(static_cast<double>(design->tail_frames()), nepers / -std::log1p(-gap))
+                    << gap << " " << angle;
+                EXPECT_LT(design->tail_frames(), std::size_t{1} << 31U);
+            }
+        }
+        EXPECT_GT(made, 15);
+    }
+
+    // And a design from a spec, whose poles are a pair: their radius is the root of a2.
+    // @relation(CAT-BIQUAD-DESIGN-004, scope=function)
+    TEST(biquad_rows, ADoubleDesignersTailIsNoShorterEither) {
+        rows_support::words w(11);
+        for (int i = 0; i < 3000; ++i) {
+            const auto design = biquad_design<double>::from_spec(
+                {biquad_response::lowpass, 1e-5 * std::pow(10.0, w.unit()), 0.6 * std::pow(200.0, w.unit())});
+            ASSERT_TRUE(design.has_value());
+            const double decay = -0.5 * std::log1p(design->table()[0][4] - 1.0);
+            EXPECT_GE(static_cast<double>(design->tail_frames()) * decay, 1418.17); // (1024 + 1021 + 1) ln 2
+        }
+    }
+
+    // @relation(CAT-BIQUAD-ROWS-006, scope=function)
+    TEST(biquad_rows, ATailPastTheLimitIsRefused) {
+        // One step under 1: a pole 2^-54 from the circle.
+        const row nearly{1.0, 0.0, 0.0, 0.0, std::nextafter(1.0, 0.0)};
+        EXPECT_TRUE(is_status<double>({{{nearly}}}, status::out_of_range));
+        // Either side of 2^31 frames: 1418 nepers at a gap of 6.5e-7 and of 6.7e-7.
+        const auto at = [](double gap) { return row{1.0, 0.0, 0.0, 0.0, 1.0 - 2.0 * gap}; };
+        EXPECT_TRUE(is_status<double>({{{at(6.5e-7)}}}, status::out_of_range));
+        const auto made = biquad<double, 1, 1>::from_rows({{{at(6.7e-7)}}});
+        ASSERT_TRUE(made.has_value());
+        EXPECT_GT(made->tail_frames(), std::size_t{2100000000});
+        // A chain of it asks for its tail and stands.
+        const auto chain = *made | catenae::gain<double, 1>(catenae::gain_design<double>{1.0, 0});
+        EXPECT_EQ(chain.tail_frames(), made->tail_frames());
+    }
+
+    // @relation(CAT-BIQUAD-ROWS-007, scope=function)
+    TYPED_TEST(biquad_rows_of, RowsThatPassTheirInputAreInNoNumber) {
+        using S         = TypeParam;
+        const auto loud = biquad_design<double>::from_spec({biquad_response::peaking, 0.07, 2.0, 9.0});
+        ASSERT_TRUE(loud.has_value());
+        for (const row& r : {k_lowpass, loud->table()[0]}) {
+            const biquad_rows<1> one{{{r}}, 0.0, latency_band::passband};
+            biquad_rows<4>       padded{};
+            padded.rows[0]   = r;
+            padded.band      = latency_band::passband;
+            const auto alone = biquad<S, 1, 1>::from_rows(one);
+            const auto wide  = biquad<S, 1, 4>::from_rows(padded);
+            ASSERT_TRUE(alone.has_value() && wide.has_value());
+            EXPECT_EQ(wide->design().table()[0], alone->design().table()[0]);
+            EXPECT_EQ(wide->design().gain_shift(), alone->design().gain_shift());
+            EXPECT_EQ(wide->latency().nominal, alone->latency().nominal);
+            EXPECT_EQ(wide->latency().deviation, alone->latency().deviation);
+            EXPECT_EQ(wide->tail_frames(), alone->tail_frames());
+            EXPECT_EQ(wide->practical_tail_frames(), alone->practical_tail_frames());
+            EXPECT_EQ(wide->flush_residue(), alone->flush_residue());
+
+            // And the output is the same, bit for bit.
+            using value = catenae::storage_t<S>;
+            std::array<value, 64> in{};
+            std::array<value, 64> a{};
+            std::array<value, 64> b{};
+            in[0] = static_cast<value>(catenae::format_traits<S>::is_fixed_point
+                                           ? static_cast<value>(std::numeric_limits<value>::max() / 4)
+                                           : static_cast<value>(1));
+            rows_support::runner<biquad<S, 1, 1>> ra(*alone);
+            rows_support::runner<biquad<S, 1, 4>> rb(*wide);
+            ra.run(in, a);
+            rb.run(in, b);
+            EXPECT_EQ(a, b);
+        }
+    }
+
+    // @relation(CAT-BIQUAD-ROWS-009, scope=function)
+    TYPED_TEST(biquad_rows_of, TheStagesAreMadeFromRows) {
+        using S = TypeParam;
+        const biquad_rows<1> rows{{{k_lowpass}}, 0.0, latency_band::passband};
+        const biquad_rows<1> wrong{{{k_lowpass}}, k_nan};
+        const auto           design = biquad_design<S>::from_rows(rows);
+        ASSERT_TRUE(design.has_value());
+        const auto plain       = biquad<S, 2, 1>::from_rows(rows);
+        const auto stated      = biquad<S, 2, 1>::from_rows(rows, stage_latency{4.0f, 1.0f});
+        const auto ramped      = catenae::ramped_biquad_design<S, 1>::from_rows(rows, 480);
+        const auto ramped_told = catenae::ramped_biquad_design<S, 1>::from_rows(rows, stage_latency{4.0f, 1.0f}, 480);
+        const auto moving      = catenae::ramped_biquad<S, 2, 1>::from_rows(rows, 480);
+        const auto moving_told = catenae::ramped_biquad<S, 2, 1>::from_rows(rows, stage_latency{4.0f, 1.0f}, 480);
+        ASSERT_TRUE(plain && stated && ramped && ramped_told && moving && moving_told);
+        EXPECT_EQ(plain->design().table(), design->table());
+        EXPECT_EQ(ramped->filter.table(), design->table());
+        EXPECT_EQ(moving->design().filter.table(), design->table());
+        expect_same_numbers(plain->design(), *design);
+        expect_same_numbers(ramped->filter, *design);
+        expect_same_numbers(moving->design().filter, *design);
+        EXPECT_EQ(ramped->ramp_frames, 480U);
+        EXPECT_EQ(moving->design().ramp_frames, 480U);
+        for (const stage_latency l : {stated->latency(), ramped_told->filter.latency(), moving_told->latency()}) {
+            EXPECT_EQ(l.nominal, 4.0f);
+            EXPECT_EQ(l.deviation, 1.0f);
+        }
+        EXPECT_EQ((biquad<S, 2, 1>::from_rows(wrong).error()), status::invalid_argument);
+        EXPECT_EQ((catenae::ramped_biquad_design<S, 1>::from_rows(wrong, 480).error()), status::invalid_argument);
+        EXPECT_EQ((catenae::ramped_biquad<S, 2, 1>::from_rows(wrong, 480).error()), status::invalid_argument);
+    }
+
+    // Rows of any bits, and rows near a stage's: the program stands, a design that is made states finite
+    // numbers and a tail a chain holds, and one that is not says which of the two it is.
+    // @relation(CAT-BIQUAD-ROWS-004, CAT-BIQUAD-ROWS-005, CAT-BIQUAD-ROWS-006, scope=function)
+    TYPED_TEST(biquad_rows_of, AnyBitsMakeADesignOrAStatus) {
+        using S = TypeParam;
+        rows_support::words w(0x9E3779B97F4A7C15U);
+        int                 made    = 0;
+        int                 invalid = 0;
+        int                 outside = 0;
+        for (int i = 0; i < 1500; ++i) {
+            biquad_rows<2> rows{};
+            for (row& r : rows.rows) {
+                if (i % 3 == 0) {
+                    for (double& x : r) {
+                        x = w.any();
+                    }
+                }
+                else {
+                    // Poles of any radius and kind, and a numerator over many decades.
+                    const double p    = w.between(-1.05, 1.05);
+                    const double q    = w.between(-1.05, 1.05);
+                    const double a    = w.between(0.0, k_pi);
+                    const double size = std::exp(w.between(-60.0, 60.0) * (i % 3 == 1 ? 1.0 : 0.02));
+                    r = {size * w.between(-1.0, 1.0), size * w.between(-2.0, 2.0), size * w.between(-1.0, 1.0),
+                         i % 2 == 0 ? p + q : -2.0 * p * std::cos(a), i % 2 == 0 ? p * q : p * p};
+                }
+            }
+            rows.reference_frequency = i % 5 == 0 ? w.any() : w.between(0.0, 0.5);
+            rows.band                = static_cast<latency_band>(w.next() % (i % 7 == 0 ? 4U : 2U));
+            const auto design        = biquad_design<S, 2>::from_rows(rows);
+            if (!design) {
+                invalid += design.error() == status::invalid_argument ? 1 : 0;
+                outside += design.error() == status::out_of_range ? 1 : 0;
+                continue;
+            }
+            ++made;
+            EXPECT_TRUE(std::isfinite(design->latency().nominal));
+            EXPECT_TRUE(std::isfinite(design->latency().deviation));
+            EXPECT_GE(design->latency().deviation, 0.0f);
+            EXPECT_LT(design->tail_frames(), std::size_t{1} << 31U);
+            EXPECT_LT(design->practical_tail_frames(), std::size_t{1} << 31U);
+            EXPECT_LT(design->flush_residue(), 1.0f);
+            const auto chain =
+                biquad<S, 1, 2>(*design) | biquad<S, 1, 1>(*biquad_design<S>::from_rows(biquad_rows<1>{}));
+            EXPECT_GE(chain.tail_frames(), design->tail_frames());
+        }
+        EXPECT_EQ(made + invalid + outside, 1500);
+        EXPECT_GT(made, 60);
+        EXPECT_GT(invalid, 60);
+        EXPECT_GT(outside, 60);
+    }
+
+    /// A design's magnitude at f, in dB.
+    template <typename Design>
+    double level_at(const Design& design, double f) {
+        const auto h = catenae::response_at(design, f);
+        return 20.0 * std::log10(std::hypot(h.re, h.im));
+    }
+
+    // A limit: a float bell at the lowest corner holds the words of another, and the reader says so.
+    // @relation(CAT-BIQUAD-ROWS-010, scope=function)
+    TEST(biquad_rows, TheWordsOfALowCornerCanBeAnotherFilter) {
+        const auto spec = biquad_spec{biquad_response::peaking, 1e-4, 2.0, 6.0};
+        const auto wide = biquad_design<double>::from_spec(spec);
+        const auto held = biquad_design<float>::from_rows({{{wide->table()[0]}}});
+        ASSERT_TRUE(held.has_value());
+        double worst = 0.0;
+        for (const double x : rows_support::octave_tangents(96)) {
+            const double f = std::atan(x) / k_pi;
+            worst          = std::fmax(worst, std::fabs(level_at(*held, f) - level_at(*wide, f)));
+        }
+        worst = std::fmax(worst, std::fabs(level_at(*held, 1e-4) - level_at(*wide, 1e-4)));
+        std::printf("a float bell of +6 dB at 1e-4, Q 2: %.3f dB from its rows\n", worst);
+        EXPECT_NEAR(worst, 1.593, 0.02);
+        // At a hundredth it is its rows'.
+        const auto high      = biquad_design<double>::from_spec({biquad_response::peaking, 1e-2, 2.0, 6.0});
+        const auto high_held = biquad_design<float>::from_rows({{{high->table()[0]}}});
+        EXPECT_NEAR(level_at(*high_held, 1e-2), level_at(*high, 1e-2), 1e-3);
+    }
+
+    // A limit: at Nyquist a q31 low-pass passes nothing, its words' two zeros stand apart, and what is read there
+    // is theirs; its deviation from DC over what it passes is a filter's.
+    // @relation(CAT-BIQUAD-ROWS-011, CAT-ROWS-SCAN-001, scope=function)
+    TEST(biquad_rows, ANominalWhereNothingPassesIsTheWords) {
+        double largest = 0.0;
+        for (int i = 0; i < 40; ++i) {
+            const auto exact =
+                biquad_design<double>::from_spec({biquad_response::lowpass, 0.05 + 1e-4 * i, 0.7071067811865476});
+            const auto at_end = biquad_design<q31>::from_rows({exact->table(), 0.5, latency_band::passband});
+            const auto every  = biquad_design<q31>::from_rows({exact->table(), 0.0, latency_band::everywhere});
+            const auto truth  = biquad_design<double>::from_rows({exact->table(), 0.0, latency_band::everywhere});
+            ASSERT_TRUE(at_end.has_value() && every.has_value() && truth.has_value());
+            largest = std::fmax(largest, std::fabs(static_cast<double>(at_end->latency().nominal)));
+            EXPECT_NEAR(static_cast<double>(every->latency().deviation),
+                        static_cast<double>(truth->latency().deviation),
+                        0.05 * static_cast<double>(truth->latency().deviation));
+        }
+        std::printf("a q31 low-pass read at Nyquist: a nominal of up to %.4g frames\n", largest);
+        EXPECT_GT(largest, 1e7);
+    }
+
+    // A limit: the two kinds of design whose rows are refused.
+    // @relation(CAT-BIQUAD-ROWS-012, scope=function)
+    TEST(biquad_rows, AShelfPastTheLowestAndATailPastTheLimitDoNotComeBack) {
+        const auto shelf = biquad_design<double>::from_spec({biquad_response::low_shelf, 1e-5, 0.7, 18.0});
+        ASSERT_TRUE(shelf.has_value());
+        EXPECT_TRUE(is_status<double>({shelf->table()}, status::out_of_range));
+        const auto sharp = biquad_design<double>::from_spec({biquad_response::lowpass, 1e-5, 60.0});
+        ASSERT_TRUE(sharp.has_value());
+        EXPECT_GE(sharp->tail_frames(), std::size_t{1} << 31U);
+        EXPECT_TRUE(is_status<double>({sharp->table()}, status::out_of_range));
+        const auto blunt = biquad_design<double>::from_spec({biquad_response::lowpass, 1e-5, 40.0});
+        ASSERT_TRUE(blunt.has_value());
+        EXPECT_TRUE(biquad_design<double>::from_rows({blunt->table()}).has_value());
+    }
+
+} // namespace

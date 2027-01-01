@@ -48,7 +48,7 @@ target_link_libraries(outside PUBLIC catenae::catenae outside_headers PRIVATE ca
 
 # Its battery.
 catenae_add_test_image(outside_tests SOURCES tests/test_crossings.cpp tests/test_multiband.cpp tests/test_names.cpp
-                                             tests/test_response.cpp tests/test_scrub.cpp tests/test_settle.cpp tests/test_trim.cpp)
+                                             tests/test_response.cpp tests/test_rows.cpp tests/test_scrub.cpp tests/test_settle.cpp tests/test_trim.cpp)
 target_link_libraries(outside_tests PRIVATE outside)
 
 # The battery again, as an image built from another's sources is: its tests under a prefix, with a

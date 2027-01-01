@@ -293,6 +293,23 @@ namespace {
         static_assert(two.ramp_frames() == 0 && two.with_ramp_frames(480).ramp_frames() == 480,
                       "svf_design, whose ramp is the one member a caller sets");
 
+        constexpr catenae::biquad_rows<2> r = catenae::biquad_rows<2>{}
+                                                  .with_rows({{{0.5, 0.25, 0.0, 0.0, 0.0}, {1.0, 0.0, 0.0, 0.0, 0.25}}})
+                                                  .with_reference_frequency(0.25)
+                                                  .with_band(catenae::latency_band::passband);
+        static_assert(same(r.rows[0][1], 0.25) && same(r.rows[1][4], 0.25) && same(r.reference_frequency, 0.25)
+                          && r.band == catenae::latency_band::passband,
+                      "biquad_rows");
+        constexpr catenae::svf_rows<float, 2> w =
+            catenae::svf_rows<float, 2>{}
+                .with_rows({{{0.5f, 1.0f, 0.0f, 0.0f, 1.0f}, {0.5f, 0.5f, 0.0f, 0.0f, 1.0f}}})
+                .with_reference_frequency(0.25f)
+                .with_band(catenae::latency_band::passband)
+                .with_ramp_frames(96);
+        static_assert(same(w.rows[0][0], 0.5f) && same(w.rows[1][1], 0.5f) && same(w.reference_frequency, 0.25f)
+                          && w.band == catenae::latency_band::passband && w.ramp_frames == 96,
+                      "svf_rows");
+
         constexpr catenae::pink_noise_spec p = catenae::pink_noise_spec{}.with_rms(0.1).with_crest_db(6.0);
         static_assert(same(p.rms, 0.1) && same(p.crest_db, 6.0), "pink_noise_spec");
 
@@ -446,6 +463,10 @@ namespace {
         EXPECT_TRUE((catenae::svf<S, 1, 2>::from_spec(catenae::svf_spec<S>{}).has_value()));
         EXPECT_TRUE((catenae::svf<S, 1, 4>::from_spec(catenae::svf_spec<S>{}).has_value()));
         EXPECT_TRUE((catenae::biquad<S, 1, 1>::from_spec(catenae::biquad_spec{}).has_value()));
+        EXPECT_TRUE((catenae::biquad<S, 1, 1>::from_rows(catenae::biquad_rows<1>{}).has_value()));
+        EXPECT_TRUE((catenae::biquad<S, 1, 8>::from_rows(catenae::biquad_rows<8>{}).has_value()));
+        EXPECT_TRUE((catenae::svf<S, 1, 1>::from_rows(catenae::svf_rows<S, 1>{}).has_value()));
+        EXPECT_TRUE((catenae::svf<S, 1, 4>::from_rows(catenae::svf_rows<S, 4>{}).has_value()));
         EXPECT_TRUE((catenae::butterworth_design<S, 2>::from_spec(catenae::butterworth_spec{}).has_value()));
         EXPECT_TRUE((catenae::butterworth_design<S, 8>::from_spec(catenae::butterworth_spec{}).has_value()));
         EXPECT_TRUE((catenae::butterworth_design<S, 16>::from_spec(catenae::butterworth_spec{}).has_value()));
@@ -492,6 +513,17 @@ namespace {
                           && same(b.q, 0.7071067811865476) && same(b.gain_db, 0.0),
                       "biquad_spec: the same");
         static_assert(same(catenae::butterworth_spec{}.cutoff, 1.0 / 48.0), "butterworth_spec");
+        constexpr catenae::biquad_rows<2>            br{};
+        constexpr catenae::svf_rows<catenae::q31, 2> sr{};
+        static_assert(same(br.rows[1][0], 1.0) && same(br.rows[1][1], 0.0) && same(br.rows[1][2], 0.0)
+                          && same(br.rows[1][3], 0.0) && same(br.rows[1][4], 0.0) && same(br.reference_frequency, 0.0)
+                          && br.band == catenae::latency_band::everywhere,
+                      "biquad_rows: each section passes its input");
+        static_assert(same(sr.rows[1][0], 1.0f) && same(sr.rows[1][1], 2.0f) && same(sr.rows[1][2], 1.0f)
+                          && same(sr.rows[1][3], 0.0f) && same(sr.rows[1][4], 0.0f)
+                          && same(sr.reference_frequency, 0.0f) && sr.band == catenae::latency_band::everywhere
+                          && sr.ramp_frames == 0,
+                      "svf_rows: the same");
         constexpr catenae::fir_lowpass  fl{};
         constexpr catenae::fir_highpass fh{};
         constexpr catenae::fir_bandpass fp{};

@@ -107,6 +107,27 @@ struct ramped_biquad_design {
         return ramped_biquad_design{*designed, frames};
     }
 
+    /// A caller's own sections (`biquad_rows.h`) with a ramp of `frames`, or the status. Outside the
+    /// audio path.
+    static expected<ramped_biquad_design, status> from_rows(const biquad_rows<Sections>& rows,
+                                                            std::uint32_t                frames) noexcept {
+        const expected<filter_type, status> designed = filter_type::from_rows(rows);
+        if (!designed) {
+            return unexpected(designed.error());
+        }
+        return ramped_biquad_design{*designed, frames};
+    }
+
+    /// The same with the latency stated by the caller.
+    static expected<ramped_biquad_design, status> from_rows(const biquad_rows<Sections>& rows, stage_latency latency,
+                                                            std::uint32_t frames) noexcept {
+        const expected<filter_type, status> designed = filter_type::from_rows(rows, latency);
+        if (!designed) {
+            return unexpected(designed.error());
+        }
+        return ramped_biquad_design{*designed, frames};
+    }
+
     /// A copy with this `filter`.
     constexpr ramped_biquad_design with_filter(const filter_type& value) const noexcept {
         return with(*this, &ramped_biquad_design::filter, value);
@@ -199,6 +220,19 @@ class ramped_biquad : public one_to_one {
     /// cookbook, or the designer's status. Outside the audio path.
     static expected<ramped_biquad, status> from_spec(const biquad_spec& spec, std::uint32_t ramp_frames) noexcept {
         return made<ramped_biquad>(design_type::from_spec(spec, ramp_frames));
+    }
+
+    /// The stage of a caller's own sections (`biquad_rows.h`) with a ramp of `ramp_frames`, or the
+    /// status. Outside the audio path.
+    static expected<ramped_biquad, status> from_rows(const biquad_rows<Sections>& rows,
+                                                     std::uint32_t                ramp_frames) noexcept {
+        return made<ramped_biquad>(design_type::from_rows(rows, ramp_frames));
+    }
+
+    /// The same with the latency stated by the caller.
+    static expected<ramped_biquad, status> from_rows(const biquad_rows<Sections>& rows, stage_latency latency,
+                                                     std::uint32_t ramp_frames) noexcept {
+        return made<ramped_biquad>(design_type::from_rows(rows, latency, ramp_frames));
     }
 
     /// The filter and the ramp's length, as configured.

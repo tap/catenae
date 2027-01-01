@@ -33,7 +33,7 @@
 #include "catenae/compiler.h"
 #include "catenae/namespace.h"
 
-// Out of line under every compiler but GCC, which compares a bit cast's integers where it inlines it.
+/// Out of line under every compiler but GCC, which compares a bit cast's integers where it inlines it.
 #if defined(__GNUC__) && !defined(__clang__)
 #define CATENAE_FLOAT_BITS_OUT_OF_LINE
 #else

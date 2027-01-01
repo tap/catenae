@@ -21,18 +21,20 @@ WHEN: >>>
 ``response_point_of(f)`` is given a frequency in cycles per sample, in ``float`` or ``double``.
 <<<
 THEN: >>>
-The point is the tangent of pi f as ``p`` over ``q``, the larger of the two in magnitude 1:
-exactly 0 over 1 at DC and a ``q`` of exactly 0 at a half, the tangent within 3e-7 of itself,
-relative, in ``float`` and 6e-16 in ``double`` at the 3,999 frequencies between them that are
-whole 8,000ths, the same bits for a frequency a whole number of cycles away, ``p`` negated for a
-frequency negated or mirrored about a half, and the point of DC for a frequency too large to have
-a fraction.
+The point is the tangent of pi f as ``p`` over ``q``, the ratio alone stated and neither of the two
+scaled: exactly 0 over 1 at DC, and at a half a ``p`` above 0 over a ``q`` of exactly 0. At the 3,999
+frequencies between them that are whole 8,000ths the ratio is within 3e-7 of the tangent, relative, in
+``float`` and 6e-16 in ``double``. Between DC and a half, a frequency a whole number of cycles away
+gives the same bits, and one negated or mirrored about a half the same ``q`` and ``p`` negated. At an
+odd multiple of a half ``p`` has the frequency's own sign, so 0.5 and -0.5, a cycle apart, give
+opposite signs of it; and a frequency too large to have a fraction gives the point of DC.
 <<<
 RATIONALE: >>>
 A section is read at x = tan(pi f), where the bilinear transform's s is i x, so one point
-serves every section, and a ratio reaches Nyquist, where the tangent has no value. The quotient
-is the controlled filter's own fit of the tangent, so a reading in ``float`` calls no maths
-library.
+serves every section, and a ratio reaches Nyquist, where the tangent has no value. A reading is a
+ratio of forms of one degree in ``p`` and ``q``, so their common scale, and at Nyquist the sign of
+``p``, leave it. The quotient is the controlled filter's own fit of the tangent, so a reading in
+``float`` calls no maths library.
 <<<
 
 [REQUIREMENT]

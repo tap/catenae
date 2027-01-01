@@ -274,13 +274,53 @@ namespace {
         EXPECT_LT(largest, 4096.0 * ulp);
     }
 
+    /// What ran before the filter under test is set, and how the two frames after it are called.
+    struct two_frames_case {
+        std::uint32_t  length; ///< every ramp's
+        std::ptrdiff_t after;  ///< frames of a ramp run before, or below 0 where none was asked for
+        bool           cut;    ///< the two frames in two calls
+    };
+
+    /// Whether the first two frames after `next` is set have the bits of the stage left as it was. The stage runs
+    /// `filter`, and where the case asks for it a ramp to `between` is running when `next` is set.
+    template <typename S>
+    bool first_two_are_unchanged(const catenae::biquad_design<S>& filter, const catenae::biquad_design<S>& between,
+                                 const catenae::biquad_design<S>& next, const two_frames_case& c) {
+        using stage_t              = catenae::ramped_biquad<S, 2>;
+        const std::vector<S>    in = noise<S>(40 * 2, 47);
+        std::vector<S>          out(in.size());
+        std::size_t             at = 20;
+        stage_t                 stage(filter, c.length);
+        typename stage_t::state st{};
+        catenae::stage_traits<stage_t>::reset(stage, st);
+        run(stage, st, in, out, 0, at);
+        if (c.after >= 0) {
+            stage.set_design(stage.design().with_filter(between));
+            run(stage, st, in, out, at, static_cast<std::size_t>(c.after));
+            at += static_cast<std::size_t>(c.after);
+        }
+        // The stage left as it was. Where a ramp was asked for and no frame of it ran, that ramp never
+        // began, so the filter before it is the one that stays.
+        stage_t                 still    = stage;
+        typename stage_t::state st_still = st;
+        std::vector<S>          want     = out;
+        if (c.after == 0) {
+            still.set_design(still.design().with_filter(filter));
+        }
+        run(still, st_still, in, want, at, 2);
+        stage.set_design(stage.design().with_filter(next));
+        const std::size_t one = c.cut ? 1 : 2;
+        run(stage, st, in, out, at, one);
+        run(stage, st, in, out, at + one, 2 - one);
+        return std::memcmp(out.data(), want.data(), out.size() * sizeof(S)) == 0;
+    }
+
     // The first two frames after a filter is set are the unchanged stage's, bit for bit, however large the new
     // filter's coefficients are beside the old one's: a gain of 1 to one of 1e8 or 1e17, which rounding back from
     // the goal would lose; sections that recur, to ones with gain and back; at rest and while a ramp runs; in one
     // call and in two.
     // @relation(CAT-RAMPED-BIQUAD-002, CAT-RAMPED-BIQUAD-005, scope=function)
     TYPED_TEST(ramped_biquad_formats, TheFirstTwoFramesAreTheUnchangedStages) {
-        using stage_t     = catenae::ramped_biquad<TypeParam, 2>;
         using design_t    = catenae::biquad_design<TypeParam>;
         const auto gained = [](double b0) {
             return design_t::from_table({{{static_cast<TypeParam>(b0), 0, 0, 0, 0}}}, {0.0f, 0.0f, 1, 1, 0.0f});
@@ -293,42 +333,14 @@ namespace {
                                                        cookbook<TypeParam>(biquad_response::peaking, 0.01, 1.0, 24.0),
                                                        cookbook<TypeParam>(biquad_response::highpass, 0.2, 8.0)};
         const std::array<std::uint32_t, 6>  lengths = {0, 3, 7, 23, 64, 48000};
-        const std::vector<TypeParam>        in      = noise<TypeParam>(40 * 2, 47);
         const std::array<std::ptrdiff_t, 4> afters  = {-1, 0, 1, 9}; // frames of a ramp run before, or none begun
         for (std::size_t a = 0; a < filters.size(); ++a) {
             for (std::size_t b = 0; b < filters.size(); ++b) {
                 for (const std::uint32_t length : lengths) {
                     for (const std::ptrdiff_t after : afters) {
                         for (const bool cut : {false, true}) {
-                            stage_t                 stage(filters[a], length);
-                            typename stage_t::state st{};
-                            catenae::stage_traits<stage_t>::reset(stage, st);
-                            std::vector<TypeParam> out(in.size());
-                            run(stage, st, in, out, 0, 20);
-                            std::size_t at = 20;
-                            if (after >= 0) {
-                                stage.set_design(stage.design().with_filter(filters[(a + 1) % filters.size()]));
-                                run(stage, st, in, out, at, static_cast<std::size_t>(after));
-                                at += static_cast<std::size_t>(after);
-                            }
-                            // The stage left as it was. Where a ramp was asked for and no frame of it ran, that
-                            // ramp never began, so the filter before it is the one that stays.
-                            stage_t                 still    = stage;
-                            typename stage_t::state st_still = st;
-                            std::vector<TypeParam>  want     = out;
-                            if (after == 0) {
-                                still.set_design(still.design().with_filter(filters[a]));
-                            }
-                            run(still, st_still, in, want, at, 2);
-                            stage.set_design(stage.design().with_filter(filters[b]));
-                            if (cut) {
-                                run(stage, st, in, out, at, 1);
-                                run(stage, st, in, out, at + 1, 1);
-                            }
-                            else {
-                                run(stage, st, in, out, at, 2);
-                            }
-                            EXPECT_EQ(std::memcmp(out.data(), want.data(), out.size() * sizeof(TypeParam)), 0)
+                            EXPECT_TRUE(first_two_are_unchanged<TypeParam>(
+                                filters[a], filters[(a + 1) % filters.size()], filters[b], {length, after, cut}))
                                 << a << " to " << b << " over " << length << " after " << after << (cut ? ", cut" : "");
                         }
                     }

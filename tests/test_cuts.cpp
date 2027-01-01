@@ -113,11 +113,11 @@ namespace {
 #else
         constexpr std::size_t frames = 60000;
 #endif
-        constexpr std::size_t   silent = frames * 2 / 3;
-        constexpr std::size_t   first  = frames / 5;
-        constexpr std::size_t   second = frames / 2;
-        constexpr std::uint32_t ramp   = frames / 50;
-        auto                    in     = cuts_support::noise<S>(frames, 0.5, 7);
+        constexpr std::size_t                  silent = frames * 2 / 3;
+        [[maybe_unused]] constexpr std::size_t first  = frames / 5;
+        [[maybe_unused]] constexpr std::size_t second = frames / 2;
+        constexpr std::uint32_t                ramp   = frames / 50;
+        auto                                   in     = cuts_support::noise<S>(frames, 0.5, 7);
         std::fill(in.begin() + silent, in.end(), typename decltype(in)::value_type{});
         const auto note = [](cuts_support::difference& sum, const cuts_support::difference& d) {
             sum.values += d.values;

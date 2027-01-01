@@ -7,20 +7,22 @@
 //
 // A test gives the driver one function, which makes its design from a valid table that states the bound and
 // returns the bound the design states. Each bound is loaded from its bits through a volatile when the test runs,
-// so that no compiler makes the table's comparison itself, and what the design states is read back as bits, so
-// that the test's own comparison is of integers: a thread that flushes subnormals to zero reads a subnormal float
-// as zero.
+// so that no compiler makes the table's check itself, and what the design states is read back as bits, so that
+// the test's own comparison is of integers: a thread that flushes subnormals to zero reads a subnormal float as
+// zero, which the table's check, reading the bound's bits, does not.
 
 #ifndef CATENAE_TESTS_STATED_BOUND_SUPPORT_H
 #define CATENAE_TESTS_STATED_BOUND_SUPPORT_H
 
 #include <cstdint>
 #include <cstring>
+#include <limits>
 
 #include <gtest/gtest.h>
 
 #include "catenae/check.h"
 #include "catenae/compiler.h"
+#include "catenae/detail/stated_bound.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/floating_point.h"
 
@@ -53,14 +55,22 @@ namespace stated_bound_support {
     inline constexpr std::uint32_t k_infinite   = 0x7F800000U;
     inline constexpr std::uint32_t k_not_number = 0x7FC00000U;
 
+    // In a constant the check reads the same bits: 0 of either sign and a subnormal above 0 are bounds, and a
+    // subnormal below 0, an infinity and a NaN are none; and -0 is stated as 0, a subnormal as given.
+    static_assert(catenae::detail::stated_bound_ok(0.0f) && catenae::detail::stated_bound_ok(-0.0f)
+                      && catenae::detail::stated_bound_ok(std::numeric_limits<float>::denorm_min())
+                      && catenae::detail::stated_bound_ok(std::numeric_limits<float>::max())
+                      && !catenae::detail::stated_bound_ok(-std::numeric_limits<float>::denorm_min())
+                      && !catenae::detail::stated_bound_ok(-std::numeric_limits<float>::min())
+                      && !catenae::detail::stated_bound_ok(std::numeric_limits<float>::infinity())
+                      && !catenae::detail::stated_bound_ok(std::numeric_limits<float>::quiet_NaN()),
+                  "what a table may state of a bound, in a constant");
+    static_assert(!catenae::detail::float_sign(catenae::detail::stated_bound(-0.0f))
+                      && catenae::detail::stated_bound(std::numeric_limits<float>::denorm_min()) > 0.0f,
+                  "how a design states one, in a constant");
+
     /// A design made from a valid table that states this bound: the bound the design states.
     using table = float (*)(float bound);
-
-    /// How a design states a bound its table's check accepted.
-    enum class states {
-        zero_as_zero, ///< a deviation: as given where the check reads it above 0, and otherwise 0
-        as_given,     ///< a residue, which a comparison cannot tell from zero where it is subnormal
-    };
 
     /// What a table made of a bound: whether it was refused, and the bits its design states.
     struct outcome {
@@ -80,8 +90,8 @@ namespace stated_bound_support {
 
     /// What is no bound is refused and what is one is stated, with the thread's flush-to-zero bits set and clear:
     /// a NaN, an infinity and a bound below 0 that is not subnormal are none under either, a bound above 0 that is
-    /// not subnormal is stated as given, and 0 of either sign as the table states a zero.
-    inline void expect_checked_alike(table make, states how) {
+    /// not subnormal is stated as given, and 0 of either sign as 0.
+    inline void expect_checked_alike(table make) {
         for (const bool flushed : {true, false}) {
             const catenae_test::flush_to_zero_scope scope(flushed);
             for (const std::uint32_t bound : {k_normal, k_half, k_most}) {
@@ -89,10 +99,11 @@ namespace stated_bound_support {
                 EXPECT_FALSE(made.refused) << flushed << " " << bound;
                 EXPECT_EQ(made.stated, bound) << flushed;
             }
-            EXPECT_FALSE(made_of(make, k_zero).refused) << flushed;
-            EXPECT_EQ(made_of(make, k_zero).stated, k_zero) << flushed;
-            EXPECT_FALSE(made_of(make, k_below).refused) << flushed << " -0";
-            EXPECT_EQ(made_of(make, k_below).stated, how == states::zero_as_zero ? k_zero : k_below) << flushed;
+            for (const std::uint32_t zero : {k_zero, k_below}) {
+                const outcome made = made_of(make, zero);
+                EXPECT_FALSE(made.refused) << flushed << " " << zero;
+                EXPECT_EQ(made.stated, k_zero) << flushed << " " << zero;
+            }
             for (const std::uint32_t bound : {k_infinite, k_below | k_infinite, k_not_number, k_below | k_not_number,
                                               k_below | k_normal, k_below | k_half, k_below | k_most}) {
                 EXPECT_TRUE(made_of(make, bound).refused) << flushed << " " << bound;
@@ -100,25 +111,19 @@ namespace stated_bound_support {
         }
     }
 
-    /// A subnormal bound is what the thread that makes the design reads. Where it flushes subnormals to zero that
-    /// is zero, of either sign: the table is accepted, and a deviation is stated as 0 and a residue as given.
-    /// Where it does not, one below 0 is refused and one above 0 is stated as given.
-    inline void expect_a_subnormal_is_what_the_thread_reads(table make, states how) {
+    /// A subnormal bound is read by its bits, whatever the thread that makes the design reads of it: one below 0
+    /// is refused and one above 0 is stated as given, with the thread's flush-to-zero bits set and clear.
+    inline void expect_a_subnormal_is_read_by_its_bits(table make) {
         for (const bool flushed : {true, false}) {
             const catenae_test::flush_to_zero_scope scope(flushed);
             // Where a control bit governs float both settings are run; elsewhere neither flushes.
-            const bool reads_zero = catenae::detail::subnormals_flushed<float>();
-            EXPECT_EQ(reads_zero, flushed && catenae::detail::k_subnormal_control<float>);
-            const bool zeroed = reads_zero && how == states::zero_as_zero;
+            EXPECT_EQ(catenae::detail::subnormals_flushed<float>(),
+                      flushed && catenae::detail::k_subnormal_control<float>);
             for (const std::uint32_t subnormal : {k_least, k_subnormal}) {
                 const outcome above = made_of(make, subnormal);
                 EXPECT_FALSE(above.refused) << flushed << " " << subnormal;
-                EXPECT_EQ(above.stated, zeroed ? k_zero : subnormal) << flushed;
-                const outcome below = made_of(make, k_below | subnormal);
-                EXPECT_EQ(below.refused, !reads_zero) << flushed << " " << subnormal;
-                if (!below.refused) {
-                    EXPECT_EQ(below.stated, zeroed ? k_zero : k_below | subnormal) << flushed;
-                }
+                EXPECT_EQ(above.stated, subnormal) << flushed;
+                EXPECT_TRUE(made_of(make, k_below | subnormal).refused) << flushed << " " << subnormal;
             }
         }
     }

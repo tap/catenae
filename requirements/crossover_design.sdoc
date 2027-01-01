@@ -176,8 +176,8 @@ KIND: Promise
 WHEN: ``from_table(g, numbers)`` is given a made design's ``g()`` and ``numbers()``.
 THEN: >>>
 It is that design: the same words, bit for bit, in ``float`` and ``double`` with contraction off,
-and the numbers as they were given, a deviation as given where it is above 0 and otherwise 0, so
-one of -0 is stated as 0. It calls nothing and is a constant expression, for the static form's
+and the numbers as they were given, a deviation as given where it is not zero and as 0 where it is,
+so one of -0 is stated as 0. It calls nothing and is a constant expression, for the static form's
 design and for the moving form's.
 <<<
 RATIONALE: >>>
@@ -198,9 +198,9 @@ latency, a deviation or a residue that is not finite, a deviation below 0, or, f
 length above 2^24.
 <<<
 THEN: >>>
-It reaches the handler, ``check::table_rejected``, at either check level. A deviation that is not a
-number or not finite, or one below 0 that is not subnormal, is refused whatever the thread's
-flush-to-zero bits; a subnormal one is CAT-CROSSOVER-DESIGN-033's.
+It reaches the handler, ``check::table_rejected``, at either check level. The deviation is read by
+its bits, so what is refused is the same whatever the thread's flush-to-zero bits
+(CAT-CROSSOVER-DESIGN-033).
 <<<
 
 [REQUIREMENT]
@@ -544,24 +544,21 @@ input, so the number says nothing at all of what a stage in a band meets.
 
 [REQUIREMENT]
 UID: CAT-CROSSOVER-DESIGN-033
-TITLE: A subnormal deviation where the thread flushes to zero
-KIND: Limit
+TITLE: A subnormal deviation under either flush-to-zero setting
+KIND: Promise
 WHEN: >>>
 ``from_table`` of a crossover's design, of either form and in any format, is given a deviation that
-is subnormal, and the comparison with 0 is made when the program runs, on a thread whose
-flush-to-zero bits are set.
+is subnormal, in a constant or when the program runs, on a thread whose flush-to-zero bits are set
+or clear.
 <<<
 THEN: >>>
-The comparison reads the deviation as zero: the table is accepted whatever the deviation's sign,
-and the design states a deviation of 0. On a thread whose bits are clear, and where the compiler
-makes the comparison itself, in a constant or where it sees the value, a subnormal deviation below
-0 is refused and one above 0 is stated as given. In every case no design states a deviation below
-0.
+One below 0 is refused, as any deviation below 0 is, and one above 0 is accepted and stated as
+given, bit for bit. The answer is the same in a constant and at run time, and whatever the thread's
+bits.
 <<<
 RATIONALE: >>>
-A thread that flushes subnormals to zero reads a subnormal operand as zero, so no comparison made
-there tells a subnormal below 0 from zero. Its bits would, and C++17 gives a constant expression no
-way to read a float's bits, where ``from_table`` is one function for a constant and for a run. The
-deviation stated is the one the same comparison reads above 0, so what was read as zero is stated
-as zero. The limit is the deviation's alone.
+A thread that flushes subnormals to zero reads a subnormal operand as zero, so a comparison made
+there would not tell a subnormal below 0 from zero, nor one above 0 from none. The check reads the
+value's bits as integers, by the compiler's bit cast, which a constant expression evaluates too, so
+``from_table`` stays one function for a constant and for a run and gives one answer.
 <<<

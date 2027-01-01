@@ -1,8 +1,9 @@
 /// @file test_fir_negative_latency.cpp
 /// @brief A minimum-phase bell that boosts, as an FIR, whose group delay at DC is below 0: the latency fir_any and
 /// fft_fir_any state, in float, double and q31, and what a chain, a rate changer, steady, parallel, each_band,
-/// planar_section and oversample make of it; and what a table's latency may state, under either flush-to-zero
-/// setting of the thread (include/catenae/fir_design.h, fft_fir_design.h).
+/// planar_section and oversample make of it; and what a table's latency may state and what its taps and its
+/// spectrum's imaginary parts are read as, under either flush-to-zero setting of the thread
+/// (include/catenae/fir_design.h, fft_fir_design.h).
 //
 // Copyright 2026 Timothy Place
 
@@ -25,6 +26,7 @@
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
 #include "catenae/delay.h"
+#include "catenae/detail/float_bits.h"
 #include "catenae/each_band.h"
 #include "catenae/fft_fir.h"
 #include "catenae/fir.h"
@@ -504,29 +506,232 @@ namespace {
         }
     }
 
-    // A subnormal deviation is what the thread that makes the design reads. Where it flushes subnormals
-    // to zero that is zero, of either sign: the table is accepted and the design states 0. Where it does
-    // not, one below 0 is refused and one above 0 is stated as given. No design states one below 0.
+    // A subnormal deviation is read by its bits, whatever the thread that makes the design reads of it: one
+    // below 0 is refused and one above 0 is stated as given, with the thread's flush-to-zero bits set and clear.
     // @relation(CAT-FIR-DESIGN-006, CAT-FFT-FIR-DESIGN-005, scope=function)
-    TEST(fir_table_latency, ASubnormalDeviationIsWhatTheThreadReads) {
+    TEST(fir_table_latency, ASubnormalDeviationIsReadByItsBits) {
         const std::uint32_t ahead = bits_of(-0.25f);
         for (const bool flushed : {true, false}) {
             const catenae_test::flush_to_zero_scope scope(flushed);
             // Where a control bit governs float both settings are run; elsewhere neither flushes.
-            const bool reads_zero = catenae::detail::subnormals_flushed<float>();
-            EXPECT_EQ(reads_zero, flushed && catenae::detail::k_subnormal_control<float>);
+            EXPECT_EQ(catenae::detail::subnormals_flushed<float>(),
+                      flushed && catenae::detail::k_subnormal_control<float>);
             for (const auto states : {&direct_states, &spectrum_states}) {
                 for (const std::uint32_t nominal : {ahead, k_half}) {
                     for (const std::uint32_t subnormal : {k_least, k_subnormal}) {
                         const table_outcome above = table_of(states, nominal, subnormal);
                         EXPECT_FALSE(above.refused) << flushed << " " << subnormal;
                         EXPECT_EQ(above.nominal, nominal) << flushed << " " << subnormal;
-                        EXPECT_EQ(above.deviation, reads_zero ? k_zero : subnormal) << flushed;
-                        const table_outcome below = table_of(states, nominal, k_below | subnormal);
-                        EXPECT_EQ(below.refused, !reads_zero) << flushed << " " << subnormal;
-                        EXPECT_EQ(below.deviation, 0U) << flushed << " " << subnormal;
+                        EXPECT_EQ(above.deviation, subnormal) << flushed;
+                        EXPECT_TRUE(table_of(states, nominal, k_below | subnormal).refused)
+                            << flushed << " " << subnormal;
                     }
                 }
+            }
+        }
+    }
+
+    /// A format's values by their bits: float's in 32, double's in 64.
+    template <typename F>
+    struct bits_in;
+
+    template <>
+    struct bits_in<float> {
+        using type = std::uint32_t;
+
+        static constexpr type below     = 0x80000000U; ///< the sign: alone, -0
+        static constexpr type least     = 0x00000001U; ///< the smallest positive value, a subnormal
+        static constexpr type subnormal = 0x007FFFFFU; ///< the largest subnormal
+        static constexpr type half      = 0x3F000000U; ///< 0.5
+        static constexpr type quarter   = 0x3E800000U; ///< 0.25
+    };
+
+    template <>
+    struct bits_in<double> {
+        using type = std::uint64_t;
+
+        static constexpr type below     = 0x8000000000000000U;
+        static constexpr type least     = 0x0000000000000001U;
+        static constexpr type subnormal = 0x000FFFFFFFFFFFFFU;
+        static constexpr type half      = 0x3FE0000000000000U;
+        static constexpr type quarter   = 0x3FD0000000000000U;
+    };
+
+    /// The value of these bits, made with no arithmetic and from bits the compiler cannot have read.
+    template <typename F>
+    F value_of(typename bits_in<F>::type bits) noexcept {
+        volatile typename bits_in<F>::type held = bits;
+        const typename bits_in<F>::type    read = held;
+        F                                  x    = 0;
+        std::memcpy(&x, &read, sizeof x);
+        return x;
+    }
+
+    /// Whether the linear-phase design of five taps refuses these, each given by its bits.
+    template <typename F>
+    bool taps_refused(const std::array<typename bits_in<F>::type, 5>& bits) {
+        bool refused   = true;
+        auto statement = [&]() {
+            std::array<F, 5> taps{};
+            for (std::size_t n = 0; n < taps.size(); ++n) {
+                taps[n] = value_of<F>(bits[n]);
+            }
+            static_cast<void>(catenae::fir_design<F, 5>::from_table(taps));
+            refused = false;
+        };
+        if (catenae_test::fails_a_check(&catenae_test::invoke<decltype(statement)>, &statement)) {
+            EXPECT_EQ(static_cast<int>(catenae_test::trap().code), static_cast<int>(catenae::check::table_rejected));
+        }
+        return refused;
+    }
+
+    /// Whether the linear-phase spectrum of three bins at a hop of 2 is refused, its DC and Nyquist bins'
+    /// imaginary parts given by their bits; the bin between them has a subnormal in each part.
+    template <typename F>
+    bool spectrum_refused(typename bits_in<F>::type dc, typename bits_in<F>::type nyquist) {
+        bool refused   = true;
+        auto statement = [&]() {
+            const F                                  tiny = value_of<F>(bits_in<F>::least);
+            const std::array<catenae::complex<F>, 3> bins = {
+                {{F(0.5), value_of<F>(dc)}, {tiny, -tiny}, {F(0.25), value_of<F>(nyquist)}}};
+            const catenae::table_view<catenae::complex<F>, 3> view(bins);
+            static_cast<void>(catenae::fft_fir_design<F, 3, 2>::from_table(view));
+            refused = false;
+        };
+        if (catenae_test::fails_a_check(&catenae_test::invoke<decltype(statement)>, &statement)) {
+            EXPECT_EQ(static_cast<int>(catenae_test::trap().code), static_cast<int>(catenae::check::table_rejected));
+        }
+        return refused;
+    }
+
+    // What the checks read of a value (include/catenae/detail/float_bits.h), in a constant: its sign, whether
+    // it is zero, finite or subnormal, and whether two are one value or each other's opposite.
+    template <typename F>
+    constexpr bool bits_read_in_a_constant() noexcept {
+        using limits      = std::numeric_limits<F>;
+        constexpr F tiny  = limits::denorm_min();
+        constexpr F small = limits::min();
+        namespace d       = catenae::detail;
+        return !d::float_sign(F(0)) && d::float_sign(-F(0)) && d::float_sign(-tiny) && !d::float_sign(tiny)
+               && d::float_is_zero(F(0)) && d::float_is_zero(-F(0)) && !d::float_is_zero(tiny)
+               && !d::float_is_zero(-tiny) && d::float_is_finite(tiny) && d::float_is_finite(limits::max())
+               && !d::float_is_finite(limits::infinity()) && !d::float_is_finite(-limits::infinity())
+               && !d::float_is_finite(limits::quiet_NaN()) && d::float_is_subnormal(tiny)
+               && d::float_is_subnormal(-tiny) && !d::float_is_subnormal(F(0)) && !d::float_is_subnormal(-F(0))
+               && !d::float_is_subnormal(small) && !d::float_is_subnormal(limits::infinity())
+               && d::float_is_finite_not_below_zero(F(0)) && d::float_is_finite_not_below_zero(-F(0))
+               && d::float_is_finite_not_below_zero(tiny) && !d::float_is_finite_not_below_zero(-tiny)
+               && d::float_is_finite_not_below_zero(limits::max()) && !d::float_is_finite_not_below_zero(-small)
+               && !d::float_is_finite_not_below_zero(limits::infinity())
+               && !d::float_is_finite_not_below_zero(limits::quiet_NaN()) && d::float_same(F(0), -F(0))
+               && d::float_same(tiny, tiny) && !d::float_same(tiny, F(0)) && !d::float_same(tiny, -tiny)
+               && !d::float_same(tiny, F(2) * tiny) && d::float_same(F(0.5), F(0.5)) && !d::float_same(F(0.5), -F(0.5))
+               && d::float_opposite(F(0), F(0)) && d::float_opposite(tiny, -tiny) && !d::float_opposite(tiny, tiny)
+               && !d::float_opposite(tiny, F(0)) && d::float_opposite(F(0.5), -F(0.5));
+    }
+
+    static_assert(bits_read_in_a_constant<float>(), "a float's bits, read in a constant");
+    static_assert(bits_read_in_a_constant<double>(), "a double's bits, read in a constant");
+
+    template <typename F>
+    class fir_table_bits : public ::testing::Test {};
+
+    using floats = ::testing::Types<float, double>;
+    TYPED_TEST_SUITE(fir_table_bits, floats, );
+
+    // In a constant a subnormal tap is a tap: two of the same bits are symmetric, and one with its sign
+    // turned antisymmetric.
+    constexpr auto k_tiny_ends  = catenae::fir_design<float, 5>::from_table({k_tiny, 0.5f, 0.25f, 0.5f, k_tiny});
+    constexpr auto k_tiny_turns = catenae::fir_design<float, 5>::from_table({k_tiny, 0.5f, 0.0f, -0.5f, -k_tiny});
+    static_assert(k_tiny_ends.table()[0] > 0.0f && k_tiny_turns.table()[4] < 0.0f, "the subnormal taps are kept");
+
+    // Taps are compared by their bits, with the thread's flush-to-zero bits set and clear: a subnormal tap is
+    // not zero and not another subnormal, so taps symmetric or antisymmetric but for one are refused, where a
+    // thread that flushes would read each as zero; and +0 and -0 are one value.
+    // @relation(CAT-FIR-DESIGN-004, CAT-FIR-DESIGN-006, scope=function)
+    TYPED_TEST(fir_table_bits, TapsAreSymmetricByTheirBits) {
+        using b = bits_in<TypeParam>;
+        for (const bool flushed : {true, false}) {
+            const catenae_test::flush_to_zero_scope scope(flushed);
+            SCOPED_TRACE(flushed);
+            // Symmetric: zeros of either sign, and subnormals of the same bits.
+            EXPECT_FALSE(taps_refused<TypeParam>({0U, b::half, b::quarter, b::half, 0U}));
+            EXPECT_FALSE(taps_refused<TypeParam>({0U, b::half, b::quarter, b::half, b::below}));
+            EXPECT_FALSE(taps_refused<TypeParam>({b::least, b::half, b::quarter, b::half, b::least}));
+            EXPECT_FALSE(taps_refused<TypeParam>(
+                {b::below | b::subnormal, b::half, b::least, b::half, b::below | b::subnormal}));
+            // Symmetric but for a subnormal: against zero, against another, against itself below 0.
+            EXPECT_TRUE(taps_refused<TypeParam>({b::least, b::half, b::quarter, b::half, 0U}));
+            EXPECT_TRUE(taps_refused<TypeParam>({0U, b::half, b::quarter, b::half, b::below | b::least}));
+            EXPECT_TRUE(taps_refused<TypeParam>({b::least, b::half, b::quarter, b::half, b::subnormal}));
+            EXPECT_TRUE(taps_refused<TypeParam>({b::least, b::half, b::quarter, b::half, b::below | b::least}));
+            // Antisymmetric: zeros of either sign, and a subnormal against itself with its sign turned.
+            EXPECT_FALSE(taps_refused<TypeParam>({0U, b::half, 0U, b::below | b::half, b::below}));
+            EXPECT_FALSE(
+                taps_refused<TypeParam>({b::least, b::half, b::below, b::below | b::half, b::below | b::least}));
+            // Antisymmetric but for a subnormal: at an end, and the middle tap, which is its own opposite
+            // only where it is zero.
+            EXPECT_TRUE(taps_refused<TypeParam>({b::least, b::half, 0U, b::below | b::half, 0U}));
+            EXPECT_TRUE(taps_refused<TypeParam>({b::subnormal, b::half, 0U, b::below | b::half, b::below | b::least}));
+            EXPECT_TRUE(taps_refused<TypeParam>({0U, b::half, b::least, b::below | b::half, 0U}));
+            EXPECT_TRUE(taps_refused<TypeParam>({0U, b::half, b::below | b::least, b::below | b::half, 0U}));
+        }
+    }
+
+    // The same at run time, each value loaded from its bits, with the thread's flush-to-zero bits set and
+    // clear: a thread that flushes reads a subnormal as zero, and the bits do not.
+    // @relation(CAT-FIR-DESIGN-006, scope=function)
+    TYPED_TEST(fir_table_bits, AValuesBitsAreReadWhateverTheFlushToZero) {
+        using b             = bits_in<TypeParam>;
+        namespace d         = catenae::detail;
+        const auto infinite = b::below - (b::below >> (std::is_same<TypeParam, float>::value ? 8 : 11));
+        for (const bool flushed : {true, false}) {
+            const catenae_test::flush_to_zero_scope scope(flushed);
+            SCOPED_TRACE(flushed);
+            const TypeParam zero  = value_of<TypeParam>(0U);
+            const TypeParam minus = value_of<TypeParam>(b::below);
+            const TypeParam tiny  = value_of<TypeParam>(b::least);
+            const TypeParam under = value_of<TypeParam>(b::below | b::subnormal);
+            const TypeParam half  = value_of<TypeParam>(b::half);
+            const TypeParam most  = value_of<TypeParam>(infinite - 1U);
+            const TypeParam past  = value_of<TypeParam>(infinite);
+            const TypeParam none  = value_of<TypeParam>(infinite | b::quarter);
+            EXPECT_TRUE(!d::float_sign(zero) && d::float_sign(minus) && !d::float_sign(tiny) && d::float_sign(under));
+            EXPECT_TRUE(d::float_is_zero(zero) && d::float_is_zero(minus));
+            EXPECT_FALSE(d::float_is_zero(tiny) || d::float_is_zero(under) || d::float_is_zero(half));
+            EXPECT_TRUE(d::float_is_finite(tiny) && d::float_is_finite(under) && d::float_is_finite(most));
+            EXPECT_FALSE(d::float_is_finite(past) || d::float_is_finite(none));
+            EXPECT_TRUE(d::float_is_subnormal(tiny) && d::float_is_subnormal(under));
+            EXPECT_FALSE(d::float_is_subnormal(zero) || d::float_is_subnormal(minus) || d::float_is_subnormal(half)
+                         || d::float_is_subnormal(past) || d::float_is_subnormal(none));
+            EXPECT_TRUE(d::float_is_finite_not_below_zero(zero) && d::float_is_finite_not_below_zero(minus)
+                        && d::float_is_finite_not_below_zero(tiny) && d::float_is_finite_not_below_zero(most));
+            EXPECT_FALSE(d::float_is_finite_not_below_zero(under) || d::float_is_finite_not_below_zero(past)
+                         || d::float_is_finite_not_below_zero(none));
+            EXPECT_TRUE(d::float_same(zero, minus) && d::float_same(tiny, tiny) && d::float_same(half, half));
+            EXPECT_FALSE(d::float_same(tiny, zero) || d::float_same(under, minus) || d::float_same(tiny, under));
+            EXPECT_TRUE(d::float_opposite(zero, zero) && d::float_opposite(zero, minus));
+            EXPECT_TRUE(d::float_opposite(tiny, value_of<TypeParam>(b::below | b::least)));
+            EXPECT_FALSE(d::float_opposite(tiny, tiny) || d::float_opposite(tiny, zero)
+                         || d::float_opposite(half, half));
+        }
+    }
+
+    // A spectrum's DC and Nyquist bins are real by their bits, with the thread's flush-to-zero bits set and
+    // clear: an imaginary part of 0 of either sign is none, and a subnormal one is one, where a thread that
+    // flushes would read it as zero. A subnormal in any other part is a finite part.
+    // @relation(CAT-FFT-FIR-DESIGN-002, CAT-FFT-FIR-DESIGN-005, scope=function)
+    TYPED_TEST(fir_table_bits, ASpectrumIsRealAtItsEndsByItsBits) {
+        using b = bits_in<TypeParam>;
+        for (const bool flushed : {true, false}) {
+            const catenae_test::flush_to_zero_scope scope(flushed);
+            SCOPED_TRACE(flushed);
+            EXPECT_FALSE(spectrum_refused<TypeParam>(0U, 0U));
+            EXPECT_FALSE(spectrum_refused<TypeParam>(b::below, 0U));
+            EXPECT_FALSE(spectrum_refused<TypeParam>(0U, b::below));
+            for (const auto part : {b::least, b::subnormal, b::below | b::least, b::below | b::subnormal}) {
+                EXPECT_TRUE(spectrum_refused<TypeParam>(part, 0U)) << part;
+                EXPECT_TRUE(spectrum_refused<TypeParam>(0U, part)) << part;
             }
         }
     }

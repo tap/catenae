@@ -1710,8 +1710,8 @@ reads the same words in long double), with eleven compile-fail cases (`response_
 `requirements/response.sdoc` (CAT-RESPONSE-001 to 023, its limits from 017: `float` to a Q of 90, a delay beside a zero, an
 FIR's in `float` and beside zeros, what a reading leaves out, a notch's depth and a control too low for its square); the ratchet's nine rows are
 `bench/icount/response_main.cpp`'s, and the probe set is `response`, with `link_gate.ResponseImageHasNoSoftwareDouble` and
-`link_gate.ResponseImageLinksNoMathsLibrary`, their baselines and ceilings to be copied from the first
-Bench run that measures them. The outside project reads its strip through the header and
+`link_gate.ResponseImageLinksNoMathsLibrary`, their baselines and ceilings Bench run
+53174750517's. The outside project reads its strip through the header and
 declares functions of the four names.
 **What a table may state** (the maintainer's choices of 2026-12-31): a table's deviation is finite and
 not below 0 in every design that takes one. `biquad_design`, `svf_design`, `svf_controlled_design` and

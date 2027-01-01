@@ -526,50 +526,63 @@
 /* notebooks/cuts.ipynb: the channel of examples/cuts.h in each of its families, made from two corners in hertz at
    48 kHz and two orders; one cut alone, a low-pass 0 or a high-pass 1 of an order, its corner in cycles per sample,
    in the direct form to order 16 and in the state-variable filter to order 8, in float, double, q31 and q15, the
-   ramp's length beside it, and the direct form stepped in float. A `reading` is a design's: at each of 225
+   ramp's length beside it; the two fixed formats again in types of two sections, orders to 4; and the direct form
+   stepped in float. A `reading` is a design's: at each of 225
    frequencies, 16 to the octave down from Nyquist, the frequency, the response's two parts and the group delay. */
 #define CATENAE_C_CUTS(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                 \
-    X(cuts_in_biquad, float, 1, float, 1, 256, 16, 448, 16, 320, 16, cuts_in_biquad)                       \
+    X(cuts_in_biquad, float, 1, float, 1, 256, 16, 448, 16, 320, 16, cuts_in_biquad)                        \
     M(cuts_in_biquad, make, (double low_hz, unsigned low_order, double high_hz, unsigned high_order),       \
       (low_hz, low_order, high_hz, high_order))                                                             \
     R(cuts_in_biquad, reading, double, 900)                                                                 \
-    X(cuts_in_svf, float, 1, float, 1, 320, 16, 576, 16, 320, 16, cuts_in_svf)                             \
+    X(cuts_in_svf, float, 1, float, 1, 320, 16, 576, 16, 320, 16, cuts_in_svf)                              \
     M(cuts_in_svf, make, (double low_hz, unsigned low_order, double high_hz, unsigned high_order),          \
       (low_hz, low_order, high_hz, high_order))                                                             \
     R(cuts_in_svf, reading, double, 900)                                                                    \
-    X(cut_biquad, float, 1, float, 1, 256, 16, 448, 16, 320, 16, cut_biquad)                               \
+    X(cut_biquad, float, 1, float, 1, 256, 16, 448, 16, 320, 16, cut_biquad)                                \
     M(cut_biquad, make, (int response, unsigned order, double cutoff, unsigned ramp_frames),                \
       (response, order, cutoff, ramp_frames))                                                               \
     R(cut_biquad, reading, double, 900)                                                                     \
-    X(cut_biquad_f64, double, 1, double, 1, 384, 16, 896, 16, 576, 16, cut_biquad_f64)                     \
+    X(cut_biquad_f64, double, 1, double, 1, 384, 16, 896, 16, 576, 16, cut_biquad_f64)                      \
     M(cut_biquad_f64, make, (int response, unsigned order, double cutoff, unsigned ramp_frames),            \
       (response, order, cutoff, ramp_frames))                                                               \
     R(cut_biquad_f64, reading, double, 900)                                                                 \
-    X(cut_biquad_q31, int32_t, 1, int32_t, 1, 256, 16, 832, 16, 320, 16, cut_biquad_q31)                   \
+    X(cut_biquad_q31, int32_t, 1, int32_t, 1, 256, 16, 832, 16, 320, 16, cut_biquad_q31)                    \
     M(cut_biquad_q31, make, (int response, unsigned order, double cutoff, unsigned ramp_frames),            \
       (response, order, cutoff, ramp_frames))                                                               \
     R(cut_biquad_q31, reading, double, 900)                                                                 \
-    X(cut_biquad_q15, int16_t, 1, int16_t, 1, 256, 16, 768, 16, 192, 16, cut_biquad_q15)                   \
+    X(cut_biquad_q15, int16_t, 1, int16_t, 1, 256, 16, 768, 16, 192, 16, cut_biquad_q15)                    \
     M(cut_biquad_q15, make, (int response, unsigned order, double cutoff, unsigned ramp_frames),            \
       (response, order, cutoff, ramp_frames))                                                               \
     R(cut_biquad_q15, reading, double, 900)                                                                 \
-    X(cut_svf, float, 1, float, 1, 192, 16, 320, 16, 320, 16, cut_svf)                                     \
+    X(cut_svf, float, 1, float, 1, 192, 16, 320, 16, 320, 16, cut_svf)                                      \
     M(cut_svf, make, (int response, unsigned order, double frequency, unsigned ramp_frames),                \
       (response, order, frequency, ramp_frames))                                                            \
     R(cut_svf, reading, double, 900)                                                                        \
-    X(cut_svf_f64, double, 1, double, 1, 320, 16, 576, 16, 576, 16, cut_svf_f64)                           \
+    X(cut_svf_f64, double, 1, double, 1, 320, 16, 576, 16, 576, 16, cut_svf_f64)                            \
     M(cut_svf_f64, make, (int response, unsigned order, double frequency, unsigned ramp_frames),            \
       (response, order, frequency, ramp_frames))                                                            \
     R(cut_svf_f64, reading, double, 900)                                                                    \
-    X(cut_svf_q31, int32_t, 1, int32_t, 1, 192, 16, 384, 16, 320, 16, cut_svf_q31)                         \
+    X(cut_svf_q31, int32_t, 1, int32_t, 1, 192, 16, 384, 16, 320, 16, cut_svf_q31)                          \
     M(cut_svf_q31, make, (int response, unsigned order, double frequency, unsigned ramp_frames),            \
       (response, order, frequency, ramp_frames))                                                            \
     R(cut_svf_q31, reading, double, 900)                                                                    \
-    X(cut_svf_q15, int16_t, 1, int16_t, 1, 192, 16, 384, 16, 192, 16, cut_svf_q15)                         \
+    X(cut_svf_q15, int16_t, 1, int16_t, 1, 192, 16, 384, 16, 192, 16, cut_svf_q15)                          \
     M(cut_svf_q15, make, (int response, unsigned order, double frequency, unsigned ramp_frames),            \
       (response, order, frequency, ramp_frames))                                                            \
     R(cut_svf_q15, reading, double, 900)                                                                    \
-    X(cut_biquad_steps, float, 1, float, 1, 192, 16, 128, 16, 320, 16, cut_biquad_steps)                   \
+    X(cut_biquad_two_q31, int32_t, 1, int32_t, 1, 128, 16, 256, 16, 320, 16, cut_biquad_two_q31)            \
+    M(cut_biquad_two_q31, make, (int response, unsigned order, double cutoff, unsigned ramp_frames),        \
+      (response, order, cutoff, ramp_frames))                                                               \
+    X(cut_biquad_two_q15, int16_t, 1, int16_t, 1, 128, 16, 256, 16, 192, 16, cut_biquad_two_q15)            \
+    M(cut_biquad_two_q15, make, (int response, unsigned order, double cutoff, unsigned ramp_frames),        \
+      (response, order, cutoff, ramp_frames))                                                               \
+    X(cut_svf_two_q31, int32_t, 1, int32_t, 1, 128, 16, 256, 16, 320, 16, cut_svf_two_q31)                  \
+    M(cut_svf_two_q31, make, (int response, unsigned order, double frequency, unsigned ramp_frames),        \
+      (response, order, frequency, ramp_frames))                                                            \
+    X(cut_svf_two_q15, int16_t, 1, int16_t, 1, 128, 16, 192, 16, 192, 16, cut_svf_two_q15)                  \
+    M(cut_svf_two_q15, make, (int response, unsigned order, double frequency, unsigned ramp_frames),        \
+      (response, order, frequency, ramp_frames))                                                            \
+    X(cut_biquad_steps, float, 1, float, 1, 192, 16, 128, 16, 320, 16, cut_biquad_steps)                    \
     M(cut_biquad_steps, make, (int response, unsigned order, double cutoff), (response, order, cutoff))
 
 /* clang-format on */

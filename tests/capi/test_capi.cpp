@@ -1381,31 +1381,31 @@ namespace {
             catenae_c_##name##_process, catenae_c_##name##_reading                                                     \
     }
 
-    /// The direct form's row in S: a low cut of order 3 going to a high cut of order 16.
-    template <typename S, typename V, typename Make>
+    /// The direct form's row in S: a low cut of order 3 going to a high cut of the type's order.
+    template <typename S, typename V, std::size_t Order = 16, typename Make>
     void expect_biquad_cut(const cut_row<V>& row, const Make& make) {
-        using stage    = catenae::ramped_butterworth<S, 1, 16>;
+        using stage    = catenae::ramped_butterworth<S, 1, Order>;
         const auto cut = [](catenae::butterworth_response response, double cutoff, std::uint32_t order) {
             return catenae::chain(
-                stage(*catenae::butterworth_design<S, 16>::from_spec({cutoff, response, order}), 100));
+                stage(*catenae::butterworth_design<S, Order>::from_spec({cutoff, response, order}), 100));
         };
         expect_its_cut<V>(
             row, cut(catenae::butterworth_response::highpass, 0.02, 3),
-            cut(catenae::butterworth_response::lowpass, 0.2, 16),
+            cut(catenae::butterworth_response::lowpass, 0.2, static_cast<std::uint32_t>(Order)),
             [&make](void* c, std::size_t size) { return make(c, size, 1, 3u, 0.02, 100u); },
             [&make](void* c, std::size_t size) {
                 EXPECT_EQ(make(c, size, 2, 3u, 0.02, 100u), CATENAE_C_INVALID_ARGUMENT);
-                EXPECT_EQ(make(c, size, 1, 17u, 0.02, 100u), CATENAE_C_OUT_OF_RANGE);
+                EXPECT_EQ(make(c, size, 1, static_cast<unsigned>(Order) + 1u, 0.02, 100u), CATENAE_C_OUT_OF_RANGE);
                 EXPECT_EQ(make(c, size, 1, 3u, 0.5, 100u), CATENAE_C_OUT_OF_RANGE);
-                return make(c, size, 0, 16u, 0.2, 100u);
+                return make(c, size, 0, static_cast<unsigned>(Order), 0.2, 100u);
             },
             one_cut{});
     }
 
-    /// The state-variable filter's in S: the same low cut going to a high cut of order 8.
-    template <typename S, typename V, typename Make>
+    /// The state-variable filter's in S: the same low cut going to a high cut of twice its sections' order.
+    template <typename S, typename V, std::size_t Sections = 4, typename Make>
     void expect_svf_cut(const cut_row<V>& row, const Make& make) {
-        using stage    = catenae::svf<S, 1, 4>;
+        using stage    = catenae::svf<S, 1, Sections>;
         using real     = typename catenae::svf_spec<S>::real;
         const auto cut = [](catenae::svf_response response, double frequency, std::uint32_t order) {
             return catenae::chain(*stage::from_spec(catenae::svf_spec<S>{}
@@ -1415,13 +1415,15 @@ namespace {
                                                         .with_ramp_frames(100)));
         };
         expect_its_cut<V>(
-            row, cut(catenae::svf_response::highpass, 0.02, 3), cut(catenae::svf_response::lowpass, 0.2, 8),
+            row, cut(catenae::svf_response::highpass, 0.02, 3),
+            cut(catenae::svf_response::lowpass, 0.2, static_cast<std::uint32_t>(2 * Sections)),
             [&make](void* c, std::size_t size) { return make(c, size, 1, 3u, 0.02, 100u); },
             [&make](void* c, std::size_t size) {
                 EXPECT_EQ(make(c, size, 2, 3u, 0.02, 100u), CATENAE_C_INVALID_ARGUMENT);
-                EXPECT_EQ(make(c, size, 1, 9u, 0.02, 100u), CATENAE_C_OUT_OF_RANGE);
+                EXPECT_EQ(make(c, size, 1, static_cast<unsigned>(2 * Sections) + 1u, 0.02, 100u),
+                          CATENAE_C_OUT_OF_RANGE);
                 EXPECT_EQ(make(c, size, 1, 3u, 0.5, 100u), CATENAE_C_OUT_OF_RANGE);
-                return make(c, size, 0, 8u, 0.2, 100u);
+                return make(c, size, 0, static_cast<unsigned>(2 * Sections), 0.2, 100u);
             },
             one_cut{});
     }
@@ -1443,6 +1445,23 @@ namespace {
         expect_svf_cut<double, double>(CATENAE_C_TEST_CUT(cut_svf_f64), catenae_c_cut_svf_f64_make);
         expect_svf_cut<catenae::q31, std::int32_t>(CATENAE_C_TEST_CUT(cut_svf_q31), catenae_c_cut_svf_q31_make);
         expect_svf_cut<catenae::q15, std::int16_t>(CATENAE_C_TEST_CUT(cut_svf_q15), catenae_c_cut_svf_q15_make);
+
+        expect_biquad_cut<catenae::q31, std::int32_t, 4>(
+            {catenae_c_cut_biquad_two_q31_layout, catenae_c_cut_biquad_two_q31_configuration_copy,
+             catenae_c_cut_biquad_two_q31_init, catenae_c_cut_biquad_two_q31_process, nullptr},
+            catenae_c_cut_biquad_two_q31_make);
+        expect_biquad_cut<catenae::q15, std::int16_t, 4>(
+            {catenae_c_cut_biquad_two_q15_layout, catenae_c_cut_biquad_two_q15_configuration_copy,
+             catenae_c_cut_biquad_two_q15_init, catenae_c_cut_biquad_two_q15_process, nullptr},
+            catenae_c_cut_biquad_two_q15_make);
+        expect_svf_cut<catenae::q31, std::int32_t, 2>(
+            {catenae_c_cut_svf_two_q31_layout, catenae_c_cut_svf_two_q31_configuration_copy,
+             catenae_c_cut_svf_two_q31_init, catenae_c_cut_svf_two_q31_process, nullptr},
+            catenae_c_cut_svf_two_q31_make);
+        expect_svf_cut<catenae::q15, std::int16_t, 2>(
+            {catenae_c_cut_svf_two_q15_layout, catenae_c_cut_svf_two_q15_configuration_copy,
+             catenae_c_cut_svf_two_q15_init, catenae_c_cut_svf_two_q15_process, nullptr},
+            catenae_c_cut_svf_two_q15_make);
 
         const auto steps = [](catenae::butterworth_response response, double cutoff, std::uint32_t order) {
             return catenae::chain(catenae::butterworth<float, 1, 16>(

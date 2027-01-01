@@ -1,7 +1,7 @@
 /// @file cuts.cpp
 /// @brief The cuts of cuts.h at 48 kHz in callbacks of 64 frames, in each family in turn: every slope
 /// of the menu, what comes out at five frequencies beside what the designs read and what the
-/// Butterworth's formula gives; and the slope changed under a low tone and under a constant (guide: Low
+/// Butterworth's formula gives; and the low cut's slope changed under two tones and a constant (guide: Low
 /// cuts and high cuts).
 //
 // Copyright 2026 Timothy Place
@@ -44,39 +44,44 @@ namespace {
     /// cut's corner and half an octave above it.
     constexpr std::array<double, 5> k_hertz = {{50.0, 100.0, 1000.0, 8000.0, 12000.0}};
 
-    /// What comes out at each, in dB, from the response to an impulse of 1, 8,192 frames of it.
+    /// One turn of a cosine in 960 frames, 50 Hz at 48 kHz, which every frequency above is a whole multiple of.
+    std::array<double, 960> s_turn{};
+
+    void make_turn() {
+        for (std::size_t n = 0; n < s_turn.size(); ++n) {
+            s_turn[n] = std::cos(2.0 * k_pi * static_cast<double>(n) / 960.0);
+        }
+    }
+
+    /// What comes out at each, in dB, of five tones of 0.1 played together: settled for 9,600 frames, then
+    /// 960 of them, in which each tone turns a whole number of times and so reads alone.
     template <typename Family>
     std::array<double, 5> measured_db(const example::channel_cuts<Family>& cuts) {
         std::array<double, 5> re{};
         std::array<double, 5> im{};
-        std::array<double, 5> turn_re{};
-        std::array<double, 5> turn_im{};
-        std::array<double, 5> at_re{};
-        std::array<double, 5> at_im{};
-        for (std::size_t k = 0; k < k_hertz.size(); ++k) {
-            turn_re[k] = std::cos(2.0 * k_pi * k_hertz[k] / 48000.0);
-            turn_im[k] = -std::sin(2.0 * k_pi * k_hertz[k] / 48000.0);
-            at_re[k]   = 1.0;
-        }
         cuts.reset(s_memory<Family>.state);
         std::array<float, 64> in{};
         std::array<float, 64> out{};
-        for (int call = 0; call < 128; ++call) {
-            in[0] = call == 0 ? 1.0f : 0.0f;
+        for (std::size_t call = 0; call < 165; ++call) {
+            for (std::size_t n = 0; n < in.size(); ++n) {
+                double sum = 0.0;
+                for (const double hertz : k_hertz) {
+                    sum += 0.1 * s_turn[(64 * call + n) * static_cast<std::size_t>(hertz / 50.0) % 960];
+                }
+                in[n] = static_cast<float>(sum);
+            }
             callback<Family>(cuts, in, out);
-            for (const float v : out) {
+            for (std::size_t n = 0; n < out.size() && call >= 150; ++n) {
                 for (std::size_t k = 0; k < k_hertz.size(); ++k) {
-                    re[k] += static_cast<double>(v) * at_re[k];
-                    im[k] += static_cast<double>(v) * at_im[k];
-                    const double next = at_re[k] * turn_re[k] - at_im[k] * turn_im[k];
-                    at_im[k]          = at_re[k] * turn_im[k] + at_im[k] * turn_re[k];
-                    at_re[k]          = next;
+                    const std::size_t at = (64 * call + n) * static_cast<std::size_t>(k_hertz[k] / 50.0);
+                    re[k] += static_cast<double>(out[n]) * s_turn[at % 960];
+                    im[k] += static_cast<double>(out[n]) * s_turn[(at + 240) % 960]; // a quarter turn on
                 }
             }
         }
         std::array<double, 5> db{};
         for (std::size_t k = 0; k < db.size(); ++k) {
-            db[k] = 10.0 * std::log10(re[k] * re[k] + im[k] * im[k]);
+            db[k] = 20.0 * std::log10(std::hypot(re[k], im[k]) / 48.0); // 48 is a tone of 0.1 over 960 frames
         }
         return db;
     }
@@ -89,17 +94,19 @@ namespace {
                - 10.0 * std::log10(1.0 + std::pow(warped(hertz) / warped(high), 2 * order));
     }
 
-    /// The largest magnitude over `calls` callbacks of the low cut's input: a sine of 50 Hz, or a
-    /// constant, each at half scale.
+    /// A cosine at half scale, a whole count of cycles in 960 frames: 0 is a constant, 1 is 50 Hz at
+    /// 48 kHz and 20 is 1 kHz.
+    enum signal : std::uint32_t { constant = 0, low_tone = 1, middle_tone = 20 };
+
+    /// The largest magnitude that comes out over `calls` callbacks of it.
     template <typename Family>
-    double largest(const example::channel_cuts<Family>& cuts, bool tone, int calls, std::uint32_t& frame) {
+    double largest(const example::channel_cuts<Family>& cuts, signal what, int calls, std::uint32_t& frame) {
         std::array<float, 64> in{};
         std::array<float, 64> out{};
         double                most = 0.0;
         for (int call = 0; call < calls; ++call) {
             for (float& v : in) {
-                const double cycles = static_cast<double>(frame++ % 960u) / 960.0;
-                v                   = tone ? static_cast<float>(0.5 * std::sin(2.0 * k_pi * cycles)) : 0.5f;
+                v = static_cast<float>(0.5 * s_turn[frame++ * static_cast<std::uint32_t>(what) % 960u]);
             }
             callback<Family>(cuts, in, out);
             for (const float v : out) {
@@ -113,7 +120,7 @@ namespace {
     /// How far what comes out passes the larger of its two settled levels while the low cut's slope
     /// goes from one to another at 100 Hz under a running signal.
     template <typename Family>
-    double passes_by(slope from, slope to, bool tone) {
+    double passes_by(slope from, slope to, signal what) {
         auto made = example::make_cuts<Family>({100.0f, from}, {8000.0f, slope::db_12}, k_rate);
         if (!made) {
             return 1e9;
@@ -121,14 +128,14 @@ namespace {
         auto&         cuts  = *made;
         std::uint32_t frame = 0;
         cuts.reset(s_memory<Family>.state);
-        largest<Family>(cuts, tone, 75, frame); // 100 ms to settle
-        const double before = largest<Family>(cuts, tone, 15, frame);
+        largest<Family>(cuts, what, 75, frame); // 100 ms to settle
+        const double before = largest<Family>(cuts, what, 15, frame);
         if (!example::set_cut<Family, low_cut>(cuts, {100.0f, to}, k_rate)) {
             return 1e9;
         }
-        const double during = largest<Family>(cuts, tone, 150, frame); // the ramp, and 100 ms after it
-        const double after  = largest<Family>(cuts, tone, 15, frame);
-        return during - std::fmax(before, after);
+        const double during = largest<Family>(cuts, what, 150, frame); // the ramp, and 100 ms after it
+        const double after  = largest<Family>(cuts, what, 15, frame);
+        return std::fmax(during - std::fmax(before, after), 0.0);
     }
     // ANCHOR_END: change
 
@@ -155,8 +162,9 @@ namespace {
                 const double read =
                     static_cast<double>(example::response_db(*cuts, static_cast<float>(k_hertz[k]), k_rate));
                 const double want = formula_db(100.0, 8000.0, order, k_hertz[k]);
-                // The designs read as the formula; the stage in float is further from it an octave down.
-                ok = ok && std::fabs(read - want) < 0.02 && std::fabs(out[k] - want) < (k == 0 ? 0.6 : 0.02);
+                // The designs read as the formula, and the stage puts out what they read; an octave under the
+                // low cut's corner the four louder tones' rounding is beside the fifth.
+                ok = ok && std::fabs(read - want) < 0.02 && std::fabs(out[k] - read) < (k == 0 ? 0.2 : 0.02);
                 std::printf("%12.2f", out[k]);
             }
             std::printf("\n");
@@ -168,16 +176,18 @@ namespace {
                           && std::fabs(example::response_db(*cuts, 8000.0f, k_rate) + 3.01f) < 0.01f;
         ok = ok && kept;
 
-        std::printf("  a change of slope passes the larger of its two settled levels, in full scales, by:\n");
+        std::printf(
+            "  a change of the low cut's slope, over 100 ms, passes the larger of its two settled levels by, of a"
+            " half-scale input:\n");
         constexpr std::array<std::array<slope, 2>, 3> changes = {
             {{{slope::db_24, slope::db_48}}, {{slope::db_12, slope::db_18}}, {{slope::db_18, slope::db_12}}}};
         for (const auto& c : changes) {
-            const double tone     = passes_by<Family>(c[0], c[1], true);
-            const double constant = passes_by<Family>(c[0], c[1], false);
-            std::printf("    %2u to %2u dB/oct: %.3f on a 50 Hz tone of half scale, %.5f on a constant\n",
-                        6u * static_cast<unsigned>(c[0]), 6u * static_cast<unsigned>(c[1]), std::fmax(tone, 0.0),
-                        std::fmax(constant, 0.0));
-            ok = ok && tone < 0.25 && constant < 0.001;
+            const double low    = passes_by<Family>(c[0], c[1], low_tone);
+            const double middle = passes_by<Family>(c[0], c[1], middle_tone);
+            const double steady = passes_by<Family>(c[0], c[1], constant);
+            std::printf("    %2u to %2u dB/oct: %.3f on a tone of 50 Hz, %.3f on one of 1 kHz, %.3f on a constant\n",
+                        6u * static_cast<unsigned>(c[0]), 6u * static_cast<unsigned>(c[1]), low, middle, steady);
+            ok = ok && low < 0.3 && middle < 0.6 && steady < 0.001;
         }
         return ok;
     }
@@ -189,6 +199,7 @@ int main() {
 #if CATENAE_FLUSH_TO_ZERO
     example::flush_subnormals_on_this_thread(); // the audio thread's, before its first callback (AOU-008)
 #endif
+    make_turn();
     const bool in_biquad = prove<example::in_biquad>("biquad");
     const bool in_svf    = prove<example::in_svf>("svf");
     const bool ok        = in_biquad && in_svf;

@@ -73,23 +73,24 @@ namespace catenae_c_types {
             return catenae::chain(*made);
         }
 
-        /// A cut by `biquad`'s designer: of order 1 to 16, 0 being 16, the low-pass 0 and the high-pass 1.
-        template <typename S>
-        catenae::expected<catenae::biquad_design<S, 8>, catenae::status> as_biquad(int response, unsigned order,
-                                                                                   double cutoff) noexcept {
+        /// A cut by `biquad`'s designer: of order 1 to the type's, 0 being the type's, the low-pass 0 and the
+        /// high-pass 1.
+        template <typename S, std::size_t Order>
+        catenae::expected<catenae::biquad_design<S, (Order + 1) / 2>, catenae::status>
+        as_biquad(int response, unsigned order, double cutoff) noexcept {
             if (response != 0 && response != 1) {
                 return catenae::unexpected(catenae::status::invalid_argument);
             }
-            return catenae::butterworth_design<S, 16>::from_spec(
+            return catenae::butterworth_design<S, Order>::from_spec(
                 {cutoff,
                  response == 1 ? catenae::butterworth_response::highpass : catenae::butterworth_response::lowpass,
                  order});
         }
 
-        /// The direct form in S, ramping: every order to 16 in one type.
-        template <typename S>
+        /// The direct form in S, ramping: every order to the type's.
+        template <typename S, std::size_t Order = 16>
         struct biquad_row {
-            using stage_type = catenae::ramped_butterworth<S, 1, 16>;
+            using stage_type = catenae::ramped_butterworth<S, 1, Order>;
             using type       = catenae::chain<stage_type>;
 
             static type shipped() noexcept {
@@ -100,7 +101,7 @@ namespace catenae_c_types {
             static catenae::expected<type, catenae::status> make(int response, unsigned order, double cutoff,
                                                                  unsigned ramp_frames) noexcept {
                 return cuts::chained(
-                    catenae::made<stage_type>(cuts::as_biquad<S>(response, order, cutoff), ramp_frames));
+                    catenae::made<stage_type>(cuts::as_biquad<S, Order>(response, order, cutoff), ramp_frames));
             }
 
             static void reading(const type& chain, const catenae::state_of<type>& /*state*/, double* out) noexcept {
@@ -108,10 +109,10 @@ namespace catenae_c_types {
             }
         };
 
-        /// The state-variable filter in S: every order to 8 in one type.
-        template <typename S>
+        /// The state-variable filter in S: every order to twice its sections.
+        template <typename S, std::size_t Sections = 4>
         struct svf_row {
-            using stage_type = catenae::svf<S, 1, 4>;
+            using stage_type = catenae::svf<S, 1, Sections>;
             using type       = catenae::chain<stage_type>;
 
             static type shipped() noexcept {
@@ -200,6 +201,15 @@ namespace catenae_c_types {
 
     struct cut_svf_q15 : cuts::svf_row<catenae::q15> {};
 
+    /// The fixed formats in types of two sections, orders to 4, beside a lower order of the types above.
+    struct cut_biquad_two_q31 : cuts::biquad_row<catenae::q31, 4> {};
+
+    struct cut_biquad_two_q15 : cuts::biquad_row<catenae::q15, 4> {};
+
+    struct cut_svf_two_q31 : cuts::svf_row<catenae::q31, 2> {};
+
+    struct cut_svf_two_q15 : cuts::svf_row<catenae::q15, 2> {};
+
     /// `biquad` itself in float, which a new design steps.
     struct cut_biquad_steps {
         using type = catenae::chain<catenae::butterworth<float, 1, 16>>;
@@ -212,7 +222,7 @@ namespace catenae_c_types {
         /// next frame.
         static catenae::expected<type, catenae::status> make(int response, unsigned order, double cutoff) noexcept {
             return cuts::chained(
-                catenae::made<catenae::butterworth<float, 1, 16>>(cuts::as_biquad<float>(response, order, cutoff)));
+                catenae::made<catenae::butterworth<float, 1, 16>>(cuts::as_biquad<float, 16>(response, order, cutoff)));
         }
     };
 

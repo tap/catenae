@@ -189,6 +189,10 @@ namespace {
                                : std::is_same<sample, double>::value ? 2e-11
                                                                      : 1e-4));
         }
+        // The new cut's own settling, 4,800 frames into the constant.
+        for (const double faded : most.faded) {
+            EXPECT_LT(faded, 0.025);
+        }
     }
 
     // @relation(CAT-BIQUAD-023, CAT-RAMPED-BIQUAD-025, scope=function)

@@ -486,11 +486,13 @@ THEN: >>>
 On the constant the output passes the louder settled level by less than 8e-4 of full scale in float,
 2e-11 in double and 1e-4 in q15, q31 and Q4.27, at every length. On the 50 Hz tone it passes it by
 0.244 at a length of 0 and by up to 0.295 at the longer ones, and in q15, whose lowest cut is at 50 Hz,
-by 0.237 to 0.269: no length is silent. The fade passes it by less than 0.0125 at any length, in every
-format.
+by 0.237 to 0.269: no length is silent. The fade passes it by less than 0.0125 on the tone and 0.025 on
+the constant at any length, in every format.
 <<<
 RATIONALE: >>>
 The rows between two orders are no design (CAT-RAMPED-BIQUAD-012), and a tone in or near both cuts'
 transitions is heard through them. A fade's output lies between two designs' outputs, so a host that
-changes the order of a cut under such a tone can fade two stages instead, at the cost of the second.
+changes the order of a cut under such a tone can fade two stages instead, at the cost of the second. On
+the constant what it passes the level by is the new cut's own settling, not done in 4,800 frames at 20
+Hz; there the ramp is the quieter.
 <<<

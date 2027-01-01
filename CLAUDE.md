@@ -1711,8 +1711,8 @@ reads the same words in long double), with eleven compile-fail cases (`response_
 `requirements/response.sdoc` (CAT-RESPONSE-001 to 023, its limits from 017: `float` to a Q of 90, a delay beside a zero, an
 FIR's in `float` and beside zeros, what a reading leaves out, a notch's depth and a control too low for its square); the ratchet's nine rows are
 `bench/icount/response_main.cpp`'s, and the probe set is `response`, with `link_gate.ResponseImageHasNoSoftwareDouble` and
-`link_gate.ResponseImageLinksNoMathsLibrary`, their baselines and ceilings to be copied from the first
-Bench run that measures them. The outside project reads its strip through the header and
+`link_gate.ResponseImageLinksNoMathsLibrary`, their baselines and ceilings Bench run
+53174750517's. The outside project reads its strip through the header and
 declares functions of the four names.
 **A caller's own rows**, the fourth of CE's six. `biquad_rows<K>` (`catenae/biquad_rows.h`, in `double` whatever the format)
 and `svf_rows<S, K>` (`catenae/svf_rows.h`, in the designer's type) are sections alone, with the reference the nominal latency is

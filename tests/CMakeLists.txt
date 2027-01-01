@@ -206,6 +206,16 @@ catenae_add_test_image(catenae_tests_svf
 # test_svf_design.cpp reads the example's two designs (examples/filter_sweep.h).
 target_include_directories(catenae_tests_svf PRIVATE support fixtures ../examples)
 
+# A design read at a frequency: its response and its group delay from the words it holds, in every
+# format and both types of a reading, an FIR's from its taps and an FFT FIR's from its bins. An image
+# of its own, as it holds every recursive designer and the FFT FIR's beside them.
+catenae_add_test_image(catenae_tests_response
+    SOURCES
+        test_response.cpp
+        test_response_fir.cpp
+        test_response_limits.cpp)
+target_include_directories(catenae_tests_response PRIVATE support)
+
 # The state-variable filter whose cutoff is a control (D61): its design over a range, the stage
 # under a control at rest and moving, and the count's promise. An image of its own: with the
 # filter's battery the image passed 1,200 s under QEMU on the soft-float M4 on a slow runner.

@@ -54,6 +54,7 @@
 /// | Rejects     | `invalid_argument`, `out_of_range`, and `unsupported` for a bell or a shelf at two or four         |
 /// | Damping     | both makers refuse words whose `1 - a1 - g a2`, exactly, is not above 0 and within 1/8 of `k a2`   |
 /// | Latency     | the group delay at the response's reference, and its largest departure over the card's points      |
+/// | Read at     | `response_at()` and `group_delay_at()`, at any frequency (`catenae/response.h`)                    |
 /// | Table       | `from_table(rows, numbers, ramp_frames)`, checked as `from_spec()` checks; `check::table_rejected` |
 /// | Deviation   | a table's: finite and not below 0 by its bits, whatever the thread flushes; -0 is stated as 0      |
 /// | Formats     | float and double; q15, q31 and Q4.27 made in float, rounded to the words, their sums counted       |

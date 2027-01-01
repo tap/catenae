@@ -1,0 +1,356 @@
+[DOCUMENT]
+TITLE: response
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What a reading of a design promises (``include/catenae/response.h`` and, for an FFT FIR,
+``include/catenae/fft_fir_response.h``): the response and the group delay at a frequency, in the
+frequency's type, of the words the design holds, taken as exact numbers.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-001
+TITLE: A response is the held words'
+KIND: Promise
+WHEN: >>>
+``response_at(design, f)`` is given a ``biquad_design``, a Butterworth's or the K-weighting's among
+them, or an ``svf_design``, and a frequency f in cycles per sample.
+<<<
+THEN: >>>
+It is the complex response at f of the cascade whose sections are the design's held words, its
+gain shift applied, as a ``complex`` in f's type: in ``double``, in every format the design has, over
+the cookbook's nine responses, a Butterworth of order 8, the K-weighting and the ten
+state-variable responses, at corners from 0.002 to 0.45 of the rate and Qs to 30, within 1e-10 of the
+larger of its magnitude and a thousandth.
+<<<
+RATIONALE: >>>
+A program that draws a curve, and a test, ask what the filter they hold does, and a design holds
+rounded words. The sections' sums are compensated and the frequency taken through the tangent's fit,
+so a corner near DC keeps the digits that a sum over z^-1 would lose.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-002
+TITLE: A group delay is the held words'
+KIND: Promise
+WHEN: ``group_delay_at(design, f)`` is given such a design.
+THEN: >>>
+It is the group delay at f of the same words, in frames and in f's type, below 0 where it is: in
+``double``, over the same designs and where the response is -60 dB or more, within 1e-10 of the larger
+of a frame and itself.
+<<<
+RATIONALE: >>>
+It is a closed form in the tangent, not a difference of phases, so it needs no second frequency and
+no phase unwrapped.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-003
+TITLE: A reading is a constant expression in the frequency's type
+KIND: Promise
+WHEN: A design that is a constant expression is read at one.
+THEN: >>>
+``response_at()``, ``group_delay_at()``, ``in_series()`` and ``at_control()`` are constant expressions, in
+``float`` for a ``float`` frequency and in ``double`` for a ``double`` one, and a reading gives the same bits
+where it runs.
+<<<
+RATIONALE: >>>
+A ``static_assert`` can then hold a table to what it is for, and a program on a core without double
+reads a ``float`` or a fixed-point design in ``float``. No maths library is called.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-004
+TITLE: A frequency is folded
+KIND: Promise
+WHEN: A design is read at a finite frequency outside 0 to 1/2.
+THEN: >>>
+A frequency a whole number of cycles away reads the same bits; the negative of one, and one mirrored
+about 1/2, the conjugate response, equal in every bit but the sign of its imaginary part, and the
+same delay; and one too large for its type to hold a fraction reads DC.
+<<<
+RATIONALE: >>>
+That is what the response of a real filter is there. A sweep in ``float`` whose last point rounds past
+1/2 reads Nyquist and not an error.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-005
+TITLE: A frequency that is not finite is not read
+KIND: Promise
+WHEN: A design is read at an infinity or at a value that is not a number.
+THEN: >>>
+Both parts of the response, and the delay, are not numbers, and no check is reached.
+<<<
+RATIONALE: >>>
+A reading stands outside the audio path and enters no buffer, so there is nothing to stop for: a
+value that is not a number says what it was given.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-006
+TITLE: On a zero of the circle the delay is its limit
+KIND: Promise
+WHEN: A recursive design is read at a frequency where a section's numerator is 0.
+THEN: >>>
+The response is 0 and the delay is the limit of the delay beside the zero: a first-order high-pass
+has the same delay at DC and at every frequency from 1e-6 down to 1e-37, either side of it, within
+1e-6 of a frame.
+<<<
+RATIONALE: >>>
+The phase steps by half a cycle at a zero of the circle and the delay either side is one finite
+number, which a quotient of two zeros is not.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-007
+TITLE: Beside a zero the delay is the words'
+KIND: Promise
+WHEN: >>>
+A recursive design is read at or near a zero that is beside the circle and not on it.
+<<<
+THEN: >>>
+The delay is that of the words and never a limit: a notch at a quarter of the rate whose ``b2`` is one
+``float`` step under its ``b0`` has -3.02e7 frames at its centre, in ``float`` and in ``double``.
+<<<
+RATIONALE: >>>
+Such a zero turns the phase back by a cycle's half within its distance from the circle, and a
+reader that took the limit there read 9.53 frames. The magnitude there is a part in ten million, and
+the delay is what the phase does.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-008
+TITLE: A stated nominal latency is the reading at the reference
+KIND: Promise
+WHEN: >>>
+``from_spec()`` of a biquad's, a Butterworth's, the K-weighting's or a state-variable filter's designer
+returns a design, and that design is read at the reference its designer names: DC, Nyquist for a
+high-pass, the corner for a band-pass, 997 Hz for the K-weighting.
+<<<
+THEN: >>>
+The nominal latency is ``group_delay_at()`` there as a ``float``, bit for bit: read in ``double`` for a biquad
+in any format, and for a state-variable filter in the type its spec is in.
+<<<
+RATIONALE: >>>
+A program that reads a delay at the reference and one that reads the design's latency get one
+number. The designer and the reader call one function, in the type the designer works in.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-009
+TITLE: A ramped design reads as the filter it goes to
+KIND: Promise
+WHEN: A ``ramped_biquad_design`` is read.
+THEN: >>>
+The readings are those of its ``filter``, bit for bit, whatever its ``ramp_frames``.
+<<<
+RATIONALE: >>>
+The filter is what the stage runs once the ramp is over. What it runs on the way depends on what it
+ran before, which a design does not hold.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-010
+TITLE: A gain reads as its level
+KIND: Promise
+WHEN: A ``gain_design`` is read at any finite frequency.
+THEN: >>>
+The response is the level, real and with its sign, a fixed format's as its Q4.27 word, and the delay
+0.
+<<<
+RATIONALE: >>>
+A strip's response is its stages' in series, and its gain is one of them.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-011
+TITLE: In series is the product
+KIND: Promise
+WHEN: ``in_series(first, second)`` is given two responses at one frequency.
+THEN: >>>
+It is their product: that of a chain of the stages whose designs were read, within 1e-9 of the
+transform of its output for an impulse, in ``double``. Their delays add.
+<<<
+RATIONALE: >>>
+A chain has no design, and its stages' multiply. ``complex`` is a plain pair, whose product a caller
+would write each time.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-012
+TITLE: A controlled filter is read at a control
+KIND: Promise
+WHEN: >>>
+``response_at(design, at_control(c), f)`` or ``group_delay_at(design, at_control(c), f)`` is given an
+``svf_controlled_design`` and c in its ``control_type``.
+<<<
+THEN: >>>
+The reading is that of the designed filter whose rows have the ``g`` a frame at c gives them, bit for
+bit, c clamped to the design's range and read as its lowest end where it is not a number, as the stage
+does; and the stage, its control held at c, gives it: within 1e-5 of the transform of its output for
+an impulse of a half in ``float``, ``double``, q31 and Q4.27, and within 5e-3 in q15.
+<<<
+RATIONALE: >>>
+What a moving filter does is a response for each value of its control, and a program draws the one
+it stands at. ``at_control()`` gives the value a type of its own, so neither of two numbers in a call
+can be taken for the other.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-013
+TITLE: An FIR reads as the sum of its taps
+KIND: Promise
+WHEN: A ``fir_design`` whose taps do not mirror each other is read.
+THEN: >>>
+The response is the sum of h[n] e^(-j 2 pi f n) over the held taps and the delay that of n h[n] over
+it: in ``double``, for 63 taps in every format, within 1e-14 of the taps' magnitudes added, and the
+delay within 1e-12 of the larger of a frame and itself where the response is -40 dB or more of that
+sum.
+<<<
+RATIONALE: >>>
+The latency an FIR of any phase states is what its table said; its delay is what its taps do. Horner's
+rule reads a tap with a multiply by z^-1 and an addition, and z^-1 is made once.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-014
+TITLE: Mirrored taps read their centre, and any others the limit on a zero
+KIND: Promise
+WHEN: >>>
+A ``fir_design``'s delay is read where its taps mirror each other bit for bit, equal or negated, or at
+a frequency where the sum of its taps is 0.
+<<<
+THEN: >>>
+Taps that mirror have (Taps - 1) / 2 frames at every frequency, exactly, on their zeros and off them,
+and whatever phase and latency the design states. Any others have, on a zero of one or two, the limit
+of the delay beside it, within 1e-5 of a frame.
+<<<
+RATIONALE: >>>
+Half of a symmetric FIR's stopband is zeros of the circle, where n h[n] and h[n] both sum to nothing.
+Its terms cancel in pairs about the centre at every other frequency, so the delay is the centre's
+without the sum.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-015
+TITLE: An FFT FIR reads at any frequency from its bins
+KIND: Promise
+WHEN: >>>
+``catenae/fft_fir_response.h`` is included and ``response_at(design, f)`` is given an ``fft_fir_design``.
+<<<
+THEN: >>>
+It is the response of the taps the bins were made from, at the bins' frequencies and between them,
+within 1e-6 of the taps' magnitudes added in ``float``, at 65 taps and at 513, and 2e-15 in ``double``
+from a ``double`` design; at a bin's frequency it is that bin's word alone.
+<<<
+RATIONALE: >>>
+The bins are the spectrum of no more taps than the transform has frames, so they say what the
+response is everywhere. It costs in proportion to the transform's length, which its card states.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-016
+TITLE: What is not read does not compile
+KIND: Promise
+WHEN: >>>
+``response_at()`` or ``group_delay_at()`` is given a stage, a chain, a design of another kind, an FFT
+FIR's design without its header or for its delay, a frequency that is no ``float`` and no ``double``, a
+controlled design without a control, a design that takes none with one, or a control that is a bare
+number or in another type than the design's ``control_type``.
+<<<
+THEN: The call does not compile, and one message of the library's own says what to give in its place.
+RATIONALE: >>>
+Each is a call a reader of the page would try, and the error of a template that fits nothing names
+none of them.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-017
+TITLE: A float reading at a high Q
+KIND: Limit
+WHEN: A recursive design is read in ``float``.
+THEN: >>>
+At Qs to 10 and corners from 0.002 to 0.45 of the rate, the level is within 5e-4 dB of the held words'
+where it is -20 dB or more and the delay within 2e-3 of the larger of a frame and itself; at Qs from
+30 to 90, within 2e-3 dB and 2e-2. From -60 to -20 dB, beside a zero, the level is within 0.05 dB at
+Qs to 10 and 0.3 dB to 90.
+<<<
+RATIONALE: >>>
+The frequency itself is a ``float``: a Q of 90 turns a part in ten million of it into a part in a
+hundred thousand of the response, and a zero magnifies it as it does the response. A program that needs
+more reads in ``double``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-018
+TITLE: Beside a zero a reading is of a frequency near the one given
+KIND: Limit
+WHEN: >>>
+A recursive design is read within a few of its type's epsilons of a zero as near the circle as that.
+<<<
+THEN: >>>
+The numerator's delay is the words' own at a tangent within 6 epsilons of the one the frequency has, which
+there can be any size up to the zero's own: in ``float`` the largest over 200,000 rows is 1e7 frames.
+<<<
+RATIONALE: >>>
+The delay of a zero a part in ten million off the circle changes by its whole size within a part in
+ten million of the frequency, and a tangent is rounded to that. Read in ``double``, ``float`` words keep
+seven digits of it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-019
+TITLE: A float reading of an FIR
+KIND: Limit
+WHEN: A ``fir_design`` whose taps do not mirror each other is read in ``float``.
+THEN: >>>
+The response is within 3e-6 of the taps' magnitudes added, at 63 taps and at 1,023, and the delay,
+where the response is -40 dB or more of that sum, within 1e-4 of the larger of a frame and itself at 63
+taps and 1e-3 at 1,023.
+<<<
+RATIONALE: >>>
+Horner's rule is not compensated here: what a tap costs is what a point costs, and the error grows
+with the number of taps and not with the response. In ``double`` both are out of sight.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-020
+TITLE: An FIR's delay beside a zero of the circle
+KIND: Limit
+WHEN: >>>
+The delay of taps that do not mirror is read at a distance d in cycles per sample from a zero of the
+circle, and not on it.
+<<<
+THEN: >>>
+The reading is within epsilon / (2 d^2) frames of the delay, of five taps of a magnitude of one to
+three: in ``float``, off by up to 6e-4 of a frame at a hundredth of the rate and by thousands at a
+millionth.
+<<<
+RATIONALE: >>>
+The sum of the taps falls with d and the rounding in it does not, and the delay divides by its square.
+On the zero the limit is taken, and mirrored taps have no such place. A stopband's delay is read in
+``double``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESPONSE-021
+TITLE: A reading is neither the spec's curve nor the stage's output
+KIND: Limit
+WHEN: A ``float`` ``biquad_design`` of a low corner is read, and its stage is run.
+THEN: >>>
+The three can part. A peaking filter of +12 dB and Q 10 at 20 Hz of 192 kHz reads 4.22 dB at its
+centre, its stage's response there is more than 4 dB above that from an impulse of 1 and more than 3 dB
+lower again from one of 0.001. In ``double`` the reading and the stage are 12 dB within 0.01. At a corner
+of 0.05 of the rate the reading is the stage's within 1e-4 dB in ``float`` and q31.
+<<<
+RATIONALE: >>>
+The words are the spec's rounded, which moves a low corner's filter, and the stage rounds each
+product by an amount that depends on its signal. A reading is the design's alone, which is what one
+design has one of.
+<<<

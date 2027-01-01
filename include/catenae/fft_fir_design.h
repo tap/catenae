@@ -26,6 +26,7 @@
 /// | Table    | `from_table`: every part finite, DC and Nyquist real; a constant does not compile, else the handler   |
 /// | By bits  | a table's zero imaginary part and its latency's deviation are read by their bits, whatever the thread |
 /// | Latency  | the taps design's: (Taps - 1)/2 frames at linear phase, else as stated: finite, of either sign        |
+/// | Read at  | `response_at()`, at any frequency (`catenae/fft_fir_response.h`)                                      |
 /// | Cost     | `from_taps()`: one double transform of N, on the caller's stack, outside the audio path               |
 /// | Formats  | float, double, q31 and Q4.27: one integer design, Q4.27 being q31's integers read 24 dB higher        |
 ///

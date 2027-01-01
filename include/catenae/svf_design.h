@@ -51,14 +51,16 @@
 /// | Damping     | both makers refuse words whose `1 - a1 - g a2`, exactly, is not above 0 and within 1/8 of `k a2`   |
 /// | Latency     | the group delay at the response's reference, and its largest departure over the card's points      |
 /// | Table       | `from_table(rows, numbers, ramp_frames)`, checked as `from_spec()` checks; `check::table_rejected` |
+/// | Deviation   | a table's: finite and not below 0; one the comparison reads as zero is stated as 0                 |
 /// | Formats     | float and double; q15, q31 and Q4.27 made in float, rounded to the words, their sums counted       |
 /// | Contraction | `from_spec()` is compiled with it off; `from_table()` derives `a1` under its caller's flags        |
 /// | Limits      | a cascade's other responses; a morph's level between stops; a boost's latency; long tails          |
+/// |             | a table's subnormal deviation, compared at run time on a thread that flushes, read as zero         |
 ///
-/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-031}, are in
+/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-032}, are in
 /// `requirements/svf_design.sdoc`, its limits
 /// @reqref{CAT-SVF-DESIGN-006}, @reqref{CAT-SVF-DESIGN-008}, @reqref{CAT-SVF-DESIGN-016},
-/// @reqref{CAT-SVF-DESIGN-022} and @reqref{CAT-SVF-DESIGN-028}.
+/// @reqref{CAT-SVF-DESIGN-022}, @reqref{CAT-SVF-DESIGN-028} and @reqref{CAT-SVF-DESIGN-032}.
 //
 // Copyright 2026 Timothy Place
 
@@ -71,6 +73,7 @@
 #include <type_traits>
 
 #include "catenae/check.h"
+#include "catenae/detail/stated_bound.h"
 #include "catenae/detail/svf_kernel.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
@@ -304,22 +307,24 @@ class svf_design {
     }
 
     /// A design from its rows, its numbers and its ramp, checked: every word finite, `g` and
-    /// `k` inside their bounds, the words damped as the row asks, the numbers finite and the
-    /// ramp at most 2^24 frames; in fixed point the mixes within what the output's sum holds.
-    /// `a1` and `a2` are derived here. A table that fails does not initialise a constant; at run
-    /// time it reaches the handler. The numbers are its author's, and a fixed-point table's sums
-    /// are not counted.
+    /// `k` inside their bounds, the words damped as the row asks, the numbers finite, the latency's
+    /// deviation not below 0 and the ramp at most 2^24 frames; in fixed point the mixes within what
+    /// the output's sum holds. `a1` and `a2` are derived here. A table that fails does not
+    /// initialise a constant; at run time it reaches the handler. The numbers are its author's, a
+    /// deviation the comparison reads as zero stated as 0 (-0, and at run time, on a thread that
+    /// flushes subnormals to zero, a subnormal of either sign), and a fixed-point table's sums are
+    /// not counted.
     static constexpr svf_design from_table(const table_type& rows, const svf_numbers& numbers,
                                            std::uint32_t ramp_frames = 0) noexcept {
         derived_type derived{};
         bool         ok = detail::svf_finite_number(numbers.nominal_latency)
-                  && detail::svf_finite_number(numbers.latency_deviation)
+                  && detail::stated_bound_ok(numbers.latency_deviation)
                   && detail::svf_finite_number(numbers.flush_residue) && ramp_frames <= detail::k_svf_max_ramp_frames;
         for (std::size_t s = 0; s < Sections; ++s) {
             ok = ok && accepted(rows[s], derived[s]);
         }
         check_always(ok, check::table_rejected);
-        return svf_design(rows, derived, numbers, ramp_frames);
+        return svf_design(rows, derived, detail::stated_numbers(numbers), ramp_frames);
     }
 
     /// The sections' rows, in the order they run.

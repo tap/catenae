@@ -256,8 +256,17 @@ THEN: It is that design, bit for bit.
 UID: CAT-SVF-DESIGN-021
 TITLE: What from_table() refuses
 KIND: Promise
-WHEN: ``from_table()`` is given a word that is not finite, a ``g`` or ``k`` outside its bounds, words not damped as their row asks, numbers that are not finite, or a ramp past 2^24 frames.
-THEN: In a constant it does not compile; at run time it reaches the handler, ``check::table_rejected``.
+WHEN: ``from_table()`` is given a word that is not finite, a ``g`` or ``k`` outside its bounds, words not damped as their row asks, numbers that are not finite, a deviation below 0, or a ramp past 2^24 frames.
+THEN: >>>
+In a constant it does not compile; at run time it reaches the handler, ``check::table_rejected``. A
+deviation that is not a number or not finite, or one below 0 that is not subnormal, is refused
+whatever the thread's flush-to-zero bits; a subnormal one is CAT-SVF-DESIGN-032's. A design it makes
+states the numbers as given, the deviation as given where it is above 0 and otherwise 0, so a
+deviation of -0 is accepted and stated as 0.
+<<<
+RATIONALE: >>>
+A deviation is a distance, so none below 0 is stated.
+<<<
 
 [REQUIREMENT]
 UID: CAT-SVF-DESIGN-022
@@ -414,4 +423,27 @@ most half that bit below ``a2`` and less than half above it.
 RATIONALE: >>>
 A product of 63 bits at most, a half added and a shift: rounding to nearest halves the bias a floor
 would leave, and the stage's distance from the ideal design (CAT-SVF-023) is measured with it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-032
+TITLE: A subnormal deviation where the thread flushes to zero
+KIND: Limit
+WHEN: >>>
+``svf_design``'s ``from_table`` is given a deviation that is subnormal, and the comparison with 0 is
+made when the program runs, on a thread whose flush-to-zero bits are set.
+<<<
+THEN: >>>
+The comparison reads the deviation as zero: the table is accepted whatever the deviation's sign,
+and the design states a deviation of 0. On a thread whose bits are clear, and where the compiler
+makes the comparison itself, in a constant or where it sees the value, a subnormal deviation below
+0 is refused and one above 0 is stated as given. In every case no design states a deviation below
+0.
+<<<
+RATIONALE: >>>
+A thread that flushes subnormals to zero reads a subnormal operand as zero, so no comparison made
+there tells a subnormal below 0 from zero. Its bits would, and C++17 gives a constant expression no
+way to read a float's bits, where ``from_table`` is one function for a constant and for a run. The
+deviation stated is the one the same comparison reads above 0, so what was read as zero is stated
+as zero. The limit is the deviation's alone.
 <<<

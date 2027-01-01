@@ -55,6 +55,7 @@
 #include <type_traits>
 
 #include "catenae/check.h"
+#include "catenae/detail/stated_bound.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/narrow.h"
@@ -362,19 +363,19 @@ namespace detail {
     }
 
     /// Whether a latency is one a table may state: its nominal finite, of either sign, and its
-    /// deviation finite and not below 0 (false for a NaN), as the comparison reads them. A thread
-    /// that flushes subnormals to zero reads a subnormal deviation as zero, of either sign, so one
-    /// below 0 passes on it; its bits would tell, which C++17 gives a constant expression no way to
-    /// read.
+    /// deviation finite and not below 0 (false for a NaN), as the comparison reads them
+    /// (`detail/stated_bound.h`). A thread that flushes subnormals to zero reads a subnormal
+    /// deviation as zero, of either sign, so one below 0 passes on it; its bits would tell, which
+    /// C++17 gives a constant expression no way to read.
     constexpr bool fir_latency_ok(stage_latency latency) noexcept {
-        return fir_finite(latency.nominal) && fir_finite(latency.deviation) && latency.deviation >= 0.0f;
+        return fir_finite(latency.nominal) && stated_bound_ok(latency.deviation);
     }
 
     /// The latency a table's design states: the nominal as given, and the deviation as given where
     /// the same comparison reads it above 0 and otherwise 0, so that no design states one below 0:
     /// -0 anywhere, and a subnormal of either sign on a thread that flushes subnormals to zero.
     constexpr stage_latency fir_latency_stated(stage_latency latency) noexcept {
-        return {latency.nominal, latency.deviation > 0.0f ? latency.deviation : 0.0f};
+        return {latency.nominal, stated_bound(latency.deviation)};
     }
 
     /// What a design stores beside its taps: nothing for linear phase, whose latency is

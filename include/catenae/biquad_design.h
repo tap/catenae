@@ -30,12 +30,13 @@
 /// | Rejects     | `status::invalid_argument`: a bad argument; `status::out_of_range`: a bad frequency or design   |
 /// | Latency     | the double design's `{nominal, deviation}`: the group delay at its reference, and its departure |
 /// | Table       | `from_table(rows, numbers)`, checked exactly in S; in fixed point a gain shift of 0 to 3 too    |
+/// | Deviation   | a table's: finite and not below 0; one the comparison reads as zero is stated as 0              |
 /// | Formats     | float, double, q15, q31 and Q4.27                                                               |
 /// | Limits      | a float design's gain below 1e-3 of the rate; a tail short of the last frame its bound fails    |
+/// |             | a table's subnormal deviation, compared at run time on a thread that flushes, read as zero      |
 ///
-/// Its requirements, @reqref{CAT-BIQUAD-DESIGN-001} to @reqref{CAT-BIQUAD-DESIGN-012}, are in
-/// `requirements/biquad_design.sdoc`, its limits @reqref{CAT-BIQUAD-DESIGN-011} and
-/// @reqref{CAT-BIQUAD-DESIGN-012}.
+/// Its requirements, @reqref{CAT-BIQUAD-DESIGN-001} to @reqref{CAT-BIQUAD-DESIGN-013}, are in
+/// `requirements/biquad_design.sdoc`, its limits from @reqref{CAT-BIQUAD-DESIGN-011}.
 //
 // Copyright 2026 Timothy Place
 
@@ -52,6 +53,7 @@
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/iir_fixed.h"
 #include "catenae/detail/recursive_tail.h"
+#include "catenae/detail/stated_bound.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
@@ -193,7 +195,7 @@ namespace detail {
         return ok;
     }
 
-    /// Whether a stored number is finite and, for a residue, not negative.
+    /// Whether a stored number is finite.
     constexpr bool finite_number(float x) noexcept {
         return x <= std::numeric_limits<float>::max() && x >= -std::numeric_limits<float>::max();
     }
@@ -389,17 +391,19 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
     }
 
     /// A design from its rows and numbers, checked: every row's poles inside the unit
-    /// circle and its coefficients finite, in S; the latency finite; in fixed point a gain
-    /// shift of 0 to 3, in floating point none. A table that fails does not initialise a
-    /// constant; at run time it reaches the handler.
+    /// circle and its coefficients finite, in S; the latency finite and its deviation not below 0;
+    /// in fixed point a gain shift of 0 to 3, in floating point none. A table that fails does not
+    /// initialise a constant; at run time it reaches the handler. A deviation the comparison reads
+    /// as zero is stated as 0: -0, and at run time, on a thread that flushes subnormals to zero, a
+    /// subnormal of either sign.
     static constexpr biquad_design from_table(const table_type& rows, const biquad_numbers& numbers,
                                               int gain_shift = 0) noexcept {
         check_always(detail::stable_table(rows) && detail::finite_number(numbers.nominal_latency)
-                         && detail::finite_number(numbers.latency_deviation)
+                         && detail::stated_bound_ok(numbers.latency_deviation)
                          && detail::finite_number(numbers.flush_residue) && gain_shift >= 0
                          && gain_shift <= (k_fixed ? detail::k_max_gain_shift : 0),
                      check::table_rejected);
-        return biquad_design(rows, numbers, gain_shift);
+        return biquad_design(rows, detail::stated_numbers(numbers), gain_shift);
     }
 
     /// The sections, in the order they run.

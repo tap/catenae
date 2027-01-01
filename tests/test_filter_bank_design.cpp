@@ -28,6 +28,7 @@
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
 #include "filter_bank_support.h"
+#include "stated_bound_support.h"
 #include "third_octaves_tables.h"
 
 namespace {
@@ -784,6 +785,77 @@ namespace {
         const float               off     = derived[0] - 3.5F * std::numeric_limits<float>::epsilon() * derived[0];
         const design_t::rows_type rows    = {{{lowest, 0.0101F, 0.0101F, off, derived[1]}}};
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(design_t::from_table(rows, {})));
+    }
+
+    /// One band's section at a corner of 0.05 and a damping of 0.5, its last two words its row's.
+    template <typename S>
+    constexpr band_section<S> a_section() noexcept {
+        const auto derived = catenae::detail::svf_derived(S(0.05), S(0.5));
+        return {S(0.05), S(0.5), S(0.5), derived[0], derived[1]};
+    }
+
+    /// The deviation a design states whose table states this one, in the static form in float and in the
+    /// moving form in double; and the residue, the same.
+    float table_states_deviation(float deviation) noexcept {
+        return filter_bank_design<float, 1>::from_table({{a_section<float>()}}, {1.0F, deviation, 100, 20, 1e-30F})
+            .latency()
+            .deviation;
+    }
+
+    float ramped_table_states_deviation(float deviation) noexcept {
+        return ramped_filter_bank_design<double, 1>::from_table({{a_section<double>()}},
+                                                                {1.0F, deviation, 100, 20, 1e-30F}, 64)
+            .filter.latency()
+            .deviation;
+    }
+
+    float table_states_residue(float residue) noexcept {
+        return filter_bank_design<float, 1>::from_table({{a_section<float>()}}, {1.0F, 0.5F, 100, 20, residue})
+            .flush_residue();
+    }
+
+    float ramped_table_states_residue(float residue) noexcept {
+        return ramped_filter_bank_design<double, 1>::from_table({{a_section<double>()}}, {1.0F, 0.5F, 100, 20, residue},
+                                                                64)
+            .filter.flush_residue();
+    }
+
+    // A deviation or a residue that is not finite or is below 0 is refused, and one that is neither is stated
+    // as given, a deviation of -0 as 0, with the thread's flush-to-zero bits set and clear.
+    //
+    // @relation(CAT-FILTER-BANK-DESIGN-017, scope=function)
+    TEST(filter_bank_design_table, ItsBoundsAreCheckedAlikeWhateverTheFlushToZero) {
+        using stated_bound_support::states;
+        stated_bound_support::expect_checked_alike(&table_states_deviation, states::zero_as_zero);
+        stated_bound_support::expect_checked_alike(&ramped_table_states_deviation, states::zero_as_zero);
+        stated_bound_support::expect_checked_alike(&table_states_residue, states::as_given);
+        stated_bound_support::expect_checked_alike(&ramped_table_states_residue, states::as_given);
+        // In a constant the comparison is IEEE's: a deviation of -0 is stated as 0, and a subnormal above 0 as
+        // given, as a residue is.
+        using design_t                      = filter_bank_design<float, 1>;
+        constexpr float               tiny  = std::numeric_limits<float>::denorm_min();
+        constexpr design_t::rows_type rows  = {{a_section<float>()}};
+        constexpr design_t            below = design_t::from_table(rows, {1.0F, -0.0F, 100, 20, tiny});
+        constexpr design_t            above = design_t::from_table(rows, {1.0F, tiny, 100, 20, tiny});
+        EXPECT_EQ(stated_bound_support::bits_of(below.latency().deviation), stated_bound_support::k_zero);
+        EXPECT_EQ(stated_bound_support::bits_of(above.latency().deviation), stated_bound_support::k_least);
+        EXPECT_EQ(stated_bound_support::bits_of(above.flush_residue()), stated_bound_support::k_least);
+    }
+
+    // A subnormal bound is what the thread that makes the design reads: zero where it flushes subnormals to
+    // zero, so one below 0 is accepted there, a deviation stated as 0 and a residue as given. A subnormal
+    // residue above 0, which a double bank's is, is stated as given under either setting.
+    //
+    // @relation(CAT-FILTER-BANK-DESIGN-032, scope=function)
+    TEST(filter_bank_design_table, ASubnormalBoundIsWhatTheThreadReads) {
+        using stated_bound_support::states;
+        stated_bound_support::expect_a_subnormal_is_what_the_thread_reads(&table_states_deviation,
+                                                                          states::zero_as_zero);
+        stated_bound_support::expect_a_subnormal_is_what_the_thread_reads(&ramped_table_states_deviation,
+                                                                          states::zero_as_zero);
+        stated_bound_support::expect_a_subnormal_is_what_the_thread_reads(&table_states_residue, states::as_given);
+        stated_bound_support::expect_a_subnormal_is_what_the_thread_reads(&ramped_table_states_residue,
+                                                                          states::as_given);
     }
 
     // Four epsilon of a word are 4 of its last bits where it is a little over a power of two and 7 where it is

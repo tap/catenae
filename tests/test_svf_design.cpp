@@ -28,6 +28,7 @@
 #include "catenae_test/floating_point.h"
 #include "catenae_test/harness.h"
 #include "filter_sweep.h"
+#include "stated_bound_support.h"
 #include "svf_reference.h"
 
 namespace {
@@ -1407,6 +1408,54 @@ namespace {
         EXPECT_FALSE(catenae::detail::svf_damped(g, k, words[0], words[1] * sample(0.5))); // not this row's a2
         EXPECT_FALSE(catenae::detail::svf_damped(g, k * sample(2), words[0], words[1]));   // half the damping asked
         EXPECT_FALSE(catenae::detail::svf_damped(g, k, nan, words[1]));
+    }
+
+    /// The deviation a design states whose table states this one: two damped sections in float, and
+    /// one in q31.
+    float table_states(float deviation) noexcept {
+        using design = catenae::svf_design<float, 2>;
+        return design::from_table(
+                   design::table_type{{{0.5f, 1.0f, 0.0f, 0.0f, 1.0f}, {0.5f, 0.5f, 1.0f, -0.5f, -1.0f}}},
+                   {1.0f, deviation, 100, 20, 1e-30f})
+            .latency()
+            .deviation;
+    }
+
+    float fixed_table_states(float deviation) noexcept {
+        using design    = catenae::svf_design<catenae::q31, 1>;
+        const auto made = design::from_spec(
+            catenae::svf_spec<catenae::q31>{}.with_response(svf_response::lowpass).with_frequency(0.05f));
+        return design::from_table(made->rows(), {1.0f, deviation, 100, 20, 0.0f}).latency().deviation;
+    }
+
+    // A deviation that is not finite or is below 0 is refused, and one that is neither is stated, as
+    // given above 0 and as 0 at -0, with the thread's flush-to-zero bits set and clear.
+    //
+    // @relation(CAT-SVF-DESIGN-021, scope=function)
+    TEST(svf_table_deviation, IsCheckedAlikeWhateverTheFlushToZero) {
+        using fixed = catenae::svf_design<catenae::q31, 1>;
+        ASSERT_TRUE(fixed::from_spec(
+                        catenae::svf_spec<catenae::q31>{}.with_response(svf_response::lowpass).with_frequency(0.05f))
+                        .has_value());
+        stated_bound_support::expect_checked_alike(&table_states);
+        stated_bound_support::expect_checked_alike(&fixed_table_states);
+        // In a constant the same: -0 is stated as 0, and a subnormal above 0 as given.
+        using design                       = catenae::svf_design<float, 1>;
+        constexpr float              tiny  = std::numeric_limits<float>::denorm_min();
+        constexpr design::table_type rows  = {{{0.5f, 1.0f, 0.0f, 0.0f, 1.0f}}};
+        constexpr design             below = design::from_table(rows, {1.0f, -0.0f, 100, 20, 1e-30f});
+        constexpr design             above = design::from_table(rows, {1.0f, tiny, 100, 20, 1e-30f});
+        EXPECT_EQ(stated_bound_support::bits_of(below.latency().deviation), stated_bound_support::k_zero);
+        EXPECT_EQ(stated_bound_support::bits_of(above.latency().deviation), stated_bound_support::k_least);
+    }
+
+    // A subnormal deviation is read by its bits: one below 0 is refused and one above 0 is stated as
+    // given, whether or not the thread that makes the design flushes subnormals to zero.
+    //
+    // @relation(CAT-SVF-DESIGN-032, scope=function)
+    TEST(svf_table_deviation, ASubnormalOneIsReadByItsBits) {
+        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&table_states);
+        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&fixed_table_states);
     }
 
     // The spec is an aggregate with a constexpr setter for each member, and the design is

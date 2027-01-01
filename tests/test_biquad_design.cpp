@@ -20,6 +20,7 @@
 #include "catenae/biquad_design.h"
 #include "catenae/check.h"
 #include "catenae_test/check_trap.h"
+#include "stated_bound_support.h"
 
 namespace {
 
@@ -585,6 +586,48 @@ namespace {
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
                              static_cast<void>(d1::from_table(
                                  table{{{TypeParam(1), TypeParam(0), TypeParam(0), TypeParam(1), -tiny}}}, n)));
+    }
+
+    /// The deviation a design states whose table states this one: a stable section in float, and one
+    /// in q31 at a gain shift of 1.
+    float table_states(float deviation) noexcept {
+        using design = catenae::biquad_design<float, 1>;
+        return design::from_table(design::table_type{{{0.25f, 0.5f, 0.25f, -0.5f, 0.25f}}},
+                                  {2.5f, deviation, 900, 120, 3e-36f})
+            .latency()
+            .deviation;
+    }
+
+    float fixed_table_states(float deviation) noexcept {
+        using design = catenae::biquad_design<catenae::q31, 1>;
+        return design::from_table(design::table_type{{{268435456, 536870912, 268435456, -536870912, 268435456}}},
+                                  {2.5f, deviation, 900, 120, 0.0f}, 1)
+            .latency()
+            .deviation;
+    }
+
+    // A deviation that is not finite or is below 0 is refused, and one that is neither is stated, as given
+    // above 0 and as 0 at -0, with the thread's flush-to-zero bits set and clear.
+    // @relation(CAT-BIQUAD-DESIGN-005, scope=function)
+    TEST(biquad_table_deviation, IsCheckedAlikeWhateverTheFlushToZero) {
+        stated_bound_support::expect_checked_alike(&table_states);
+        stated_bound_support::expect_checked_alike(&fixed_table_states);
+        // In a constant the same: -0 is stated as 0, and a subnormal above 0 as given.
+        using design                         = catenae::biquad_design<float, 1>;
+        constexpr float              k_tiny  = std::numeric_limits<float>::denorm_min();
+        constexpr design::table_type k_rows  = {{{0.25f, 0.5f, 0.25f, -0.5f, 0.25f}}};
+        constexpr design             k_below = design::from_table(k_rows, {2.5f, -0.0f, 900, 120, 3e-36f});
+        constexpr design             k_above = design::from_table(k_rows, {2.5f, k_tiny, 900, 120, 3e-36f});
+        EXPECT_EQ(stated_bound_support::bits_of(k_below.latency().deviation), stated_bound_support::k_zero);
+        EXPECT_EQ(stated_bound_support::bits_of(k_above.latency().deviation), stated_bound_support::k_least);
+    }
+
+    // A subnormal deviation is read by its bits: one below 0 is refused and one above 0 is stated as
+    // given, whether or not the thread that makes the design flushes subnormals to zero.
+    // @relation(CAT-BIQUAD-DESIGN-013, scope=function)
+    TEST(biquad_table_deviation, ASubnormalOneIsReadByItsBits) {
+        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&table_states);
+        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&fixed_table_states);
     }
 
     /// A stage's output from a step of `level` held 40 / f frames, in dB against the level.

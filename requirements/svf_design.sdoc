@@ -256,8 +256,17 @@ THEN: It is that design, bit for bit.
 UID: CAT-SVF-DESIGN-021
 TITLE: What from_table() refuses
 KIND: Promise
-WHEN: ``from_table()`` is given a word that is not finite, a ``g`` or ``k`` outside its bounds, words not damped as their row asks, numbers that are not finite, or a ramp past 2^24 frames.
-THEN: In a constant it does not compile; at run time it reaches the handler, ``check::table_rejected``.
+WHEN: ``from_table()`` is given a word that is not finite, a ``g`` or ``k`` outside its bounds, words not damped as their row asks, numbers that are not finite, a deviation below 0, or a ramp past 2^24 frames.
+THEN: >>>
+In a constant it does not compile; at run time it reaches the handler, ``check::table_rejected``.
+The deviation is read by its bits, so what is refused is the same whatever the thread's
+flush-to-zero bits (CAT-SVF-DESIGN-032). A design it makes states the numbers as given, the
+deviation as given where it is not zero and as 0 where it is, so a deviation of -0 is accepted and
+stated as 0.
+<<<
+RATIONALE: >>>
+A deviation is a distance, so none below 0 is stated.
+<<<
 
 [REQUIREMENT]
 UID: CAT-SVF-DESIGN-022
@@ -414,4 +423,24 @@ most half that bit below ``a2`` and less than half above it.
 RATIONALE: >>>
 A product of 63 bits at most, a half added and a shift: rounding to nearest halves the bias a floor
 would leave, and the stage's distance from the ideal design (CAT-SVF-023) is measured with it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-032
+TITLE: A subnormal deviation under either flush-to-zero setting
+KIND: Promise
+WHEN: >>>
+``svf_design``'s ``from_table`` is given a deviation that is subnormal, in a constant or when the
+program runs, on a thread whose flush-to-zero bits are set or clear.
+<<<
+THEN: >>>
+One below 0 is refused, as any deviation below 0 is, and one above 0 is accepted and stated as
+given, bit for bit. The answer is the same in a constant and at run time, and whatever the thread's
+bits.
+<<<
+RATIONALE: >>>
+A thread that flushes subnormals to zero reads a subnormal operand as zero, so a comparison made
+there would not tell a subnormal below 0 from zero, nor one above 0 from none. The check reads the
+value's bits as integers, by the compiler's bit cast, which a constant expression evaluates too, so
+``from_table`` stays one function for a constant and for a run and gives one answer.
 <<<

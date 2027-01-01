@@ -1636,13 +1636,9 @@ scale and compare the number in `float` as it is, and `tests/test_fir_negative_l
 `catenae_tests_each_band`, holds each to it over such a bell, whose delay is taken from its taps and,
 through the two stages, a chain and `steady`, measured on a ramp, which comes out ahead by it, in
 `float` and `double`, and through the two stages in q31. A table's design states its deviation as
-given where the comparison reads it above 0 and otherwise 0, so none states one below 0, and what
-of a latency is refused is refused under either flush-to-zero setting, but for a subnormal deviation
-below 0: a constant and a thread that does not flush refuse it, and a comparison made at run time on
-a thread that flushes reads it as zero and accepts it, a limit of each design (CAT-FIR-DESIGN-006,
-CAT-FFT-FIR-DESIGN-005), since C++17 gives a constant expression no way to read a float's bits, the
-library has one code path and takes no compiler's builtin for it; the same file runs both settings,
-each value loaded from its bits. A holder's latency is finite where each sum and
+given, -0 as 0, and what of a latency is refused is refused under either flush-to-zero setting, its
+bits read (CAT-FIR-DESIGN-006, CAT-FFT-FIR-DESIGN-005); the same file runs both settings, each value
+loaded from its bits. A holder's latency is finite where each sum and
 rate conversion along the way is representable in `float` (CAT-CHAIN-008).
 **CE**, what equalizers built on catenae ask of the filters (the maintainer's choices of 2026-12-31;
 its design is D78, numbered when it lands), comes before C9, which waits for all six pull requests
@@ -1667,13 +1663,30 @@ the design calls *ahead*, which moves every such ramp's bits); the reader; the r
 sections beside 1, 2 and 4, and an `order` in its spec), with the page. None of the six is written.
 The rows and sections it amends (D56, D58, `PLAN.md` 3.3) keep their words until the pull request
 that changes the header each describes. Beside the design the maintainer chose the same day two
-small pull requests of their own, each as recommended: the tables of `biquad`, `svf`, the crossover
-and the controlled svf refuse a deviation below 0, and the filter bank's and the FIR tables' checks
-that a subnormal fools on a thread that flushes are mended, by a compiler builtin if every compiler
-of CI's has it, recorded as a deviation (the builtin his own choice over the recommendation, which
-was not to), the limit the paragraph above states standing until then and otherwise; and
+small pull requests of their own, each as recommended: what a table may state, which is written and is
+the next paragraph, its compiler builtin his own choice over the recommendation, which was not to; and
 `check_detail.py`, `check_layout.py` and `check_umbrella.py` read includes and macros as
 `check_fft_namespace.py` does. Whether C9 waits for these two he has not said.
+**What a table may state** (the maintainer's choices of 2026-12-31): a table's deviation is finite and
+not below 0 in every design that takes one. `biquad_design`, `svf_design`, `svf_controlled_design` and
+`crossover_design` with its ramped form had asked only that it be finite, so one below 0 was accepted
+and stated; each now refuses it as the FIR tables do, in a constant and at run time
+(`check::table_rejected`), and states -0 as 0; of a residue those four still ask only that it is finite,
+so one below 0 is stated as given, where the filter bank's table refuses it. The rule is one private
+helper, `detail/stated_bound.h`, which the FIR and the filter bank's tables use too, the bank's for its
+residue besides; each
+`from_table()` states the bound in the design it has made, in place, since a copy of the numbers cost
+the filter bank's probe 16 bytes of stack on the M4F, past its ceiling.
+And the library may read a float's bits in a constant expression by a compiler's builtin where every
+compiler of CI's has it: `__builtin_bit_cast`, recorded as DEV-022 and named in one place,
+`detail/float_bits.h`, since `__builtin_is_constant_evaluated()` is refused by Clang's `-Weverything`
+for a branch that cannot run. Through it these are refused under either flush-to-zero setting: a subnormal
+deviation or residue below 0, taps symmetric but for a subnormal and a subnormal imaginary
+part at DC or Nyquist, each of which a comparison on a thread that flushes read as zero; what
+were Limits (CAT-FIR-DESIGN-006, CAT-FFT-FIR-DESIGN-005) are promises, with CAT-BIQUAD-DESIGN-013,
+CAT-SVF-DESIGN-032, CAT-CROSSOVER-DESIGN-033, CAT-SVF-CONTROLLED-DESIGN-011 and
+CAT-FILTER-BANK-DESIGN-032 beside them. The bits are read out of line but under GCC: Clang 22 compiles
+an inlined test of them against zero to a floating-point compare, which such a thread answers wrongly.
 
 ## How to work here
 

@@ -1,9 +1,9 @@
 // Copyright 2026 Timothy Place
 //
 // A constant FFT FIR design of any phase whose table states a subnormal deviation below 0, float's
-// smallest: a constant expression reads it as it is, whatever a thread would, so from_table's check
-// fails while the constant is evaluated, and check_failed is not constexpr. The control states the
-// same value above 0, which is a deviation.
+// smallest: the check reads its bits, in a constant as on any thread, so from_table's check fails
+// while the constant is evaluated, and check_failed is not constexpr. The control states the same
+// value above 0, which is a deviation.
 // @relation(CAT-FFT-FIR-DESIGN-005, scope=line)
 // Expect: check_failed
 

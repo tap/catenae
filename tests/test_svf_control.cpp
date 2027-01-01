@@ -29,6 +29,7 @@
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
 #include "lfo_sweep.h"
+#include "stated_bound_support.h"
 #include "svf_reference.h"
 
 namespace {
@@ -1819,6 +1820,44 @@ namespace {
             static_cast<void>(design_t<q31>::from_table(fi, f.rest() + 1, f.highest(), f.rest(), f.factor(), fn)));
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(design_t<q31>::from_table(
                                                                  fi, f.lowest(), f.highest(), f.rest(), 0, fn)));
+    }
+
+    /// The deviation a design states whose table states this one: a low-pass over a range in float, and
+    /// one in q31, each with the values its from_spec() holds.
+    template <typename S>
+    float ranged_table_states(float deviation) noexcept {
+        const auto           d = ranged<S, 1>(spec<S>(svf_response::lowpass, 0.05), 0.01, 0.2);
+        catenae::svf_numbers n = d.numbers();
+        n.latency_deviation    = deviation;
+        return design_t<S>::from_table(d.design(), d.lowest(), d.highest(), d.rest(), d.factor(), n)
+            .latency()
+            .deviation;
+    }
+
+    float table_states(float deviation) noexcept {
+        return ranged_table_states<float>(deviation);
+    }
+
+    float fixed_table_states(float deviation) noexcept {
+        return ranged_table_states<q31>(deviation);
+    }
+
+    // A deviation that is not finite or is below 0 is refused, and one that is neither is stated, as
+    // given above 0 and as 0 at -0, with the thread's flush-to-zero bits set and clear.
+    //
+    // @relation(CAT-SVF-CONTROLLED-DESIGN-008, scope=function)
+    TEST(svf_control_table_deviation, IsCheckedAlikeWhateverTheFlushToZero) {
+        stated_bound_support::expect_checked_alike(&table_states);
+        stated_bound_support::expect_checked_alike(&fixed_table_states);
+    }
+
+    // A subnormal deviation is read by its bits: one below 0 is refused and one above 0 is stated as
+    // given, whether or not the thread that makes the design flushes subnormals to zero.
+    //
+    // @relation(CAT-SVF-CONTROLLED-DESIGN-011, scope=function)
+    TEST(svf_control_table_deviation, ASubnormalOneIsReadByItsBits) {
+        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&table_states);
+        stated_bound_support::expect_a_subnormal_is_read_by_its_bits(&fixed_table_states);
     }
 
     // examples/lfo_sweep.h's design, a constant: from from_spec() on the hosted Linux leg, bit for bit;

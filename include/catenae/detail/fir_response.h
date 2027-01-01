@@ -85,8 +85,8 @@ namespace detail {
     template <typename R>
     constexpr response_pair<R> pair_halves(R a) noexcept {
         constexpr R factor = std::is_same<R, float>::value ? static_cast<R>(4097) : static_cast<R>(134217729);
-        const R     wide   = factor * a;
-        const R     high   = wide - (wide - a);
+        const R     whole  = factor * a;
+        const R     high   = whole - (whole - a);
         return {high, a - high};
     }
 
@@ -321,12 +321,12 @@ namespace detail {
     /// The sum of `count` taps times e^(-j 2 pi f n), at a finite f, in the taps' own units.
     template <typename R, typename C>
     constexpr complex<R> fir_response_sum(const C* taps, std::size_t count, R f) noexcept {
-        using wide                      = std::common_type_t<R, C>;
+        using common                    = std::common_type_t<R, C>;
         const C                   power = detail::fir_tap_power(taps, count);
-        const wide                back  = wide{1} / static_cast<wide>(power);
+        const common              back  = common{1} / static_cast<common>(power);
         const fir_expansion<R, 1> at    = detail::fir_expand<1>(taps, count, power, detail::fir_turn(f));
-        return {static_cast<R>(static_cast<wide>(at.a[0].re.high) * back),
-                static_cast<R>(static_cast<wide>(at.a[0].im.high) * back)};
+        return {static_cast<R>(static_cast<common>(at.a[0].re.high) * back),
+                static_cast<R>(static_cast<common>(at.a[0].im.high) * back)};
     }
 
     /// The sums out of line for what a plain quotient may not answer: a zero on the circle, or nearly.

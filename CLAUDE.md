@@ -1645,34 +1645,35 @@ library has one code path and takes no compiler's builtin for it; the same file 
 each value loaded from its bits. A holder's latency is finite where each sum and
 rate conversion along the way is representable in `float` (CAT-CHAIN-008).
 **CE**, what equalizers built on catenae ask of the filters (the maintainer's choices of 2026-12-31;
-its design is D78, numbered when it lands), comes before C9, which waits for all of it, the
-maintainer's own choice over the recommendation, which was the mend and the ramp alone. Its first
-two pull requests are the two paragraphs above, merged, 195 and 196. The rest is one design,
-`docs/design/filter_surface.md`: a *reading*, `response_at(design, f)` and
+its design is D78, numbered when it lands), comes before C9, which waits for all six pull requests
+of its design, the maintainer's own choice over the recommendation, which for those six was the mend
+and the ramp alone. Its first two pull requests are the two paragraphs above, merged, 195 and 196.
+The rest is one design, `docs/design/filter_surface.md`: a *reading*, `response_at(design, f)` and
 `group_delay_at(design, f)`, the response and the delay of the words a design holds, at any
-frequency; a designer over a
-caller's own rows, `from_rows(rows)`, which works out their latency, tails and residue and returns a
-status; and low and high cuts of 6 to 48 dB an octave in both `biquad` and `svf`, the choice between
-the two the application's, so that no page, card or default steers it. It is written over throwaway
-sketches (`docs/sketches/filter-surface/`: the reader and a mend of the designers' latency, the rows
-and the cuts, each a patch over the library), was audited the same day
-(`docs/audits/2026-12-31-filter-surface-design.md`, 4 major findings among 37) and revised by every
-finding (`docs/audits/2026-12-31-filter-surface-design-response.md`). The maintainer answered its 32
-questions that day (its section 6: thirty as recommended, one moot, and Q28, that all of it stands
-before 1.0, his own) and decided it. Its six pull requests, in his order: the mend (the biquad's and
-the svf's designers state the delay of the words they hold, by one scan over the reader's kernel,
-and each number that states one is recorded again); the ramp (the `float` and `double`
-`ramped_biquad` in the form the design calls *ahead*, which moves every such ramp's bits); the
-reader; the rows; the cuts in `biquad` (every order from 1 to 16, and an `order` in the spec); and
-the cuts in `svf` (three sections beside 1, 2 and 4, and an `order` in its spec), with the page.
-None of the six is written. The rows and sections it amends (D56, D58, `PLAN.md` 3.3) keep their
-words until the pull request that changes the header each describes. Beside the design the
-maintainer asked the same day for two small pull requests of their own: the tables of `biquad`,
-`svf`, the crossover and the controlled svf refuse a deviation below 0, and the filter bank's and
-the FIR tables' checks that a subnormal fools on a thread that flushes are mended, by a compiler
-builtin if every compiler of CI's has it, recorded as a deviation (the builtin his own choice over
-the recommendation); and `check_detail.py`, `check_layout.py` and `check_umbrella.py` read includes
-and macros as `check_fft_namespace.py` does.
+frequency; a designer over a caller's own rows, `from_rows(rows)`, which works out their latency,
+tails and residue and returns a status; and low and high cuts of 6 to 48 dB an octave in both
+`biquad` and `svf`, the choice between the two the application's, so that no page, card or default
+steers it. It is written over throwaway sketches (`docs/sketches/filter-surface/`: the reader and a
+mend of the designers' latency, the rows and the cuts, each a patch over the library), was audited
+the same day (`docs/audits/2026-12-31-filter-surface-design.md`, 4 major findings among 37) and
+revised by every finding (`docs/audits/2026-12-31-filter-surface-design-response.md`). The
+maintainer answered its 32 questions that day (its section 6: thirty as recommended, one moot, and
+Q28, that all of it stands before 1.0, his own) and decided it. Its six pull requests, in his order:
+the mend (the biquad's and the svf's designers state the delay of the words they hold, by one scan
+over the reader's kernel, tuned so that the svf's `float` designer does not double, and each number
+that states one is recorded again); the ramp (the `float` and `double` `ramped_biquad` in the form
+the design calls *ahead*, which moves every such ramp's bits); the reader; the rows; the cuts in
+`biquad` (every order from 1 to 16, and an `order` in the spec); and the cuts in `svf` (three
+sections beside 1, 2 and 4, and an `order` in its spec), with the page. None of the six is written.
+The rows and sections it amends (D56, D58, `PLAN.md` 3.3) keep their words until the pull request
+that changes the header each describes. Beside the design the maintainer chose the same day two
+small pull requests of their own, each as recommended: the tables of `biquad`, `svf`, the crossover
+and the controlled svf refuse a deviation below 0, and the filter bank's and the FIR tables' checks
+that a subnormal fools on a thread that flushes are mended, by a compiler builtin if every compiler
+of CI's has it, recorded as a deviation (the builtin his own choice over the recommendation, which
+was not to), the limit the paragraph above states standing until then and otherwise; and
+`check_detail.py`, `check_layout.py` and `check_umbrella.py` read includes and macros as
+`check_fft_namespace.py` does. Whether C9 waits for these two he has not said.
 
 ## How to work here
 

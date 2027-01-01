@@ -183,8 +183,8 @@ the cookbook, 1.083 for the svf and 1.104 for a q31 Butterworth of order 8
 
 The mend writes again the tables that state such a number (five headers of `examples/`, four files
 of `bench/`), the ten tests' pins, the two cards that state the 1,025 points (`biquad_design.h`,
-`loudness_design.h`), and CAT-BIQUAD-015, which states the 256 least normal values, with what
-cites it.
+`loudness_design.h`), and what cites CAT-BIQUAD-015, which states the 256 least normal values and
+is withdrawn on Q6's condition.
 
 ## 4. A caller's rows
 
@@ -269,8 +269,8 @@ and `double` and 22 of 1,420 in the fixed formats, and of a `float` design's own
 | `b0` of 5, a bell of +40 dB, or real poles at 0.999 and -0.999, whose gain is 500 | made in `float` and `double`, `out_of_range` in fixed point |
 | a numerator of zeros | made in every format, stating its poles' latency |
 
-A stated deviation of -0, or a subnormal one on a thread that flushes to zero, is stated as 0, by
-step 2's rule, in every entry.
+By step 2's rule, which the table checks' pull request may tighten, every entry states a deviation
+of -0, or a subnormal one on a thread that flushes to zero, as 0.
 
 ### 4.4 What a rows designer costs
 
@@ -450,12 +450,12 @@ changes the header it describes.
 | Q28 | Which pull requests stand before 1.0. | The mend moves stated numbers and Q23's (a) moves bits; the rest add surface | *His own choice:* all of it, the mend, the ramp, the reader, the rows and the cuts in both families. C9 waits for all of it. |
 | Q29 | The taps entry: (a) not this work; (b) this work, designed to a spec's contract. | It fails four contracts of a spec (section 4.5). FD2's step 4 is rows; FD5 puts FIR design later | (a): FIR taps wait for the later designer. |
 | Q30 | The svf's third section: (a) admitted, D58 reworded; (b) orders 5 and 6 asked in the spec of four sections. | In (b) an order 5 costs four sections' 112.5 instructions a frame | (a): D58 is reworded to 1, 2, 3 or 4. |
-| Q31 | The count of pull requests: (a) three, as FD2 words it; (b) section 7's five, and one ahead of the cuts by Q23. | The mend moves 11,766 stated deviations and ten tests' pins and adds no surface | (b): five, and one more ahead of the cuts for Q23's ramp, six. |
+| Q31 | The count of pull requests: (a) three, as FD2 words it; (b) five, and one ahead of the cuts by Q23. | The mend moves 11,766 stated deviations and ten tests' pins and adds no surface | (b): five, and one more ahead of the cuts for Q23's ramp, six. |
 | Q32 | Whether FD3 reaches text written before it. | The guide's A filter that moves argues for `svf`: "A sweep that goes low takes a `float` biquad where its coefficients nearly cancel" | It does, for the guide and the two families' cards, reread with the cuts' page: a measured sentence stays, one that says which to take goes. `PLAN.md`'s dated records keep their words. |
 
 Two placements are this document's and no answer's: CAT-BIQUAD-DESIGN-011's amendment (Q3) is the
 mend's pull request's, and `group_delay_at` at a frequency that is not finite returns a delay that
-is not a number, as the response does (Q11). The two small pull requests the maintainer asked for
+is not a number, as the response does (Q11). The two small pull requests the maintainer chose
 beside the design are in CE's row of `PLAN.md`.
 
 ## 7. Pull requests

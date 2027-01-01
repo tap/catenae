@@ -34,7 +34,9 @@ but those five are of the scan as it was audited.
 - The three were written apart and then revised by a review each. Where a `README.md` says "the
   review", it means that reading of its first version, and where it says `lead.md` and L1 to L12,
   the working notes the design was written from. Neither is kept. What they settled is in the
-  design, whose section 1 and, since he decided it, the answers of section 6 are the maintainer's.
+  design. The maintainer's are its section 1 and, since he decided it, the answers of its
+  section 6; a `README.md` here that speaks of a proposal or of a choice left was written before
+  them.
 - The commands name directories of the machine they ran on. The shell variables at the head of
   each `README.md` are all a reader changes to run them elsewhere.
 - The patches are not one tree. `rows.patch` applies over `mend.patch`. `cuts.patch` applies over

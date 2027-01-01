@@ -1358,6 +1358,39 @@ Probe `response`: each cell is the recorded figure / its ceiling, in bytes (star
 | `code.fir` | 8,182 / 8,448 | 5,598 / 5,824 | 5,522 / 5,696 | 5,506 / 5,696 |  |
 | `code.spectrum` | 2,718 / 2,816 | 784 / 832 | 780 / 832 | 800 / 832 |  |
 | `code.svf` | 4,314 / 4,480 | 2,170 / 2,240 | 2,162 / 2,240 | 2,150 / 2,240 |  |
+
+Probe `svf_rows`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 1,164 / 1,216 | 1,164 / 1,216 | 1,164 / 1,216 | 1,164 / 1,216 | 436 / 512 |
+| `image.data` | 1,452 / 1,536 | 1,452 / 1,536 | 1,452 / 1,536 | 1,452 / 1,536 | 84 / 128 |
+| `image.rodata` | 460 / 512 | 452 / 512 | 452 / 512 | 1,044 / 1,088 | 952 / 1,024 |
+| `image.text` | 22,296 / 22,976 | 19,672 / 20,288 | 19,388 / 20,032 | 18,700 / 19,264 | 23,156 / 23,872 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 336 / 384 | 336 / 384 | 336 / 384 | 336 / 384 | 320 / 384 |
+| `core.text` | 8,376 / 8,640 | 7,788 / 8,064 | 7,748 / 8,000 | 7,802 / 8,064 | 9,296 / 9,600 |
+| `unit.bss` | 148 / 192 | 148 / 192 | 148 / 192 | 148 / 192 | 148 / 192 |
+| `unit.data` | 80 / 128 | 80 / 128 | 80 / 128 | 80 / 128 | 80 / 128 |
+| `unit.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.text` | 1,676 / 1,728 | 1,626 / 1,728 | 1,626 / 1,728 | 1,630 / 1,728 | 2,212 / 2,304 |
+| `sizeof.design` | 80 / 128 | 80 / 128 | 80 / 128 | 80 / 128 |  |
+| `sizeof.state` | 148 / 192 | 148 / 192 | 148 / 192 | 148 / 192 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.make.measured` | 1,592 / 1,640 | 1,504 / 1,552 | 1,504 / 1,552 | 1,504 / 1,552 |  |
+| `stack.make.static` | 1,648 / 1,704 | 1,528 / 1,576 | 1,528 / 1,576 | 1,528 / 1,576 |  |
+| `stack.make_stated.measured` | 880 / 912 | 832 / 864 | 832 / 864 | 824 / 856 |  |
+| `stack.make_stated.static` | 1,648 / 1,704 | 1,528 / 1,576 | 1,528 / 1,576 | 1,528 / 1,576 |  |
+| `stack.process.measured` | 268 / 280 | 260 / 272 | 260 / 272 | 260 / 272 |  |
+| `stack.process.static` | 328 / 344 | 300 / 312 | 304 / 320 | 304 / 320 |  |
+| `stack.reset.measured` | 36 / 40 | 36 / 40 | 40 / 48 | 40 / 48 |  |
+| `stack.reset.static` | 36 / 40 | 36 / 40 | 40 / 48 | 40 / 48 |  |
+| `code.make` | 13,844 / 14,272 | 10,994 / 11,328 | 10,868 / 11,200 | 10,174 / 10,496 |  |
+| `code.make_stated` | 13,840 / 14,272 | 10,990 / 11,328 | 10,864 / 11,200 | 10,170 / 10,496 |  |
+| `code.process` | 2,966 / 3,072 | 1,296 / 1,344 | 1,296 / 1,344 | 1,300 / 1,344 |  |
+| `code.reset` | 250 / 320 | 250 / 320 | 250 / 320 | 250 / 320 |  |
 <!-- ceilings:end -->
 
 ## The layout benchmark (informational, never a gate)
@@ -1707,6 +1740,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: the biquad's, the K-weighting's, the state-variable filter's and the filter bank's `callmax_design_` scenarios, every key but `host`; `ceilings.json`: the probe sets `designers`, `designers_fixed` and `svf_float_designer`, every key but `host` | Bench run [53116255737](https://github.com/tap/catenae/actions/runs/53116255737) at `2b6035d0`, 2027-01-01 (pull request 200): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The designers read a latency from the words a design holds, by one scan they share, and the floating biquad's residue from its rows: most of their counts fell past the tolerance, and their code and stack rose past their ceilings, which failed that run's gates and are recorded as measured. No checksum moved. Every other count within the tolerance of its record, the records kept (the largest `host`'s `feedback_delay_glide_f32` at +2.88 %, `m4-softfp`'s `feedback_delay_hermite_q31` at -2.48 %; `m4f`'s `feedback_delay_hermite_q15` at -2.82 %; `m33`'s `feedback_delay_control_f32` at -2.48 %; `m55`'s `feedback_delay_glide_f32` at +2.86 %; `hexagon`'s `feedback_delay_svf_f32` at -2.68 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17, and the link-stage gate passing on each Arm key. |
 | `baselines.json`: `ramped_biquad_rest` and `ramped_biquad_ramp`, every key | Bench run [53138221618](https://github.com/tap/catenae/actions/runs/53138221618) at `f154124f`, 2027-01-01 (pull request 201): its `measured-<key>.json` artifacts. In `float` and `double` the ramp reads each coefficient in the frame its product is used and keeps the second frame's rows from before a new filter is taken up, so the ramp's output and count both moved and are recorded as measured; at rest the checksum is `recursive`'s as it was and the count within the tolerance of its record. Every other count within the tolerance of its record, the records kept |
 | `baselines.json`: the nine `response_*` and `group_delay_*` scenarios, every key; `ceilings.json`: the probe set `response`, new, and `designers`, `designers_fixed` and `svf_float_designer` again, every key but `host` | Bench run [53174750517](https://github.com/tap/catenae/actions/runs/53174750517) at `b4c68092`, 2027-01-01 (pull request 202): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The rows and the set are new, so that run's gates failed on them, and on the `core.text` of the designers' sets, whose scan now reads the response through the kernel the reading shares: each is recorded as measured. Every other count within the tolerance of its record, the records kept (the largest `m4-softfp`'s `feedback_delay_hermite_q31` at -2.48 %; `m4f`'s `feedback_delay_hermite_q15` at -2.82 %; `m33`'s `feedback_delay_control_f32` at -2.48 %; `m55`'s `feedback_delay_glide_f32` at +2.86 %; `hexagon`'s `feedback_delay_svf_f32` at -2.68 %; `host`'s `feedback_delay_glide_f32` at +2.88 %), every other figure within its ceiling, and the link-stage gate passing on each Arm key. |
+| `baselines.json`: the seven `callmax_design_biquad_rows_*` and `callmax_design_svf_rows_*` scenarios, every key but `host`; `ceilings.json`: the probe set `svf_rows`, new, every key but `host` | Bench run [53179439336](https://github.com/tap/catenae/actions/runs/53179439336) at `18cf528c`, 2027-01-01 (pull request 203): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The rows and the set are new, so that run's gates failed on them. Every other count within the tolerance of its record, the records kept (the largest `m4-softfp`'s `feedback_delay_hermite_q31` at -2.48 %; `m4f`'s `feedback_delay_hermite_q15` at -2.82 %; `m33`'s `feedback_delay_control_f32` at -2.48 %; `m55`'s `feedback_delay_glide_f32` at +2.86 %; `hexagon`'s `feedback_delay_svf_f32` at -2.68 %; `host`'s `feedback_delay_glide_f32` at +2.88 %), and the link-stage gate passing on each Arm key. |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1981,6 +2015,21 @@ A caller's own rows are `rows_design_main.cpp`'s, bells an octave apart up from 
 | `callmax_design_biquad_rows_4_q31` | Four bells of -6 dB in q31, the L-infinity scaling and the gain shift among it. A boost of 6 dB ahead of another section does not fit Q2.30 |
 | `callmax_design_svf_rows_1`, `_4` | The bells in the state-variable form, an `svf_design<float, K>`, in `float` throughout |
 | `callmax_design_svf_rows_1_q31` | One in q31, its sums counted |
+
+The counts, from Bench run [53179439336](https://github.com/tap/catenae/actions/runs/53179439336), C++20 and C++23 counted equal to C++17:
+
+| Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `callmax_design_biquad_rows_1` | 1,383,197 | 1,334,828 | 1,334,877 | 48,186 | 98,863 packets |
+| `callmax_design_biquad_rows_4` | 14,476,363 | 13,869,148 | 13,840,780 | 620,683 | 859,030 packets |
+| `callmax_design_biquad_rows_4_q31` | 36,943,386 | 35,678,816 | 35,619,485 | 1,250,547 | 3,483,821 packets |
+| `callmax_design_biquad_rows_8` | 56,998,247 | 54,880,867 | 54,891,469 | 2,322,024 | 3,593,219 packets |
+| `callmax_design_svf_rows_1` | 337,265 | 32,824 | 32,650 | 33,505 | 20,829 packets |
+| `callmax_design_svf_rows_4` | 4,419,127 | 310,023 | 305,688 | 307,834 | 207,271 packets |
+| `callmax_design_svf_rows_1_q31` | 17,607,084 | 1,375,872 | 1,382,221 | 1,408,671 | 584,513 packets |
+
+The biquad rows print one checksum each on every key; the state-variable rows one each on the four
+Arm keys and another on `hexagon`.
 
 More than one section is searched between the scan's points, which `from_spec()`'s sections need not
 be. The probe `svf_rows` makes a `float` design from rows on the target, and the link-stage gate finds

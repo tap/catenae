@@ -86,6 +86,7 @@ is rooted at a noinline `catenae_probe::probe_<call>`. The sets and their calls 
 | `crossover_fixed` | The crossover in fixed point: the same two in Q4.27, the static one from the table's words (`three_bands_design_q4_27`) and the moving one's design made on the target by the float designer, stereo; its image for the link-stage gate | `reset` (both), `process` (the static one, 64 stereo frames), `make` (the designer, and the design set), `process_moving` (the ramp to it, 64 stereo frames) |
 | `multiband` | The holder of bands, `include/catenae/multiband.h`: a static multiband of three stereo bands of order 4, its crossover the table in ROM (`examples/three_bands_tables.h`) and a gain in each band, in float; the holder's image for the link-stage gate | `reset`, `process` (64 stereo frames) |
 | `filter_bank` | The filter bank, `include/catenae/filter_bank.h`: the 31 third-octave bands of three sections of its table in ROM (`examples/third_octaves_tables.h`), as a static bank, as one that ramps and as a real-time analyzer, the band meter (`include/catenae/band_meter.h`) in a `tap`, one channel, in float, with no designer in the image; the bank's and the meter's image for the link-stage gate | `reset` (the three), `process` (the static one, 64 frames), `process_moving` (a design taken from a table in RAM, set, and the ramp to it, 64 frames), `analyze` (the meter over 64 frames, a result at the last) |
+| `response` | The reading of a design, `include/catenae/response.h` and `fft_fir_response.h`: one point of each kind of design, each a constant in ROM, in float; the reader's image for the link-stage gate | `biquad` (a section in float and one in q31, the response and the delay of each), `svf` (the same of a state-variable section), `controlled` (the guide's low-pass of `examples/lfo_sweep.h` at a control, both), `fir` (63 taps that do not mirror, both), `spectrum` (an FFT FIR's 65 bins, the response) |
 
 `scripts/ceilings.py` reads, per key:
 
@@ -1555,7 +1556,9 @@ static one from its table, a bank that ramps and a third-octave analyzer over th
 forms' audio path and the band meter's links no function of the maths library, in `float` or in
 `double`, and one of their float designers no software double
 (`link_gate.FilterBankAudioPathLinksNoMathsLibrary`, `link_gate.FilterBankDoublePathLinksNoMathsLibrary`,
-`link_gate.FilterBankDesignerHasNoSoftwareDouble`). The `designers`
+`link_gate.FilterBankDesignerHasNoSoftwareDouble`), and the reading of a design at a frequency, a point of
+each kind in float (`catenae_probe_response`, `link_gate.ResponseImageHasNoSoftwareDouble`), which links
+no function of the maths library either (`link_gate.ResponseImageLinksNoMathsLibrary`). The `designers`
 probe links `make()` and so its software double on purpose, and the gate does not read it.
 It also proves itself on two fixtures on every Arm key (`bench/link_gate/`, CTest label
 `link_gate`). On the M55, GCC's default FPU has double precision, so a double product is an
@@ -2805,6 +2808,26 @@ ramping one 352, static and painted; the code is 448 bytes for the static call a
 The analyzer's call takes 184 bytes of stack and 840 of code.
 The link-stage gate finds no software `double` in the image on any Arm key
 (`link_gate.FilterBankImageHasNoSoftwareDouble`).
+
+### A design read at a frequency
+
+`response_main.cpp` reads one design in `float` at 1000 frequencies from 0 to just under 1/2, each reading
+out of line, and folds each one's bits into a checksum; a count over 1000 is what a point of a curve
+costs, the loop's own dozen or so instructions with it. Each design is one of two, chosen when the program
+runs.
+
+| Scenario | What it reads |
+|---|---|
+| `response_biquad_f32`, `group_delay_biquad_f32` | A `biquad_design<float, 1>`'s response, and its group delay |
+| `response_svf_f32`, `group_delay_svf_f32` | An `svf_design<float, 1>`'s, a low-pass |
+| `response_svf_q31` | The response of the same filter in q31, its words integers |
+| `response_svf_control_f32` | The response of an `svf_controlled_design<float, 1>` at a control, which moves with the frequency |
+| `response_fir_63_f32`, `group_delay_fir_63_f32` | An FIR of 63 taps that do not mirror each other; taps that do have their centre's delay, which is no sum |
+| `response_fft_fir_64_f32` | An FFT FIR's design of 65 bins, whose cost is in proportion to its transform, 128 |
+
+The probe `response` holds one point of each, every design a constant and no designer in the image. The
+link-stage gate finds no software `double` and no function of the maths library in it on any Arm key
+(`link_gate.ResponseImageHasNoSoftwareDouble`, `link_gate.ResponseImageLinksNoMathsLibrary`).
 
 ### The holder of bands
 

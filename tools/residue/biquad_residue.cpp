@@ -4,12 +4,14 @@
 /// design would state from the rows it holds.
 ///
 ///   catenae_biquad_residue [--designs N] [--seed S] [--literal FRAMES] [--settle FRAMES] [--watch FRAMES]
+///                          [--q-decades D] [--gain DB]
 ///
 /// For `float` and then `double` it makes N designs from a seed: cookbook sections alone, cascades
 /// of two to eight of them (half about one corner, half anywhere), Butterworths of orders 2 to
 /// 16, and K-weightings. A corner is drawn log-evenly from the format's lowest frequency to a
 /// quarter of the rate and, half the time, mirrored about it toward Nyquist; a Q log-evenly from
-/// 0.001 to 100; a gain evenly from -24 to +24 dB. Each design that is made runs as
+/// 0.001 to 100, `--q-decades` further decades at each end; a gain evenly from -24 to +24 dB, or
+/// over `--gain` either side of 0. Each design that is made runs as
 /// `biquad<S, 1, K>` under flush-to-zero from six inputs (an impulse, a square of period 64, a
 /// square of period 2, a step, a tone at the angle of the pole nearest the circle, and noise),
 /// each measured twice:
@@ -65,6 +67,8 @@ namespace {
         std::size_t   literal = 300000;
         std::size_t   settle  = 200000;
         std::size_t   watch   = 1000000;
+        double        decades = 0.0;  ///< how many more a Q is drawn from, at each end
+        double        gain    = 24.0; ///< dB, either side of 0
     };
 
     /// splitmix64: the run is the same on every host for one seed.
@@ -428,8 +432,8 @@ namespace {
             else {
                 spec.frequency = s == 0 ? at : corner<S>(random);
             }
-            spec.q         = random.log_between(1e-3, 100.0);
-            spec.gain_db   = random.between(-24.0, 24.0);
+            spec.q       = random.log_between(1e-3 * std::pow(10.0, -opt.decades), 100.0 * std::pow(10.0, opt.decades));
+            spec.gain_db = random.between(-opt.gain, opt.gain);
             const auto one = catenae::biquad_design<S, 1>::from_spec(spec);
             if (!one.has_value()) {
                 ++t.refused;
@@ -594,9 +598,16 @@ int main(int argc, char** argv) {
         else if (key == "--watch") {
             opt.watch = static_cast<std::size_t>(value);
         }
+        else if (key == "--q-decades") {
+            opt.decades = static_cast<double>(value);
+        }
+        else if (key == "--gain") {
+            opt.gain = static_cast<double>(value);
+        }
         else {
             std::fprintf(stderr,
-                         "usage: %s [--designs N] [--seed S] [--literal FRAMES] [--settle FRAMES] [--watch FRAMES]\n",
+                         "usage: %s [--designs N] [--seed S] [--literal FRAMES] [--settle FRAMES] [--watch FRAMES] "
+                         "[--q-decades D] [--gain DB]\n",
                          argv[0]);
             return 2;
         }

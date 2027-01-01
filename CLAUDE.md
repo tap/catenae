@@ -1760,7 +1760,7 @@ python3 -m unittest discover -s scripts/tests                # the scripts' own 
 python3 scripts/check_naming.py -p build-tidy                # D30 (needs a Clang compile database)
 python3 scripts/check_shifts.py -p build-tidy                # raw signed shifts
 python3 scripts/check_guards.py                              # D40
-python3 scripts/check_layout.py                              # STYLE.md 2: blank lines, the banner (--fix makes them)
+python3 scripts/check_layout.py                              # STYLE.md 2: blank lines, the banner, a namespace macro's line (--fix makes them)
 python3 scripts/check_slots.py                               # CAT-MAILBOX-003, DEV-013
 python3 scripts/check_umbrella.py                            # catenae/catenae.h names every public header
 python3 scripts/check_detail.py                              # no catenae::detail in examples, guide or bench

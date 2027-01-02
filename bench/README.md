@@ -1918,6 +1918,13 @@ what three sections do and, in float where no multiply and add are fused, prints
 `svf_design<S, 4>`, `callmax_design_cut`'s high-passes (`bench/icount/design_main.cpp`, QEMU keys only). Their
 counts are in `baselines.json` from the first Bench run that measures them.
 
+Those cuts stop at 0.45 / 16 of the rate, 1,350 Hz of 48 kHz, where the q31 designer of `svf` runs its count of
+sums over few frames. `callmax_design_q31_cut_100hz` and `callmax_design_q31_cut_20hz` count one q31 `from_spec()` of
+`butterworth_design<q31, 8>`, a high-pass of order 8 at 100 Hz and at 20 Hz of 48 kHz, and
+`callmax_design_svf_cut_q31_100hz` and `callmax_design_svf_cut_q31_20hz` the same filter of `svf_design<q31, 4>`: the
+first family's cost is near the same at each corner and is set by whether the core has a `double` unit, and the
+second's grows as the corner falls. Their counts too are from the first Bench run that measures them.
+
 #### In fixed point
 
 `svf_q15_<N>`, `svf_q31_<N>` and `svf_q4_27_<N>` are `svf_1` to `svf_4` in q15, q31 and Q4.27, the

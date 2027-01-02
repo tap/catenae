@@ -167,6 +167,15 @@ catenae_add_icount(callmax_design_svf_cut_q31 icount/design_main.cpp
                    DEFINITIONS CATENAE_DESIGN_SVF=5 CATENAE_DESIGN_T=catenae::q31)
 target_link_libraries(catenae_icount_callmax_design_svf_cut PRIVATE catenae::trap_handler)
 target_link_libraries(catenae_icount_callmax_design_svf_cut_q31 PRIVATE catenae::trap_handler)
+# One low cut of order 8 in q31 in each family, at 100 Hz and at 20 Hz of 48 kHz, where a low cut stands:
+# the rows above stop at 1,350 Hz, and svf's count of its sums grows as the corner falls.
+foreach(_hertz IN ITEMS 100 20)
+    catenae_add_icount(callmax_design_q31_cut_${_hertz}hz icount/design_main.cpp
+                       DEFINITIONS CATENAE_DESIGN_CUT=8 CATENAE_DESIGN_HERTZ=${_hertz} CATENAE_DESIGN_T=catenae::q31)
+    catenae_add_icount(callmax_design_svf_cut_q31_${_hertz}hz icount/design_main.cpp
+                       DEFINITIONS CATENAE_DESIGN_SVF=5 CATENAE_DESIGN_HERTZ=${_hertz} CATENAE_DESIGN_T=catenae::q31)
+    target_link_libraries(catenae_icount_callmax_design_svf_cut_q31_${_hertz}hz PRIVATE catenae::trap_handler)
+endforeach()
 # CS's: svf_design's from_spec() in float and in double, checked by a tolerance (design_main.cpp).
 # Where a design's value() is not inlined (MinSizeRel) its check stays; the library's handler
 # traps.

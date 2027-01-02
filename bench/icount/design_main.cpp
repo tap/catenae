@@ -33,6 +33,11 @@
 //                                                 words, its sums counted (svf_design.h)
 //   catenae_icount_callmax_design_svf_cut, _q31   CATENAE_DESIGN_SVF=5: a high-pass of order 1, 3, 5 and 7
 //                                                 asked of four sections, each at 0.45 / 2, 4, 8 and 16
+//   catenae_icount_callmax_design_q31_cut_<H>hz, callmax_design_svf_cut_q31_<H>hz
+//                                                 CATENAE_DESIGN_CUT=8 and CATENAE_DESIGN_SVF=5,
+//                                                 CATENAE_DESIGN_HERTZ=H: one high-pass of order 8 at
+//                                                 H Hz of 48 kHz, where svf's count of its sums
+//                                                 grows as the corner falls and biquad's does not
 //   catenae_icount_callmax_design_svf_count_<D>   CATENAE_DESIGN_SVF=2, CATENAE_DESIGN_COUNT=0, 1
 //                                                 or 2: one q31 from_spec() whose count is the card's
 //                                                 example, a low-pass at 0.01 of Q 0.7071
@@ -102,6 +107,12 @@
 #endif
 #ifndef CATENAE_DESIGN_CUT
 #define CATENAE_DESIGN_CUT 0
+#endif
+#ifndef CATENAE_DESIGN_HERTZ
+#define CATENAE_DESIGN_HERTZ 0
+#endif
+#if CATENAE_DESIGN_HERTZ != 0 && CATENAE_DESIGN_HERTZ != 20 && CATENAE_DESIGN_HERTZ != 100
+#error "CATENAE_DESIGN_HERTZ: 20 or 100"
 #endif
 #if CATENAE_DESIGN_CUT != 0 && CATENAE_DESIGN_CUT != 8 && CATENAE_DESIGN_CUT != 16
 #error "CATENAE_DESIGN_CUT: a type of order 8 or 16"
@@ -193,7 +204,7 @@ namespace {
         return (hash ^ d.practical_tail_frames()) * k_fnv_prime;
     }
 
-#if CATENAE_DESIGN_SVF >= 3
+#if CATENAE_DESIGN_SVF == 3 || CATENAE_DESIGN_SVF == 4
     /// A controlled design's rows, tails and clamp, folded.
     template <std::size_t K>
     std::uint64_t fold(std::uint64_t hash, const catenae::svf_controlled_design<design_format, K>& d) noexcept {
@@ -321,6 +332,17 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     hash                       = made_and_folded<3>(hash, octaves, g_octaves);
     hash                       = made_and_folded<1>(hash, thirds, g_thirds);
     hash                       = made_and_folded<3>(hash, thirds, g_thirds);
+#elif CATENAE_DESIGN_SVF == 5 && CATENAE_DESIGN_HERTZ
+    using spec = catenae::svf_spec<design_format>;
+    catenae_call_begin();
+    const auto d = catenae::svf_design<design_format, 4>::from_spec(
+        spec{}
+            .with_response(catenae::svf_response::highpass)
+            .with_frequency(real_of<typename spec::real>(CATENAE_DESIGN_HERTZ / 48000.0))
+            .with_order(8));
+    catenae_call_end();
+    s_ok = d && near(*d, CATENAE_DESIGN_HERTZ == 100 ? 0.006545078152034019 : 0.0013089976866398909); // tan(pi f)
+    hash = d ? fold(hash, *d) : hash;
 #elif CATENAE_DESIGN_SVF == 5
     using spec = catenae::svf_spec<design_format>;
     using real = typename spec::real;
@@ -478,6 +500,13 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
             hash = d ? fold(hash, *d) : hash;
         }
     }
+#elif CATENAE_DESIGN_CUT && CATENAE_DESIGN_HERTZ
+    catenae_call_begin();
+    const auto d = catenae::butterworth_design<design_format, CATENAE_DESIGN_CUT>::from_spec(
+        {CATENAE_DESIGN_HERTZ / 48000.0, catenae::butterworth_response::highpass, CATENAE_DESIGN_CUT});
+    catenae_call_end();
+    s_ok = s_ok && d.has_value();
+    hash = d ? fold(hash, *d) : hash;
 #elif CATENAE_DESIGN_CUT
     for (const std::uint32_t below : {7U, 5U, 3U, 1U, 0U}) {
         for (const double divisor : {2.0, 4.0, 8.0, 16.0}) {

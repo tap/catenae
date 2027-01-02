@@ -490,12 +490,14 @@ namespace {
         EXPECT_EQ(residue_from_rows<2>({{first, last}}, svf_response::lowpass), 2.0f);
         EXPECT_EQ(residue_from_rows<4>({{first, last, idle, idle}}, svf_response::lowpass), 3.0f);
 
-#if defined(CATENAE_TEST_EMULATED)
+#if defined(CATENAE_TEST_EMULATED) // the highest of four, whose designs are the quickest to count
         constexpr int corners = 4;
+        constexpr int from    = 3;
 #else
         constexpr int corners = 40;
+        constexpr int from    = 0;
 #endif
-        for (int i = 0; i < corners; ++i) {
+        for (int i = from; i < corners; ++i) {
             const auto corner = static_cast<float>(1e-3 * std::pow(10.0, static_cast<double>(i) / corners));
             for (const svf_response response : k_responses) {
                 const auto asked = [corner, response](auto spec) {
@@ -546,9 +548,14 @@ namespace {
     // @relation(CAT-SVF-CONTROLLED-DESIGN-013, scope=function)
     TYPED_TEST(svf_cuts, UnderAControlAnOrderIsItsButterworthAtEveryCorner) {
         using sample = TypeParam;
-        double most  = 0.0;
+#if defined(CATENAE_TEST_EMULATED)
+        constexpr std::uint32_t step = 3; // orders 1, 4 and 7
+#else
+        constexpr std::uint32_t step = 1;
+#endif
+        double most = 0.0;
         for (const svf_response response : k_responses) {
-            for (std::uint32_t order = 1; order <= 8; ++order) {
+            for (std::uint32_t order = 1; order <= 8; order += step) {
                 most = std::max(most, controlled_beside_the_formula<sample, 4>(order, response));
 #if !defined(CATENAE_TEST_EMULATED)
                 if (order <= 6) {

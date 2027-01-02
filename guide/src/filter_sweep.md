@@ -69,8 +69,8 @@ CATENAE_EXAMPLE_DONE ok=1
   and the ramp from -114.7 to -96.5, and at every point the gap is 53.3 to 66.9 dB, its
   median 61.4.
 - **A design at every frame is not the remedy.** The harness brackets fifteen calls of
-  the designer in `float`. Their mean on the M33 is 27,646 instructions and the worst
-  41,520; on the M4 without a floating-point unit the worst is 658,530. A stereo frame
+  the designer in `float`. Their mean on the M33 is 27,531 instructions and the worst
+  41,666; on the M4 without a floating-point unit the worst is 657,691. A stereo frame
   of the filter is 58.8.
 - **A `float` biquad's gain at a low corner depends on the level.** Its coefficients
   nearly cancel there. An order-2 Butterworth low-pass at 1e-4 of the rate, 4.8 Hz at

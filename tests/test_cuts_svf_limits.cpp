@@ -420,9 +420,13 @@ namespace {
 
     using orders = std::array<std::uint32_t, 2>;
 
-    /// Across parity and within it, one section and several at a time.
+    /// Across parity and within it, one section and several at a time: four of the ten on an emulated core.
+#if defined(CATENAE_TEST_EMULATED)
+    constexpr std::array<orders, 4> k_orders = {{{2, 1}, {2, 3}, {8, 2}, {1, 8}}};
+#else
     constexpr std::array<orders, 10> k_orders = {
         {{1, 2}, {2, 1}, {2, 3}, {3, 2}, {3, 4}, {4, 3}, {7, 8}, {2, 8}, {8, 2}, {1, 8}}};
+#endif
 
     /// How far the output passes the louder of the two filters' settled levels, the most over the cuts and the changes
     /// of order, at each length of ramp.

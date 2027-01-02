@@ -518,16 +518,16 @@ Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (sta
 |---|--:|--:|--:|--:|--:|
 | `image.bss` | 15,372 / 15,872 | 15,372 / 15,872 | 15,372 / 15,872 | 15,372 / 15,872 | 14,644 / 15,104 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
-| `image.rodata` | 7,512 / 7,744 | 7,504 / 7,744 | 7,504 / 7,744 | 16,552 / 17,088 | 17,496 / 18,048 |
-| `image.text` | 82,200 / 84,672 | 80,600 / 83,072 | 80,232 / 82,688 | 59,308 / 61,120 | 104,448 / 107,584 |
+| `image.rodata` | 7,632 / 7,872 | 7,624 / 7,872 | 7,624 / 7,872 | 16,672 / 17,216 | 17,616 / 18,176 |
+| `image.text` | 82,648 / 85,184 | 81,112 / 83,584 | 80,744 / 83,200 | 59,836 / 61,632 | 104,768 / 107,968 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| `core.rodata` | 4,592 / 4,736 | 4,592 / 4,736 | 4,592 / 4,736 | 4,592 / 4,736 | 4,452 / 4,608 |
-| `core.text` | 34,102 / 35,136 | 33,984 / 35,008 | 33,958 / 35,008 | 25,658 / 26,432 | 44,692 / 46,080 |
+| `core.rodata` | 4,712 / 4,864 | 4,712 / 4,864 | 4,712 / 4,864 | 4,712 / 4,864 | 4,644 / 4,800 |
+| `core.text` | 34,562 / 35,648 | 34,476 / 35,520 | 34,450 / 35,520 | 26,162 / 27,008 | 45,060 / 46,464 |
 | `unit.bss` | 14,356 / 14,848 | 14,356 / 14,848 | 14,356 / 14,848 | 14,356 / 14,848 | 14,356 / 14,848 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 4 / 64 |
 | `unit.rodata` | 1,220 / 1,280 | 1,220 / 1,280 | 1,220 / 1,280 | 1,220 / 1,280 | 1,020 / 1,088 |
-| `unit.text` | 9,774 / 10,112 | 9,802 / 10,112 | 9,802 / 10,112 | 8,696 / 8,960 | 13,392 / 13,824 |
+| `unit.text` | 9,786 / 10,112 | 9,814 / 10,112 | 9,814 / 10,112 | 8,708 / 9,024 | 13,396 / 13,824 |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
 | `stack.butterworth_16.measured` | 22,448 / 23,128 | 22,448 / 23,128 | 22,448 / 23,128 | 22,256 / 22,928 |  |
@@ -554,10 +554,10 @@ Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `stack.pink_noise.static` | 304 / 320 | 296 / 312 | 296 / 312 | 256 / 264 |  |
 | `stack.ppm.measured` | 400 / 416 | 416 / 432 | 424 / 440 | 296 / 312 |  |
 | `stack.ppm.static` | 1,100 / 1,136 | 1,100 / 1,136 | 1,100 / 1,136 | 948 / 984 |  |
-| `stack.svf.measured` | 1,880 / 1,944 | 1,872 / 1,936 | 1,872 / 1,936 | 1,872 / 1,936 |  |
-| `stack.svf.static` | 1,920 / 1,984 | 1,912 / 1,976 | 1,912 / 1,976 | 1,912 / 1,976 |  |
-| `stack.svf_double.measured` | 2,920 / 3,008 | 3,008 / 3,104 | 3,008 / 3,104 | 2,808 / 2,896 |  |
-| `stack.svf_double.static` | 2,960 / 3,056 | 3,032 / 3,128 | 3,032 / 3,128 | 2,896 / 2,984 |  |
+| `stack.svf.measured` | 1,848 / 1,904 | 1,840 / 1,896 | 1,840 / 1,896 | 1,840 / 1,896 |  |
+| `stack.svf.static` | 1,888 / 1,952 | 1,880 / 1,944 | 1,880 / 1,944 | 1,880 / 1,944 |  |
+| `stack.svf_double.measured` | 2,816 / 2,904 | 2,896 / 2,984 | 2,896 / 2,984 | 2,696 / 2,784 |  |
+| `stack.svf_double.static` | 2,856 / 2,944 | 2,920 / 3,008 | 2,920 / 3,008 | 2,784 / 2,872 |  |
 | `code.butterworth_16` | 24,320 / 25,088 | 23,354 / 24,064 | 23,280 / 24,000 | 13,804 / 14,272 |  |
 | `code.butterworth_2` | 23,974 / 24,704 | 22,992 / 23,744 | 22,990 / 23,680 | 13,356 / 13,760 |  |
 | `code.butterworth_4` | 24,164 / 24,896 | 23,162 / 23,872 | 23,088 / 23,808 | 13,644 / 14,080 |  |
@@ -570,8 +570,8 @@ Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `code.k_weighting` | 24,280 / 25,024 | 23,286 / 24,000 | 23,180 / 23,936 | 13,788 / 14,208 |  |
 | `code.pink_noise` | 6,942 / 7,168 | 7,250 / 7,488 | 7,230 / 7,488 | 2,382 / 2,496 |  |
 | `code.ppm` | 13,138 / 13,568 | 13,502 / 13,952 | 13,526 / 13,952 | 6,686 / 6,912 |  |
-| `code.svf` | 17,424 / 17,984 | 13,994 / 14,464 | 13,776 / 14,208 | 13,044 / 13,440 |  |
-| `code.svf_double` | 26,000 / 26,816 | 25,456 / 26,240 | 25,368 / 26,176 | 14,778 / 15,232 |  |
+| `code.svf` | 17,628 / 18,176 | 14,242 / 14,720 | 14,024 / 14,464 | 13,304 / 13,760 |  |
+| `code.svf_double` | 26,268 / 27,072 | 25,712 / 26,496 | 25,624 / 26,432 | 15,034 / 15,488 |  |
 
 Probe `generators`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
 
@@ -858,27 +858,27 @@ Probe `svf_float_designer`: each cell is the recorded figure / its ceiling, in b
 |---|--:|--:|--:|--:|--:|
 | `image.bss` | 1,308 / 1,408 | 1,308 / 1,408 | 1,308 / 1,408 | 1,308 / 1,408 | 580 / 640 |
 | `image.data` | 1,508 / 1,600 | 1,508 / 1,600 | 1,508 / 1,600 | 1,508 / 1,600 | 140 / 192 |
-| `image.rodata` | 1,488 / 1,536 | 1,480 / 1,536 | 1,480 / 1,536 | 2,068 / 2,176 | 1,432 / 1,536 |
-| `image.text` | 25,944 / 26,752 | 22,488 / 23,168 | 22,132 / 22,848 | 21,420 / 22,080 | 31,188 / 32,128 |
+| `image.rodata` | 1,532 / 1,600 | 1,524 / 1,600 | 1,524 / 1,600 | 2,116 / 2,240 | 1,472 / 1,536 |
+| `image.text` | 26,008 / 26,816 | 22,808 / 23,552 | 22,452 / 23,168 | 21,756 / 22,464 | 31,348 / 32,320 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| `core.rodata` | 360 / 384 | 360 / 384 | 360 / 384 | 360 / 384 | 356 / 384 |
-| `core.text` | 8,862 / 9,152 | 8,056 / 8,320 | 8,030 / 8,320 | 8,062 / 8,320 | 10,468 / 10,816 |
+| `core.rodata` | 400 / 448 | 400 / 448 | 400 / 448 | 400 / 448 | 420 / 448 |
+| `core.text` | 8,954 / 9,280 | 8,370 / 8,640 | 8,344 / 8,640 | 8,392 / 8,704 | 10,608 / 10,944 |
 | `unit.bss` | 292 / 320 | 292 / 320 | 292 / 320 | 292 / 320 | 292 / 320 |
 | `unit.data` | 136 / 192 | 136 / 192 | 136 / 192 | 136 / 192 | 136 / 192 |
-| `unit.rodata` | 28 / 64 | 28 / 64 | 28 / 64 | 28 / 64 | 28 / 64 |
-| `unit.text` | 1,542 / 1,600 | 1,482 / 1,536 | 1,482 / 1,536 | 1,502 / 1,600 | 1,836 / 1,920 |
+| `unit.rodata` | 32 / 64 | 32 / 64 | 32 / 64 | 32 / 64 | 0 / 0 |
+| `unit.text` | 1,546 / 1,600 | 1,486 / 1,536 | 1,486 / 1,536 | 1,506 / 1,600 | 1,848 / 1,920 |
 | `sizeof.design` | 136 / 192 | 136 / 192 | 136 / 192 | 136 / 192 |  |
 | `sizeof.state` | 292 / 320 | 292 / 320 | 292 / 320 | 292 / 320 |  |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
-| `stack.make.measured` | 1,896 / 1,960 | 1,896 / 1,960 | 1,896 / 1,960 | 1,888 / 1,952 |  |
-| `stack.make.static` | 1,936 / 2,000 | 1,936 / 2,000 | 1,936 / 2,000 | 1,928 / 1,992 |  |
+| `stack.make.measured` | 1,848 / 1,904 | 1,840 / 1,896 | 1,840 / 1,896 | 1,840 / 1,896 |  |
+| `stack.make.static` | 1,888 / 1,952 | 1,880 / 1,944 | 1,880 / 1,944 | 1,880 / 1,944 |  |
 | `stack.process.measured` | 348 / 360 | 340 / 352 | 340 / 352 | 332 / 344 |  |
 | `stack.process.static` | 408 / 424 | 380 / 392 | 384 / 400 | 376 / 392 |  |
 | `stack.reset.measured` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
 | `stack.reset.static` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
-| `code.make` | 17,554 / 18,112 | 13,948 / 14,400 | 13,730 / 14,144 | 12,994 / 13,440 |  |
+| `code.make` | 17,652 / 18,240 | 14,266 / 14,720 | 14,048 / 14,528 | 13,328 / 13,760 |  |
 | `code.process` | 3,276 / 3,392 | 1,592 / 1,664 | 1,520 / 1,600 | 1,540 / 1,600 |  |
 | `code.reset` | 554 / 576 | 554 / 576 | 482 / 512 | 482 / 512 |  |
 
@@ -1742,6 +1742,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: the nine `response_*` and `group_delay_*` scenarios, every key; `ceilings.json`: the probe set `response`, new, and `designers`, `designers_fixed` and `svf_float_designer` again, every key but `host` | Bench run [53174750517](https://github.com/tap/catenae/actions/runs/53174750517) at `b4c68092`, 2027-01-01 (pull request 202): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The rows and the set are new, so that run's gates failed on them, and on the `core.text` of the designers' sets, whose scan now reads the response through the kernel the reading shares: each is recorded as measured. Every other count within the tolerance of its record, the records kept (the largest `m4-softfp`'s `feedback_delay_hermite_q31` at -2.48 %; `m4f`'s `feedback_delay_hermite_q15` at -2.82 %; `m33`'s `feedback_delay_control_f32` at -2.48 %; `m55`'s `feedback_delay_glide_f32` at +2.86 %; `hexagon`'s `feedback_delay_svf_f32` at -2.68 %; `host`'s `feedback_delay_glide_f32` at +2.88 %), every other figure within its ceiling, and the link-stage gate passing on each Arm key. |
 | `baselines.json`: the seven `callmax_design_biquad_rows_*` and `callmax_design_svf_rows_*` scenarios, every key but `host`; `ceilings.json`: the probe set `svf_rows`, new, every key but `host` | Bench run [53179439336](https://github.com/tap/catenae/actions/runs/53179439336) at `18cf528c`, 2027-01-01 (pull request 203): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The rows and the set are new, so that run's gates failed on them. Every other count within the tolerance of its record, the records kept (the largest `m4-softfp`'s `feedback_delay_hermite_q31` at -2.48 %; `m4f`'s `feedback_delay_hermite_q15` at -2.82 %; `m33`'s `feedback_delay_control_f32` at -2.48 %; `m55`'s `feedback_delay_glide_f32` at +2.86 %; `hexagon`'s `feedback_delay_svf_f32` at -2.68 %; `host`'s `feedback_delay_glide_f32` at +2.88 %), and the link-stage gate passing on each Arm key. |
 | `baselines.json`: `cut_f32`, `cut_ramp_f32`, `cut_q31` and `cut_ramp_q31`, every key, and `callmax_design_cut`, `callmax_design_cut_16` and `callmax_design_q31_cut`, every key but `host`; `ceilings.json`: the probe sets `designers` and `designers_fixed` again, every key but `host` | Bench run [53216168823](https://github.com/tap/catenae/actions/runs/53216168823) at `31e01dca`, 2027-01-01 (pull request 204): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The rows are new, so that run's gates failed on them, and on three figures of `hexagon`'s designers, which now make the odd orders and the high-passes: the `unit.text` of both sets and the `core.rodata` of `designers_fixed`. Every other count within the tolerance of its record, the records kept (the largest `m4-softfp`'s `feedback_delay_hermite_q31` at -2.48 %; `m4f`'s `feedback_delay_hermite_q15` at -2.82 %; `m33`'s `feedback_delay_control_f32` at -2.48 %; `m55`'s `feedback_delay_glide_f32` at +2.86 %; `hexagon`'s `feedback_delay_svf_f32` at -2.68 %; `host`'s `feedback_delay_glide_f32` at +2.88 %), and the link-stage gate passing on each Arm key. |
+| `baselines.json`: `svf_3`, `svf_ramp_3`, `svf_q15_3`, `svf_ramp_q15_3`, `svf_q31_3`, `svf_ramp_q31_3`, `svf_idle_f32` and `svf_idle_q31`, every key, and `callmax_design_svf_cut`, `callmax_design_svf_cut_q31`, `callmax_design_q31_cut_100hz`, `callmax_design_q31_cut_20hz`, `callmax_design_svf_cut_q31_100hz` and `callmax_design_svf_cut_q31_20hz`, every key but `host`, with the twelve other `callmax_design_svf` rows again; `ceilings.json`: the probe sets `designers` and `svf_float_designer` again, every key but `host` | Bench run [53228322880](https://github.com/tap/catenae/actions/runs/53228322880) at `5f8113ef`, 2027-01-02 (pull request 205): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The rows are new, so that run's gates failed on them, and on sizes of the designer, which now makes a cut of an order its spec states: `svf_float_designer`'s `core.rodata` on every key and its `core.text` on `m4f`, `m33` and `m55`, and `hexagon`'s `core.rodata` of `designers`. The twelve rows recorded again moved by at most 0.61 %, their checksums unchanged. Every other count within the tolerance of its record, the records kept (the largest `m4-softfp`'s `feedback_delay_hermite_q31` at -2.48 %; `m4f`'s `feedback_delay_hermite_q15` at -2.82 %; `m33`'s `feedback_delay_control_f32` at -2.48 %; `m55`'s `feedback_delay_glide_f32` at +2.86 %; `hexagon`'s `feedback_delay_svf_f32` at -2.68 %; `host`'s `feedback_delay_glide_f32` at +2.88 %), and the link-stage gate passing on each Arm key. |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1932,15 +1933,36 @@ being q31's. `svf_idle_f32` and `svf_idle_q31` run the steady filter of order 4 
 by its spec's `order`: the third section passes its input and is run as the others are, so the row costs
 what three sections do and, in float where no multiply and add are fused, prints `svf_2`'s checksum.
 `callmax_design_svf_cut` and `callmax_design_svf_cut_q31` count the worst of sixteen `from_spec()` calls of
-`svf_design<S, 4>`, `callmax_design_cut`'s high-passes (`bench/icount/design_main.cpp`, QEMU keys only). Their
-counts are in `baselines.json` from the first Bench run that measures them.
+`svf_design<S, 4>`, `callmax_design_cut`'s high-passes (`bench/icount/design_main.cpp`, QEMU keys only).
 
 Those cuts stop at 0.45 / 16 of the rate, 1,350 Hz of 48 kHz, where the q31 designer of `svf` runs its count of
 sums over few frames. `callmax_design_q31_cut_100hz` and `callmax_design_q31_cut_20hz` count one q31 `from_spec()` of
 `butterworth_design<q31, 8>`, a high-pass of order 8 at 100 Hz and at 20 Hz of 48 kHz, and
 `callmax_design_svf_cut_q31_100hz` and `callmax_design_svf_cut_q31_20hz` the same filter of `svf_design<q31, 4>`: the
 first family's cost is near the same at each corner and is set by whether the core has a `double` unit, and the
-second's grows as the corner falls. Their counts too are from the first Bench run that measures them.
+second's grows as the corner falls.
+
+The counts, from Bench run [53228322880](https://github.com/tap/catenae/actions/runs/53228322880), C++20 and C++23 counted equal to C++17:
+
+| Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
+|---|--:|--:|--:|--:|--:|--:|
+| `svf_3` | 231,500,739 | 6,501,271 | 6,505,276 | 7,439,277 | 5,268,418 packets | 10,694,178 |
+| `svf_ramp_3` | 364,877,525 | 13,185,176 | 13,433,185 | 16,931,184 | 7,161,409 packets | 18,562,096 |
+| `svf_q15_3` | 42,729,965 | 43,565,134 | 43,432,140 | 47,745,216 | 10,347,914 packets | 29,108,119 |
+| `svf_ramp_q15_3` | 83,881,156 | 85,484,722 | 85,894,554 | 88,917,056 | 23,151,142 packets | 62,413,179 |
+| `svf_q31_3` | 87,194,374 | 92,186,388 | 92,191,395 | 96,926,394 | 30,104,519 packets | 74,319,197 |
+| `svf_ramp_q31_3` | 124,731,039 | 129,345,054 | 129,544,060 | 136,667,059 | 40,826,532 packets | 108,244,530 |
+| `svf_idle_f32` | 230,959,009 | 6,501,271 | 6,505,276 | 7,439,277 | 5,268,418 packets | 10,694,178 |
+| `svf_idle_q31` | 87,193,720 | 92,185,734 | 92,190,741 | 96,925,740 | 30,104,519 packets | 74,318,870 |
+
+| Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `callmax_design_svf_cut` | 742,960 | 45,883 | 45,351 | 45,537 | 32,790 packets |
+| `callmax_design_svf_cut_q31` | 19,246,406 | 1,348,758 | 1,350,186 | 1,350,739 | 617,483 packets |
+| `callmax_design_q31_cut_100hz` | 22,743,824 | 22,689,904 | 22,625,983 | 644,528 | 2,396,235 packets |
+| `callmax_design_q31_cut_20hz` | 24,477,072 | 24,422,251 | 24,360,225 | 719,660 | 2,488,157 packets |
+| `callmax_design_svf_cut_q31_100hz` | 239,744,058 | 16,394,947 | 16,413,954 | 16,450,370 | 7,334,525 packets |
+| `callmax_design_svf_cut_q31_20hz` | 1,199,517,167 | 81,800,077 | 81,885,256 | 82,076,494 | 36,518,220 packets |
 
 #### In fixed point
 
@@ -2036,21 +2058,21 @@ tan(pi f) within 1e-5 of it, and folds what `make()` returned into its checksum,
 `b7572bb5e60f1ccf` in float and `29ca2edea842d874` in double on every key: the Arm keys'
 newlib and Hexagon's musl made the same words. The stack is the `designers` probe's, four
 sections at 0.05 (`bench/probe/designers_probe.cpp`), static then painted, in bytes. The counts
-and the stack are Bench run [53116255737](https://github.com/tap/catenae/actions/runs/53116255737)'s. The M4F and
+and the stack are Bench run [53228322880](https://github.com/tap/catenae/actions/runs/53228322880)'s. The M4F and
 M33 compute double in software, as the soft-float M4 computes both; the M55 has both in
 hardware.
 
 | `make()` | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | stack, `m33` |
 |---|--:|--:|--:|--:|--:|--:|
-| float | 658,530 | 41,592 | 41,520 | 41,892 | 28,769 packets | 1,936 / 1,896 |
-| double | 1,280,022 | 1,232,552 | 1,231,673 | 41,897 | 110,275 packets | 3,040 / 3,040 |
+| float | 657,691 | 41,843 | 41,666 | 42,003 | 28,687 packets | 1,880 / 1,840 |
+| double | 1,279,839 | 1,232,056 | 1,231,167 | 41,900 | 110,112 packets | 2,920 / 2,896 |
 
-On the M33 the mean of the fifteen is 27,646 instructions in float and 595,111 in double. The
+On the M33 the mean of the fifteen is 27,531 instructions in float and 587,710 in double. The
 worst in float is 22 times fewer than `biquad_design`'s cookbook section (909,244, the table
 above), which works in double; in double, at four sections, it is 1.35 times that section's. The
 `svf_float_designer` probe holds the float designer to no software double on the four Arm keys
 (`link_gate.SvfFloatDesignerHasNoSoftwareDouble`); a float stage that makes its designs there
-costs 13,426 B of code for `make()` on the M33 and 1,936 B of stack static, the design and the
+costs 14,048 B of code for `make()` on the M33 and 1,880 B of stack static, the design and the
 stage's `set_design()` with it.
 
 A caller's own rows are `rows_design_main.cpp`'s, bells an octave apart up from 0.001 and up from
@@ -2088,16 +2110,16 @@ design rounded to the words and its sums counted, and `callmax_design_svf_count_
 and `_lowest` are each one q31 `make()` of a low-pass at 0.01 of Q 0.7071, at 0.01 of Q 20 and at
 1e-4 of Q 100, whose practical tails, the frames the count and the residue's responses run, are
 341, 9,049 and 4,512,891. From Bench run
-[53116255737](https://github.com/tap/catenae/actions/runs/53116255737), the checksums the same on
+[53228322880](https://github.com/tap/catenae/actions/runs/53228322880), the checksums the same on
 every key (`c81b8338f57e98a0`, `201e247684343224`, `38790778e194b3dc` and `4bc52172824bc19b`):
 
 | Key | `callmax_design_svf_count_short` | `callmax_design_svf_count_sharp` | `callmax_design_svf_count_lowest` | `callmax_design_svf_q31` |
 |---|--:|--:|--:|--:|
-| `m4-softfp` | 1,100,908 | 24,005,677 | 11,845,231,471 | 3,840,515,576 |
-| `m4f` | 90,170 | 1,876,192 | 925,190,424 | 303,422,030 |
-| `m33` | 90,493 | 1,885,227 | 929,703,647 | 304,276,919 |
-| `m55` | 91,581 | 1,921,328 | 947,755,080 | 304,998,368 |
-| `hexagon` | 44,210 packets | 793,913 packets | 388,143,858 packets | 136,431,786 packets |
+| `m4-softfp` | 1,099,297 | 24,005,063 | 11,845,230,819 | 3,840,514,821 |
+| `m4f` | 90,518 | 1,876,352 | 925,190,593 | 303,422,426 |
+| `m33` | 90,755 | 1,885,353 | 929,703,780 | 304,277,190 |
+| `m55` | 91,709 | 1,921,429 | 947,755,184 | 304,998,658 |
+| `hexagon` | 44,136 packets | 793,924 packets | 388,143,866 packets | 136,431,758 packets |
 
 ### The FIR filters
 
@@ -2371,19 +2393,19 @@ four over 0.001 to 0.2 of the rate, a peak at two, a bell, a morph and a high sh
 one, each resting at 0.05; `_double` and `_q31` the same in those types, the q31 count of the
 sums over the range among it. `_count_short`, `_count_sharp` and `_count_lowest` are each one q31
 `make()` of a low-pass, over 0.01 to 0.4 at Q 0.7071 and at Q 20 and over 1e-4 to 0.01 at Q 100.
-From Bench run [53116255737](https://github.com/tap/catenae/actions/runs/53116255737), each
+From Bench run [53228322880](https://github.com/tap/catenae/actions/runs/53228322880), each
 with one checksum on every key:
 
 | `make()` | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
 |---|--:|--:|--:|--:|--:|
-| `callmax_design_svf_ranged` | 13,102,233 | 832,185 | 830,666 | 839,254 | 566,673 |
-| `callmax_design_svf_ranged_double` | 25,236,776 | 24,284,180 | 24,267,358 | 832,552 | 2,196,496 |
-| `callmax_design_svf_ranged_q31` | 16,455,153,951 | 1,311,135,628 | 1,315,094,507 | 1,318,934,862 | 587,399,128 |
-| `callmax_design_svf_ranged_count_short` | 19,314,083 | 1,674,137 | 1,680,686 | 1,655,072 | 1,200,339 |
-| `callmax_design_svf_ranged_count_sharp` | 320,397,002 | 25,713,976 | 25,944,548 | 26,823,243 | 11,470,578 |
-| `callmax_design_svf_ranged_count_lowest` | 67,504,486,336 | 5,258,667,593 | 5,281,534,685 | 5,372,964,442 | 2,201,433,240 |
+| `callmax_design_svf_ranged` | 13,085,403 | 837,231 | 833,596 | 841,476 | 564,928 |
+| `callmax_design_svf_ranged_double` | 25,233,014 | 24,274,178 | 24,257,138 | 832,532 | 2,193,347 |
+| `callmax_design_svf_ranged_q31` | 16,455,137,580 | 1,311,141,309 | 1,315,098,029 | 1,318,937,685 | 587,395,214 |
+| `callmax_design_svf_ranged_count_short` | 19,288,409 | 1,679,942 | 1,685,126 | 1,657,140 | 1,196,963 |
+| `callmax_design_svf_ranged_count_sharp` | 320,387,280 | 25,716,773 | 25,946,812 | 26,824,879 | 11,468,562 |
+| `callmax_design_svf_ranged_count_lowest` | 67,504,474,008 | 5,258,670,146 | 5,281,536,603 | 5,372,965,576 | 2,201,431,109 |
 
-On the M33 the worst in float is 20 times `callmax_design_svf`'s 41,520, the table above's, and
+On the M33 the worst in float is 20 times `callmax_design_svf`'s 41,666, the table above's, and
 in q31 4.3 times `callmax_design_svf_q31`'s: the count runs at each of the range's points.
 
 ### The oscillator

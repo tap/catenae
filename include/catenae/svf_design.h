@@ -52,8 +52,8 @@
 ///
 /// `from_spec()` is called outside the audio path and runs on the caller's stack. On the Cortex-M33
 /// its worst call (the key `m33` of `scripts/icount.py` and `scripts/ceilings.py`), a low-pass of four
-/// sections at 0.2, is 41,520 instructions in float and 1,231,673 in double, which that core computes
-/// in software; four sections take 1,936 B of stack in float and 3,040 B in double.
+/// sections at 0.2, is 41,666 instructions in float and 1,231,167 in double, which that core computes
+/// in software; four sections take 1,880 B of stack in float and 2,920 B in double.
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|

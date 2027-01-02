@@ -1757,11 +1757,11 @@ order's rows given back in fixed point can state a residue of one more (CAT-SVF-
 trees to be compared by. Their battery is an image of its own, `catenae_tests_cuts_svf` (`tests/test_cuts_svf_design.cpp`, `test_cuts_svf.cpp`, `test_cuts_svf_limits.cpp`, over
 `tests/svf_cuts_support.h`), and how near its words stand to the formula's is bounded by a wide run, `tools/cuts/svf_distance.cpp` (`catenae_svf_distance 50000 1`), with five compile-fail cases (`svf_sections_0`, `_5`, `svf_five_sections`, `svf_rows_sections_0`, `_5`, in place of `svf_rows_of_three`); its requirements are CAT-SVF-DESIGN-035 to 040 (limits
 from 038), CAT-SVF-042 to 048 (from 044), CAT-SVF-CONTROLLED-DESIGN-013 and 014 and CAT-SVF-ROWS-012, a limit. The ratchet's rows are `svf_3`, `svf_ramp_3` and the same in q15 and q31, `svf_idle_f32` and `svf_idle_q31`, the
-filter of order 4 in a type of three sections, and `callmax_design_svf_cut` and `callmax_design_svf_cut_q31`, their baselines to be copied from the first Bench run that measures them.
+filter of order 4 in a type of three sections, and `callmax_design_svf_cut` and `callmax_design_svf_cut_q31`, their baselines Bench run 53228322880's.
 **The cuts' page.** `examples/cuts.h` and `.cpp` are a channel's low cut and high cut in either family behind one structure's name, `in_biquad` or `in_svf`,
 their slope the spec's `order`; the C ABI's section is `capi/cuts.cpp`, the notebook `notebooks/cuts.ipynb` and the guide's page Low cuts and high cuts, which
 sets the two families side by side and recommends neither (FD3). The notebook reads its costs from `bench/baselines.json`, so it is executed again
-wherever a row it prints is recorded. Its ratchet rows, `callmax_design_q31_cut_100hz`, `_20hz` and the same of `callmax_design_svf_cut_q31`, count one q31 low cut's design in each family, since `svf`'s count of its sums grows as the corner falls.
+wherever a row it prints is recorded. Its ratchet rows, `callmax_design_q31_cut_100hz`, `_20hz` and the same of `callmax_design_svf_cut_q31`, count one q31 low cut's design in each family, since `svf`'s count of its sums grows as the corner falls, their baselines the same run's.
 **What a table may state** (the maintainer's choices of 2026-12-31): a table's deviation is finite and
 not below 0 in every design that takes one. `biquad_design`, `svf_design`, `svf_controlled_design` and
 `crossover_design` with its ramped form had asked only that it be finite, so one below 0 was accepted

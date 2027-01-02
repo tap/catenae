@@ -154,7 +154,7 @@ noise of peak 0.5, in dB below full scale.
 | Orders in one type, at most | 16 | 8 |
 | Order 4 at rest: `float`; q31; q15 | 65.6, a gain in the row; 581.7; 140.3 | 81.9; 870.9; 450.1 |
 | Order 4, every frame a ramp's | 103.4, with the gain; 829.3; 304.0 | 144.5; 1,374.2; 919.3 |
-| `from_spec()`, the dearest of a row's low-passes, `float` | 1,729,742 at two sections, 5,749,819 at four; works in `double` | 41,592 at four sections; works in `float` |
+| `from_spec()`, the dearest of a row's low-passes, `float` | 1,729,742 at two sections, 5,749,819 at four; works in `double` | 41,843 at four sections; works in `float` |
 | `float`, low cut at 20 Hz, orders 2, 4, 8 | -82.8, -79.6, -74.2 | -140.8, -133.0, -126.1 |
 | `float`, low cut at 5 kHz | -150.5, -149.2, -145.2 | -150.5, -150.6, -144.5 |
 | q31, low cut at 20 Hz | -135.7, -133.9, -125.2 | -146.0, -139.2, -133.3 |
@@ -167,11 +167,11 @@ noise of peak 0.5, in dB below full scale.
 at least.
 
 A design's cost turns on its corner, its format and the core. In `biquad` an odd order
-costs more than an even one. On the Cortex-M55, which has a `double` unit, the low-passes
-of four sections cost 254,804 and 41,892. In fixed point `svf`'s designer sums over the
-frames the filter rings for, so it costs more as the corner falls: in q31 the record
-holds `biquad`'s four sections at 24,126,953, at 0.028 of the rate and above, and
-`svf`'s at 303,422,030, at 0.001. No row yet holds one cut in both.
+costs more than an even one. In fixed point `svf`'s designer sums over the frames the
+filter rings for, and costs more as the corner falls. Making a q31 low cut of order 8 at
+100 Hz costs 22,689,904 in `biquad` and 16,394,947 in `svf`; at 20 Hz, 24,422,251 and
+81,800,077. On the Cortex-M55, with a `double` unit, those are 644,528 and 16,450,370,
+then 719,660 and 82,076,494, and the table's four-section low-passes 254,804 and 42,003.
 
 ![A low cut of order 4 against the same filter in double, by its corner from 20 Hz to 5 kHz. In float biquad falls from -80 dB at 20 Hz to -149 dB at 5 kHz and svf stays between -133 and -151 dB. In q31 both start near -135 dB at 20 Hz, biquad falling to -193 dB at 5 kHz and svf to -167 dB.](figures/cuts/low_corners.svg)
 

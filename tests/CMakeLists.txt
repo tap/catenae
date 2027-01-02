@@ -197,12 +197,15 @@ endif()
 # them against (svf_reference.h). An image of their own, as the analyzers are. The response
 # kernel's battery is here too, with every recursive design's nominal latency against the kernel's
 # reading of the words the design holds: the main image is near the M55's 2 MB of code.
+# On the soft-float M4 it took 795 s on one runner (run 53224696946) and 1,172 on another (run
+# 53228322908), where every image took about half as long again: its limit is its own.
 catenae_add_test_image(catenae_tests_svf
     SOURCES
         test_response_kernel.cpp
         test_svf.cpp
         test_svf_design.cpp
-        test_svf_fixed.cpp)
+        test_svf_fixed.cpp
+    EMULATED_TIMEOUT 1800)
 # test_svf_design.cpp reads the example's two designs (examples/filter_sweep.h).
 target_include_directories(catenae_tests_svf PRIVATE support fixtures ../examples)
 

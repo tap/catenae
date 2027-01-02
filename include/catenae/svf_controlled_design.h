@@ -27,9 +27,9 @@
 ///
 /// `from_spec()` over a range runs on the caller's stack and outside the audio path, and the count is
 /// most of it. On the Cortex-M33 (`scripts/icount.py`'s key `m33`) its worst call among a low-pass
-/// at one and four sections over 0.001 to 0.2, a peak, a bell, a morph and a high shelf is 830,666
+/// at one and four sections over 0.001 to 0.2, a peak, a bell, a morph and a high shelf is 833,596
 /// instructions in float, 24.3 M in double, which that core computes in software, and 1.32 G in
-/// q31; one q31 low-pass over 0.01 to 0.4 is 1.68 M at a Q of 0.7071 and 25.9 M at 20, and one
+/// q31; one q31 low-pass over 0.01 to 0.4 is 1.69 M at a Q of 0.7071 and 25.9 M at 20, and one
 /// over 1e-4 to 0.01 at a Q of 100 is 5.28 G.
 ///
 /// | Contract   |                                                                                     |

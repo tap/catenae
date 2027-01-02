@@ -498,3 +498,27 @@ changes the order of a cut under such a tone can fade two stages instead, at the
 the constant what it passes the level by is the new cut's own settling, not done in 4,800 frames at 20
 Hz; there the ramp is the quieter.
 <<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-026
+TITLE: The order changed under a tone above the corner
+KIND: Limit
+WHEN: >>>
+At 48 kHz a 1 kHz tone of amplitude 0.5 runs through a ``ramped_butterworth`` of order 8, a high-pass or
+a low-pass at 20 or 100 Hz, whose order changes in the spec from any of 1 to 8 to any other, at four
+places evenly spaced in half the tone's period, over ramps of 480, 4,800 and 48,000 frames; or a host
+runs two ``butterworth`` stages from the start and fades linearly between them over the same length.
+<<<
+THEN: >>>
+The worst change at each length in turn passes the louder settled level, in full scales, in float, double
+and Q4.27, by 0.609, 0.883 and 0.0265 through the high-pass at 20 Hz; by 0.575, 0.476 and 0.0259 at
+100 Hz; by 1.09, 7.67 and 18.8 through the low-pass at 20 Hz; and by 1.01, 4.93 and 3.48 at 100 Hz, each
+within 1 % and 0.002, or as far as the format's largest value lets it, which in q15 and q31 is full scale
+and in Q4.27 16. The fade passes it by less than 4e-4 in every format.
+<<<
+RATIONALE: >>>
+A section that one of the orders does not need passes its input, its poles at 0, and the other order's has
+them close to 1 at a low corner. The rows between are filters far louder than either
+(CAT-RAMPED-BIQUAD-012), and a longer ramp can spend longer on them, so length is no cure here. A host
+that lets a user change a cut's slope under a programme can fade two stages.
+<<<

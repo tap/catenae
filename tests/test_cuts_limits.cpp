@@ -225,6 +225,96 @@ namespace {
 #endif
     }
 
+#if !defined(CATENAE_TEST_EMULATED) // millions of frames
+    /// How far a 1 kHz tone of 0.5 passes the louder settled level through a cut whose order changes, the most over
+    /// every change of 1 to 8 and four places in half its period: through a ramp, and through two stages faded.
+    struct far_excess {
+        double ramped = -1.0;
+        double faded  = -1.0;
+    };
+
+    template <typename S>
+    far_excess every_order_under_a_tone_above(const cut& c, std::uint32_t ramp) {
+        using type                     = butterworth_design<S, 8>;
+        using plain                    = catenae::butterworth<S, 1, 8>;
+        using ramped                   = catenae::ramped_butterworth<S, 1, 8>;
+        constexpr std::size_t k_settle = 14400;
+        constexpr std::size_t k_tail   = 4800;
+        const std::size_t     frames   = k_settle + ramp + k_tail;
+        far_excess            most;
+        for (int place = 0; place < 4; ++place) {
+            const auto in = cuts_support::tone<S>(frames, 0.5, 1000.0 / k_rate, cuts_support::k_pi * place / 4.0);
+            std::array<std::vector<catenae::storage_t<S>>, 8> settled;
+            std::array<double, 8>                             level{};
+            for (std::uint32_t order = 1; order <= 8; ++order) {
+                const auto design = type::from_spec(butterworth_spec{c.corner, c.response}.with_order(order));
+                EXPECT_TRUE(design.has_value());
+                auto& out        = settled[order - 1];
+                out              = cuts_support::through(plain(*design), in);
+                level[order - 1] = cuts_support::loudest<S>(out, frames - k_tail, frames);
+            }
+            for (std::uint32_t from = 1; from <= 8; ++from) {
+                const auto first = type::from_spec(butterworth_spec{c.corner, c.response}.with_order(from));
+                auto       out   = in;
+                cuts_support::runner<ramped> before{ramped(*first, 0)};
+                before.run(in, out, 0, k_settle);
+                for (std::uint32_t to = 1; to <= 8; ++to) {
+                    if (to == from) {
+                        continue;
+                    }
+                    const auto   next   = type::from_spec(butterworth_spec{c.corner, c.response}.with_order(to));
+                    const double louder = std::max(level[from - 1], level[to - 1]);
+                    auto         moved  = before;
+                    moved.set_design({*next, ramp});
+                    moved.run(in, out, k_settle, frames);
+                    most.ramped = std::max(most.ramped, cuts_support::loudest<S>(out, k_settle, frames) - louder);
+                    double loud = 0.0;
+                    for (std::size_t n = k_settle; n < frames; ++n) {
+                        const double g = std::min(1.0, static_cast<double>(n - k_settle + 1) / ramp);
+                        loud           = std::max(loud, std::fabs((1.0 - g) * static_cast<double>(settled[from - 1][n])
+                                                                  + g * static_cast<double>(settled[to - 1][n])));
+                    }
+                    most.faded = std::max(most.faded, loud / cuts_support::one_of<S>() - louder);
+                }
+            }
+        }
+        return most;
+    }
+
+    // @relation(CAT-RAMPED-BIQUAD-026, scope=function)
+    TYPED_TEST(butterworth_limits, ATonePastTheCornerThroughAnyChangeOfOrder) {
+        using sample = TypeParam;
+        struct measured {
+            cut                   at;
+            std::array<double, 3> past; ///< in floating point, by the ramp's length
+        };
+        const std::array<std::uint32_t, 3> ramps = {480, 4800, 48000};
+        const std::array<measured, 4>      cases = {{{{20.0 / k_rate, k_high}, {0.609, 0.883, 0.0265}},
+                                                     {{100.0 / k_rate, k_high}, {0.575, 0.476, 0.0259}},
+                                                     {{20.0 / k_rate, k_low}, {1.09, 7.67, 18.8}},
+                                                     {{100.0 / k_rate, k_low}, {1.01, 4.93, 3.48}}}};
+        // What a format can hold above the level: an output at its rail is no louder.
+        const double rail = static_cast<double>(std::numeric_limits<catenae::storage_t<sample>>::max())
+                            / cuts_support::one_of<sample>();
+        for (const measured& m : cases) {
+            if (m.at.corner < catenae::min_frequency<sample>) {
+                continue;
+            }
+            for (std::size_t i = 0; i < ramps.size(); ++i) {
+                const far_excess most = every_order_under_a_tone_above<sample>(m.at, ramps[i]);
+                std::printf("a 1 kHz tone of 0.5, a %s-pass at %g Hz through any change of order, %u frames: past the "
+                            "settled level by %.4f ramped and %.4f faded\n",
+                            m.at.response == k_high ? "high" : "low", m.at.corner * k_rate,
+                            static_cast<unsigned>(ramps[i]), most.ramped, most.faded);
+                const double level = m.at.response == k_high ? 0.5 : 0.0;
+                const double want  = std::min(m.past[i], rail - level);
+                EXPECT_NEAR(most.ramped, want, 0.01 * want + 0.002) << m.at.corner * k_rate << " Hz, " << ramps[i];
+                EXPECT_LT(most.faded, 4e-4) << m.at.corner * k_rate << " Hz, " << ramps[i];
+            }
+        }
+    }
+#endif
+
     /// How far a constant of 0.5 passes its settled level where a high-pass at `hertz` goes from order 1 to 2.
     template <typename S>
     double gains_a_pole_at(double hertz) {

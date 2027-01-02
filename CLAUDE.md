@@ -1743,11 +1743,11 @@ not need passing their input. Such rows are in no tail and no scaling, by one pa
 `biquad_design.h`), and every number of an order in the spec is its own type's bit for bit. `biquad` stepped from an odd order to an even one is loud in
 `float` and `double`, and from even to odd is not. Their battery is an image of its own, `catenae_tests_cuts`
 (`tests/test_cuts_design.cpp`, `test_cuts.cpp`, `test_cuts_limits.cpp`, over `tests/cuts_support.h`), with two compile-fail
-cases (`butterworth_order_0`, `_17`); its requirements are CAT-BIQUAD-DESIGN-016 to 018, CAT-BIQUAD-021 to 025 (limits from 023) and CAT-RAMPED-BIQUAD-024 and
-025 (025 a limit). `tools/cuts/design_bits.cpp` (`catenae_design_bits`) prints every bit of the designs a seed draws, for two trees to be compared by,
+cases (`butterworth_order_0`, `_17`); its requirements are CAT-BIQUAD-DESIGN-016 to 018, CAT-BIQUAD-021 to 025 (limits from 023) and CAT-RAMPED-BIQUAD-024 to
+026 (025 and 026 limits: a change of order through the ramp under a tone is loud, up to 18.8 full scales, and a host fades two stages). `tools/cuts/design_bits.cpp` (`catenae_design_bits`) prints every bit of the designs a seed draws, for two trees to be compared by,
 `tools/cuts/design_distance.cpp` (`catenae_cut_distance`) is the wide run behind a cut's stated accuracy, and `catenae_biquad_residue --cuts N` holds the residue's bound over every order and both responses. The ratchet's rows are `cut_f32`, `cut_ramp_f32`, `cut_q31` and
-`cut_ramp_q31` (`bench/icount/cuts_main.cpp`) and `callmax_design_cut`, `callmax_design_cut_16` and `callmax_design_q31_cut`, their baselines to be copied from the first Bench run that
-measures them.
+`cut_ramp_q31` (`bench/icount/cuts_main.cpp`) and `callmax_design_cut`, `callmax_design_cut_16` and `callmax_design_q31_cut`, their baselines Bench
+run 53216168823's.
 **What a table may state** (the maintainer's choices of 2026-12-31): a table's deviation is finite and
 not below 0 in every design that takes one. `biquad_design`, `svf_design`, `svf_controlled_design` and
 `crossover_design` with its ramped form had asked only that it be finite, so one below 0 was accepted

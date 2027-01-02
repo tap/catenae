@@ -403,29 +403,29 @@ Probe `designers_fixed`: each cell is the recorded figure / its ceiling, in byte
 |---|--:|--:|--:|--:|--:|
 | `image.bss` | 1,016 / 1,088 | 1,016 / 1,088 | 1,016 / 1,088 | 1,016 / 1,088 | 284 / 320 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
-| `image.rodata` | 1,256 / 1,344 | 1,256 / 1,344 | 1,256 / 1,344 | 9,712 / 10,048 | 11,712 / 12,096 |
-| `image.text` | 48,216 / 49,664 | 48,344 / 49,856 | 48,144 / 49,600 | 32,700 / 33,728 | 64,160 / 66,112 |
+| `image.rodata` | 1,256 / 1,344 | 1,256 / 1,344 | 1,256 / 1,344 | 9,712 / 10,048 | 11,752 / 12,160 |
+| `image.text` | 48,280 / 49,792 | 48,408 / 49,920 | 48,192 / 49,664 | 32,724 / 33,728 | 65,088 / 67,072 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| `core.rodata` | 496 / 512 | 496 / 512 | 496 / 512 | 496 / 512 | 420 / 448 |
-| `core.text` | 14,542 / 15,040 | 15,080 / 15,552 | 15,080 / 15,552 | 9,846 / 10,176 | 19,040 / 19,648 |
+| `core.rodata` | 496 / 512 | 496 / 512 | 496 / 512 | 496 / 512 | 460 / 512 |
+| `core.text` | 14,828 / 15,296 | 15,370 / 15,872 | 15,370 / 15,872 | 10,084 / 10,432 | 19,436 / 20,032 |
 | `unit.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `unit.rodata` | 64 / 128 | 64 / 128 | 64 / 128 | 64 / 128 | 0 / 0 |
-| `unit.text` | 5,672 / 5,888 | 5,676 / 5,888 | 5,676 / 5,888 | 4,938 / 5,120 | 7,316 / 7,552 |
+| `unit.text` | 5,468 / 5,696 | 5,436 / 5,632 | 5,436 / 5,632 | 4,730 / 4,928 | 7,796 / 8,064 |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
-| `stack.butterworth_16_q31.measured` | 22,584 / 23,264 | 22,592 / 23,272 | 22,592 / 23,272 | 22,408 / 23,088 |  |
-| `stack.butterworth_16_q31.static` | 22,600 / 23,280 | 22,608 / 23,288 | 22,608 / 23,288 | 22,432 / 23,112 |  |
-| `stack.cookbook_q31.measured` | 2,464 / 2,544 | 2,560 / 2,640 | 2,560 / 2,640 | 2,400 / 2,472 |  |
-| `stack.cookbook_q31.static` | 2,576 / 2,656 | 2,648 / 2,728 | 2,648 / 2,728 | 2,520 / 2,600 |  |
-| `stack.k_weighting_q31.measured` | 2,680 / 2,768 | 2,776 / 2,864 | 2,776 / 2,864 | 2,584 / 2,664 |  |
-| `stack.k_weighting_q31.static` | 2,720 / 2,808 | 2,800 / 2,888 | 2,800 / 2,888 | 2,664 / 2,744 |  |
+| `stack.butterworth_16_q31.measured` | 22,024 / 22,688 | 22,016 / 22,680 | 22,016 / 22,680 | 21,840 / 22,496 |  |
+| `stack.butterworth_16_q31.static` | 22,040 / 22,704 | 22,032 / 22,696 | 22,032 / 22,696 | 21,864 / 22,520 |  |
+| `stack.cookbook_q31.measured` | 2,472 / 2,552 | 2,568 / 2,648 | 2,568 / 2,648 | 2,400 / 2,472 |  |
+| `stack.cookbook_q31.static` | 2,584 / 2,664 | 2,656 / 2,736 | 2,656 / 2,736 | 2,520 / 2,600 |  |
+| `stack.k_weighting_q31.measured` | 2,504 / 2,584 | 2,584 / 2,664 | 2,584 / 2,664 | 2,392 / 2,464 |  |
+| `stack.k_weighting_q31.static` | 2,544 / 2,624 | 2,608 / 2,688 | 2,608 / 2,688 | 2,472 / 2,552 |  |
 | `stack.ppm_q31.measured` | 408 / 424 | 416 / 432 | 424 / 440 | 296 / 312 |  |
 | `stack.ppm_q31.static` | 1,108 / 1,144 | 1,100 / 1,136 | 1,100 / 1,136 | 948 / 984 |  |
-| `code.butterworth_16_q31` | 26,542 / 27,392 | 26,156 / 26,944 | 26,082 / 26,880 | 15,270 / 15,744 |  |
-| `code.cookbook_q31` | 29,806 / 30,720 | 29,682 / 30,592 | 29,642 / 30,592 | 16,662 / 17,216 |  |
-| `code.k_weighting_q31` | 27,806 / 28,672 | 27,448 / 28,288 | 27,366 / 28,224 | 16,042 / 16,576 |  |
+| `code.butterworth_16_q31` | 26,732 / 27,584 | 26,322 / 27,136 | 26,248 / 27,072 | 15,412 / 15,936 |  |
+| `code.cookbook_q31` | 29,860 / 30,784 | 29,724 / 30,656 | 29,684 / 30,592 | 16,712 / 17,216 |  |
+| `code.k_weighting_q31` | 27,784 / 28,672 | 27,422 / 28,288 | 27,340 / 28,224 | 15,996 / 16,512 |  |
 | `code.ppm_q31` | 12,856 / 13,248 | 13,388 / 13,824 | 13,412 / 13,824 | 6,730 / 6,976 |  |
 
 Probe `gain_fixed`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
@@ -518,28 +518,28 @@ Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (sta
 |---|--:|--:|--:|--:|--:|
 | `image.bss` | 15,372 / 15,872 | 15,372 / 15,872 | 15,372 / 15,872 | 15,372 / 15,872 | 14,644 / 15,104 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
-| `image.rodata` | 7,512 / 7,744 | 7,504 / 7,744 | 7,504 / 7,744 | 16,552 / 17,088 | 17,456 / 17,984 |
-| `image.text` | 82,008 / 84,480 | 80,216 / 82,624 | 79,880 / 82,304 | 58,996 / 60,800 | 103,456 / 106,560 |
+| `image.rodata` | 7,512 / 7,744 | 7,504 / 7,744 | 7,504 / 7,744 | 16,552 / 17,088 | 17,496 / 18,048 |
+| `image.text` | 82,200 / 84,672 | 80,600 / 83,072 | 80,232 / 82,688 | 59,308 / 61,120 | 104,448 / 107,584 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| `core.rodata` | 4,592 / 4,736 | 4,592 / 4,736 | 4,592 / 4,736 | 4,592 / 4,736 | 4,412 / 4,608 |
-| `core.text` | 33,942 / 35,008 | 33,626 / 34,688 | 33,600 / 34,624 | 25,332 / 26,112 | 44,392 / 45,760 |
+| `core.rodata` | 4,592 / 4,736 | 4,592 / 4,736 | 4,592 / 4,736 | 4,592 / 4,736 | 4,452 / 4,608 |
+| `core.text` | 34,102 / 35,136 | 33,984 / 35,008 | 33,958 / 35,008 | 25,658 / 26,432 | 44,692 / 46,080 |
 | `unit.bss` | 14,356 / 14,848 | 14,356 / 14,848 | 14,356 / 14,848 | 14,356 / 14,848 | 14,356 / 14,848 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 4 / 64 |
 | `unit.rodata` | 1,220 / 1,280 | 1,220 / 1,280 | 1,220 / 1,280 | 1,220 / 1,280 | 1,020 / 1,088 |
-| `unit.text` | 9,766 / 10,112 | 9,810 / 10,112 | 9,810 / 10,112 | 8,704 / 9,024 | 12,796 / 13,184 |
+| `unit.text` | 9,774 / 10,112 | 9,802 / 10,112 | 9,802 / 10,112 | 8,696 / 8,960 | 13,392 / 13,824 |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
-| `stack.butterworth_16.measured` | 22,416 / 23,096 | 22,432 / 23,112 | 22,432 / 23,112 | 22,240 / 22,912 |  |
-| `stack.butterworth_16.static` | 22,432 / 23,112 | 22,448 / 23,128 | 22,448 / 23,128 | 22,264 / 22,936 |  |
-| `stack.butterworth_2.measured` | 2,432 / 2,512 | 2,520 / 2,600 | 2,520 / 2,600 | 2,328 / 2,400 |  |
-| `stack.butterworth_2.static` | 2,472 / 2,552 | 2,544 / 2,624 | 2,544 / 2,624 | 2,408 / 2,488 |  |
-| `stack.butterworth_4.measured` | 2,568 / 2,648 | 2,656 / 2,736 | 2,656 / 2,736 | 2,464 / 2,544 |  |
-| `stack.butterworth_4.static` | 2,608 / 2,688 | 2,680 / 2,768 | 2,680 / 2,768 | 2,544 / 2,624 |  |
-| `stack.butterworth_8.measured` | 6,368 / 6,560 | 6,384 / 6,576 | 6,384 / 6,576 | 6,184 / 6,376 |  |
-| `stack.butterworth_8.static` | 6,384 / 6,576 | 6,400 / 6,592 | 6,400 / 6,592 | 6,208 / 6,400 |  |
-| `stack.cookbook.measured` | 2,440 / 2,520 | 2,536 / 2,616 | 2,536 / 2,616 | 2,368 / 2,440 |  |
-| `stack.cookbook.static` | 2,552 / 2,632 | 2,624 / 2,704 | 2,624 / 2,704 | 2,488 / 2,568 |  |
+| `stack.butterworth_16.measured` | 22,448 / 23,128 | 22,448 / 23,128 | 22,448 / 23,128 | 22,256 / 22,928 |  |
+| `stack.butterworth_16.static` | 22,464 / 23,144 | 22,464 / 23,144 | 22,464 / 23,144 | 22,280 / 22,952 |  |
+| `stack.butterworth_2.measured` | 2,456 / 2,536 | 2,536 / 2,616 | 2,536 / 2,616 | 2,352 / 2,424 |  |
+| `stack.butterworth_2.static` | 2,496 / 2,576 | 2,560 / 2,640 | 2,560 / 2,640 | 2,432 / 2,512 |  |
+| `stack.butterworth_4.measured` | 2,592 / 2,672 | 2,680 / 2,768 | 2,680 / 2,768 | 2,480 / 2,560 |  |
+| `stack.butterworth_4.static` | 2,632 / 2,712 | 2,704 / 2,792 | 2,704 / 2,792 | 2,560 / 2,640 |  |
+| `stack.butterworth_8.measured` | 6,400 / 6,592 | 6,400 / 6,592 | 6,400 / 6,592 | 6,200 / 6,392 |  |
+| `stack.butterworth_8.static` | 6,416 / 6,616 | 6,416 / 6,616 | 6,416 / 6,616 | 6,224 / 6,416 |  |
+| `stack.cookbook.measured` | 2,456 / 2,536 | 2,552 / 2,632 | 2,552 / 2,632 | 2,392 / 2,464 |  |
+| `stack.cookbook.static` | 2,568 / 2,648 | 2,640 / 2,720 | 2,640 / 2,720 | 2,512 / 2,592 |  |
 | `stack.fft_fir_255.measured` | 832 / 864 | 872 / 904 | 872 / 904 | 680 / 704 |  |
 | `stack.fft_fir_255.static` | 832 / 864 | 872 / 904 | 872 / 904 | 712 / 736 |  |
 | `stack.fir_1023.measured` | 376 / 392 | 376 / 392 | 376 / 392 | 280 / 296 |  |
@@ -548,30 +548,30 @@ Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `stack.fir_63.static` | 2,068 / 2,136 | 2,060 / 2,128 | 2,060 / 2,128 | 1,980 / 2,040 |  |
 | `stack.fir_q15_255.measured` | 3,008 / 3,104 | 3,008 / 3,104 | 3,008 / 3,104 | 2,896 / 2,984 |  |
 | `stack.fir_q15_255.static` | 3,692 / 3,808 | 3,684 / 3,800 | 3,684 / 3,800 | 3,588 / 3,696 |  |
-| `stack.k_weighting.measured` | 2,648 / 2,728 | 2,736 / 2,824 | 2,736 / 2,824 | 2,544 / 2,624 |  |
-| `stack.k_weighting.static` | 2,688 / 2,776 | 2,760 / 2,848 | 2,760 / 2,848 | 2,624 / 2,704 |  |
+| `stack.k_weighting.measured` | 2,664 / 2,744 | 2,760 / 2,848 | 2,760 / 2,848 | 2,560 / 2,640 |  |
+| `stack.k_weighting.static` | 2,704 / 2,792 | 2,784 / 2,872 | 2,784 / 2,872 | 2,640 / 2,720 |  |
 | `stack.pink_noise.measured` | 288 / 304 | 280 / 296 | 280 / 296 | 212 / 224 |  |
 | `stack.pink_noise.static` | 304 / 320 | 296 / 312 | 296 / 312 | 256 / 264 |  |
 | `stack.ppm.measured` | 400 / 416 | 416 / 432 | 424 / 440 | 296 / 312 |  |
 | `stack.ppm.static` | 1,100 / 1,136 | 1,100 / 1,136 | 1,100 / 1,136 | 948 / 984 |  |
-| `stack.svf.measured` | 1,896 / 1,960 | 1,896 / 1,960 | 1,896 / 1,960 | 1,888 / 1,952 |  |
-| `stack.svf.static` | 1,936 / 2,000 | 1,936 / 2,000 | 1,936 / 2,000 | 1,928 / 1,992 |  |
-| `stack.svf_double.measured` | 2,944 / 3,040 | 3,040 / 3,136 | 3,040 / 3,136 | 2,800 / 2,888 |  |
-| `stack.svf_double.static` | 2,984 / 3,080 | 3,064 / 3,160 | 3,064 / 3,160 | 2,888 / 2,976 |  |
-| `code.butterworth_16` | 24,104 / 24,832 | 23,122 / 23,872 | 23,048 / 23,744 | 13,624 / 14,080 |  |
-| `code.butterworth_2` | 23,758 / 24,512 | 22,784 / 23,488 | 22,782 / 23,488 | 13,184 / 13,632 |  |
-| `code.butterworth_4` | 23,948 / 24,704 | 22,946 / 23,680 | 22,872 / 23,616 | 13,464 / 13,888 |  |
-| `code.butterworth_8` | 24,052 / 24,832 | 23,056 / 23,808 | 22,982 / 23,680 | 13,546 / 14,016 |  |
-| `code.cookbook` | 27,488 / 28,352 | 26,784 / 27,648 | 26,768 / 27,584 | 15,168 / 15,680 |  |
+| `stack.svf.measured` | 1,880 / 1,944 | 1,872 / 1,936 | 1,872 / 1,936 | 1,872 / 1,936 |  |
+| `stack.svf.static` | 1,920 / 1,984 | 1,912 / 1,976 | 1,912 / 1,976 | 1,912 / 1,976 |  |
+| `stack.svf_double.measured` | 2,920 / 3,008 | 3,008 / 3,104 | 3,008 / 3,104 | 2,808 / 2,896 |  |
+| `stack.svf_double.static` | 2,960 / 3,056 | 3,032 / 3,128 | 3,032 / 3,128 | 2,896 / 2,984 |  |
+| `code.butterworth_16` | 24,320 / 25,088 | 23,354 / 24,064 | 23,280 / 24,000 | 13,804 / 14,272 |  |
+| `code.butterworth_2` | 23,974 / 24,704 | 22,992 / 23,744 | 22,990 / 23,680 | 13,356 / 13,760 |  |
+| `code.butterworth_4` | 24,164 / 24,896 | 23,162 / 23,872 | 23,088 / 23,808 | 13,644 / 14,080 |  |
+| `code.butterworth_8` | 24,276 / 25,024 | 23,280 / 24,000 | 23,206 / 23,936 | 13,726 / 14,144 |  |
+| `code.cookbook` | 27,480 / 28,352 | 26,768 / 27,584 | 26,752 / 27,584 | 15,152 / 15,616 |  |
 | `code.fft_fir_255` | 7,806 / 8,064 | 7,480 / 7,744 | 7,480 / 7,744 | 4,302 / 4,480 |  |
 | `code.fir_1023` | 12,856 / 13,248 | 13,388 / 13,824 | 13,360 / 13,824 | 6,106 / 6,336 |  |
 | `code.fir_63` | 13,398 / 13,824 | 13,930 / 14,400 | 13,830 / 14,272 | 6,568 / 6,784 |  |
 | `code.fir_q15_255` | 14,144 / 14,592 | 14,692 / 15,168 | 14,592 / 15,040 | 7,274 / 7,552 |  |
-| `code.k_weighting` | 24,288 / 25,024 | 23,302 / 24,064 | 23,196 / 23,936 | 13,796 / 14,272 |  |
+| `code.k_weighting` | 24,280 / 25,024 | 23,286 / 24,000 | 23,180 / 23,936 | 13,788 / 14,208 |  |
 | `code.pink_noise` | 6,942 / 7,168 | 7,250 / 7,488 | 7,230 / 7,488 | 2,382 / 2,496 |  |
 | `code.ppm` | 13,138 / 13,568 | 13,502 / 13,952 | 13,526 / 13,952 | 6,686 / 6,912 |  |
-| `code.svf` | 17,530 / 18,112 | 13,924 / 14,400 | 13,706 / 14,144 | 12,970 / 13,376 |  |
-| `code.svf_double` | 25,948 / 26,752 | 25,392 / 26,176 | 25,304 / 26,112 | 14,706 / 15,168 |  |
+| `code.svf` | 17,424 / 17,984 | 13,994 / 14,464 | 13,776 / 14,208 | 13,044 / 13,440 |  |
+| `code.svf_double` | 26,000 / 26,816 | 25,456 / 26,240 | 25,368 / 26,176 | 14,778 / 15,232 |  |
 
 Probe `generators`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
 
@@ -1741,6 +1741,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `ramped_biquad_rest` and `ramped_biquad_ramp`, every key | Bench run [53138221618](https://github.com/tap/catenae/actions/runs/53138221618) at `f154124f`, 2027-01-01 (pull request 201): its `measured-<key>.json` artifacts. In `float` and `double` the ramp reads each coefficient in the frame its product is used and keeps the second frame's rows from before a new filter is taken up, so the ramp's output and count both moved and are recorded as measured; at rest the checksum is `recursive`'s as it was and the count within the tolerance of its record. Every other count within the tolerance of its record, the records kept |
 | `baselines.json`: the nine `response_*` and `group_delay_*` scenarios, every key; `ceilings.json`: the probe set `response`, new, and `designers`, `designers_fixed` and `svf_float_designer` again, every key but `host` | Bench run [53174750517](https://github.com/tap/catenae/actions/runs/53174750517) at `b4c68092`, 2027-01-01 (pull request 202): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The rows and the set are new, so that run's gates failed on them, and on the `core.text` of the designers' sets, whose scan now reads the response through the kernel the reading shares: each is recorded as measured. Every other count within the tolerance of its record, the records kept (the largest `m4-softfp`'s `feedback_delay_hermite_q31` at -2.48 %; `m4f`'s `feedback_delay_hermite_q15` at -2.82 %; `m33`'s `feedback_delay_control_f32` at -2.48 %; `m55`'s `feedback_delay_glide_f32` at +2.86 %; `hexagon`'s `feedback_delay_svf_f32` at -2.68 %; `host`'s `feedback_delay_glide_f32` at +2.88 %), every other figure within its ceiling, and the link-stage gate passing on each Arm key. |
 | `baselines.json`: the seven `callmax_design_biquad_rows_*` and `callmax_design_svf_rows_*` scenarios, every key but `host`; `ceilings.json`: the probe set `svf_rows`, new, every key but `host` | Bench run [53179439336](https://github.com/tap/catenae/actions/runs/53179439336) at `18cf528c`, 2027-01-01 (pull request 203): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The rows and the set are new, so that run's gates failed on them. Every other count within the tolerance of its record, the records kept (the largest `m4-softfp`'s `feedback_delay_hermite_q31` at -2.48 %; `m4f`'s `feedback_delay_hermite_q15` at -2.82 %; `m33`'s `feedback_delay_control_f32` at -2.48 %; `m55`'s `feedback_delay_glide_f32` at +2.86 %; `hexagon`'s `feedback_delay_svf_f32` at -2.68 %; `host`'s `feedback_delay_glide_f32` at +2.88 %), and the link-stage gate passing on each Arm key. |
+| `baselines.json`: `cut_f32`, `cut_ramp_f32`, `cut_q31` and `cut_ramp_q31`, every key, and `callmax_design_cut`, `callmax_design_cut_16` and `callmax_design_q31_cut`, every key but `host`; `ceilings.json`: the probe sets `designers` and `designers_fixed` again, every key but `host` | Bench run [53216168823](https://github.com/tap/catenae/actions/runs/53216168823) at `31e01dca`, 2027-01-01 (pull request 204): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The rows are new, so that run's gates failed on them, and on three figures of `hexagon`'s designers, which now make the odd orders and the high-passes: the `unit.text` of both sets and the `core.rodata` of `designers_fixed`. Every other count within the tolerance of its record, the records kept (the largest `m4-softfp`'s `feedback_delay_hermite_q31` at -2.48 %; `m4f`'s `feedback_delay_hermite_q15` at -2.82 %; `m33`'s `feedback_delay_control_f32` at -2.48 %; `m55`'s `feedback_delay_glide_f32` at +2.86 %; `hexagon`'s `feedback_delay_svf_f32` at -2.68 %; `host`'s `feedback_delay_glide_f32` at +2.88 %), and the link-stage gate passing on each Arm key. |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1871,6 +1872,22 @@ high-pass of order 1, 3, 5, 7 and 8 by the spec's `order` at 0.45 / 2, 4, 8 and 
 `callmax_design_cut_16` the worst of the same of `butterworth_design<float, 16>` at orders 9, 11, 13, 15
 and 16 (`bench/icount/design_main.cpp`, QEMU keys only): an odd order's designs cost more than an even
 one's, which `callmax_design_butterworth_8` and `_16` count.
+The designs' checksums are the same on every key, `63c2723af406db06`, `6f646660014c58bf` and
+`a16723efb8111130` in that order, and so are the q31 rows', `aa50c37ddd7e07f0` and, in a ramp,
+`566aa079b4ea1bc3`; the `float` rows' are `748f6b687ac1b086` and `112d3ae0dd9defda` where the compiler
+fuses a multiply and an add, and `bb15e25bf2ebc30f` and `bb5d4a32d4bdd289` on `m4-softfp` and `host`.
+
+The counts, from Bench run [53216168823](https://github.com/tap/catenae/actions/runs/53216168823), C++20 and C++23 counted equal to C++17:
+
+| Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
+|---|--:|--:|--:|--:|--:|--:|
+| `cut_f32` | 107,374,610 | 3,760,108 | 3,890,114 | 3,550,116 | 1,327,903 packets | 5,719,166 |
+| `cut_ramp_f32` | 162,474,768 | 6,348,229 | 6,548,234 | 6,429,237 | 2,609,085 packets | 9,552,182 |
+| `cut_q31` | 37,103,277 | 37,230,288 | 37,871,293 | 37,241,295 | 7,321,107 packets | 16,515,412 |
+| `cut_ramp_q31` | 51,083,244 | 53,011,255 | 54,260,255 | 55,546,762 | 10,991,735 packets | 30,977,656 |
+| `callmax_design_cut` | 6,994,511 | 6,864,334 | 6,845,188 | 304,296 | 437,156 packets |  |
+| `callmax_design_cut_16` | 25,702,865 | 25,451,737 | 25,459,939 | 1,123,818 | 1,742,267 packets |  |
+| `callmax_design_q31_cut` | 25,184,613 | 25,011,568 | 24,951,396 | 795,221 | 2,931,859 packets |  |
 
 ### The state-variable filter
 

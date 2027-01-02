@@ -297,7 +297,7 @@ namespace cuts_support {
     difference between(const std::vector<Word>& a, const std::vector<Word>& b) {
         difference d;
         for (std::size_t n = 0; n < a.size(); ++n) {
-            if (a[n] < b[n] || a[n] > b[n] || (a[n] <= b[n]) != (a[n] >= b[n])) {
+            if (!(a[n] <= b[n] && a[n] >= b[n])) { // one that is not a number differs, from itself too
                 ++d.values;
             }
             else if (std::memcmp(&a[n], &b[n], sizeof(Word)) != 0) {

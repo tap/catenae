@@ -19,7 +19,7 @@
 /// Every frame's rows lie on the straight line between two stable filters' and so, in exact
 /// arithmetic, are a stable filter's themselves; each is rounded, and between the battery's designs
 /// it stays one. They are not a design's: halfway between two low-passes is no low-pass, and its
-/// resonance can stand above either's. The ramp makes a redesign quiet, not a filter that sweeps.
+/// resonance can stand above either's. The ramp is a smoother and not a sweep, as `svf`'s is.
 ///
 /// A short ramp to a low corner is loud under a tone above it: the new filter takes up the old one's
 /// last outputs as its own past and carries on the slope between them. A full-scale tone of 1 to 10 kHz

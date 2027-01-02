@@ -96,11 +96,11 @@ namespace {
 
     /// A cosine at half scale, a whole count of cycles in 960 frames: 0 is a constant, 1 is 50 Hz at
     /// 48 kHz and 20 is 1 kHz.
-    enum signal : std::uint32_t { constant = 0, low_tone = 1, middle_tone = 20 };
+    enum input : std::uint32_t { constant = 0, low_tone = 1, middle_tone = 20 };
 
     /// The largest magnitude that comes out over `calls` callbacks of it.
     template <typename Family>
-    double largest(const example::channel_cuts<Family>& cuts, signal what, int calls, std::uint32_t& frame) {
+    double loudest(const example::channel_cuts<Family>& cuts, input what, int calls, std::uint32_t& frame) {
         std::array<float, 64> in{};
         std::array<float, 64> out{};
         double                most = 0.0;
@@ -120,7 +120,7 @@ namespace {
     /// How far what comes out passes the larger of its two settled levels while the low cut's slope
     /// goes from one to another at 100 Hz under a running signal.
     template <typename Family>
-    double passes_by(slope from, slope to, signal what) {
+    double passes_by(slope from, slope to, input what) {
         auto made = example::make_cuts<Family>({100.0f, from}, {8000.0f, slope::db_12}, k_rate);
         if (!made) {
             return 1e9;
@@ -128,13 +128,13 @@ namespace {
         auto&         cuts  = *made;
         std::uint32_t frame = 0;
         cuts.reset(s_memory<Family>.state);
-        largest<Family>(cuts, what, 75, frame); // 100 ms to settle
-        const double before = largest<Family>(cuts, what, 15, frame);
+        loudest<Family>(cuts, what, 75, frame); // 100 ms to settle
+        const double before = loudest<Family>(cuts, what, 15, frame);
         if (!example::set_cut<Family, low_cut>(cuts, {100.0f, to}, k_rate)) {
             return 1e9;
         }
-        const double during = largest<Family>(cuts, what, 150, frame); // the ramp, and 100 ms after it
-        const double after  = largest<Family>(cuts, what, 15, frame);
+        const double during = loudest<Family>(cuts, what, 150, frame); // the ramp, and 100 ms after it
+        const double after  = loudest<Family>(cuts, what, 15, frame);
         return std::fmax(during - std::fmax(before, after), 0.0);
     }
     // ANCHOR_END: change

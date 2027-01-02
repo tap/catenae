@@ -480,9 +480,9 @@ class k_weighting_design; // catenae/loudness_design.h
 ///
 /// `from_spec()` runs on the caller's stack, outside the audio path. On the Cortex-M33 its worst call
 /// (the key `m33` of `scripts/icount.py` and `scripts/ceilings.py`) is, for a cookbook section,
-/// 0.91 M instructions and 2,600 B of stack; for a low-pass of order 2, 4, 8 and 16, 0.67, 1.73,
-/// 5.73 and 23.8 M and 2,520, 2,656, 6,400 and 22,448 B; in q31, 3.67 M and 2,624 B, and 3.47, 7.77,
-/// 24.1 and 96.9 M, order 16's 22,608 B. An odd order costs more: over every order and both responses
+/// 0.91 M instructions and 2,552 B of stack; for a low-pass of order 2, 4, 8 and 16, 0.66, 1.73,
+/// 5.73 and 23.8 M and 2,536, 2,680, 6,400 and 22,448 B; in q31, 3.66 M and 2,568 B, and 3.46, 7.74,
+/// 24.0 and 96.9 M, order 16's 22,016 B. An odd order costs more: over every order and both responses
 /// a type of order 8 takes at most 6.85 M, one of 16 25.5 M, and one of 8 in q31 25.0 M.
 ///
 /// | Contract   |                                                                                                  |

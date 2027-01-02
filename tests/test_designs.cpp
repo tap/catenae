@@ -369,12 +369,17 @@ namespace {
                           && same(damped.max_deviation_ppm, 1000.0),
                       "the defaults it did not name");
 
-        // A spec of one member: the Butterworth's cutoff, the K-weighting's rate, the transform's length.
-        constexpr catenae::butterworth_spec bw = catenae::butterworth_spec{}.with_cutoff(0.1);
-        constexpr catenae::loudness_spec    lu = catenae::loudness_spec{}.with_sample_rate_hz(44100.0);
-        constexpr catenae::fft_spec         ft = catenae::fft_spec{}.with_length(960);
-        static_assert(same(bw.cutoff, 0.1) && same(lu.sample_rate_hz, 44100.0) && ft.length == 960,
-                      "butterworth_spec, loudness_spec, fft_spec");
+        constexpr catenae::butterworth_spec bw = catenae::butterworth_spec{}
+                                                     .with_cutoff(0.1)
+                                                     .with_response(catenae::butterworth_response::highpass)
+                                                     .with_order(3);
+        static_assert(same(bw.cutoff, 0.1) && bw.response == catenae::butterworth_response::highpass && bw.order == 3,
+                      "butterworth_spec");
+
+        // A spec of one member: the K-weighting's rate, the transform's length.
+        constexpr catenae::loudness_spec lu = catenae::loudness_spec{}.with_sample_rate_hz(44100.0);
+        constexpr catenae::fft_spec      ft = catenae::fft_spec{}.with_length(960);
+        static_assert(same(lu.sample_rate_hz, 44100.0) && ft.length == 960, "loudness_spec, fft_spec");
 
         // The designs that are aggregates of numbers, by name too.
         constexpr auto fader = catenae::gain_design<float>{}.with_level(0.5f).with_ramp_frames(96);
@@ -469,6 +474,7 @@ namespace {
         EXPECT_TRUE((catenae::svf<S, 1, 4>::from_rows(catenae::svf_rows<S, 4>{}).has_value()));
         EXPECT_TRUE((catenae::butterworth_design<S, 2>::from_spec(catenae::butterworth_spec{}).has_value()));
         EXPECT_TRUE((catenae::butterworth_design<S, 8>::from_spec(catenae::butterworth_spec{}).has_value()));
+        EXPECT_TRUE((catenae::butterworth_design<S, 1>::from_spec(catenae::butterworth_spec{}).has_value()));
         EXPECT_TRUE((catenae::butterworth_design<S, 16>::from_spec(catenae::butterworth_spec{}).has_value()));
         EXPECT_TRUE((catenae::fir<S, 1, 31>::from_spec(catenae::fir_lowpass{}).has_value()));
         EXPECT_TRUE((catenae::fir<S, 1, 31>::from_spec(catenae::fir_highpass{}).has_value()));
@@ -512,7 +518,10 @@ namespace {
         static_assert(b.response == catenae::biquad_response::lowpass && same(b.frequency, 1.0 / 48.0)
                           && same(b.q, 0.7071067811865476) && same(b.gain_db, 0.0),
                       "biquad_spec: the same");
-        static_assert(same(catenae::butterworth_spec{}.cutoff, 1.0 / 48.0), "butterworth_spec");
+        constexpr catenae::butterworth_spec w{};
+        static_assert(same(w.cutoff, 1.0 / 48.0) && w.response == catenae::butterworth_response::lowpass
+                          && w.order == 0,
+                      "butterworth_spec: a low-pass at 1 kHz, of its type's order");
         constexpr catenae::biquad_rows<2>            br{};
         constexpr catenae::svf_rows<catenae::q31, 2> sr{};
         static_assert(same(br.rows[1][0], 1.0) && same(br.rows[1][1], 0.0) && same(br.rows[1][2], 0.0)

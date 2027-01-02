@@ -1321,7 +1321,8 @@ namespace {
         const std::array<double, 5>           cutoffs = {1e-4, 0.4999, 1e-3, 0.03, 0.3};
         for (std::size_t c = 0; c < (k_short ? 2u : cutoffs.size()); ++c) {
             const double fc = cutoffs[c];
-            cd::butterworth_sections(16, fc, catenae::span<cd::biquad_row<double>>(bw));
+            cd::butterworth_sections(16, fc, catenae::butterworth_response::lowpass,
+                                     catenae::span<cd::biquad_row<double>>(bw));
             check(bw, "order 16");
             // Scaled, every inner partial peaks at 1 and the whole at the design's peak, in double.
             std::array<cd::biquad_row<double>, 8> scaled = bw;

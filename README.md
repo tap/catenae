@@ -19,8 +19,8 @@ the layout converters and `convert` among `float`, `q15`, `q31` and Q4.27; at it
 `unpack` and `pack` move samples between ten wire formats and those, `sanitize` makes a
 host's samples safe, `mix` takes channels through a matrix and `dither` adds TPDF noise
 before a rounding. A `biquad` cascade runs a design made off the audio path, one of the
-cookbook's nine responses or a Butterworth of even order up to 16, by a `from_spec()` that can fail
-or from a table in ROM checked as it compiles, in every format. A direct-form `fir`, linear phase
+cookbook's nine responses or a Butterworth low-pass or high-pass of order 1 to 16, by a
+`from_spec()` that can fail or from a table in ROM checked as it compiles, in every format. A direct-form `fir`, linear phase
 by its type and so of exact latency, runs a Kaiser-windowed low-pass, high-pass, band-pass or
 band-stop, or a checked table, in `float`, `double`, `q15`, `q31` and Q4.27; `fir_any` runs
 any table. `resample` changes the rate by a compile-time L/M of the form 2^a 3^b through a

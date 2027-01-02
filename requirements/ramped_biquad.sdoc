@@ -454,3 +454,71 @@ way are loud themselves (CAT-RAMPED-BIQUAD-013). ``biquad``'s histories are prod
 which carry less of the slope on here, and none of it from sections that passed their input; under a
 constant it is ``biquad``'s step that is the louder.
 <<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-024
+TITLE: An order in the spec ramps as its own type
+KIND: Promise
+WHEN: >>>
+A ``ramped_butterworth`` of order 8 or 16 runs designs of a lower order, by the spec's ``order``, at rest
+and through a ramp to twice the corner and one back, built with contraction off.
+<<<
+THEN: >>>
+Every output is the value the stage of that order's own type gives through the same ramps, in every
+format, but for the two things CAT-BIQUAD-022 names: a -0 that is +0, and what is not finite.
+<<<
+RATIONALE: >>>
+A row that passes its input stays that row through a ramp between two designs of one order, every
+step of it being 0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-025
+TITLE: The order changed in the spec, under a signal
+KIND: Limit
+WHEN: >>>
+A ``ramped_butterworth`` of order 8 takes the changes of order, cuts and signals of CAT-BIQUAD-023, over
+ramps of 0, 1,024, 4,800 and 48,000 frames; or a host runs two ``butterworth`` stages, the new order's
+on the input for 4,800 frames before the change, and fades linearly from the one's output to the
+other's over the ramp's length.
+<<<
+THEN: >>>
+On the constant the output passes the louder settled level by less than 2e-11 of full scale in double
+and 1.2e-4 in q15, q31 and Q4.27, at every length, and in float by less than 1e-3 at the first three and
+0.01 over 48,000 frames: the gain at DC of the rows between two low-passes, of orders 8 and 7 at 40 Hz,
+where float holds no gain exactly. On the 50 Hz tone it passes it by 0.244 at a length of 0 and by up to
+0.295 at the longer ones, and in q15, whose lowest cut is at 50 Hz, by 0.237 to 0.269: no length is
+silent. The fade passes it by less than 0.0125 on the tone and 0.025 on the constant at any length, in
+every format.
+<<<
+RATIONALE: >>>
+The rows between two orders are no design (CAT-RAMPED-BIQUAD-012), and a tone in or near both cuts'
+transitions is heard through them. A fade's output lies between two designs' outputs, so a host that
+changes the order of a cut under such a tone can fade two stages instead, at the cost of the second. On
+the constant what it passes the level by is the new cut's own settling, not done in 4,800 frames at 20
+Hz; there the ramp is the quieter.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-026
+TITLE: The order changed under a tone above the corner
+KIND: Limit
+WHEN: >>>
+At 48 kHz a 1 kHz tone of amplitude 0.5 runs through a ``ramped_butterworth`` of order 8, a high-pass or
+a low-pass at 20 or 100 Hz, whose order changes in the spec from any of 1 to 8 to any other, at four
+places evenly spaced in half the tone's period, over ramps of 480, 4,800 and 48,000 frames; or a host
+runs two ``butterworth`` stages from the start and fades linearly between them over the same length.
+<<<
+THEN: >>>
+The worst change at each length in turn passes the louder settled level, in full scales, in float, double
+and Q4.27, by 0.609, 0.883 and 0.0265 through the high-pass at 20 Hz; by 0.575, 0.476 and 0.0259 at
+100 Hz; by 1.09, 7.67 and 18.8 through the low-pass at 20 Hz; and by 1.01, 4.93 and 3.48 at 100 Hz, each
+within 1 % and 0.002, or as far as the format's largest value lets it, which in q15 and q31 is full scale
+and in Q4.27 16. The fade passes it by less than 4e-4 in every format.
+<<<
+RATIONALE: >>>
+A section that one of the orders does not need passes its input, its poles at 0, and the other order's has
+them close to 1 at a low corner. The rows between are filters far louder than either
+(CAT-RAMPED-BIQUAD-012), and a longer ramp can spend longer on them, so length is no cure here. A host
+that lets a user change a cut's slope under a programme can fade two stages.
+<<<

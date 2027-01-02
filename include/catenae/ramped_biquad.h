@@ -1,6 +1,6 @@
 /// @file ramped_biquad.h
 /// @brief `ramped_biquad`: a cascade of biquad sections whose coefficients ramp when its filter
-/// changes, so a redesign does not click; `ramped_butterworth` is the cascade of an even order.
+/// changes, so a redesign does not click; `ramped_butterworth` is a Butterworth's, of order 1 to 16.
 ///
 /// A `ramped_biquad_design<S, Sections>` holds a filter, a `biquad_design`, and a ramp of R frames.
 /// At rest the stage is `biquad` of that filter, bit for bit. A design with another filter, set
@@ -25,11 +25,11 @@
 /// last outputs as its own past and carries on the slope between them. A full-scale tone of 1 to 10 kHz
 /// through a fourth-order high-pass moved from 200 to 20 Hz at 48 kHz reaches 8.3 full scales at a
 /// length of 0 and 2 over 64 frames, and passes its level by 0.12 over 480; `biquad`, stepped, reaches
-/// 2.4. A low-pass at 100 Hz that replaces a filter that passes the tone is loud at every length to
-/// 4,800. A tone in or near the transition of both filters is heard too: 50 Hz at half scale, through
-/// cuts at 20 Hz to 1 kHz whose order moves between odd and even, passes its level by up to 0.3. Two
-/// `biquad`s and a host's linear fade between their outputs, the new one run on the input for 4,800
-/// frames first, pass it by about 0.01 there, at more than twice `biquad`'s cost.
+/// 2.4. A change of a cut's order is loud too, and no length cures it: at half scale a 1 kHz tone
+/// passes its level by up to 0.88 through a high-pass at 20 Hz and by up to 18.8 through a low-pass
+/// there, over 480 to 48,000 frames, and a 50 Hz tone by 0.3. Two `biquad`s and a host's linear fade
+/// between their outputs, the new one run on the input for 4,800 frames first, pass it by about 0.01 at
+/// most, at more than twice `biquad`'s cost.
 ///
 /// It is in every format `biquad` is. A fixed-point design's output is its last joint times 2^k,
 /// k its own gain shift, so a ramp runs at the larger of the two shifts: the other filter's last
@@ -63,7 +63,7 @@
 /// |             | by an ULP                                                                                        |
 /// | Cost        | at rest `biquad`'s and a look at the rows and the count a call; a ramp's frame, and a call in    |
 /// |             | one, adds a multiply and a subtraction a coefficient for all channels, in fixed point a shift    |
-/// | Limits      | a tone heard through a ramp, and loud through a short one to a low corner; rows between two      |
+/// | Limits      | a tone loud through a short ramp to a low corner or a change of order; rows between two          |
 /// |             | filters that are no design, louder than either, as a jump can be; stability while they move, not |
 /// |             | proven; a constant left by the rows' rounding; a non-finite input, as `biquad`; filters whose    |
 /// |             | coefficients are further apart than S's largest value, whose ramp is not finite; fixed,          |
@@ -71,10 +71,10 @@
 /// |             | filters a joint past it, which can leave the output wrong until a reset                          |
 ///
 /// Its requirements, @reqref{CAT-RAMPED-BIQUAD-001} to @reqref{CAT-RAMPED-BIQUAD-013} and
-/// @reqref{CAT-RAMPED-BIQUAD-015} to @reqref{CAT-RAMPED-BIQUAD-023}, are in
+/// @reqref{CAT-RAMPED-BIQUAD-015} to @reqref{CAT-RAMPED-BIQUAD-026}, are in
 /// `requirements/ramped_biquad.sdoc`, its limits @reqref{CAT-RAMPED-BIQUAD-011} to
 /// @reqref{CAT-RAMPED-BIQUAD-013}, @reqref{CAT-RAMPED-BIQUAD-015} and @reqref{CAT-RAMPED-BIQUAD-018}
-/// to @reqref{CAT-RAMPED-BIQUAD-023}.
+/// to @reqref{CAT-RAMPED-BIQUAD-023}, @reqref{CAT-RAMPED-BIQUAD-025} and @reqref{CAT-RAMPED-BIQUAD-026}.
 //
 // Copyright 2026 Timothy Place
 
@@ -604,7 +604,7 @@ class ramped_biquad : public one_to_one {
 
 template <typename S, std::size_t Ch, std::size_t Order, biquad_overflow Overflow = biquad_overflow::unchecked>
 using ramped_butterworth =
-    ramped_biquad<S, Ch, detail::butterworth_sections_of<Order>::k_value, Overflow>; ///< of order N
+    ramped_biquad<S, Ch, detail::butterworth_sections_of<Order>::k_value, Overflow>; ///< of order `Order`, 1 to 16
 
 template <typename S, std::size_t Ch, std::size_t Sections, biquad_overflow Overflow>
 struct is_stage<ramped_biquad<S, Ch, Sections, Overflow>> : std::true_type {};

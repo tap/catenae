@@ -118,17 +118,32 @@ namespace detail {
         return unexpected(status::invalid_argument); // a value that names no response
     }
 
-    void butterworth_sections(std::size_t order, double cutoff, span<biquad_row<double>> out) noexcept {
-        const double      k     = std::tan(k_pi * cutoff);
-        const double      k2    = k * k;
-        const std::size_t count = order / 2;
+    void butterworth_sections(std::size_t order, double cutoff, butterworth_response response,
+                              span<biquad_row<double>> out) noexcept {
+        const bool        highpass = response == butterworth_response::highpass;
+        const double      k        = std::tan(k_pi * cutoff);
+        const double      k2       = k * k;
+        const std::size_t count    = order / 2;
+        const std::size_t single   = order % 2;
+        if (single == 1) {
+            // The real pole, of (1 - k) / (1 + k), is inside every pair's.
+            const double a0 = 1.0 + k;
+            const double b0 = (highpass ? 1.0 : k) / a0;
+            out[0]          = {b0, highpass ? -b0 : b0, 0.0, (k - 1.0) / a0, 0.0};
+        }
         // The section with the largest alpha (lowest Q, smallest radius) runs first.
         for (std::size_t i = 0; i < count; ++i) {
             const std::size_t idx = count - 1 - i;
             const double      alpha =
                 2.0 * std::sin(static_cast<double>(2 * idx + 1) * k_pi / (2.0 * static_cast<double>(order)));
             const double a0 = 1.0 + alpha * k + k2;
-            out[i]          = {k2 / a0, 2.0 * k2 / a0, k2 / a0, 2.0 * (k2 - 1.0) / a0, (1.0 - alpha * k + k2) / a0};
+            const double a1 = 2.0 * (k2 - 1.0) / a0;
+            const double a2 = (1.0 - alpha * k + k2) / a0;
+            out[single + i] = highpass ? biquad_row<double>{1.0 / a0, -2.0 / a0, 1.0 / a0, a1, a2}
+                                       : biquad_row<double>{k2 / a0, 2.0 * k2 / a0, k2 / a0, a1, a2};
+        }
+        for (std::size_t s = single + count; s < out.size(); ++s) {
+            out[s] = {1.0, 0.0, 0.0, 0.0, 0.0};
         }
     }
 

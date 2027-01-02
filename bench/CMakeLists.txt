@@ -122,6 +122,13 @@ foreach(_kind IN ITEMS recursive_q15_saturating:5 recursive_q31_saturating:6 ram
     catenae_add_icount(${_kname} icount/recursive_main.cpp DEFINITIONS CATENAE_RECURSIVE_KIND=${_kid})
     target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 endforeach()
+# A cut of an odd order, a pole alone in its first section: at rest and with every frame in a ramp.
+foreach(_kind IN ITEMS cut_f32:0 cut_ramp_f32:1 cut_q31:2 cut_ramp_q31:3)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/cuts_main.cpp DEFINITIONS CATENAE_CUTS_KIND=${_kid})
+endforeach()
 if(NOT _catenae_bare_metal)
     # At rest it is `biquad`, bit for bit, and a saturating cascade whose joints stay in their word
     # is the unchecked one: each pair prints one checksum.
@@ -148,6 +155,12 @@ foreach(_order IN ITEMS 2 4 8 16)
     catenae_add_icount(callmax_design_butterworth_${_order} icount/design_main.cpp
                        DEFINITIONS CATENAE_DESIGN_SECTIONS=${_sections})
 endforeach()
+# A high-pass of an odd order or its type's own, by the spec's order, in float
+# and in q31: an odd order's designs cost more than an even one's, so the largest type has a row too.
+catenae_add_icount(callmax_design_cut icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_CUT=8)
+catenae_add_icount(callmax_design_cut_16 icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_CUT=16)
+catenae_add_icount(callmax_design_q31_cut icount/design_main.cpp
+                   DEFINITIONS CATENAE_DESIGN_CUT=8 CATENAE_DESIGN_T=catenae::q31)
 # CS's: svf_design's from_spec() in float and in double, checked by a tolerance (design_main.cpp).
 # Where a design's value() is not inlined (MinSizeRel) its check stays; the library's handler
 # traps.

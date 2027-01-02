@@ -9,8 +9,8 @@ IMPORT_FROM_FILE: catenae.sgra
 [TEXT]
 STATEMENT: >>>
 What the recursive designs (``include/catenae/biquad_design.h``) promise: a section from the
-Audio EQ Cookbook, an even-order Butterworth low-pass as a cascade of them, and a checked table,
-in float, double, q15, q31 and Q4.27, with the latency, tails and residue their stage reports.
+Audio EQ Cookbook, a Butterworth low-pass or high-pass of order 1 to 16 as a cascade of them, and a
+checked table, in float, double, q15, q31 and Q4.27, with the latency, tails and residue their stage reports.
 <<<
 
 [REQUIREMENT]
@@ -31,7 +31,7 @@ band-passes), of the coefficients it holds, rounded as the format holds them
 
 [REQUIREMENT]
 UID: CAT-BIQUAD-DESIGN-002
-TITLE: A Butterworth
+TITLE: A Butterworth low-pass of an even order
 KIND: Promise
 WHEN: >>>
 ``butterworth_design<S, N>::from_spec(butterworth_spec{cutoff})`` makes an even order N
@@ -65,7 +65,8 @@ dB of decay from full scale) are read.
 <<<
 THEN: >>>
 Each lies between the first frame its bound holds and the last frame it fails, counted by
-multiplying the kernel's own transition in frame by frame, plus one per section; an order-8 float
+multiplying the kernel's own transition in frame by frame, plus one per section, the last sections
+that pass their input left out of both; an order-8 float
 Butterworth's exact tail is 14,736 frames at 0.01 of the rate and 149,085 at 0.001. In ``double`` the
 exact tail is the larger of that count and the slowest pole's own decay over the same range. A count past
 half of what a ``std::size_t`` holds, 2^31 frames on a 32-bit target, is stated as its largest value.
@@ -102,14 +103,18 @@ TITLE: The fixed scaling
 KIND: Promise
 WHEN: The format is q15, q31 or Q4.27, and the design is one ``from_spec()`` gives.
 THEN: >>>
-Every inner joint peaks at 1 and the last at the design's peak, within the rows' rounding; and
-the rounded design is the double one within the bound at the lowest frequency, 1e-4 of the rate
-in q31 and Q4.27: 0.0060 dB at order 2 to 0.0448 dB at order 16.
+Every inner joint peaks at 1 and the last at the design's peak, within the rows' rounding, the joints of
+the last sections that pass their input not among them. In q31 and Q4.27 a Butterworth is the double
+design over its passband within 0.0615 dB at the lowest frequency, 1e-4 of the rate, and at 1/2 less it,
+over the orders 1 to 16 and both responses, a low-pass from 0.0060 dB at order 2 to 0.0448 dB at 16; and
+within 0.35 dB at any frequency between them.
 <<<
 RATIONALE: >>>
-The sections are scaled by the L-infinity rule, each inner joint's peak gain 1 and the last
-carrying the design's own, so the cascade is the double design's and only the last joint nears
-its word.
+The sections are scaled by the L-infinity rule, each inner joint's peak gain 1 and the last carrying the
+design's own, so the cascade is the double design's and only the last joint nears its word. The words
+round another way at every frequency, so the lowest is not the worst: the largest distance found was
+0.165 dB, a low-pass of order 16 at 1.00397e-4, over the draws of ``catenae_cut_distance 50000 1`` and
+``50000 2`` (``tools/cuts/design_distance.cpp``), and the bound is twice it, measured and not proven.
 <<<
 
 [REQUIREMENT]
@@ -285,6 +290,77 @@ it; and 10,222 designs kept more than 256 smallest normal values, the most 8.16e
 even the small state's tail passes 3,200,000 frames, were counted and not made, 17,006 of them
 ``double`` cascades. ``--designs 5000 --seed 3 --q-decades 3 --gain 60`` drew past those ranges, Q
 from 1e-6 to 1e5 and gains to 60 dB either way, which the designers accept: of its 9,696 designs
-made, in 57,153 runs, none kept more than its bound and the nearest kept 0.0604 of it. CTest runs a
-sample of the same program on a Linux host.
+made, in 57,153 runs, none kept more than its bound and the nearest kept 0.0604 of it.
+``--designs 0 --cuts 10000 --seed 1`` drew 20,000 Butterworths of orders 1 to 16 and both responses, by
+the order in the spec of a type of order 16: in 193,236 runs none kept more than its bound, and the
+nearest kept 0.0177 of it. CTest runs a sample of each on a Linux host.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-016
+TITLE: A cut of any order to 16
+KIND: Promise
+WHEN: >>>
+``butterworth_design<S, N>::from_spec()`` is given a ``butterworth_spec``, whose ``response`` is
+``lowpass`` or ``highpass`` and a low-pass where the spec does not say, N from 1 to 16.
+<<<
+THEN: >>>
+The design is (N + 1) / 2 sections. An odd order's first has one pole, its ``b2`` and ``a2`` zeros, and
+the pairs follow it, each section's poles further out than the last's. Read from the words it holds, its
+squared magnitude at f is 1 / (1 + r^(2 N)), r being tan(pi f) / tan(pi cutoff), or its inverse for a
+high-pass. With the cutoff from the format's lowest frequency to 1/2 less it, the magnitude is within
+1e-6 of that in double, 3e-4 in q15 and 0.04 in q31 and Q4.27; and from 1e-3 of the rate to 1/2 less it
+within 2e-10 in double, 0.02 in float, and 3e-4 in q15, q31 and Q4.27. An N of 0, or past 16, does not
+compile, and the message says that a Butterworth is of order 1 to 16.
+<<<
+RATIONALE: >>>
+One pole written as two, with a zero over one of them, is the same response and another set of words: it
+lost 56 dB of float's accuracy at 20 Hz. So the section of an odd order's one pole is written with one.
+The bounds are measured and not proven, one and a half to three times the largest departure found: a format's words
+round another way at every cutoff, the most within an octave of the range's two ends and at the highest
+orders. ``catenae_cut_distance 50000 1`` and ``50000 2`` (``tools/cuts/design_distance.cpp``) drew
+100,000 cutoffs for every order and range, a low-pass and a high-pass at each, and read each at twenty
+frequencies. The largest were 5.89e-7 in double, 1.63e-4 in q15 and 1.91e-2 in q31, whose words are
+Q4.27's, and from 1e-3 of the rate 6.43e-11 in double and 9.65e-3 in float. CTest draws a sample. Float
+below 1e-3 of the rate is a limit (CAT-BIQUAD-DESIGN-011, CAT-BIQUAD-024).
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-017
+TITLE: An order in the spec
+KIND: Promise
+WHEN: >>>
+The spec's ``order`` is 0, which it is where the spec does not say; or from 1 to the type's order;
+or above it.
+<<<
+THEN: >>>
+At 0 the design is of the type's order. From 1 to the type's it is the Butterworth of that order: the
+rows, the gain shift, the latency, its deviation, both tails and the residue are those of
+``butterworth_design<S, order>``, bit for bit, and each row past them is {1, 0, 0, 0, 0}, in fixed
+point 2^30 and zeros, which passes its input. Above the type's it is ``status::out_of_range``. A
+``response`` that is neither of the two is ``status::invalid_argument``, before the order is asked.
+<<<
+RATIONALE: >>>
+A type of a high order then runs every order up to its own, and a host moves between them by a
+design and no other stage. The rows that pass their input are left out of the fixed-point scaling
+and of both tails, since their states are zero two frames after anything; a tail that counted them
+would grow with the type and not with the filter.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-018
+TITLE: A cut's rows give its design back
+KIND: Promise
+WHEN: >>>
+The rows of a cut made in double, of an order to its type's, are given to ``from_rows()`` in any
+format, with the reference at DC for a low-pass and at Nyquist for a high-pass and the deviation read
+over the passband.
+<<<
+THEN: >>>
+The design is ``from_spec()``'s in that format: every row, the gain shift and the five numbers, bit
+for bit.
+<<<
+RATIONALE: >>>
+The plain row of an odd order's one pole, and the rows that pass their input, are a caller's rows
+like any other, so a design read out of one program can be given to another.
 <<<

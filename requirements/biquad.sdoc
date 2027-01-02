@@ -10,7 +10,7 @@ IMPORT_FROM_FILE: catenae.sgra
 STATEMENT: >>>
 What ``biquad`` (``include/catenae/biquad.h``) promises: every channel through a cascade of
 biquad sections, a buffer at a time, from a design that cannot fail to apply; ``butterworth`` is
-the cascade of an even order. In fixed point a joint past its word wraps
+a Butterworth's cascade, of order 1 to 16. In fixed point a joint past its word wraps
 (``biquad_overflow::unchecked``, the default) or is clamped there (``biquad_overflow::saturates``).
 <<<
 
@@ -319,4 +319,117 @@ The old design's history under the new design's rows can take a joint past its w
 clamped, the section can then hold a second steady state of its own, the sine inverted or a rail,
 and keep it until it is reset. Saturating clears some such states and not others, and can leave
 one that wrapping clears. ``ramped_biquad`` moves the rows over a ramp instead.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-021
+TITLE: A cut runs as its design reads
+KIND: Promise
+WHEN: >>>
+A ``butterworth`` of each order from 1 to 16 and either response runs a settled tone of half scale, at
+its corner and where its tangent is twice the corner's or half, into the stopband, its corner at the
+format's lowest frequency (1e-3 of the rate in float), 0.01, 0.2 and 1/2 less the lowest.
+<<<
+THEN: >>>
+The tone's amplitude in the output is the magnitude ``response_at()`` reads of the design, within 5e-4
+in float and q15 and 2e-8 in double, q31 and Q4.27, over the input's. In double the corner is
+1e-5 at orders 1, 3 and 16 and 1e-4 at the others.
+<<<
+RATIONALE: >>>
+The reading is of the words, and the stage rounds besides: float's products, and q15's output to its
+last bit. At float's lower corners what the sections round is larger (CAT-BIQUAD-024).
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-022
+TITLE: An order in the spec runs as its own type
+KIND: Promise
+WHEN: >>>
+A ``butterworth`` runs a design of a lower order than its type's, by the spec's ``order``, built with
+contraction off.
+<<<
+THEN: >>>
+Every output is the value the stage of that order's own type gives, in every format, alone or held by a
+chain, ``steady``, ``parallel`` or ``planar_section``. In float and double two things may differ: a zero
+that is -0 from the order's own type may be +0 from the larger, never the other way; and where the one
+is not finite neither is the other, but the one may be an infinity where the other is not a number. It
+passes the tests every stage runs, and after its exact tail it is within its residue.
+<<<
+RATIONALE: >>>
+A row that passes its input multiplies by 1 and adds states that are 0: the value is the input's, and -0
+plus +0 is +0, which a tail flushed to zero meets, and a signal at the bottom of float's range on a
+thread that does not flush. It multiplies by 0 too, and 0 times an infinity is not a number. Where a
+compiler may fuse a multiply and an add the two types are two programs, and can round apart.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-023
+TITLE: An order stepped between odd and even
+KIND: Limit
+WHEN: >>>
+At 48 kHz a ``butterworth`` of order 8 is settled at half scale on a constant, or on a 50 Hz tone at
+sixteen places evenly spaced in half its period, and a design of another order, by the spec's ``order``,
+is set between two calls: 1 and 2, 2 and 3, 3 and 4, and 7 and 8, each way, in high-passes at 20, 40, 80
+and 100 Hz and low-passes at 20, 40, 50 and 100 Hz and 1 kHz, those at or above the format's lowest
+frequency.
+<<<
+THEN: >>>
+In float and double a step from an odd order to an even one passes the louder of the two filters'
+settled levels by up to 87.1 full scales on the constant, and by up to 32.3 on the tone; the most is at
+the lowest corner and doubles as the corner halves, 340 in float and 348 in double at 5 Hz. A step from
+an even order to an odd one passes it by less than 0.5 on the constant and 0.55 on the tone. In q15, q31
+and Q4.27 either passes it by less than 1e-4 on the constant and 0.245 on the tone.
+<<<
+RATIONALE: >>>
+A floating section's two states are products made by earlier frames' rows. A row with one pole leaves
+its second state at 0, where the pair that takes its place would have the product of its own zeros: what
+is missing is summed twice before the pair's poles pull it back, so it grows as the corner falls. A
+pair's second state, left to a row with one pole, is added once. A fixed-point section keeps its past
+input and output themselves, so a constant passes. ``ramped_biquad`` reads each product by the rows of
+the frame it is used in, and a constant passes it in every format, at a length of 0 too
+(CAT-RAMPED-BIQUAD-021, CAT-RAMPED-BIQUAD-025).
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-024
+TITLE: Cuts at the lowest corner
+KIND: Limit
+WHEN: >>>
+A ``butterworth`` of order 2, 8 or 16, its corner at 1e-4 of the rate, or a low-pass of order 15 or 16
+with a corner up to an eighth above it, runs a settled tone of half scale.
+<<<
+THEN: >>>
+In float a low-pass holds a tone at its corner at -2.94, -3.95 and -9.83 dB, where a Butterworth is at
+-3.01. Of a tone at 3e-4, where it is at -19.14, -76.34 and -152.68 dB, its output has -19.1, -76.1 and
+-110.3 dB, and the output's largest value, its own rounding, is at -19.1, -67.6 and -61.3 dB. A
+high-pass holds a tone at its corner at -3.02, -3.12 and -3.96 dB; and of a tone at 1e-5, where it is at
+-40, -160 and -320 dB, the output's largest value is at -39.7, -57.6 and -58.7 dB. The lowest corner is
+not the worst: the words round another way at each, and a low-pass of order 15 at 1.1058161826638316e-4
+holds words that read 2.77 at DC, its stage passing a tone at 5e-5 at +9.9 dB. In q31 a tone at a corner
+of 1e-4, and one at three times it under a low-pass or a third of it under a high-pass, is within 0.06
+dB of the Butterworth's at every one of the three orders, down to -152.7 dB; and a low-pass of order 16
+at 1.0226347112716097e-4 passes a tone at 8.1e-5 at +0.145 dB.
+<<<
+RATIONALE: >>>
+Near z = 1 a direct form's coefficients nearly cancel, and float's 24 bits of them, and of what each
+section rounds, are amplified by 1 / (1 + a1 + a2). A q31 section has 30 bits after the point and
+rounds its joint at 2^-60.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-025
+TITLE: How far a high-pass at 20 Hz is from double's
+KIND: Limit
+WHEN: >>>
+A high-pass ``butterworth`` of order 1, 2, 4 or 8 at 20 Hz of 48 kHz runs white noise of half scale, and
+the double stage of the same order runs the same noise.
+<<<
+THEN: >>>
+The RMS of their difference, over two seconds after the first, is at -138, -84, -80 and -74 dB of full
+scale in float and -183, -136, -135 and -127 in q31. At 5 kHz it is at -158, -151, -149 and -145 in
+float and -194, -191, -194 and -187 in q31.
+<<<
+RATIONALE: >>>
+Two poles near z = 1 cancel where one does not, so the one of a first order, written alone, keeps what
+a pair loses.
 <<<

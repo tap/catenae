@@ -339,7 +339,12 @@ namespace {
         apart swept;
         each_order<6>([&rest, &ramped, &swept, scale](auto n) {
             constexpr std::size_t order = decltype(n)::value;
-            for (const double resonance : {0.0, 1.0}) {
+#if defined(CATENAE_TEST_EMULATED)
+            constexpr std::array<double, 1> resonances = {1.0};
+#else
+            constexpr std::array<double, 2> resonances = {0.0, 1.0};
+#endif
+            for (const double resonance : resonances) {
                 const asked how = {resonance, scale};
                 run_beside_its_own<S, order>(rest, ramped, how);
                 sweep_beside_its_own<S, order>(swept, how);

@@ -73,10 +73,10 @@ CATENAE_EXAMPLE_DONE ok=1
   41,520; on the M4 without a floating-point unit the worst is 658,530. A stereo frame
   of the filter is 58.8.
 - **A `float` biquad's gain at a low corner depends on the level.** Its coefficients
-  nearly cancel there. An order-2 Butterworth low-pass
-  at 1e-4 of the rate, 4.8 Hz at 48 kHz, settles from a full-scale step +1.16 dB off
-  unity, and -0.98 and -3.13 dB off from steps at -40 and -80 dBFS. The battery prints
-  the table, and the notebook prints it again.
+  nearly cancel there. An order-2 Butterworth low-pass at 1e-4 of the rate, 4.8 Hz at
+  48 kHz, settles from a full-scale step +1.16 dB off unity, and -0.98 and -3.13 dB
+  off from steps at -40 and -80 dBFS. The battery prints the table, and the notebook
+  prints it again.
 
 ## What catenae does instead
 

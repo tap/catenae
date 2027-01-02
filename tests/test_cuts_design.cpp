@@ -357,31 +357,43 @@ namespace {
         EXPECT_EQ(refused, 0);
     }
 
+    /// The rows of an order's cut made in double are given back in a format, and the design compared with the one
+    /// its designer makes there. Order is the type's.
+    template <typename S, std::size_t Order>
+    void expect_its_rows_give_it_back(const butterworth_spec& spec, int& made, int& gone) {
+        const auto wanted = butterworth_design<S, Order>::from_spec(spec);
+        const auto exact  = butterworth_design<double, Order>::from_spec(spec);
+        ASSERT_TRUE(exact.has_value());
+        if (!wanted) {
+            ++gone;
+            return;
+        }
+        const auto back = biquad_design<S, Order / 2>::from_rows(
+            {exact->table(), spec.response == butterworth_response::highpass ? 0.5 : 0.0,
+             catenae::latency_band::passband});
+        ASSERT_TRUE(back.has_value()) << spec.order << " at " << spec.cutoff;
+        ++made;
+        EXPECT_EQ(back->table(), wanted->table());
+        EXPECT_EQ(back->gain_shift(), wanted->gain_shift());
+        rows_support::expect_same_numbers(*back, *wanted);
+    }
+
     // The rows of a design made in double, given back, are the design: an odd order's first row, and the rows at
-    // the end that pass their input, among them.
+    // the end that pass their input, among them. Of eight sections, an order whose last passes its input, the
+    // odd order that runs all eight and the highest.
     // @relation(CAT-BIQUAD-DESIGN-018, CAT-BIQUAD-ROWS-008, scope=function)
     TYPED_TEST(butterworth_cuts, ACutsRowsGiveItsDesignBack) {
         int made = 0;
         int gone = 0;
-        for (const double corner : cuts_support::corners(min_frequency<TypeParam>, k_corners)) {
-            for (const butterworth_response response : k_responses) {
+        for (const butterworth_response response : k_responses) {
+            for (const double corner : cuts_support::corners(min_frequency<TypeParam>, k_corners)) {
                 for (std::uint32_t order = 1; order <= 8; ++order) {
-                    const butterworth_spec spec{corner, response, order};
-                    const auto             wanted = butterworth_design<TypeParam, 8>::from_spec(spec);
-                    const auto             exact  = butterworth_design<double, 8>::from_spec(spec);
-                    ASSERT_TRUE(exact.has_value());
-                    if (!wanted) {
-                        ++gone;
-                        continue;
-                    }
-                    const auto back = biquad_design<TypeParam, 4>::from_rows(
-                        {exact->table(), response == butterworth_response::highpass ? 0.5 : 0.0,
-                         catenae::latency_band::passband});
-                    ASSERT_TRUE(back.has_value()) << order << " at " << corner;
-                    ++made;
-                    EXPECT_EQ(back->table(), wanted->table());
-                    EXPECT_EQ(back->gain_shift(), wanted->gain_shift());
-                    rows_support::expect_same_numbers(*back, *wanted);
+                    expect_its_rows_give_it_back<TypeParam, 8>({corner, response, order}, made, gone);
+                }
+            }
+            for (const double corner : {0.01, 0.4}) {
+                for (const std::uint32_t order : {13u, 15u, 16u}) {
+                    expect_its_rows_give_it_back<TypeParam, 16>({corner, response, order}, made, gone);
                 }
             }
         }

@@ -574,10 +574,11 @@ WHEN: >>>
 A cut is made in q15 near its format's highest corner, 0.49 of the rate, at a resonance of 0.
 <<<
 THEN: >>>
-Orders 1 to 5 are made at every corner to 0.4900. A low-pass of order 6 is made to 0.4896 of the
-rate, of 7 to 0.4888 and of 8 to 0.4881, and a high-pass to 0.4895, 0.4889 and 0.4884; above,
-``from_spec()`` is ``out_of_range``. An order asked of four sections is made to the same corner as
-in its own type. q31 and Q4.27 make every order to 0.4900.
+Of corners in steps of 1e-4 of the rate, orders 1 to 5 are made at every one to 0.4900. The last
+that a low-pass is made at is 0.4896 at order 6, 0.4888 at 7 and 0.4881 at 8, and a high-pass 0.4895,
+0.4889 and 0.4884; at the next step ``from_spec()`` is ``out_of_range``, and where between the two
+it begins to refuse is not stated. An order asked of four sections is made to the same step as in
+its own type. q31 and Q4.27 make every order to 0.4900.
 <<<
 RATIONALE: >>>
 The states' sums of magnitudes grow with ``g`` above a quarter of the rate, and q15's limits are a

@@ -128,9 +128,10 @@ multiplies the two cuts'.
 cmake --build build --target catenae_example_cuts && build/examples/catenae_example_cuts
 ```
 
-The example prints five frequencies for each slope. At 24 dB an octave they are -24.10 dB at 50 Hz, -3.01 at 100 Hz, 0.00 at 1 kHz, -3.01 at 8 kHz and
--19.14 at 12 kHz, in both families. The notebook takes every slope wherever the formula is above -60 dB, the cuts at
-100 Hz and 8 kHz. The largest differences, in dB:
+The example prints five frequencies for each slope. At 24 dB an octave they are -24.10 dB
+at 50 Hz, -3.01 at 100 Hz, 0.00 at 1 kHz, -3.01 at 8 kHz and -19.14 at 12 kHz, in both
+families. The notebook takes every slope wherever the formula is above -60 dB, the cuts
+at 100 Hz and 8 kHz. The largest differences, in dB:
 
 | | reading less the formula | output less the reading |
 |---|--:|--:|

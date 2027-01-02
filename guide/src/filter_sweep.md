@@ -5,8 +5,8 @@
 A filter's cutoff rarely stays where it was put. A knob turns it, an envelope sweeps it,
 an automation lane draws it. This page takes a resonant low-pass on a stereo bus at
 48 kHz, +12 dB at its corner, whose cutoff rises from 200 Hz to 8 kHz in a second, and
-asks what the filter does between one cutoff and the next. `svf`, the state-variable
-filter, is catenae's filter for a design that moves.
+asks what the filter does between one cutoff and the next. The page's filter is `svf`,
+the state-variable filter.
 
 ## What you would naturally write
 
@@ -69,14 +69,14 @@ CATENAE_EXAMPLE_DONE ok=1
   and the ramp from -114.7 to -96.5, and at every point the gap is 53.3 to 66.9 dB, its
   median 61.4.
 - **A design at every frame is not the remedy.** The harness brackets fifteen calls of
-  the designer in `float`. Their mean on the M33 is 27,646 instructions and the worst
-  41,520; on the M4 without a floating-point unit the worst is 658,530. A stereo frame
+  the designer in `float`. Their mean on the M33 is 27,531 instructions and the worst
+  41,666; on the M4 without a floating-point unit the worst is 657,691. A stereo frame
   of the filter is 58.8.
-- **The direct form loses its gain at a low corner.** A sweep that goes low takes a
-  `float` biquad where its coefficients nearly cancel. An order-2 Butterworth low-pass
-  at 1e-4 of the rate, 4.8 Hz at 48 kHz, settles from a full-scale step +1.16 dB off
-  unity, and -0.98 and -3.13 dB off from steps at -40 and -80 dBFS. The battery prints
-  the table, and the notebook prints it again.
+- **A `float` biquad's gain at a low corner depends on the level.** Its coefficients
+  nearly cancel there. An order-2 Butterworth low-pass at 1e-4 of the rate, 4.8 Hz at
+  48 kHz, settles from a full-scale step +1.16 dB off unity, and -0.98 and -3.13 dB
+  off from steps at -40 and -80 dBFS. The battery prints the table, and the notebook
+  prints it again.
 
 ## What catenae does instead
 

@@ -9,7 +9,7 @@ IMPORT_FROM_FILE: catenae.sgra
 [TEXT]
 STATEMENT: >>>
 What ``svf_design`` (``include/catenae/svf_design.h``) promises: the state-variable filter's
-designs of one, two or four sections, made by a designer that works in the stage's own type, with
+designs of one to four sections, made by a designer that works in the stage's own type, with
 the numbers their stage reports. The numbers quoted are the ones the battery prints on the hosted
 Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_svf``.
 <<<
@@ -63,16 +63,16 @@ AppleClang (``svf_design_formats.OnNoiseItIsTheBiquadOfTheSameDesign`` prints it
 UID: CAT-SVF-DESIGN-004
 TITLE: The Butterworth
 KIND: Promise
-WHEN: A low-pass or a high-pass of one, two or four sections is made at resonance 0 (Q 0.7071 at one).
-THEN: It is -3.0103 dB at its cutoff.
+WHEN: A low-pass or a high-pass of one to four sections is made at resonance 0 (Q 0.7071 at one).
+THEN: It is -3.0103 dB at its cutoff, at every order its type makes.
 
 [REQUIREMENT]
 UID: CAT-SVF-DESIGN-005
 TITLE: A cascade's sections
 KIND: Promise
-WHEN: ``from_spec()`` designs two or four sections.
+WHEN: ``from_spec()`` designs two, three or four sections, its spec with no ``order``.
 THEN: >>>
-The sections take the Butterworth Qs of order 4 or 8 in order, sharpest last, and share ``g``;
+The sections take the Butterworth Qs of order 4, 6 or 8 in order, sharpest last, and share ``g``;
 the last section's ``k`` is its Q's times ``1 - resonance`` and at least 1/100; each takes the
 response's mixes with its own ``k``.
 <<<
@@ -84,10 +84,10 @@ KIND: Limit
 WHEN: A cascade is made of a response other than the low-pass and the high-pass.
 THEN: >>>
 It is what the card says: a band-pass's peak is -3.01 dB, not a Butterworth band-pass's; a
-``peak``'s is +9.0 dB at two sections and +21.1 at four at resonance 0, +46.7 and +52.9 at 1; a
-low-pass toward resonance 1 peaks at +34.7 dB at two and +28.8 at four; a notch and an all-pass
-are unity away from the corner; and past 0.98693 at two sections and 0.97437 at four a larger
-resonance changes nothing.
+``peak``'s is +9.0 dB at two sections, +15.1 at three and +21.1 at four at resonance 0, +46.7, +49.3
+and +52.9 at 1; a low-pass toward resonance 1 peaks at +34.7 dB at two, +31.3 at three and +28.8 at
+four; a notch and an all-pass are unity away from the corner; and past 0.98693 at two sections, 0.98068
+at three and 0.97437 at four a larger resonance changes nothing.
 <<<
 RATIONALE: >>>
 A cascade is its sections' product, and only the low-pass and the high-pass have a named filter
@@ -110,7 +110,7 @@ UID: CAT-SVF-DESIGN-008
 TITLE: The morph's level between stops
 KIND: Limit
 WHEN: A ``morph`` is half way between the low-pass and the band-pass stops, or between the band-pass and the high-pass.
-THEN: Its largest gain is -5.2 dB at one section of Q 0.7071, -8.4 dB at two and -14.4 dB at four.
+THEN: Its largest gain is -5.2 dB at one section of Q 0.7071, -8.4 dB at two, -11.4 dB at three and -14.4 dB at four.
 RATIONALE: >>>
 It is a blend of one section's outputs, not a path through a family of designs, and the blend's
 level falls between the stops.
@@ -126,7 +126,7 @@ It returns the card's status: ``invalid_argument`` for an unknown response, a me
 reads that is not finite, or a Q not above 0; ``out_of_range`` for a frequency, Q, resonance,
 position, gain or ramp outside its bounds, and a row's ``g`` or ``k`` outside its own, and in q15,
 q31 and Q4.27 a design whose counted sums pass their limits (CAT-SVF-DESIGN-027); ``unsupported``
-for a bell or a shelf at two or four sections.
+for a bell or a shelf at two sections or more; and for an ``order`` what CAT-SVF-DESIGN-036 says.
 <<<
 
 [REQUIREMENT]
@@ -145,7 +145,7 @@ UID: CAT-SVF-DESIGN-011
 TITLE: The bounds themselves
 KIND: Promise
 WHEN: A spec is at its bounds: the format's lowest and highest frequency, Q 1/16 and 100, resonance and position 0 and 1, a gain of -24 and +24 dB, a ramp of 2^24 frames.
-THEN: ``from_spec()`` accepts it, at one, two and four sections.
+THEN: ``from_spec()`` accepts it, at one to four sections.
 
 [REQUIREMENT]
 UID: CAT-SVF-DESIGN-012
@@ -225,11 +225,13 @@ THEN: >>>
 It is the largest departure from the nominal over the scan's points within the band: points about
 each section's corner and the band's edges (CAT-LATENCY-SCAN-002), the band within 3.08 dB of the
 largest gain. Against a dense search of 400,001 points under the same rule it is under by at most
-1.62 % and over by at most 0.47 %.
+1.62 % and over by at most 0.47 % over the battery's designs of every response, and under by at most
+1.96 % over its cuts of orders 1 to 8 at resonances from 0 to 0.9.
 <<<
 RATIONALE: >>>
 It is a definition over points and not a bound over the continuum; its margins against a dense
-search are what the battery pins.
+search are what the battery pins. A resonance narrows a cut's sharpest pair, whose delay then turns
+more between two of the points.
 <<<
 
 [REQUIREMENT]
@@ -495,4 +497,131 @@ The words a ``float`` design holds are rounded, and the lower the corner the mor
 bits its delay rests on. The latency stated is that of the filter the stage runs, which is not
 quite the one asked for. The figures are those of x86-64 with glibc; a ``tanf`` that rounds
 otherwise moves them, and the battery holds them within half as much again there.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-035
+TITLE: The count of sections, and the order in a spec
+KIND: Promise
+WHEN: >>>
+A design, a stage, a controlled design or a caller's rows are named with a count of sections, and a
+spec with an ``order``.
+<<<
+THEN: >>>
+The count is 1, 2, 3 or 4; 0 and 5 do not compile, each with a message of the library's own.
+``order`` is the spec's last member, 0 by default, which is the type's own: twice its sections, or
+of one section the response at the spec's ``q``. It has its ``with_order()``, and
+``butterworth_spec`` has the same member with the same default.
+<<<
+RATIONALE: >>>
+Three sections are order 6. The member stands last so that a spec written by position with the seven
+members before it stays the spec it was.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-036
+TITLE: An order in the spec
+KIND: Promise
+WHEN: >>>
+``from_spec()`` is asked for a low-pass or a high-pass with an ``order`` from 1 to twice the
+sections.
+<<<
+THEN: >>>
+It makes the Butterworth of that order at the corner. An odd order's pole alone is the first
+section, with a ``k`` of 2 and the mixes 0, 1 and 1 of a low-pass and 1, -1 and -1 of a high-pass;
+the pairs follow, sharpest last, the last one's 1/Q times ``1 - resonance`` and at least 1/100; and
+the sections the order does not need pass their input, with a ``k`` of 2 and the mixes 1, 0 and 0,
+each row at the one ``g``. What the words read at a resonance of 0 is the formula's magnitude
+wherever the format makes the order, within 1.2e-3 of 1 in ``float``, 2e-4 in fixed point and 5e-11 in
+``double``; at a resonance of 0.5 every order but 1, which has no pair, is +3.010 dB at its corner. ``q`` is not
+read, at one section either, and ``resonance`` is, at one section too. An order above twice the
+sections is ``out_of_range``, after any member that is not finite, and any order of another response
+is ``unsupported``.
+<<<
+RATIONALE: >>>
+One type runs every order up to its own, so a host changes a cut's slope by a design and no memory
+moves. The words are ``butterworth_spec``'s, and what differs is on both cards. A cascade of another
+response at an order would be a filter without a name. Over 50,000 corners an order the words are
+within 9.3e-4 in ``float``, 3.4e-11 in ``double`` and, over 2,000, 1.1e-4 in fixed point, each the most
+near an end of its range (``tools/cuts/svf_distance.cpp``: ``catenae_svf_distance 50000 1``), all at
+a resonance of 0. Toward 1 the sharpest pair's 1/Q is a smaller word, a fixed-point word's rounding
+is more of it, and the gain it makes at the corner is larger: the bounds are not of those designs.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-037
+TITLE: An order in the spec has its own type's numbers
+KIND: Promise
+WHEN: >>>
+``from_spec()`` makes a cut of an order below its type's.
+<<<
+THEN: >>>
+Its latency, its deviation, its two tails and its residue are, bit for bit, those of the type with
+that order's own sections, and so is every word of those sections, in every format. After its exact
+tail a stage of it is within that residue.
+<<<
+RATIONALE: >>>
+A section that passes its input has no latency and no tail. In fixed point it rounds the output once
+more before the port does, by at most a 2,048th of q15's last bit and less in the other formats,
+which is not in the residue stated: that the stage stays within it is measured there, and not derived.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-038
+TITLE: q15's highest corners, by order
+KIND: Limit
+WHEN: >>>
+A cut is made in q15 near its format's highest corner, 0.49 of the rate, at a resonance of 0.
+<<<
+THEN: >>>
+Of corners in steps of 1e-4 of the rate, orders 1 to 5 are made at every one to 0.4900. The last
+that a low-pass is made at is 0.4896 at order 6, 0.4888 at 7 and 0.4881 at 8, and a high-pass 0.4895,
+0.4889 and 0.4884; at the next step ``from_spec()`` is ``out_of_range``, and where between the two
+it begins to refuse is not stated. An order asked of four sections is made to the same step as in
+its own type. q31 and Q4.27 make every order to 0.4900.
+<<<
+RATIONALE: >>>
+The states' sums of magnitudes grow with ``g`` above a quarter of the rate, and q15's limits are a
+quarter of the other formats'.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-039
+TITLE: A resonance near 1, where a section passes its input
+KIND: Limit
+WHEN: >>>
+In fixed point ``from_spec()`` is asked of three or four sections for a cut of a lower order at a
+resonance near 1, at corners of 0.01, 0.1 and 0.25 of the rate.
+<<<
+THEN: >>>
+It can be refused where the type of the order's own sections takes it: in q15 the largest resonance
+four sections take is 0.931 at least, and the own type's 0.967; in q31, and so in Q4.27, 0.984 and
+0.992. Three sections take orders 2 to 4 to the same resonances as four do. Order 1, which has no
+pair to sharpen, is made at any resonance in either type, and orders 7 and 8 leave no section of
+four idle.
+<<<
+RATIONALE: >>>
+The output of the cut is the joint into the section that passes it, which holds 16 full scales in
+q15 and 64 in the others where a state holds 45 and 180. The count is of every section the stage
+runs, so no design it accepts saturates at a steady corner (CAT-SVF-DESIGN-027). A host that wants
+such a resonance takes the order's own type.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-040
+TITLE: The accepted set at three sections
+KIND: Limit
+WHEN: >>>
+A fixed-point design is made at three sections, its spec with no ``order``.
+<<<
+THEN: >>>
+The largest resonance of CAT-SVF-DESIGN-028's list it accepts, at corners of 0.01, 0.1, 0.25 and 0.4
+of the rate, is in q31 and Q4.27 1 for a low-pass, a high-pass, a band-pass and a notch, 1, 1, 0.97
+and 0.95 for an all-pass and 0.97, 0.97, 0.96 and 0.92 for a peak; and in q15 0.97, 0.97, 0.96 and
+0.92 for a low-pass, a high-pass and a band-pass, 1 for a notch, 0.94, 0.94, 0.9 and 0.8 for an
+all-pass and 0.9, 0.9, 0.85 and 0.7 for a peak.
+<<<
+RATIONALE: >>>
+It lies between two sections' set and four's, and for a low-pass, a high-pass and a band-pass in q15
+is two sections'.
 <<<

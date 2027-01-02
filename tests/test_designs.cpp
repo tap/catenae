@@ -283,10 +283,11 @@ namespace {
                                                    .with_resonance(0.5f)
                                                    .with_position(0.75f)
                                                    .with_gain_db(-6.0f)
-                                                   .with_ramp_frames(96);
+                                                   .with_ramp_frames(96)
+                                                   .with_order(3);
         static_assert(v.response == catenae::svf_response::morph && same(v.frequency, 0.25f) && same(v.q, 1.5f)
                           && same(v.resonance, 0.5f) && same(v.position, 0.75f) && same(v.gain_db, -6.0f)
-                          && v.ramp_frames == 96,
+                          && v.ramp_frames == 96 && v.order == 3,
                       "svf_spec");
         constexpr catenae::svf_design<float, 2> two = catenae::svf_design<float, 2>::from_table(
             {{{0.5f, 1.0f, 0.0f, 0.0f, 1.0f}, {0.5f, 0.5f, 0.0f, 0.0f, 1.0f}}}, {1.0f, 0.5f, 100, 20, 1e-30f});
@@ -466,6 +467,7 @@ namespace {
     void default_specs_are_made() {
         EXPECT_TRUE((catenae::svf<S, 1, 1>::from_spec(catenae::svf_spec<S>{}).has_value()));
         EXPECT_TRUE((catenae::svf<S, 1, 2>::from_spec(catenae::svf_spec<S>{}).has_value()));
+        EXPECT_TRUE((catenae::svf<S, 1, 3>::from_spec(catenae::svf_spec<S>{}).has_value()));
         EXPECT_TRUE((catenae::svf<S, 1, 4>::from_spec(catenae::svf_spec<S>{}).has_value()));
         EXPECT_TRUE((catenae::biquad<S, 1, 1>::from_spec(catenae::biquad_spec{}).has_value()));
         EXPECT_TRUE((catenae::biquad<S, 1, 1>::from_rows(catenae::biquad_rows<1>{}).has_value()));
@@ -510,8 +512,8 @@ namespace {
         constexpr catenae::svf_spec<float> s{};
         static_assert(s.response == catenae::svf_response::lowpass && same(s.frequency, 1.0f / 48.0f)
                           && same(s.q, 0.7071067811865476f) && same(s.resonance, 0.0f) && same(s.position, 0.0f)
-                          && same(s.gain_db, 0.0f) && s.ramp_frames == 0,
-                      "svf_spec: a Butterworth low-pass at 1 kHz");
+                          && same(s.gain_db, 0.0f) && s.ramp_frames == 0 && s.order == 0,
+                      "svf_spec: a Butterworth low-pass at 1 kHz, of its type's order");
         constexpr catenae::svf_spec<double> sd{};
         static_assert(same(sd.frequency, 1.0 / 48.0) && same(sd.q, 0.7071067811865476), "in the designer's type");
         constexpr catenae::biquad_spec b{};

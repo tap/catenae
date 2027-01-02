@@ -42,8 +42,8 @@ namespace rows_support {
     }
 
     /// Every number two designs state, compared by its bits.
-    template <typename Design>
-    void expect_same_numbers(const Design& a, const Design& b) {
+    template <typename Design, typename Other>
+    void expect_same_numbers(const Design& a, const Other& b) {
         EXPECT_EQ(bits_of(a.latency().nominal), bits_of(b.latency().nominal));
         EXPECT_EQ(bits_of(a.latency().deviation), bits_of(b.latency().deviation))
             << static_cast<double>(a.latency().deviation) << " and " << static_cast<double>(b.latency().deviation);

@@ -1668,7 +1668,8 @@ the design calls *ahead*, which moves every such ramp's bits); the reader; the r
 sections beside 1, 2 and 4, and an `order` in its spec), with the page. The first is written, below,
 the second, the ramp, whose record is D56's paragraph above, the third, the reading, after the mend,
 the fourth, the rows, after the reading,
-and the fifth, the cuts in `biquad`, after the rows.
+the fifth, the cuts in `biquad`, after the rows,
+and the sixth, the cuts in `svf` with the page, which ends it.
 The rows and sections it amends (D56, D58, `PLAN.md` 3.3) keep their words until the pull request
 that changes the header each describes. Beside the design the maintainer chose the same day two
 small pull requests of their own, each as recommended: what a table may state, which is written and is
@@ -1728,7 +1729,7 @@ cascade whose words peak at 4 at a joint and a numerator held as zeros among the
 rounded once. A `double` biquad design's exact tail, `from_spec()`'s too, is the larger of the search and its slowest
 pole's decay, and the search counts to half of what a `std::size_t` holds on every target (CAT-BIQUAD-DESIGN-004). Their battery is an image of its
 own, `catenae_tests_rows` (`tests/test_biquad_rows.cpp`, `test_svf_rows.cpp` and `test_rows_scan.cpp`, over
-`tests/rows_support.h`), with two compile-fail cases (`biquad_rows_of_nine`, `svf_rows_of_three`) and the survey
+`tests/rows_support.h`), with two compile-fail cases (`biquad_rows_of_nine`, and `svf_rows_of_three`, which the cuts in `svf` replaced) and the survey
 `tools/rows/rows_survey.cpp` (`catenae_rows_survey`, a sample of whose round trip CTest runs, `rows.ASampleOfSpecsComesBackFromItsRows`);
 their requirements are `latency_band.sdoc`, `rows_scan.sdoc`, `biquad_rows.sdoc` (CAT-BIQUAD-ROWS-001 to 014, its limits from 010: the
 words of a low corner, a nominal where nothing passes, what does not come back, one fixed-point row's words past 4, an input that
@@ -1748,6 +1749,19 @@ cases (`butterworth_order_0`, `_17`); its requirements are CAT-BIQUAD-DESIGN-016
 `tools/cuts/design_distance.cpp` (`catenae_cut_distance`) is the wide run behind a cut's stated accuracy, and `catenae_biquad_residue --cuts N` holds the residue's bound over every order and both responses. The ratchet's rows are `cut_f32`, `cut_ramp_f32`, `cut_q31` and
 `cut_ramp_q31` (`bench/icount/cuts_main.cpp`) and `callmax_design_cut`, `callmax_design_cut_16` and `callmax_design_q31_cut`, their baselines Bench
 run 53216168823's.
+**The cuts in `svf`**, the sixth of CE's six. `svf`, `svf_design`, `svf_controlled_design` and `svf_rows` take 1 to 4 sections, and `svf_spec` has an `order`, its last member, 0 the type's own: 1 to
+twice the sections makes a low-pass or a high-pass the Butterworth of that order, `q` not read and `resonance` scaling its sharpest pair, the sections it does not need passing their input by {g, 2, 1, 0, 0}. They are in
+no number of the design and in the fixed-point count of sums (`active_of` and `within_limits` in `src/svf_design.cpp`). Its output is its own type's in value in `float` and `double`, for an input of at most 2^100 and 2^900 (CAT-SVF-048 is what happens near the largest value), and in fixed
+point within one of the last bit, a Limit whose rates `tools/cuts/svf_last_bit.cpp` (`catenae_svf_last_bit N`) counts; a caller's rows that pass their input are counted as sections, so a lower
+order's rows given back in fixed point can state a residue of one more (CAT-SVF-ROWS-012). `tools/cuts/svf_design_bits.cpp` (`catenae_svf_design_bits`) prints the designs a seed draws, the controlled ones with them, for two
+trees to be compared by. Their battery is an image of its own, `catenae_tests_cuts_svf` (`tests/test_cuts_svf_design.cpp`, `test_cuts_svf.cpp`, `test_cuts_svf_limits.cpp`, over
+`tests/svf_cuts_support.h`), and how near its words stand to the formula's is bounded by a wide run, `tools/cuts/svf_distance.cpp` (`catenae_svf_distance 50000 1`), with five compile-fail cases (`svf_sections_0`, `_5`, `svf_five_sections`, `svf_rows_sections_0`, `_5`, in place of `svf_rows_of_three`); its requirements are CAT-SVF-DESIGN-035 to 040 (limits
+from 038), CAT-SVF-042 to 048 (from 044), CAT-SVF-CONTROLLED-DESIGN-013 and 014 and CAT-SVF-ROWS-012, a limit. The ratchet's rows are `svf_3`, `svf_ramp_3` and the same in q15 and q31, `svf_idle_f32` and `svf_idle_q31`, the
+filter of order 4 in a type of three sections, and `callmax_design_svf_cut` and `callmax_design_svf_cut_q31`, their baselines Bench run 53228322880's.
+**The cuts' page.** `examples/cuts.h` and `.cpp` are a channel's low cut and high cut in either family behind one structure's name, `in_biquad` or `in_svf`,
+their slope the spec's `order`; the C ABI's section is `capi/cuts.cpp`, the notebook `notebooks/cuts.ipynb` and the guide's page Low cuts and high cuts, which
+sets the two families side by side and recommends neither (FD3). The notebook reads its costs from `bench/baselines.json`, so it is executed again
+wherever a row it prints is recorded. Its ratchet rows, `callmax_design_q31_cut_100hz`, `_20hz` and the same of `callmax_design_svf_cut_q31`, count one q31 low cut's design in each family, since `svf`'s count of its sums grows as the corner falls, their baselines the same run's.
 **What a table may state** (the maintainer's choices of 2026-12-31): a table's deviation is finite and
 not below 0 in every design that takes one. `biquad_design`, `svf_design`, `svf_controlled_design` and
 `crossover_design` with its ramped form had asked only that it be finite, so one below 0 was accepted

@@ -7,7 +7,7 @@
 // The filter and its mixes are Simper's ("Solving the continuous SVF equations using trapezoidal
 // integration and equivalent currents", Cytomic, 2013). The tangent and the Butterworth Qs are
 // src/svf_design_parts.h's, which every designer of these sections shares. How a resonance is spread
-// over two or four sections and the morph's walk are TapTools' choices, carried as ideas
+// over two to four sections and the morph's walk are TapTools' choices, carried as ideas
 // (NOTICE.md).
 //
 // Everything is in the type R the stage's words are in, each constant written in R: the float
@@ -52,12 +52,22 @@ namespace detail {
         template <typename R>
         constexpr R k_ln10_over_40 = static_cast<R>(0.057564627324851146);
 
-        /// The Butterworth Qs of order 4 and of order 8, sharpest last. Copies of this file's own: read
-        /// where they are shared, the two tables were 24 bytes more of the core on Hexagon.
+        /// The sharpest order a cascade here has: two poles a section, of four.
+        constexpr std::size_t k_orders = 8;
+
+        /// The Butterworth Qs of the orders 2 to 8, each order's sharpest last, those of order N from
+        /// (N - 1)^2 / 4 on. A copy of this file's own: the shared table goes on to order 16.
         template <typename R>
-        constexpr std::array<R, 2> k_q_of_two = k_butterworth_qs<R, 4>;
+        constexpr std::array<R, k_orders * k_orders / 4> q_of_orders() noexcept {
+            std::array<R, k_orders * k_orders / 4> q{};
+            for (std::size_t i = 0; i < q.size(); ++i) {
+                q[i] = k_butterworth_q<R>[i];
+            }
+            return q;
+        }
+
         template <typename R>
-        constexpr std::array<R, 4> k_q_of_four = k_butterworth_qs<R, 8>;
+        constexpr std::array<R, k_orders * k_orders / 4> k_q_of_order = q_of_orders<R>();
 
         /// Whether the response reads its gain, which only one section can have.
         constexpr bool has_gain(svf_response r) noexcept {
@@ -305,6 +315,19 @@ namespace detail {
                                                 : static_cast<float>(held);
         }
 
+        /// The sections `request`'s filter is made of, of `count`: every one where its order is the
+        /// type's own, else as many as the order needs, the rest passing their input.
+        template <typename R>
+        constexpr std::size_t active_of(const svf_request<R>& request, std::size_t count) noexcept {
+            return request.order == 0 ? count : (static_cast<std::size_t>(request.order) + 1) / 2;
+        }
+
+        /// Whether the spec's `q` is the section's: one section, and no order asked for.
+        template <typename R>
+        constexpr bool reads_q(const svf_request<R>& request, std::size_t count) noexcept {
+            return count == 1 && request.order == 0;
+        }
+
         /// Whether a number the response reads is not finite, or a single section's Q is not
         /// positive.
         template <typename R>
@@ -314,10 +337,13 @@ namespace detail {
                    || (gained && !svf_finite(request.gain_db));
         }
 
-        /// Whether a number the response reads is outside the range the spec supports.
+        /// Whether a number the response reads is outside the range the spec supports, or the order is
+        /// above that of `count` sections.
         template <typename R>
-        bool any_out_of_range(const svf_request<R>& request, bool one, bool morph, bool gained) noexcept {
+        bool any_out_of_range(const svf_request<R>& request, std::size_t count, bool one, bool morph,
+                              bool gained) noexcept {
             return request.frequency < request.min_frequency || request.frequency > request.max_frequency
+                   || request.order > 2 * count
                    || (one && (request.q < static_cast<R>(0.0625) || request.q > static_cast<R>(100)))
                    || (!one && (request.resonance < R{0} || request.resonance > R{1}))
                    || (morph && (request.position < R{0} || request.position > R{1}))
@@ -325,17 +351,42 @@ namespace detail {
                    || request.ramp_frames > k_svf_max_ramp_frames;
         }
 
+        /// Section `s`'s row, of `count`. Two poles at the corner, one under a zero, are an odd
+        /// order's first section, and its pairs follow, the sharpest last; a section an order does not
+        /// need passes its input, its two states following it.
+        template <typename R>
+        svf_row<R> row_at(const svf_request<R>& request, std::size_t s, std::size_t count, R g, R a,
+                          R root_a) noexcept {
+            constexpr R zero{0};
+            constexpr R one{1};
+            constexpr R two{2};
+            if (reads_q(request, count)) {
+                return row_of(request, g, one / request.q, a, root_a);
+            }
+            const std::size_t order = request.order == 0 ? 2 * count : static_cast<std::size_t>(request.order);
+            const std::size_t first = order % 2;
+            const std::size_t pairs = order / 2;
+            if (s < first) {
+                return request.response == svf_response::highpass ? svf_row<R>{g, two, one, -one, -one}
+                                                                  : svf_row<R>{g, two, zero, one, one};
+            }
+            const std::size_t pair = s - first;
+            if (pair >= pairs) {
+                return {g, two, one, zero, zero};
+            }
+            R k = one / k_q_of_order<R>[((order - 1) * (order - 1)) / 4 + pair];
+            if (pair + 1 == pairs) {
+                k = larger(k * (one - request.resonance), k_svf_k_low<R>);
+            }
+            return row_of(request, g, k, a, root_a);
+        }
+
         /// Section `s` of `count`: its row and its derived pair made, false where a word is not
         /// finite or outside the range the kernel is proven over, or the section is not damped.
         template <typename R>
         bool section_of(const svf_request<R>& request, std::size_t s, std::size_t count, R g, R a, R root_a,
                         svf_row<R>& row, svf_pair<R>& pair) noexcept {
-            const bool one = count == 1;
-            R          k   = R{1} / (one ? request.q : (count == 2 ? k_q_of_two<R>[s] : k_q_of_four<R>[s]));
-            if (!one && s + 1 == count) {
-                k = larger(k * (R{1} - request.resonance), k_svf_k_low<R>);
-            }
-            const svf_row<R> made = row_of(request, g, k, a, root_a);
+            const svf_row<R> made = row_at(request, s, count, g, a, root_a);
             bool             ok   = made[0] >= request.g_low && made[0] <= request.g_high
                       && made[1] >= k_svf_k_low<R> && made[1] <= k_svf_k_high<R>;
             for (const R word : made) {
@@ -355,20 +406,21 @@ namespace detail {
         template <typename R>
         expected<svf_numbers, status> designed(const svf_request<R>& request, span<svf_row<R>> rows,
                                                span<svf_pair<R>> derived, bool latent) noexcept {
-            const std::size_t count  = rows.size();
-            const bool        one    = count == 1;
-            const bool        gained = has_gain(request.response);
-            const bool        morph  = request.response == svf_response::morph;
+            const std::size_t count = rows.size();
+            const bool        one   = reads_q(request, count);
+            const bool cuts   = request.response == svf_response::lowpass || request.response == svf_response::highpass;
+            const bool gained = has_gain(request.response);
+            const bool morph  = request.response == svf_response::morph;
             if (static_cast<unsigned>(request.response) > static_cast<unsigned>(svf_response::morph)) {
                 return unexpected(status::invalid_argument); // a value that names no response
             }
-            if (gained && !one) {
+            if ((gained && !one) || (request.order != 0 && !cuts)) {
                 return unexpected(status::unsupported);
             }
             if (any_not_finite(request, one, morph, gained)) {
                 return unexpected(status::invalid_argument);
             }
-            if (any_out_of_range(request, one, morph, gained)) {
+            if (any_out_of_range(request, count, one, morph, gained)) {
                 return unexpected(status::out_of_range);
             }
             const R g      = g_of(request.frequency);
@@ -379,8 +431,10 @@ namespace detail {
                     return unexpected(status::out_of_range);
                 }
             }
-            const span<const svf_row<R>>  made(rows.data(), count);
-            const span<const svf_pair<R>> pairs(derived.data(), count);
+            // The numbers are of the sections the filter is made of: those that pass their input add to none.
+            const std::size_t             active = active_of(request, count);
+            const span<const svf_row<R>>  made(rows.data(), active);
+            const span<const svf_pair<R>> pairs(derived.data(), active);
             const stage_latency latency = latent ? latency_of<R, R>(request, made, pairs) : stage_latency{0.0f, 0.0f};
             svf_numbers         numbers = {latency.nominal, latency.deviation, 0, 0, 0.0f};
             tails_of(made, pairs, numbers);
@@ -647,16 +701,18 @@ namespace detail {
             if (!made) {
                 return unexpected(made.error());
             }
+            const std::size_t   active = active_of(request, count);
             const stage_latency latency =
-                latency_of<float, std::int32_t>(request, span<const svf_row<std::int32_t>>(rows.data(), count),
-                                                span<const svf_pair<std::int32_t>>(derived.data(), count));
+                latency_of<float, std::int32_t>(request, span<const svf_row<std::int32_t>>(rows.data(), active),
+                                                span<const svf_pair<std::int32_t>>(derived.data(), active));
             if (!svf_finite(latency.nominal) || !svf_finite(latency.deviation)) {
                 return unexpected(status::out_of_range);
             }
-            const span<const fixed_section> words(sections.data(), count);
+            const span<const fixed_section> words(sections.data(), active);
             svf_numbers                     numbers = {latency.nominal, latency.deviation, 0, 0, 0.0f};
             fixed_tails_of(words, format, numbers);
-            if (!within_limits(words, numbers.practical_tail_frames, format)) {
+            if (!within_limits(span<const fixed_section>(sections.data(), count), numbers.practical_tail_frames,
+                               format)) {
                 return unexpected(status::out_of_range);
             }
             numbers.flush_residue = fixed_residue_of(words, format, numbers.practical_tail_frames);
@@ -1060,7 +1116,7 @@ namespace detail {
             }
             const span<const fixed_section> words(sections.data(), rows.size());
             svf_numbers                     numbers{};
-            fixed_tails_of(words, format, numbers);
+            fixed_tails_of(words.first(active_of(request, rows.size())), format, numbers);
             return within_limits(words, numbers.practical_tail_frames, format, raised);
         }
 
@@ -1141,8 +1197,9 @@ namespace detail {
                 rows[s][0] = g;
                 derived[s] = svf_derived(g, rows[s][1]);
             }
-            const stage_latency latency = latency_of<R, R>(at, span<const svf_row<R>>(rows.data(), sections),
-                                                           span<const svf_pair<R>>(derived.data(), sections));
+            const std::size_t   active  = active_of(at, sections);
+            const stage_latency latency = latency_of<R, R>(at, span<const svf_row<R>>(rows.data(), active),
+                                                           span<const svf_pair<R>>(derived.data(), active));
             if (!svf_finite(latency.nominal) || !svf_finite(latency.deviation)) {
                 return unexpected(status::out_of_range);
             }
@@ -1158,9 +1215,10 @@ namespace detail {
         CATENAE_NOINLINE bool fixed_numbers_at(span<const svf_row<std::int32_t>> rows, std::int32_t control,
                                                std::int32_t factor, const svf_request<float>& request,
                                                const svf_fixed_format& format, svf_numbers& numbers) noexcept {
-            const std::size_t  count = rows.size();
-            svf_request<float> at    = request;
-            at.frequency             = corner_of_word(control);
+            const std::size_t  count  = rows.size();
+            const std::size_t  active = active_of(request, count);
+            svf_request<float> at     = request;
+            at.frequency              = corner_of_word(control);
             std::array<fixed_section, 4>          sections{};
             std::array<svf_row<std::int32_t>, 4>  moved{};
             std::array<svf_pair<std::int32_t>, 4> pairs{};
@@ -1171,12 +1229,12 @@ namespace detail {
                 return false;
             }
             const stage_latency latency =
-                latency_of<float, std::int32_t>(at, span<const svf_row<std::int32_t>>(moved.data(), count),
-                                                span<const svf_pair<std::int32_t>>(pairs.data(), count));
+                latency_of<float, std::int32_t>(at, span<const svf_row<std::int32_t>>(moved.data(), active),
+                                                span<const svf_pair<std::int32_t>>(pairs.data(), active));
             if (!svf_finite(latency.nominal) || !svf_finite(latency.deviation)) {
                 return false;
             }
-            const span<const fixed_section> words(sections.data(), count);
+            const span<const fixed_section> words(sections.data(), active);
             numbers = {latency.nominal, latency.deviation, 0, 0, 0.0f};
             fixed_tails_of(words, format, numbers);
             numbers.flush_residue = fixed_residue_of(words, format, numbers.practical_tail_frames);
@@ -1214,7 +1272,8 @@ namespace detail {
             if (!counted) {
                 return unexpected(status::out_of_range);
             }
-            const stage_latency at_rest = fixed_rest_latency(request, rows);
+            const stage_latency at_rest = fixed_rest_latency(
+                request, span<const svf_row<std::int32_t>>(rows.data(), active_of(request, rows.size())));
             if (!svf_finite(at_rest.nominal) || !svf_finite(at_rest.deviation)) {
                 return unexpected(status::out_of_range);
             }

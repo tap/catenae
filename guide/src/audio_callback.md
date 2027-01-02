@@ -161,7 +161,8 @@ has nothing to check or refuse. The new coefficients apply from the next buffer,
 filter's history as it stands. That is a transient, and the stage's card says so;
 smoothing it is [`ramped_biquad`'s](api/ramped__biquad_8h.html) work: that stage ramps
 every coefficient to a new filter's over a number of frames its design holds, and is
-`biquad` otherwise. That quiets a change of design; it is not a filter that sweeps.
+`biquad` otherwise. The ramp is no sweep.
+[Low cuts and high cuts](cuts.md) measures one.
 
 Every stage with parameters is set this one way. The channel strip's gain has a design
 too, a `gain_design<float>`: two numbers, a level and a ramp, so no designer makes it, and

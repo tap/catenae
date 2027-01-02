@@ -23,6 +23,7 @@
 - [The edges](edges.md)
 - [A filter that moves](filter_sweep.md)
 - [A filter an LFO sweeps](lfo_sweep.md)
+- [Low cuts and high cuts](cuts.md)
 - [Splitting into bands](splitting_into_bands.md)
 - [A key](key.md)
 - [A line the caller owns](slapback.md)

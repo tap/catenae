@@ -269,6 +269,7 @@ def build(bld):
         "audio_callback": ["examples/audio_callback.cpp"],
         "between_44k1_and_48k": ["examples/between_44k1_and_48k.cpp"],
         "bursts_and_buffering": ["examples/bursts_and_buffering.cpp"],
+        "cuts": ["examples/cuts.cpp"],
         "denoise": ["examples/denoise.cpp"],
         "edges": ["examples/edges.cpp"],
         "fft_back_end": ["examples/fft_back_end.cpp"],

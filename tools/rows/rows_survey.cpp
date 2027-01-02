@@ -999,10 +999,12 @@ namespace {
         ok = trip_svf<double, 4>("double, 4", count, seed) && ok;
         ok = trip_svf<float, 1>("float, 1", count, seed) && ok;
         ok = trip_svf<float, 2>("float, 2", count, seed) && ok;
+        ok = trip_svf<float, 3>("float, 3", count, seed) && ok;
         ok = trip_svf<float, 4>("float, 4", count, seed) && ok;
         ok = trip_svf<catenae::q15, 1>("q15, 1", count, seed) && ok;
         ok = trip_svf<catenae::q31, 1>("q31, 1", count / 4, seed) && ok;
         ok = trip_svf<catenae::q4_27, 2>("Q4.27, 2", count / 4, seed) && ok;
+        ok = trip_svf<catenae::q15, 3>("q15, 3", count, seed) && ok;
         ok = trip_svf<catenae::q15, 4>("q15, 4", count, seed) && ok;
         ok = trip_svf<catenae::q31, 4>("q31, 4", count / 4, seed) && ok;
         ok = trip_svf<catenae::q4_27, 4>("Q4.27, 4", count / 4, seed) && ok;

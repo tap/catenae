@@ -2,8 +2,8 @@
 /// @brief The design of a state-variable filter whose corner a control sets: an `svf_design`, the
 /// range the control is clamped to, the corner a held control rests at and a shelf's factor.
 ///
-/// A controlled design is made by `from_spec(spec, range)` from an `svf_spec`, which gains nothing, and an
-/// `svf_control_range`, both in the designer's type. The spec's design is made as `svf_design` makes
+/// A controlled design is made by `from_spec(spec, range)` from an `svf_spec`, its `order` among its members,
+/// and an `svf_control_range`, both in the designer's type. The spec's design is made as `svf_design` makes
 /// it, at the spec's own `frequency`, which is where a control that has not moved rests; its `k`, its
 /// mixes and its ramp are what the stage runs, and its `g` is replaced every frame by the fit of the
 /// control's value, `g = c R(c^2) / ((1 - c)(1 + c))` for c a fraction of Nyquist. A range of two
@@ -27,15 +27,16 @@
 ///
 /// `from_spec()` over a range runs on the caller's stack and outside the audio path, and the count is
 /// most of it. On the Cortex-M33 (`scripts/icount.py`'s key `m33`) its worst call among a low-pass
-/// at one and four sections over 0.001 to 0.2, a peak, a bell, a morph and a high shelf is 830,666
+/// at one and four sections over 0.001 to 0.2, a peak, a bell, a morph and a high shelf is 833,596
 /// instructions in float, 24.3 M in double, which that core computes in software, and 1.32 G in
-/// q31; one q31 low-pass over 0.01 to 0.4 is 1.68 M at a Q of 0.7071 and 25.9 M at 20, and one
+/// q31; one q31 low-pass over 0.01 to 0.4 is 1.69 M at a Q of 0.7071 and 25.9 M at 20, and one
 /// over 1e-4 to 0.01 at a Q of 100 is 5.28 G.
 ///
 /// | Contract   |                                                                                     |
 /// |------------|-------------------------------------------------------------------------------------|
 /// | A design   | `svf_controlled_design<S, Sections>`, made by `from_spec()` or `from_table()` only  |
 /// | Range      | `svf_control_range<S>`, cycles per sample, within the designer's bounds; 0: the spec's |
+/// | Order      | the spec's: a Butterworth cut of that order at every corner, its type's own numbers |
 /// | Control    | a fraction of Nyquist: `S` in `float` and `double`, a q31 word in fixed point       |
 /// | Rest       | the spec's `frequency`, where a held control rests before any frame                 |
 /// | Shelf      | the row's `g` times or over the root of the gain; the range narrower by it          |
@@ -50,7 +51,7 @@
 /// | Limits     | a shelf's range; what the points miss; what a ranged `from_spec()` costs            |
 ///
 /// Its requirements, @reqref{CAT-SVF-CONTROLLED-DESIGN-001} to
-/// @reqref{CAT-SVF-CONTROLLED-DESIGN-012}, are in `requirements/svf_controlled_design.sdoc`.
+/// @reqref{CAT-SVF-CONTROLLED-DESIGN-014}, are in `requirements/svf_controlled_design.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -259,11 +260,12 @@ class svf_controlled_design {
               && spec.frequency <= highest)) {
             return unexpected(status::out_of_range);
         }
-        const detail::svf_request<real> request = {spec.response,          spec.frequency,         spec.q,
-                                                   spec.resonance,         spec.position,          spec.gain_db,
-                                                   spec.ramp_frames,       svf_min_frequency<S>,   svf_max_frequency<S>,
-                                                   detail::k_svf_g_low<S>, detail::k_svf_g_high<S>};
-        const real                      factor  = detail::svf_shelf_factor(request);
+        const detail::svf_request<real> request = {
+            spec.response,          spec.frequency,          spec.q,
+            spec.resonance,         spec.position,           spec.gain_db,
+            spec.ramp_frames,       svf_min_frequency<S>,    svf_max_frequency<S>,
+            detail::k_svf_g_low<S>, detail::k_svf_g_high<S>, spec.order};
+        const real factor = detail::svf_shelf_factor(request);
         if constexpr (k_fixed) {
             const detail::svf_control_words     words   = detail::svf_control_words_of(lowest, highest, spec.frequency);
             const auto                          q30     = static_cast<std::int32_t>(factor * 1073741824.0f + 0.5f);

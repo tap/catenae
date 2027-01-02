@@ -197,12 +197,15 @@ endif()
 # them against (svf_reference.h). An image of their own, as the analyzers are. The response
 # kernel's battery is here too, with every recursive design's nominal latency against the kernel's
 # reading of the words the design holds: the main image is near the M55's 2 MB of code.
+# On the soft-float M4 it took 795 s on one runner (run 53224696946) and 1,172 on another (run
+# 53228322908), where every image took about half as long again: its limit is its own.
 catenae_add_test_image(catenae_tests_svf
     SOURCES
         test_response_kernel.cpp
         test_svf.cpp
         test_svf_design.cpp
-        test_svf_fixed.cpp)
+        test_svf_fixed.cpp
+    EMULATED_TIMEOUT 1800)
 # test_svf_design.cpp reads the example's two designs (examples/filter_sweep.h).
 target_include_directories(catenae_tests_svf PRIVATE support fixtures ../examples)
 
@@ -225,6 +228,16 @@ catenae_add_test_image(catenae_tests_cuts
         test_cuts_design.cpp
         test_cuts_limits.cpp)
 target_include_directories(catenae_tests_cuts PRIVATE support fixtures)
+
+# The state-variable filter's cuts, the same: one to four sections, an order in the spec beside its own
+# type, a range of corners, and what a change of order does, in every format. An image of its own beside
+# the Butterworth's, whose designs are in double and whose stages are the other family's.
+catenae_add_test_image(catenae_tests_cuts_svf
+    SOURCES
+        test_cuts_svf.cpp
+        test_cuts_svf_design.cpp
+        test_cuts_svf_limits.cpp)
+target_include_directories(catenae_tests_cuts_svf PRIVATE support fixtures)
 
 # A design read at a frequency: its response and its group delay from the words it holds, in every
 # format and both types of a reading, an FIR's from its taps and an FFT FIR's from its bins. An image
@@ -780,6 +793,12 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_executable(catenae_design_bits "${PROJECT_SOURCE_DIR}/tools/cuts/design_bits.cpp")
     target_link_libraries(catenae_design_bits PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings
                                                       catenae_contraction)
+    foreach(_tool IN ITEMS svf_design_bits svf_last_bit svf_distance)
+        add_executable(catenae_${_tool} "${PROJECT_SOURCE_DIR}/tools/cuts/${_tool}.cpp")
+        target_include_directories(catenae_${_tool} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+        target_link_libraries(catenae_${_tool} PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings
+                                                       catenae_contraction)
+    endforeach()
 
     # The wide run behind how near a cut's words are to its formula (tools/cuts), which the battery
     # samples (catenae_tests_cuts). What the requirements quote is:

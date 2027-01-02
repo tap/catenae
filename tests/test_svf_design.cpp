@@ -72,6 +72,11 @@ namespace {
     }
 
     template <typename S>
+    catenae::svf_design<S, 3> made3(const catenae::svf_spec<S>& s) {
+        return made<S, 3>(s);
+    }
+
+    template <typename S>
     catenae::svf_design<S, 4> made4(const catenae::svf_spec<S>& s) {
         return made<S, 4>(s);
     }
@@ -344,11 +349,13 @@ namespace {
         const double     tolerance = is_double<sample> ? 1e-6 : 2e-4;
         for (const svf_response r : {svf_response::lowpass, svf_response::highpass}) {
             for (const double f : {0.05, 0.2}) {
-                const double one  = measured_gain_db(made1<sample>(spec<sample>(r, f, butter)), f);
-                const double two  = measured_gain_db(made2<sample>(spec<sample>(r, f)), f);
-                const double four = measured_gain_db(made4<sample>(spec<sample>(r, f)), f);
+                const double one   = measured_gain_db(made1<sample>(spec<sample>(r, f, butter)), f);
+                const double two   = measured_gain_db(made2<sample>(spec<sample>(r, f)), f);
+                const double three = measured_gain_db(made3<sample>(spec<sample>(r, f)), f);
+                const double four  = measured_gain_db(made4<sample>(spec<sample>(r, f)), f);
                 EXPECT_NEAR(one, half_db, tolerance) << svf_reference::name_of(r) << " at " << f;
                 EXPECT_NEAR(two, half_db, tolerance) << svf_reference::name_of(r) << " at " << f;
+                EXPECT_NEAR(three, half_db, tolerance) << svf_reference::name_of(r) << " at " << f;
                 EXPECT_NEAR(four, half_db, tolerance) << svf_reference::name_of(r) << " at " << f;
             }
         }
@@ -360,7 +367,9 @@ namespace {
         const double           tolerance = is_double<S> ? 1e-15 : 2e-7;
         const std::vector<row> rows      = svf_reference::rows_of(d);
         for (std::size_t i = 0; i < Sections; ++i) {
-            const double q = Sections == 2 ? svf_reference::q_of_two[i] : svf_reference::q_of_four[i];
+            const double q = Sections == 2
+                                 ? svf_reference::q_of_two[i]
+                                 : (Sections == 3 ? svf_reference::q_of_three[i] : svf_reference::q_of_four[i]);
             double       k = 1.0 / q;
             if (i + 1 == Sections) {
                 k = std::max(k * (1.0 - resonance), 0.01);
@@ -383,6 +392,7 @@ namespace {
                                      svf_response::allpass, svf_response::peak}) {
             for (const double resonance : {0.0, 0.25, 0.9, 1.0}) {
                 sections_are_spread<TypeParam, 2>(r, resonance);
+                sections_are_spread<TypeParam, 3>(r, resonance);
                 sections_are_spread<TypeParam, 4>(r, resonance);
             }
         }
@@ -422,20 +432,27 @@ namespace {
         const auto rows2 = [](svf_response r, double resonance) {
             return svf_reference::rows_of(made2<double>(spec<double>(r, 0.01, 1.0, 0.0, 0.0, resonance)));
         };
+        const auto rows3 = [](svf_response r, double resonance) {
+            return svf_reference::rows_of(made3<double>(spec<double>(r, 0.01, 1.0, 0.0, 0.0, resonance)));
+        };
         const auto rows4 = [](svf_response r, double resonance) {
             return svf_reference::rows_of(made4<double>(spec<double>(r, 0.01, 1.0, 0.0, 0.0, resonance)));
         };
         // A band-pass is the product of its sections, not a Butterworth band-pass.
         EXPECT_NEAR(levels_of(rows2(svf_response::bandpass, 0.0)).largest_db, -3.0103, 0.001);
         EXPECT_NEAR(levels_of(rows2(svf_response::bandpass, 0.0)).at_corner_db, -3.0103, 0.001);
+        EXPECT_NEAR(levels_of(rows3(svf_response::bandpass, 0.0)).largest_db, -3.0103, 0.001);
         EXPECT_NEAR(levels_of(rows4(svf_response::bandpass, 0.0)).largest_db, -3.0103, 0.001);
         // A peak's sections multiply.
         EXPECT_NEAR(levels_of(rows2(svf_response::peak, 0.0)).at_corner_db, 9.0, 0.05);
+        EXPECT_NEAR(levels_of(rows3(svf_response::peak, 0.0)).at_corner_db, 15.1, 0.05);
         EXPECT_NEAR(levels_of(rows4(svf_response::peak, 0.0)).at_corner_db, 21.1, 0.05);
         EXPECT_NEAR(levels_of(rows2(svf_response::peak, 1.0)).at_corner_db, 46.7, 0.05);
+        EXPECT_NEAR(levels_of(rows3(svf_response::peak, 1.0)).at_corner_db, 49.3, 0.05);
         EXPECT_NEAR(levels_of(rows4(svf_response::peak, 1.0)).at_corner_db, 52.9, 0.05);
         // A low-pass toward resonance 1 has the last section's peak, a Q of 100.
         EXPECT_NEAR(levels_of(rows2(svf_response::lowpass, 1.0)).largest_db, 34.7, 0.05);
+        EXPECT_NEAR(levels_of(rows3(svf_response::lowpass, 1.0)).largest_db, 31.3, 0.05);
         EXPECT_NEAR(levels_of(rows4(svf_response::lowpass, 1.0)).largest_db, 28.8, 0.05);
         // A notch and an all-pass are unity away from the corner at every resonance.
         for (const double resonance : {0.0, 1.0}) {
@@ -449,6 +466,11 @@ namespace {
                                made2<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 1.0)).rows()));
         EXPECT_FALSE(same_bytes(made2<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.9868)).rows(),
                                 made2<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 1.0)).rows()));
+        EXPECT_TRUE(same_bytes(made3<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.980685)).rows(),
+                               made3<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 1.0)).rows()));
+        EXPECT_FALSE(
+            same_bytes(made3<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.980675)).rows(),
+                       made3<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 1.0)).rows()));
         EXPECT_TRUE(same_bytes(made4<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.9745)).rows(),
                                made4<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 1.0)).rows()));
         EXPECT_FALSE(same_bytes(made4<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.9743)).rows(),
@@ -498,7 +520,7 @@ namespace {
             EXPECT_NEAR(got.m1, want[1], tolerance) << position;
             EXPECT_NEAR(got.m2, want[2], tolerance) << position;
         }
-        // Two or four sections: each section's blend, with its own k.
+        // Two to four sections: each section's blend, with its own k.
         const auto four = made4<sample>(spec<sample>(svf_response::morph, 0.05, 2.0, 0.0, 0.4));
         for (const row& r : svf_reference::rows_of(four)) {
             const std::array<double, 3> want = svf_reference::morph_of(
@@ -512,11 +534,13 @@ namespace {
     // @relation(CAT-SVF-DESIGN-008, scope=function)
     TEST(svf_design, BetweenTwoStopsTheMorphsLevelFalls) {
         for (const double position : {0.125, 0.375}) {
-            const auto one  = made1<double>(spec<double>(svf_response::morph, 0.01, butter, 0.0, position));
-            const auto two  = made2<double>(spec<double>(svf_response::morph, 0.01, butter, 0.0, position));
-            const auto four = made4<double>(spec<double>(svf_response::morph, 0.01, butter, 0.0, position));
+            const auto one   = made1<double>(spec<double>(svf_response::morph, 0.01, butter, 0.0, position));
+            const auto two   = made2<double>(spec<double>(svf_response::morph, 0.01, butter, 0.0, position));
+            const auto three = made3<double>(spec<double>(svf_response::morph, 0.01, butter, 0.0, position));
+            const auto four  = made4<double>(spec<double>(svf_response::morph, 0.01, butter, 0.0, position));
             EXPECT_NEAR(levels_of(svf_reference::rows_of(one)).largest_db, -5.2, 0.05) << position;
             EXPECT_NEAR(levels_of(svf_reference::rows_of(two)).largest_db, -8.4, 0.05) << position;
+            EXPECT_NEAR(levels_of(svf_reference::rows_of(three)).largest_db, -11.4, 0.05) << position;
             EXPECT_NEAR(levels_of(svf_reference::rows_of(four)).largest_db, -14.4, 0.05) << position;
         }
         // At a stop it does not: the low-pass's own level.
@@ -526,7 +550,7 @@ namespace {
 
     constexpr status made_it = static_cast<status>(0); // no status: the design was made
 
-    /// The status from_spec() refuses a spec with, at 1, 2 or 4 sections.
+    /// The status from_spec() refuses a spec with, at 1 to 4 sections.
     template <typename S>
     status refused(std::size_t sections, const catenae::svf_spec<S>& s) {
         status found = made_it;
@@ -538,6 +562,10 @@ namespace {
             const auto d = catenae::svf_design<S, 2>::from_spec(s);
             found        = d.has_value() ? made_it : d.error();
         }
+        else if (sections == 3) {
+            const auto d = catenae::svf_design<S, 3>::from_spec(s);
+            found        = d.has_value() ? made_it : d.error();
+        }
         else {
             const auto d = catenae::svf_design<S, 4>::from_spec(s);
             found        = d.has_value() ? made_it : d.error();
@@ -547,7 +575,7 @@ namespace {
         return found;
     }
 
-    /// Whether from_spec() accepts a spec at 1, 2 or 4 sections.
+    /// Whether from_spec() accepts a spec at 1 to 4 sections.
     template <typename S>
     bool accepted(std::size_t sections, const catenae::svf_spec<S>& s) {
         if (sections == 1) {
@@ -555,6 +583,9 @@ namespace {
         }
         if (sections == 2) {
             return catenae::svf_design<S, 2>::from_spec(s).has_value();
+        }
+        if (sections == 3) {
+            return catenae::svf_design<S, 3>::from_spec(s).has_value();
         }
         return catenae::svf_design<S, 4>::from_spec(s).has_value();
     }
@@ -595,6 +626,7 @@ namespace {
         EXPECT_EQ(refused(1, good.with_q(static_cast<real>(0.06))), status::out_of_range);
         EXPECT_EQ(refused(1, good.with_q(static_cast<real>(100.5))), status::out_of_range);
         EXPECT_EQ(refused(2, good.with_resonance(static_cast<real>(-0.01))), status::out_of_range);
+        EXPECT_EQ(refused(3, good.with_resonance(static_cast<real>(1.01))), status::out_of_range);
         EXPECT_EQ(refused(4, good.with_resonance(static_cast<real>(1.01))), status::out_of_range);
         EXPECT_EQ(refused(1, good.with_response(svf_response::morph).with_position(static_cast<real>(-0.01))),
                   status::out_of_range);
@@ -612,9 +644,10 @@ namespace {
         EXPECT_EQ(refused(1, shelf.with_response(svf_response::low_shelf).with_frequency(low)), status::out_of_range);
         EXPECT_EQ(refused(1, shelf.with_response(svf_response::high_shelf).with_frequency(high)), status::out_of_range);
 
-        // A bell or a shelf at two or four sections: unsupported.
+        // A bell or a shelf at two sections or more: unsupported.
         for (const svf_response r : {svf_response::bell, svf_response::low_shelf, svf_response::high_shelf}) {
             EXPECT_EQ(refused(2, bell.with_response(r)), status::unsupported);
+            EXPECT_EQ(refused(3, bell.with_response(r)), status::unsupported);
             EXPECT_EQ(refused(4, bell.with_response(r)), status::unsupported);
         }
     }
@@ -659,8 +692,9 @@ namespace {
         // One section: the resonance, the position and the gain.
         EXPECT_TRUE(
             same(made1<sample>(low), made1<sample>(low.with_resonance(nan).with_position(nan).with_gain_db(nan))));
-        // Two and four: the Q, the position and the gain.
+        // Two to four: the Q, the position and the gain.
         EXPECT_TRUE(same(made2<sample>(low), made2<sample>(low.with_q(nan).with_position(nan).with_gain_db(nan))));
+        EXPECT_TRUE(same(made3<sample>(low), made3<sample>(low.with_q(nan).with_position(nan).with_gain_db(nan))));
         EXPECT_TRUE(same(made4<sample>(low),
                          made4<sample>(low.with_q(real{-3}).with_position(real{7}).with_gain_db(real{99}))));
         // A morph reads its position and not the gain; a bell its gain and not the position.
@@ -694,6 +728,7 @@ namespace {
                             s.with_resonance(static_cast<real>(resonance)).with_position(static_cast<real>(position));
                         EXPECT_TRUE(accepted(1, at));
                         EXPECT_TRUE(accepted(2, at)) << svf_reference::name_of(r) << " at " << static_cast<double>(f);
+                        EXPECT_TRUE(accepted(3, at)) << svf_reference::name_of(r) << " at " << static_cast<double>(f);
                         EXPECT_TRUE(accepted(4, at)) << svf_reference::name_of(r) << " at " << static_cast<double>(f);
                     }
                 }
@@ -1095,6 +1130,51 @@ namespace {
                 static_cast<double>(sharp.latency().deviation), dense);
             EXPECT_GT(static_cast<double>(sharp.latency().deviation), 0.9 * dense);
         }
+    }
+
+    // The same of the cuts of every order, whose sharpest pair a resonance narrows: between two of the card's points
+    // a resonant cut's delay can turn more than any design's of the grid above does. Resonances in tenths, and the
+    // corner and the resonance at which a sweep in hundredths found each order the furthest under.
+    //
+    // @relation(CAT-SVF-DESIGN-017, scope=function)
+    TEST(svf_design, ACutsDeviationIsWithinItsMarginOfADenseSearch) {
+#if defined(CATENAE_TEST_EMULATED)
+        constexpr std::size_t points = 40001;
+        constexpr int         steps  = 1;
+#else
+        constexpr std::size_t points = 400001;
+        constexpr int         steps  = 10;
+#endif
+        double     under    = 0.0;
+        double     over     = 0.0;
+        unsigned   designs  = 0;
+        const auto check_it = [&](svf_response r, std::uint32_t order, double f, double resonance) {
+            const auto   d      = made4<double>(spec<double>(r, f, 1.0, 0.0, 0.0, resonance).with_order(order));
+            const double dense  = dense_deviation(d, r, 0.0, points);
+            const auto   stated = static_cast<double>(d.latency().deviation);
+            under               = std::max(under, (dense - stated) / std::max(dense, 1e-3));
+            over                = std::max(over, (stated - dense) / std::max(dense, 1e-3));
+            ++designs;
+        };
+        for (std::uint32_t order = 1; order <= 8; ++order) {
+            for (int z = 0; z < steps; ++z) {
+                check_it(svf_response::lowpass, order, 0.14, static_cast<double>(z) / steps);
+                check_it(svf_response::highpass, order, 0.36, static_cast<double>(z) / steps);
+            }
+        }
+        constexpr std::array<std::array<double, 2>, 5> furthest = {
+            {{0.12, 0.55}, {0.14, 0.372}, {0.14, 0.26}, {0.14, 0.16}, {0.15, 0.02}}};
+        for (std::uint32_t order = 2; order <= 6; ++order) {
+            check_it(svf_response::lowpass, order, furthest[order - 2][0], furthest[order - 2][1]);
+        }
+        std::printf("over %u cuts of orders 1 to 8 the deviation is under a dense search of %u points by at most "
+                    "%.2f %% and over it by at most %.2f %%\n",
+                    designs, static_cast<unsigned>(points), 100.0 * under, 100.0 * over);
+        EXPECT_LE(under, 0.025);
+        EXPECT_LE(over, 0.02);
+#if !defined(CATENAE_TEST_EMULATED)
+        EXPECT_NEAR(under, 0.0196, 0.00005); // the requirement's figure, to its last digit
+#endif
     }
 
     // A float design's latency is the double design's within what its words' rounding moves the

@@ -152,10 +152,10 @@ namespace {
 
     // --- The stage contract ------------------------------------------------------------------
 
-    // The controlled stage meets the stage contract in every format, at one, two and four sections,
-    // its control moving every frame over its whole range: storage reset from garbage and from zero
-    // gives the same output, its counts are exact, its arrival numbers hold, and any split into calls of
-    // the frames and of the control with them gives the same bits.
+    // The controlled stage meets the stage contract in every format, at one to four sections, its
+    // control moving every frame over its whole range: storage reset from garbage and from zero gives the
+    // same output, its counts are exact, its arrival numbers hold, and any split into calls of the frames
+    // and of the control with them gives the same bits.
     //
     // @relation(CAT-SVF-031, scope=function)
     TYPED_TEST(svf_control_formats, TheStageMeetsTheStageContractUnderAMovingControl) {
@@ -173,6 +173,8 @@ namespace {
         const one  a(ranged<sample, 1>(spec<sample>(svf_response::lowpass, 0.05, 2.0), 0.01, 0.2));
         const two  b(ranged<sample, 2>(spec<sample>(svf_response::bandpass, 0.02, 1.0, 0.0, 0.0, 0.5), 0.005, 0.3));
         const four c(ranged<sample, 4>(spec<sample>(svf_response::highpass, 0.2, 1.0, 0.0, 0.0, 0.9), 0.1, 0.4));
+        const controlled<sample, 2, 3> three(
+            ranged<sample, 3>(spec<sample>(svf_response::highpass, 0.02).with_order(5U), 0.005, 0.3));
         const auto by_a = catenae_test::signals(sweep<sample>(0.01, 0.2));
         const auto by_b = catenae_test::signals(sweep<sample>(0.005, 0.3));
         const auto by_c = catenae_test::signals(sweep<sample>(0.1, 0.4));
@@ -186,6 +188,8 @@ namespace {
         EXPECT_TRUE(catenae_test::splitting_is_bit_exact(a, 1500, by_a));
         EXPECT_TRUE(catenae_test::splitting_is_bit_exact(b, 1500, by_b));
         EXPECT_TRUE(catenae_test::splitting_is_bit_exact(c, 1500, by_c));
+        EXPECT_TRUE(catenae_test::reset_ignores_storage(three, 1000, by_b));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(three, 1500, by_b));
     }
 
     // A chain gives the stage its control by `control<Stage, unit::frequency>(values)`, and its
@@ -1395,6 +1399,38 @@ namespace {
                       290, 53);
 #endif
     }
+
+#if !defined(CATENAE_TEST_EMULATED)
+    // The same search over cuts whose order is in the spec, at resonances where the section that passes its input
+    // passes its limit before the order's own do, at some corners and not at others, so that a count without it
+    // accepts ranges that hold a refused corner; and over a cut of three sections. It prints what each tried.
+    //
+    // @relation(CAT-SVF-CONTROLLED-DESIGN-014, scope=function)
+    TEST(svf_control, NoAcceptedRangeOfAnOrderInTheSpecHoldsACornerItIsRefusedAt) {
+        const auto q15_low  = spec<q15>(svf_response::lowpass, 0.1);
+        const auto q15_high = spec<q15>(svf_response::highpass, 0.1);
+        const auto q31_low  = spec<q31>(svf_response::lowpass, 0.1);
+        promise_holds(
+            "q15 low-pass of order 3, 4 sections, 0.938",
+            promise_search<q15, 4>(q15_low.with_order(3U).with_resonance(0.938f), 0.05, 0.49, 480, promise_randoms),
+            317, 56);
+        promise_holds(
+            "q15 low-pass of order 5, 4 sections, 0.935",
+            promise_search<q15, 4>(q15_low.with_order(5U).with_resonance(0.935f), 0.05, 0.49, 480, promise_randoms),
+            317, 98);
+        promise_holds(
+            "q15 high-pass of order 5, 4 sections, 0.935",
+            promise_search<q15, 4>(q15_high.with_order(5U).with_resonance(0.935f), 0.05, 0.49, 480, promise_randoms),
+            317, 6);
+        promise_holds(
+            "q31 low-pass of order 3, 4 sections, 0.9846",
+            promise_search<q31, 4>(q31_low.with_order(3U).with_resonance(0.9846f), 0.05, 0.49, 480, promise_randoms),
+            317, 101);
+        promise_holds("q15 low-pass, 3 sections, 0.96",
+                      promise_search<q15, 3>(q15_low.with_resonance(0.96f), 0.05, 0.49, 480, promise_randoms), 301,
+                      140);
+    }
+#endif
 
     // The same search over cascades of two sections: a q31 morph at a resonance of 1 and a
     // position of 0.34, and a q15 band-pass at a resonance of 0.97. It prints what each tried.

@@ -182,6 +182,13 @@ namespace {
                           && std::fabs(example::response_db(*cuts, 8000.0f, k_rate) + 3.01f) < 0.01f;
         ok = ok && kept;
 
+        // The lowest and the highest corner each family makes, 1e-4 and 0.4999 of a rate of 40 kHz: a float
+        // holds both in hertz, and the quotient of the two floats is past each end.
+        for (const float corner : {4.0f, 19996.0f}) {
+            const auto ends = example::make_cuts<Family>({corner, slope::db_18}, {corner, slope::db_18}, 40000.0f);
+            ok              = ok && ends.has_value();
+        }
+
         std::printf(
             "  a change of the low cut's slope, over 100 ms, passes the larger of its two settled levels by, of a"
             " half-scale input:\n");

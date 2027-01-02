@@ -64,7 +64,7 @@ namespace example {
         static catenae::expected<stage_type, catenae::status> make(cut_setting ask, float rate) noexcept {
             const auto spec = catenae::butterworth_spec{}
                                   .with_response(Cut::as_biquad)
-                                  .with_cutoff(static_cast<double>(catenae::cycles_per_sample(ask.hertz, rate)))
+                                  .with_cutoff(catenae::cycles_per_sample(static_cast<double>(ask.hertz), rate))
                                   .with_order(static_cast<std::uint32_t>(ask.db_per_octave));
             return catenae::made<stage_type>(catenae::butterworth_design<float, 8>::from_spec(spec), cut_ramp_frames);
         }

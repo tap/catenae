@@ -251,8 +251,11 @@ jobs:
     # With the feedback delay's images ASan and UBSan took 77 minutes on one runner (run
     # 50306527289) and ran out of 115 on another, 17 minutes into the second level's tests, each
     # level's build 40 minutes there and the first level's tests 18 (run 50335598754): some 133
-    # in all, so the limit is 150.
-    timeout-minutes: 150
+    # in all, so the limit was 150. With the cuts' rows and responses ASan and UBSan took 80 to 113
+    # minutes on most runners and ran out of 150 on slower ones, nothing having failed: on main
+    # (run 53169462238), and with the cuts in biquad 68 minutes into the second level, the first
+    # having taken 81 (run 53224696946), some 165 in all. It has 240.
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:

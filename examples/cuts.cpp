@@ -139,8 +139,14 @@ namespace {
     }
     // ANCHOR_END: change
 
+    /// The most a change of slope may pass its settled levels by, on the low tone and on the middle one.
+    struct passes_at_most {
+        double low;
+        double middle;
+    };
+
     template <typename Family>
-    bool prove(const char* name) {
+    bool prove(const char* name, passes_at_most most) {
         bool ok = true;
         std::printf("%s, a low cut at 100 Hz and a high cut at 8 kHz, of each slope, in dB:\n", name);
         std::printf("  %-10s", "");
@@ -187,7 +193,7 @@ namespace {
             const double steady = passes_by<Family>(c[0], c[1], constant);
             std::printf("    %2u to %2u dB/oct: %.3f on a tone of 50 Hz, %.3f on one of 1 kHz, %.3f on a constant\n",
                         6u * static_cast<unsigned>(c[0]), 6u * static_cast<unsigned>(c[1]), low, middle, steady);
-            ok = ok && low < 0.3 && middle < 0.6 && steady < 0.001;
+            ok = ok && low < most.low && middle < most.middle && steady < 0.001;
         }
         return ok;
     }
@@ -200,8 +206,8 @@ int main() {
     example::flush_subnormals_on_this_thread(); // the audio thread's, before its first callback (AOU-008)
 #endif
     make_turn();
-    const bool in_biquad = prove<example::in_biquad>("biquad");
-    const bool in_svf    = prove<example::in_svf>("svf");
+    const bool in_biquad = prove<example::in_biquad>("biquad", {0.15, 0.3});
+    const bool in_svf    = prove<example::in_svf>("svf", {0.005, 0.005});
     const bool ok        = in_biquad && in_svf;
     std::printf("CATENAE_EXAMPLE_DONE ok=%d\n", ok ? 1 : 0);
     return ok ? 0 : 1;
